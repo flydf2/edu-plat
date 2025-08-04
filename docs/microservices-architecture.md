@@ -6,7 +6,7 @@
 
 ## 微服务划分
 
-### 1. 用户服务 (user-service)
+### 1. 用户服务 (user-service) 🔒 核心自研
 **职责：** 管理用户信息和用户生命周期
 - 用户注册、登录、注销
 - 用户信息管理（基本信息、头像、认证状态）
@@ -16,7 +16,7 @@
 
 **数据库：** users, teacher_profiles, student_profiles
 
-### 2. 认证服务 (auth-service)
+### 2. 认证服务 (auth-service) 🔄 可用Keycloak替换
 **职责：** 统一身份认证和授权
 - JWT token生成和验证
 - 用户登录认证
@@ -26,7 +26,7 @@
 
 **数据库：** auth_tokens, login_logs
 
-### 3. 课程服务 (course-service)
+### 3. 课程服务 (course-service) 🔒 核心自研
 **职责：** 课程信息管理
 - 课程创建、编辑、删除
 - 课程分类管理
@@ -36,7 +36,7 @@
 
 **数据库：** courses, course_categories, course_schedules
 
-### 4. 订单服务 (order-service)
+### 4. 订单服务 (order-service) 🔒 核心自研
 **职责：** 订单生命周期管理
 - 订单创建和管理
 - 订单状态跟踪
@@ -46,7 +46,7 @@
 
 **数据库：** orders, order_items, refunds
 
-### 5. 支付服务 (payment-service)
+### 5. 支付服务 (payment-service) 🔒 核心自研
 **职责：** 支付流程处理
 - 多渠道支付集成（微信支付、支付宝等）
 - 支付状态管理
@@ -56,7 +56,7 @@
 
 **数据库：** payments, payment_records
 
-### 6. 匹配服务 (matching-service)
+### 6. 匹配服务 (matching-service) 🔒 核心自研
 **职责：** 学生和教师匹配
 - 智能推荐算法
 - 地理位置匹配
@@ -66,7 +66,7 @@
 
 **数据库：** matching_preferences, recommendations
 
-### 7. 消息服务 (message-service)
+### 7. 消息服务 (message-service) 🔄 可用RocketChat/Matrix替换
 **职责：** 即时通讯功能
 - 实时聊天
 - 消息推送
@@ -76,7 +76,7 @@
 
 **数据库：** messages, chat_rooms, message_read_status
 
-### 8. 评价服务 (review-service)
+### 8. 评价服务 (review-service) 🔒 核心自研
 **职责：** 评价和反馈系统
 - 课程评价
 - 教师评价
@@ -86,7 +86,7 @@
 
 **数据库：** reviews, ratings, reports
 
-### 9. 直播服务 (live-service)
+### 9. 直播服务 (live-service) 🔄 可用Jitsi Meet/BigBlueButton替换
 **职责：** 在线直播教学
 - 直播间管理
 - 音视频传输
@@ -98,27 +98,27 @@
 
 ## 基础设施服务
 
-### 1. 文件服务 (file-service)
+### 1. 文件服务 (file-service) ✅ 可用MinIO完全替换
 **职责：** 文件存储和管理
 - 文件上传下载
 - 图片处理
 - 视频处理
 - 文件权限控制
 
-### 2. 通知服务 (notification-service)
+### 2. 通知服务 (notification-service) ✅ 可用Apprise完全替换
 **职责：** 消息通知
 - 短信通知
 - 邮件通知
 - 推送通知
 - 通知模板管理
 
-### 3. 日志服务 (log-service)
+### 3. 日志服务 (log-service) ✅ 可用ELK Stack完全替换
 **职责：** 日志收集和分析
 - 业务日志收集
 - 错误日志分析
 - 用户行为追踪
 
-### 4. 监控服务 (monitor-service)
+### 4. 监控服务 (monitor-service) ✅ 可用Prometheus+Grafana完全替换
 **职责：** 系统监控
 - 服务健康检查
 - 性能监控

@@ -136,6 +136,7 @@ npm install && npm start
 - [项目结构说明](docs/project-structure.md)
 - [Go语言技术栈](docs/golang-tech-stack.md)
 - [gRPC集成指南](docs/grpc-integration.md)
+- [开源服务替换方案](docs/open-source-alternatives.md)
 
 ### 🏃‍♂️ 开发指南
 
