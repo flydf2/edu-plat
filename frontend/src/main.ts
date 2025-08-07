@@ -1,0 +1,49 @@
+import { createApp } from 'vue'
+import App from './App.vue'
+import router from './router'
+import store from './store'
+
+// Element Plus
+import ElementPlus from 'element-plus'
+import 'element-plus/dist/index.css'
+import * as ElementPlusIconsVue from '@element-plus/icons-vue'
+import zhCn from 'element-plus/locale/zh-cn'
+
+// 全局样式
+import '@/assets/styles/global.scss'
+
+// 创建应用实例
+const app = createApp(App)
+
+// 注册Element Plus图标
+for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+  app.component(key, component)
+}
+
+// 注册插件
+app.use(store)
+app.use(router)
+app.use(ElementPlus, {
+  locale: zhCn,
+  size: 'default'
+})
+
+// 全局错误处理
+app.config.errorHandler = (err, vm, info) => {
+  console.error('全局错误捕获:', err, info)
+  // 这里可以添加错误上报逻辑
+}
+
+// 全局警告处理
+app.config.warnHandler = (msg, vm, trace) => {
+  console.warn('全局警告:', msg, trace)
+}
+
+// 挂载应用
+app.mount('#app')
+
+// 开发环境下的调试工具
+if (import.meta.env.DEV) {
+  // 暴露应用实例到全局，便于调试
+  window.__VUE_APP__ = app
+} 
