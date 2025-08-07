@@ -1,0 +1,236 @@
+package handler
+
+import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
+	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/service"
+	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
+)
+
+// AuthHandler 认证处理器
+type AuthHandler struct {
+	service service.AuthService
+}
+
+// NewAuthHandler 创建认证处理器实例
+func NewAuthHandler(service service.AuthService) *AuthHandler {
+	return &AuthHandler{
+		service: service,
+	}
+}
+
+// RegisterRoutes 注册认证相关路由
+func (h *AuthHandler) RegisterRoutes(router *gin.Engine) {
+	// 公开路由
+	auth := router.Group("/api/v1/auth")
+	{
+		auth.POST("/login", h.Login)
+		auth.POST("/logout", h.Logout)
+		auth.POST("/refresh", h.RefreshToken)
+		auth.GET("/captcha", h.GenerateCaptcha)
+		auth.POST("/verify-captcha", h.VerifyCaptcha)
+	}
+	
+	// 受保护路由
+	protected := router.Group("/api/v1/auth")
+	protected.Use(AuthMiddleware(h.service))
+	{
+		protected.GET("/validate", h.ValidateToken)
+	}
+}
+
+// Login 处理登录请求
+func (h *AuthHandler) Login(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+	
+	var req LoginRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Error("Invalid login request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+		return
+	}
+	
+	// 获取IP地址和用户代理
+	ipAddress := c.ClientIP()
+	userAgent := c.Request.UserAgent()
+	
+	// 调用服务层登录方法
+	accessToken, refreshToken, err := h.service.Login(c.Request.Context(), req.Username, req.Password, req.CaptchaId, req.CaptchaCode, ipAddress, userAgent)
+	if err != nil {
+		log.Error("Login failed", zap.Error(err))
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid username or password"})
+		return
+	}
+	
+	// 返回令牌
+	c.JSON(http.StatusOK, gin.H{
+		"access_token":  accessToken,
+		"refresh_token": refreshToken,
+	})
+}
+
+// Logout 处理登出请求
+func (h *AuthHandler) Logout(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+	
+	// 从请求头获取令牌
+	token := c.GetHeader("Authorization")
+	if token == "" {
+		log.Warn("No token provided for logout")
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Authorization token is required"})
+		return
+	}
+	
+	// 移除Bearer前缀
+	if len(token) > 7 && token[:7] == "Bearer " {
+		token = token[7:]
+	}
+	
+	// 调用服务层登出方法
+	if err := h.service.Logout(c.Request.Context(), token); err != nil {
+		log.Error("Logout failed", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to logout"})
+		return
+	}
+	
+	c.JSON(http.StatusOK, gin.H{"message": "Successfully logged out"})
+}
+
+// RefreshToken 处理刷新令牌请求
+func (h *AuthHandler) RefreshToken(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+	
+	var req RefreshTokenRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Error("Invalid refresh token request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+		return
+	}
+	
+	// 调用服务层刷新令牌方法
+	newAccessToken, newRefreshToken, err := h.service.RefreshToken(c.Request.Context(), req.RefreshToken)
+	if err != nil {
+		log.Error("Failed to refresh token", zap.Error(err))
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired refresh token"})
+		return
+	}
+	
+	// 返回新令牌
+	c.JSON(http.StatusOK, gin.H{
+		"access_token":  newAccessToken,
+		"refresh_token": newRefreshToken,
+	})
+}
+
+// ValidateToken 验证令牌
+func (h *AuthHandler) ValidateToken(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+	
+	// 从上下文中获取用户ID（由中间件设置）
+	userID, exists := c.Get("userID")
+	if !exists {
+		log.Warn("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		return
+	}
+	
+	username, exists := c.Get("username")
+	if !exists {
+		username = ""
+	}
+	
+	c.JSON(http.StatusOK, gin.H{
+		"user_id":  userID,
+		"username": username,
+	})
+}
+
+// GenerateCaptcha 生成验证码
+func (h *AuthHandler) GenerateCaptcha(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	captchaId, imageBase64, err := h.service.GenerateCaptcha(c.Request.Context())
+	if err != nil {
+		log.Error("Failed to generate captcha", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate captcha"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"captcha_id":  captchaId,
+		"image_base64": imageBase64,
+	})
+}
+
+// VerifyCaptcha 验证验证码
+func (h *AuthHandler) VerifyCaptcha(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+	
+	var req VerifyCaptchaRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Error("Invalid verify captcha request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+		return
+	}
+	
+	isValid := h.service.VerifyCaptcha(c.Request.Context(), req.CaptchaId, req.CaptchaCode)
+	
+	c.JSON(http.StatusOK, gin.H{"valid": isValid})
+}
+
+// AuthMiddleware 认证中间件
+func AuthMiddleware(authService service.AuthService) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+		
+		// 从请求头获取令牌
+		 token := c.GetHeader("Authorization")
+		if token == "" {
+			log.Warn("No authorization token provided")
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Authorization token is required"})
+			c.Abort()
+			return
+		}
+		
+		// 移除Bearer前缀
+		if len(token) > 7 && token[:7] == "Bearer " {
+			token = token[7:]
+		}
+		
+		// 验证令牌
+		userID, username, err := authService.ValidateToken(c.Request.Context(), token)
+		if err != nil {
+			log.Error("Token validation failed", zap.Error(err))
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
+			c.Abort()
+			return
+		}
+		
+		// 将用户信息存储在上下文中
+		c.Set("userID", userID)
+		c.Set("username", username)
+		
+		c.Next()
+	}
+}
+
+// LoginRequest 登录请求结构体
+type LoginRequest struct {
+	Username string `json:"username" binding:"required"`
+	Password string `json:"password" binding:"required"`
+	CaptchaId string `json:"captcha_id" binding:"required"`
+	CaptchaCode string `json:"captcha_code" binding:"required"`
+}
+
+// RefreshTokenRequest 刷新令牌请求结构体
+type RefreshTokenRequest struct {
+	RefreshToken string `json:"refresh_token" binding:"required"`
+}
+
+// VerifyCaptchaRequest 验证验证码请求结构体
+type VerifyCaptchaRequest struct {
+	CaptchaId string `json:"captcha_id" binding:"required"`
+	CaptchaCode string `json:"captcha_code" binding:"required"`
+}

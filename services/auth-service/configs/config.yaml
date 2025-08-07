@@ -1,0 +1,34 @@
+server:
+  port: 8082
+  grpc_port: 9091
+
+database:
+  driver: mysql
+  host: localhost
+  port: 3306
+  username: root
+  password: 12345678
+  dbname: auth_db
+  charset: utf8mb4
+  parseTime: true
+  maxIdleConns: 10
+  maxOpenConns: 100
+
+redis:
+  host: localhost
+  port: 6379
+  password: 
+  db: 0
+
+jwt:
+  secret: your-secret-key
+  access_token_ttl: 1h
+  refresh_token_ttl: 720h
+
+logging:
+  level: info
+  output: stdout
+
+app:
+  name: auth-service
+  version: 1.0.0

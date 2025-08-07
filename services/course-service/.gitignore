@@ -1,0 +1,49 @@
+# 二进制文件和可执行文件
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+course-service
+cmd/http/http
+
+# 日志文件
+*.log
+logs/
+
+# 临时文件
+*.tmp
+*.temp
+
+# IDE和编辑器配置
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# 依赖包
+vendor/
+
+# 测试覆盖率报告
+coverage.out
+coverage.html
+
+# 环境变量文件
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+
+# macOS 特定文件
+.DS_Store
+
+# 编译缓存
+__debug_bin
+
+# 数据库迁移临时文件
+migrations/*.go.bak
+migrations/*.sql.bak

@@ -595,7 +595,7 @@ func (c *UserClient) GetUser(ctx context.Context, userID int64) (*userv1.GetUser
 func (c *UserClient) VerifyUser(ctx context.Context, userID int64, password string) (*userv1.VerifyUserResponse, error) {
     return c.client.VerifyUser(ctx, &userv1.VerifyUserRequest{
         UserId:   userID,
-        Password: password,
+        password: 12345678,
     })
 }
 

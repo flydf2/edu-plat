@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package auth.v1;
+
+option go_package = "github.com/edt-platform/service-edt-plat/services/auth-service/internal/grpc";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// 认证服务定义
+service AuthService {
+  // 用户登录
+  rpc Login(LoginRequest) returns (LoginResponse);
+  // 刷新令牌
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+  // 登出
+  rpc Logout(LogoutRequest) returns (google.protobuf.Empty);
+  // 验证令牌
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
+  // 生成验证码
+  rpc GenerateCaptcha(GenerateCaptchaRequest) returns (GenerateCaptchaResponse);
+  // 验证验证码
+  rpc VerifyCaptcha(VerifyCaptchaRequest) returns (VerifyCaptchaResponse);
+}
+
+// 登录请求
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+  string captcha_id = 3;
+  string captcha_code = 4;
+}
+
+// 登录响应
+message LoginResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  google.protobuf.Timestamp expires_at = 3;
+  int32 code = 4;
+  string message = 5;
+}
+
+// 刷新令牌请求
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+// 刷新令牌响应
+message RefreshTokenResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  google.protobuf.Timestamp expires_at = 3;
+  int32 code = 4;
+  string message = 5;
+}
+
+// 登出请求
+message LogoutRequest {
+  string refresh_token = 1;
+}
+
+// 验证令牌请求
+message ValidateTokenRequest {
+  string token = 1;
+}
+
+// 验证令牌响应
+message ValidateTokenResponse {
+  bool valid = 1;
+  int64 user_id = 2;
+  string username = 3;
+  string role = 4;
+  int32 code = 5;
+  string message = 6;
+}
+
+// 生成验证码请求
+message GenerateCaptchaRequest {
+  int32 width = 1;
+  int32 height = 2;
+  int32 length = 3;
+}
+
+// 生成验证码响应
+message GenerateCaptchaResponse {
+  string captcha_id = 1;
+  string captcha_image = 2; // Base64编码的图片
+  int32 code = 3;
+  string message = 4;
+}
+
+// 验证验证码请求
+message VerifyCaptchaRequest {
+  string captcha_id = 1;
+  string captcha_code = 2;
+}
+
+// 验证验证码响应
+message VerifyCaptchaResponse {
+  bool success = 1;
+  int32 code = 2;
+  string message = 3;
+}

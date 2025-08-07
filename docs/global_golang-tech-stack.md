@@ -214,7 +214,7 @@ database:
     host: localhost
     port: 3306
     username: root
-    password: password
+    password: 12345678
     database: user_service
     charset: utf8mb4
     max_idle_conns: 10

@@ -12,7 +12,7 @@
 
 ### 🚀 核心微服务划分
 
-1. **用户服务 (user-service)** - 用户信息管理
+1. **用户服务 (user-service)** - 用户信息管理 已完成
 2. **认证服务 (auth-service)** - 身份认证和授权
 3. **课程服务 (course-service)** - 课程信息管理
 4. **订单服务 (order-service)** - 订单生命周期管理

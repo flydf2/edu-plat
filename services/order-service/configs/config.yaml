@@ -1,0 +1,42 @@
+server:
+  http_port: 8080
+  mode: debug
+
+database:
+  mysql:
+    host: localhost
+    port: 3306
+    username: root
+    password: 12345678
+    database: order_service
+    charset: utf8mb4
+    max_idle_conns: 10
+    max_open_conns: 100
+
+redis:
+  host: localhost
+  port: 6379
+  password: 
+  db: 0
+  pool_size: 10
+
+jwt:
+  secret: your-secret-key
+  expires_in: 24h
+
+log:
+  level: info
+  output: stdout
+
+payment:
+  service_url: http://localhost:8083/api/v1
+  wechat:
+    app_id: your-wechat-appid
+    mch_id: your-wechat-mchid
+    api_key: your-wechat-api-key
+    notify_url: http://localhost:8080/api/v1/orders/payment/callback
+  alipay:
+    app_id: your-alipay-appid
+    private_key: your-alipay-private-key
+    public_key: your-alipay-public-key
+    notify_url: http://localhost:8080/api/v1/orders/payment/callback
