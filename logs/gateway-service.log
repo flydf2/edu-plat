@@ -1,0 +1,10 @@
+panic: non-positive interval for NewTicker
+
+goroutine 57 [running]:
+time.NewTicker(0x0?)
+	/usr/local/Cellar/go/1.21.4/libexec/src/time/tick.go:22 +0xe5
+gateway-service/internal/proxy.(*Gateway).HealthCheck(0xc000582000)
+	/System/Volumes/Data/webcode/service-edt-plat/services/gateway-service/internal/proxy/proxy.go:151 +0x45
+created by main.main in goroutine 1
+	/System/Volumes/Data/webcode/service-edt-plat/services/gateway-service/cmd/main.go:39 +0x23f
+exit status 2

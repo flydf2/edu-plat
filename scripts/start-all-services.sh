@@ -1,0 +1,241 @@
+#!/bin/bash
+
+# 家教平台服务启动脚本
+echo "🚀 启动家教平台微服务..."
+
+# 项目根目录
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SERVICES_DIR="$PROJECT_ROOT/services"
+
+# 定义服务和端口
+SERVICE_NAMES=("auth-service" "user-service" "course-service" "order-service" "payment-service" "gateway-service")
+SERVICE_PORTS=(8082 8083 8084 8085 8086 8080)
+
+# 获取服务端口函数
+get_service_port() {
+    local service_name=$1
+    for i in "${!SERVICE_NAMES[@]}"; do
+        if [ "${SERVICE_NAMES[$i]}" = "$service_name" ]; then
+            echo "${SERVICE_PORTS[$i]}"
+            return
+        fi
+    done
+    echo "0"
+}
+
+# 日志目录
+LOG_DIR="$PROJECT_ROOT/logs"
+mkdir -p "$LOG_DIR"
+
+# 检查端口是否被占用
+check_port() {
+    local port=$1
+    if lsof -Pi :$port -sTCP:LISTEN -t >/dev/null ; then
+        echo "⚠️  端口 $port 已被占用"
+        return 1
+    fi
+    return 0
+}
+
+# 启动单个服务
+start_service() {
+    local service_name=$1
+    local port=$2
+    local service_dir="$SERVICES_DIR/$service_name"
+    
+    if [ ! -d "$service_dir" ]; then
+        echo "❌ 服务目录不存在: $service_dir"
+        return 1
+    fi
+    
+    echo "🔧 启动 $service_name (端口: $port)..."
+    
+    # 检查端口
+    if ! check_port $port; then
+        echo "❌ $service_name 启动失败 - 端口 $port 被占用"
+        return 1
+    fi
+    
+    # 进入服务目录
+    cd "$service_dir"
+    
+    # 检查配置文件
+    if [ ! -f "configs/config.yaml" ]; then
+        echo "❌ 配置文件不存在: $service_dir/configs/config.yaml"
+        return 1
+    fi
+    
+    # 启动服务
+    if [ "$service_name" = "gateway-service" ]; then
+        # 网关服务
+        go run cmd/main.go > "$LOG_DIR/$service_name.log" 2>&1 &
+    elif [ -f "cmd/http/main.go" ]; then
+        # HTTP服务
+        go run cmd/http/main.go > "$LOG_DIR/$service_name.log" 2>&1 &
+    elif [ -f "cmd/main.go" ]; then
+        # 主入口
+        go run cmd/main.go > "$LOG_DIR/$service_name.log" 2>&1 &
+    else
+        echo "❌ 未找到 $service_name 的启动文件"
+        return 1
+    fi
+    
+    local pid=$!
+    echo "$pid" > "$LOG_DIR/$service_name.pid"
+    
+    # 等待服务启动
+    sleep 3
+    
+    # 检查服务是否正常启动
+    if ps -p $pid > /dev/null; then
+        echo "✅ $service_name 启动成功 (PID: $pid, 端口: $port)"
+        return 0
+    else
+        echo "❌ $service_name 启动失败"
+        return 1
+    fi
+}
+
+# 检查服务健康状态
+check_health() {
+    local service_name=$1
+    local port=$2
+    
+    echo "🔍 检查 $service_name 健康状态..."
+    
+    # 尝试连接服务
+    if curl -s "http://localhost:$port/health" > /dev/null 2>&1; then
+        echo "✅ $service_name 健康检查通过"
+        return 0
+    else
+        echo "⚠️  $service_name 健康检查失败"
+        return 1
+    fi
+}
+
+# 停止所有服务
+stop_all_services() {
+    echo "🛑 停止所有服务..."
+    
+    for service_name in "${SERVICE_NAMES[@]}"; do
+        local pid_file="$LOG_DIR/$service_name.pid"
+        if [ -f "$pid_file" ]; then
+            local pid=$(cat "$pid_file")
+            if ps -p $pid > /dev/null; then
+                echo "🛑 停止 $service_name (PID: $pid)"
+                kill $pid
+                rm -f "$pid_file"
+            fi
+        fi
+    done
+    
+    echo "✅ 所有服务已停止"
+}
+
+# 显示服务状态
+show_status() {
+    echo "📊 服务状态:"
+    printf "%-20s %-8s %-8s %s\n" "服务名称" "端口" "PID" "状态"
+    printf "%-20s %-8s %-8s %s\n" "--------" "----" "---" "----"
+    
+    for service_name in "${SERVICE_NAMES[@]}"; do
+        local port=$(get_service_port "$service_name")
+        local pid_file="$LOG_DIR/$service_name.pid"
+        
+        if [ -f "$pid_file" ]; then
+            local pid=$(cat "$pid_file")
+            if ps -p $pid > /dev/null; then
+                printf "%-20s %-8s %-8s %s\n" "$service_name" "$port" "$pid" "运行中"
+            else
+                printf "%-20s %-8s %-8s %s\n" "$service_name" "$port" "-" "已停止"
+                rm -f "$pid_file"
+            fi
+        else
+            printf "%-20s %-8s %-8s %s\n" "$service_name" "$port" "-" "未启动"
+        fi
+    done
+}
+
+# 启动所有服务
+start_all_services() {
+    echo "🚀 开始启动所有服务..."
+    
+    # 启动顺序：先启动基础服务，最后启动网关
+    local start_order=("auth-service" "user-service" "course-service" "order-service" "payment-service" "gateway-service")
+    
+    for service_name in "${start_order[@]}"; do
+        local port=$(get_service_port "$service_name")
+        start_service "$service_name" "$port"
+        
+        # 启动间隔
+        sleep 2
+    done
+    
+    echo ""
+    echo "⏳ 等待所有服务完全启动..."
+    sleep 10
+    
+    echo ""
+    echo "🔍 检查服务健康状态..."
+    for service_name in "${SERVICE_NAMES[@]}"; do
+        if [ "$service_name" != "gateway-service" ]; then
+            local port=$(get_service_port "$service_name")
+            check_health "$service_name" "$port"
+        fi
+    done
+    
+    echo ""
+    show_status
+    
+    echo ""
+    echo "🎉 所有服务启动完成!"
+    echo "🌐 网关地址: http://localhost:8080"
+    echo "📋 查看日志: tail -f $LOG_DIR/*.log"
+    echo "📊 查看状态: $0 status"
+    echo "🛑 停止服务: $0 stop"
+}
+
+# 主函数
+main() {
+    case "${1:-start}" in
+        "start")
+            start_all_services
+            ;;
+        "stop")
+            stop_all_services
+            ;;
+        "restart")
+            stop_all_services
+            sleep 5
+            start_all_services
+            ;;
+        "status")
+            show_status
+            ;;
+        "logs")
+            if [ -n "$2" ]; then
+                tail -f "$LOG_DIR/$2.log"
+            else
+                echo "📋 可用的日志文件:"
+                ls -la "$LOG_DIR"/*.log 2>/dev/null || echo "暂无日志文件"
+            fi
+            ;;
+        *)
+            echo "用法: $0 {start|stop|restart|status|logs [service_name]}"
+            echo ""
+            echo "命令说明:"
+            echo "  start   - 启动所有服务"
+            echo "  stop    - 停止所有服务"
+            echo "  restart - 重启所有服务"
+            echo "  status  - 显示服务状态"
+            echo "  logs    - 查看日志 (可指定服务名)"
+            exit 1
+            ;;
+    esac
+}
+
+# 捕获Ctrl+C信号
+trap 'stop_all_services; exit 0' INT
+
+# 执行主函数
+main "$@" 

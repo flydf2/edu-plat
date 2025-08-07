@@ -1,0 +1,17 @@
+[GIN-debug] [WARNING] Creating an Engine instance with the Logger and Recovery middleware already attached.
+
+[GIN-debug] [WARNING] Running in "debug" mode. Switch to "release" mode in production.
+ - using env:	export GIN_MODE=release
+ - using code:	gin.SetMode(gin.ReleaseMode)
+
+[GIN-debug] GET    /api/v1/orders/:id        --> github.com/edt-platform/service-edt-plat/services/order-service/internal/handler.(*OrderHandler).GetOrder-fm (6 handlers)
+[GIN-debug] POST   /api/v1/orders/payment/callback --> github.com/edt-platform/service-edt-plat/services/order-service/internal/handler.(*OrderHandler).HandlePaymentCallback-fm (6 handlers)
+[GIN-debug] POST   /api/v1/orders            --> github.com/edt-platform/service-edt-plat/services/order-service/internal/handler.(*OrderHandler).CreateOrder-fm (7 handlers)
+[GIN-debug] GET    /api/v1/orders            --> github.com/edt-platform/service-edt-plat/services/order-service/internal/handler.(*OrderHandler).GetUserOrders-fm (7 handlers)
+[GIN-debug] PUT    /api/v1/orders/:id/cancel --> github.com/edt-platform/service-edt-plat/services/order-service/internal/handler.(*OrderHandler).CancelOrder-fm (7 handlers)
+[GIN-debug] PUT    /api/v1/orders/:id/confirm --> github.com/edt-platform/service-edt-plat/services/order-service/internal/handler.(*OrderHandler).ConfirmOrder-fm (7 handlers)
+[GIN-debug] PUT    /api/v1/orders/:id/complete --> github.com/edt-platform/service-edt-plat/services/order-service/internal/handler.(*OrderHandler).CompleteOrder-fm (7 handlers)
+[GIN-debug] POST   /api/v1/orders/:id/refund --> github.com/edt-platform/service-edt-plat/services/order-service/internal/handler.(*OrderHandler).ApplyRefund-fm (7 handlers)
+{"level":"info","timestamp":"2025-08-07T20:35:15.951+0800","caller":"logger/logger.go:93","msg":"Starting HTTP server","port":8085}
+{"level":"fatal","timestamp":"2025-08-07T20:35:15.951+0800","caller":"logger/logger.go:111","msg":"Failed to start server","error":"listen tcp :8085: bind: address already in use","stacktrace":"github.com/edt-platform/service-edt-plat/services/order-service/pkg/logger.(*zapLogger).Fatal\n\t/System/Volumes/Data/webcode/service-edt-plat/services/order-service/pkg/logger/logger.go:111\nmain.main.func1\n\t/System/Volumes/Data/webcode/service-edt-plat/services/order-service/cmd/http/main.go:101"}
+exit status 1

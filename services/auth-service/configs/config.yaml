@@ -1,6 +1,6 @@
 server:
   port: 8082
-  grpc_port: 9091
+  grpc_port: 9092
 
 database:
   driver: mysql

@@ -1,0 +1,290 @@
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.206ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.079ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.079ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.tables WHERE table_schema = 'course_service' AND table_name = 'courses' AND table_type = 'BASE TABLE'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.147ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.591ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.406ms] [34;1m[rows:-][0m SELECT * FROM `courses` LIMIT 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.240ms] [34;1m[rows:-][0m SELECT column_name, column_default, is_nullable = 'YES', data_type, character_maximum_length, column_type, column_key, extra, column_comment, numeric_precision, numeric_scale , datetime_precision FROM information_schema.columns WHERE table_schema = 'course_service' AND table_name = 'courses' ORDER BY ORDINAL_POSITION
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.159ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.660ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.059ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'courses' AND index_name = 'idx_category_id'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.145ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.592ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.501ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'courses' AND index_name = 'idx_teacher_id'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.276ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.170ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.077ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'courses' AND index_name = 'idx_start_date'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.164ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.617ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.902ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'courses' AND index_name = 'idx_end_date'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.172ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.639ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.834ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'courses' AND index_name = 'idx_courses_deleted_at'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.136ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.614ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.816ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.tables WHERE table_schema = 'course_service' AND table_name = 'chapters' AND table_type = 'BASE TABLE'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.145ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.520ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.375ms] [34;1m[rows:-][0m SELECT * FROM `chapters` LIMIT 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.018ms] [34;1m[rows:-][0m SELECT column_name, column_default, is_nullable = 'YES', data_type, character_maximum_length, column_type, column_key, extra, column_comment, numeric_precision, numeric_scale , datetime_precision FROM information_schema.columns WHERE table_schema = 'course_service' AND table_name = 'chapters' ORDER BY ORDINAL_POSITION
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.141ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.540ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.843ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'chapters' AND index_name = 'idx_course_id'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.147ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.641ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.854ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'chapters' AND index_name = 'idx_sort_order'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.161ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.808ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.736ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'chapters' AND index_name = 'idx_chapters_deleted_at'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.254ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.951ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.030ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.tables WHERE table_schema = 'course_service' AND table_name = 'lessons' AND table_type = 'BASE TABLE'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.155ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.641ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.450ms] [34;1m[rows:-][0m SELECT * FROM `lessons` LIMIT 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.294ms] [34;1m[rows:-][0m SELECT column_name, column_default, is_nullable = 'YES', data_type, character_maximum_length, column_type, column_key, extra, column_comment, numeric_precision, numeric_scale , datetime_precision FROM information_schema.columns WHERE table_schema = 'course_service' AND table_name = 'lessons' ORDER BY ORDINAL_POSITION
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.165ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.642ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.883ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'lessons' AND index_name = 'idx_chapter_id'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.156ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.551ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.764ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'lessons' AND index_name = 'idx_sort_order'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.140ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.526ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.734ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'lessons' AND index_name = 'idx_lessons_deleted_at'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.138ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.566ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.891ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.tables WHERE table_schema = 'course_service' AND table_name = 'enrollments' AND table_type = 'BASE TABLE'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.193ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.716ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.471ms] [34;1m[rows:-][0m SELECT * FROM `enrollments` LIMIT 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.995ms] [34;1m[rows:-][0m SELECT column_name, column_default, is_nullable = 'YES', data_type, character_maximum_length, column_type, column_key, extra, column_comment, numeric_precision, numeric_scale , datetime_precision FROM information_schema.columns WHERE table_schema = 'course_service' AND table_name = 'enrollments' ORDER BY ORDINAL_POSITION
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.315ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.031ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[1.065ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'enrollments' AND index_name = 'idx_user_id'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.164ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.609ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.912ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'enrollments' AND index_name = 'idx_course_id'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.180ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.647ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.812ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'enrollments' AND index_name = 'idx_order_id'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.150ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.544ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.758ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'enrollments' AND index_name = 'idx_expires_at'
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.137ms] [34;1m[rows:-][0m SELECT DATABASE()
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.515ms] [34;1m[rows:1][0m SELECT SCHEMA_NAME from Information_schema.SCHEMATA where SCHEMA_NAME LIKE 'course_service%' ORDER BY SCHEMA_NAME='course_service' DESC,SCHEMA_NAME limit 1
+
+2025/08/07 20:35:10 [32m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:13
+[0m[33m[0.747ms] [34;1m[rows:-][0m SELECT count(*) FROM information_schema.statistics WHERE table_schema = 'course_service' AND table_name = 'enrollments' AND index_name = 'idx_enrollments_deleted_at'
+
+2025/08/07 20:35:10 [31;1m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:33 [35;1mError 1061 (42000): Duplicate key name 'idx_teacher_id'
+[0m[33m[0.627ms] [34;1m[rows:0][0m ALTER TABLE courses ADD INDEX idx_teacher_id (teacher_id)
+
+2025/08/07 20:35:10 [31;1m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:36 [35;1mError 1061 (42000): Duplicate key name 'idx_category_id'
+[0m[33m[0.499ms] [34;1m[rows:0][0m ALTER TABLE courses ADD INDEX idx_category_id (category_id)
+
+2025/08/07 20:35:10 [31;1m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:38 [35;1mError 1061 (42000): Duplicate key name 'idx_status'
+[0m[33m[0.489ms] [34;1m[rows:0][0m ALTER TABLE courses ADD INDEX idx_status (status)
+
+2025/08/07 20:35:10 [31;1m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:42 [35;1mError 1061 (42000): Duplicate key name 'idx_course_id'
+[0m[33m[0.365ms] [34;1m[rows:0][0m ALTER TABLE chapters ADD INDEX idx_course_id (course_id)
+
+2025/08/07 20:35:10 [31;1m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:44 [35;1mError 1061 (42000): Duplicate key name 'idx_sort_order'
+[0m[33m[0.384ms] [34;1m[rows:0][0m ALTER TABLE chapters ADD INDEX idx_sort_order (sort_order)
+
+2025/08/07 20:35:10 [31;1m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:48 [35;1mError 1061 (42000): Duplicate key name 'idx_chapter_id'
+[0m[33m[0.405ms] [34;1m[rows:0][0m ALTER TABLE lessons ADD INDEX idx_chapter_id (chapter_id)
+
+2025/08/07 20:35:10 [31;1m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:50 [35;1mError 1061 (42000): Duplicate key name 'idx_sort_order'
+[0m[33m[0.441ms] [34;1m[rows:0][0m ALTER TABLE lessons ADD INDEX idx_sort_order (sort_order)
+
+2025/08/07 20:35:10 [31;1m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:54 [35;1mError 1061 (42000): Duplicate key name 'idx_user_course'
+[0m[33m[0.520ms] [34;1m[rows:0][0m ALTER TABLE enrollments ADD UNIQUE INDEX idx_user_course (user_id, course_id)
+
+2025/08/07 20:35:10 [31;1m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:56 [35;1mError 1061 (42000): Duplicate key name 'idx_course_id'
+[0m[33m[0.555ms] [34;1m[rows:0][0m ALTER TABLE enrollments ADD INDEX idx_course_id (course_id)
+
+2025/08/07 20:35:10 [31;1m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:58 [35;1mError 1061 (42000): Duplicate key name 'idx_order_id'
+[0m[33m[0.695ms] [34;1m[rows:0][0m ALTER TABLE enrollments ADD INDEX idx_order_id (order_id)
+
+2025/08/07 20:35:10 [31;1m/System/Volumes/Data/webcode/service-edt-plat/services/course-service/migrations/20231025100000_create_course_tables.go:60 [35;1mError 1061 (42000): Duplicate key name 'idx_status'
+[0m[33m[0.735ms] [34;1m[rows:0][0m ALTER TABLE enrollments ADD INDEX idx_status (status)
+{"level":"info","timestamp":"2025-08-07T20:35:10.139+0800","caller":"logger/logger.go:91","msg":"Database migrations completed successfully"}
+[GIN-debug] [WARNING] Creating an Engine instance with the Logger and Recovery middleware already attached.
+
+[GIN-debug] [WARNING] Running in "debug" mode. Switch to "release" mode in production.
+ - using env:	export GIN_MODE=release
+ - using code:	gin.SetMode(gin.ReleaseMode)
+
+[GIN-debug] GET    /courses/                 --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetCourseList-fm (6 handlers)
+[GIN-debug] GET    /courses/:id              --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetCourseByID-fm (6 handlers)
+[GIN-debug] GET    /courses/:id/chapters     --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetChaptersByCourseID-fm (6 handlers)
+[GIN-debug] GET    /courses/chapters/:id/lessons --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetLessonsByChapterID-fm (6 handlers)
+[GIN-debug] GET    /courses/search           --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).SearchCourses-fm (6 handlers)
+[GIN-debug] GET    /courses/date-range       --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetCoursesByDateRange-fm (6 handlers)
+[GIN-debug] GET    /courses/recommended      --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetRecommendedCourses-fm (6 handlers)
+[GIN-debug] POST   /api/v1/courses/          --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).CreateCourse-fm (7 handlers)
+[GIN-debug] PUT    /api/v1/courses/:id       --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).UpdateCourse-fm (7 handlers)
+[GIN-debug] DELETE /api/v1/courses/:id       --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).DeleteCourse-fm (7 handlers)
+[GIN-debug] POST   /api/v1/courses/:id/enroll --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).EnrollCourse-fm (7 handlers)
+[GIN-debug] GET    /api/v1/courses/user/enrollments --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetUserEnrollments-fm (7 handlers)
+[GIN-debug] PATCH  /api/v1/courses/:id/status --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).UpdateCourseStatus-fm (7 handlers)
+[GIN-debug] GET    /categories/              --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).GetCategoryList-fm (6 handlers)
+[GIN-debug] GET    /categories/:id           --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).GetCategoryByID-fm (6 handlers)
+[GIN-debug] GET    /categories/all           --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).GetAllCategories-fm (6 handlers)
+[GIN-debug] POST   /categories/              --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).CreateCategory-fm (7 handlers)
+[GIN-debug] PUT    /categories/:id           --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).UpdateCategory-fm (7 handlers)
+[GIN-debug] DELETE /categories/:id           --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).DeleteCategory-fm (7 handlers)
+{"level":"info","timestamp":"2025-08-07T20:35:10.141+0800","caller":"logger/logger.go:91","msg":"Starting HTTP server","port":"8084"}
+{"level":"fatal","timestamp":"2025-08-07T20:35:10.141+0800","caller":"logger/logger.go:106","msg":"Failed to start server","error":"listen tcp :8084: bind: address already in use","stacktrace":"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger.(*zapLogger).Fatal\n\t/System/Volumes/Data/webcode/service-edt-plat/services/course-service/pkg/logger/logger.go:106\nmain.main.func1\n\t/System/Volumes/Data/webcode/service-edt-plat/services/course-service/cmd/http/main.go:87"}
+exit status 1

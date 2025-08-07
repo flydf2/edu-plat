@@ -1,0 +1,16 @@
+[GIN-debug] [WARNING] Creating an Engine instance with the Logger and Recovery middleware already attached.
+
+[GIN-debug] [WARNING] Running in "debug" mode. Switch to "release" mode in production.
+ - using env:	export GIN_MODE=release
+ - using code:	gin.SetMode(gin.ReleaseMode)
+
+[GIN-debug] POST   /api/v1/payments/callback --> github.com/edt-platform/service-edt-plat/services/payment-service/internal/handler.(*PaymentHandler).HandlePaymentCallback-fm (6 handlers)
+[GIN-debug] POST   /api/v1/payments/refund/callback --> github.com/edt-platform/service-edt-plat/services/payment-service/internal/handler.(*PaymentHandler).HandleRefundCallback-fm (6 handlers)
+[GIN-debug] POST   /api/v1/payments          --> github.com/edt-platform/service-edt-plat/services/payment-service/internal/handler.(*PaymentHandler).CreatePayment-fm (7 handlers)
+[GIN-debug] GET    /api/v1/payments/:id      --> github.com/edt-platform/service-edt-plat/services/payment-service/internal/handler.(*PaymentHandler).GetPayment-fm (7 handlers)
+[GIN-debug] GET    /api/v1/payments/order/:order_id --> github.com/edt-platform/service-edt-plat/services/payment-service/internal/handler.(*PaymentHandler).GetPaymentsByOrderID-fm (7 handlers)
+[GIN-debug] GET    /api/v1/payments/user     --> github.com/edt-platform/service-edt-plat/services/payment-service/internal/handler.(*PaymentHandler).GetUserPayments-fm (7 handlers)
+[GIN-debug] POST   /api/v1/payments/:id/refund --> github.com/edt-platform/service-edt-plat/services/payment-service/internal/handler.(*PaymentHandler).InitiateRefund-fm (7 handlers)
+{"level":"info","timestamp":"2025-08-07T20:35:20.725+0800","caller":"logger/logger.go:91","msg":"Starting HTTP server","port":8086}
+{"level":"fatal","timestamp":"2025-08-07T20:35:20.725+0800","caller":"logger/logger.go:106","msg":"Failed to start server","error":"listen tcp :8086: bind: address already in use","stacktrace":"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger.(*zapLogger).Fatal\n\t/System/Volumes/Data/webcode/service-edt-plat/services/payment-service/pkg/logger/logger.go:106\nmain.main.func1\n\t/System/Volumes/Data/webcode/service-edt-plat/services/payment-service/cmd/http/main.go:84"}
+exit status 1
