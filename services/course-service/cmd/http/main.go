@@ -63,6 +63,7 @@ func main() {
 	// 初始化处理器
 	courseHandler := handler.NewCourseHandler(courseServiceInstance)
 	categoryHandler := handler.NewCategoryHandler(categoryServiceInstance)
+	healthHandler := handler.NewHealthHandler()
 
 	// 设置路由
 	router := gin.Default()
@@ -71,8 +72,9 @@ func main() {
 	router.Use(middleware.LoggingMiddleware(logger))
 
 	// 注册路由
-	courseHandler.RegisterRoutes(router.Group(""))
-categoryHandler.RegisterRoutes(router.Group(""))
+	courseHandler.RegisterRoutes(router.Group("/api/v1"))
+	categoryHandler.RegisterRoutes(router.Group("/api/v1"))
+	healthHandler.RegisterRoutes(router.Group("/api/v1"))
 
 	// 启动服务器
 	srv := &http.Server{

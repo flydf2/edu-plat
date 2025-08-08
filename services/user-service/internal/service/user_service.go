@@ -3,13 +3,14 @@ package service
 import (
 	"context"
 	"errors"
+	"time"
+
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/middleware"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
 	"github.com/go-redis/redis/v8"
 	"golang.org/x/crypto/bcrypt"
-	"time"
 )
 
 // UserService 用户服务接口
@@ -32,11 +33,11 @@ type UserService interface {
 
 // userService 实现UserService接口
 type userService struct {
-	userRepo repository.UserRepository
+	userRepo    repository.UserRepository
 	teacherRepo repository.TeacherRepository
 	studentRepo repository.StudentRepository
 	redisClient *redis.Client
-	cfg *config.Config
+	cfg         *config.Config
 }
 
 // NewUserService 创建用户服务实例
@@ -70,6 +71,7 @@ func (s *userService) Register(ctx context.Context, username, email, password, p
 		return nil, err
 	}
 
+	defaultTime := time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC)
 	// 创建用户
 	user := &model.User{
 		Username:     username,
@@ -78,6 +80,12 @@ func (s *userService) Register(ctx context.Context, username, email, password, p
 		PasswordHash: string(passwordHash),
 		Role:         role,
 		Status:       "active",
+		CreatedAt:    time.Now(),
+		UpdatedAt:    time.Now(),
+		BirthDate:    &defaultTime,
+		Gender:       0,
+		RealName:     "",
+		AvatarURL:    "",
 	}
 
 	err = s.userRepo.Create(ctx, user)
@@ -126,7 +134,7 @@ func (s *userService) UpdateUserInfo(ctx context.Context, userID int64, realName
 	user.RealName = realName
 	user.AvatarURL = avatarURL
 	user.Gender = gender
-	user.BirthDate = birthDate
+	user.BirthDate = &birthDate
 
 	err = s.userRepo.Update(ctx, user)
 	if err != nil {

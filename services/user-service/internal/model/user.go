@@ -15,7 +15,7 @@ type User struct {
 	RealName     string    `gorm:"size:50" json:"real_name"`
 	AvatarURL    string    `gorm:"size:255" json:"avatar_url"`
 	Gender       int       `gorm:"comment:'性别：1男，2女'" json:"gender"`
-	BirthDate    time.Time `json:"birth_date"`
+	BirthDate    *time.Time `gorm:"default:null" json:"birth_date,omitempty"`
 	Role         string    `gorm:"size:20;not null;default:'student'" json:"role"`
 	Status       string    `gorm:"size:20;not null;default:'active'" json:"status"`
 	CreatedAt    time.Time `json:"created_at"`

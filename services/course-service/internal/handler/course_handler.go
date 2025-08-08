@@ -5,11 +5,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
+	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 // CourseHandler 课程处理器
@@ -39,7 +39,7 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup) {
 	}
 
 	// 受保护路由
-	protected := router.Group("/api/v1/courses")
+	protected := router.Group("/courses")
 	protected.Use(AuthMiddleware())
 	{
 		protected.POST("/", h.CreateCourse)
@@ -103,9 +103,9 @@ func (h *CourseHandler) GetCourseList(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"data": courses,
-		"total": total,
-		"page": page,
+		"data":     courses,
+		"total":    total,
+		"page":     page,
 		"pageSize": pageSize,
 	})
 }
@@ -302,7 +302,7 @@ func (h *CourseHandler) GetCoursesByDateRange(c *gin.Context) {
 		}
 	} else {
 		// 默认结束日期为今天后30天
-		endDate = time.Now().Truncate(24 * time.Hour).AddDate(0, 0, 30)
+		endDate = time.Now().Truncate(24*time.Hour).AddDate(0, 0, 30)
 	}
 
 	// 获取分页参数
@@ -329,12 +329,12 @@ func (h *CourseHandler) GetCoursesByDateRange(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"data":  courses,
-		"total": total,
-		"page":  page,
-		"pageSize": pageSize,
+		"data":       courses,
+		"total":      total,
+		"page":       page,
+		"pageSize":   pageSize,
 		"start_date": startDate.Format("2006-01-02"),
-		"end_date": endDate.Format("2006-01-02"),
+		"end_date":   endDate.Format("2006-01-02"),
 	})
 }
 
@@ -366,9 +366,9 @@ func (h *CourseHandler) SearchCourses(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"data":  courses,
-		"total": total,
-		"page":  page,
+		"data":     courses,
+		"total":    total,
+		"page":     page,
 		"pageSize": pageSize,
 	})
 }
@@ -395,9 +395,9 @@ func (h *CourseHandler) GetRecommendedCourses(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"data":  courses,
-		"total": total,
-		"page":  page,
+		"data":     courses,
+		"total":    total,
+		"page":     page,
 		"pageSize": pageSize,
 	})
 }
@@ -430,9 +430,9 @@ func (h *CourseHandler) UpdateCourseStatus(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"message": "Course status updated successfully",
+		"message":   "Course status updated successfully",
 		"course_id": courseID,
-		"status": req.Status,
+		"status":    req.Status,
 	})
 }
 
@@ -460,9 +460,9 @@ func (h *CourseHandler) GetUserEnrollments(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"data": enrollments,
-		"total": total,
-		"page": page,
+		"data":     enrollments,
+		"total":    total,
+		"page":     page,
 		"pageSize": pageSize,
 	})
 }
