@@ -4,6 +4,7 @@ import { resolve } from 'path'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
+import history from 'connect-history-api-fallback'
 import fs from 'fs'
 
 export default defineConfig({
@@ -23,9 +24,18 @@ export default defineConfig({
       dts: true
     })
   ],
+  // 设置基础URL
+  base: '/',
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src')
+      '@': resolve(__dirname, 'src'),
+      'element-plus/es/components/chart/style/css': 'element-plus/es/components/chart/style',
+      'element-plus/es/components/line/style/css': 'element-plus/es/components/line/style',
+      'element-plus/es/components/bar/style/css': 'element-plus/es/components/bar/style',
+      'element-plus/es/components/x-axis/style/css': 'element-plus/es/components/x-axis/style',
+      'element-plus/es/components/y-axis/style/css': 'element-plus/es/components/y-axis/style',
+      'element-plus/es/components/tooltip/style/css': 'element-plus/es/components/tooltip/style',
+      'element-plus/es/components/legend/style/css': 'element-plus/es/components/legend/style'
     }
   },
   css: {
@@ -45,6 +55,27 @@ export default defineConfig({
     // 优化开发服务器性能
     fs: {
       strict: false
+    },
+    // 开发环境配置 - 支持SPA路由
+    configure: (server) => {
+      server.middlewares.use('/', history({
+        index: '/index.html',
+        disableDotRule: true,
+        verbose: false,
+        rewrites: [
+          // 排除API路由
+          { from: /^\/api\/.*$/, to: function(context) {
+            return context.parsedUrl.pathname;
+          }},
+          { from: /^\/auth\/.*$/, to: function(context) {
+            return context.parsedUrl.pathname;
+          }},
+          // 排除静态资源
+          { from: /\.(js|css|png|jpg|jpeg|gif|svg|woff|woff2|ttf|eot|ico)$/, to: function(context) {
+            return context.parsedUrl.pathname;
+          }}
+        ]
+      }))
     },
 
     // 减少代理超时时间

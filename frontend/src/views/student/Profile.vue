@@ -205,7 +205,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { User, Lock, Book, Upload } from '@element-plus/icons-vue'
+// Icons will be auto-imported by unplugin-vue-components
+// import { User, Lock, Book, Upload } from '@element-plus/icons-vue'
 import { ElMessage, ElForm } from 'element-plus'
 
 declare interface UserInfo {

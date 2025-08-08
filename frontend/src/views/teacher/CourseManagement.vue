@@ -105,7 +105,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search, Plus } from '@element-plus/icons-vue'
-import { ElMessage, ElConfirm } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 declare interface SearchForm {
   keyword: string
@@ -258,7 +258,7 @@ const editCourse = (courseId: number) => {
 
 // 发布课程
 const publishCourse = (courseId: number) => {
-  ElConfirm('确定要发布此课程吗？', '发布课程', {
+  ElMessageBox.confirm('确定要发布此课程吗？', '发布课程', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'success'
@@ -273,7 +273,7 @@ const publishCourse = (courseId: number) => {
 
 // 下架课程
 const unpublishCourse = (courseId: number) => {
-  ElConfirm('确定要下架此课程吗？', '下架课程', {
+  ElMessageBox.confirm('确定要下架此课程吗？', '下架课程', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
@@ -288,7 +288,7 @@ const unpublishCourse = (courseId: number) => {
 
 // 删除课程
 const deleteCourse = (courseId: number) => {
-  ElConfirm('确定要删除此课程吗？删除后将无法恢复！', '删除课程', {
+  ElMessageBox.confirm('确定要删除此课程吗？删除后将无法恢复！', '删除课程', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'danger'

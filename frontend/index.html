@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="专业的在线家教服务平台，为学生和教师提供高质量的教学服务" />
+    <meta name="keywords" content="家教,在线教育,一对一教学,学习平台" />
+    <meta name="author" content="EDT Platform Team" />
+    
+    <!-- SEO优化 -->
+    <meta property="og:title" content="家教平台 - 专业在线教育服务" />
+    <meta property="og:description" content="连接优秀教师和学生，提供个性化的在线教学服务" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://edt-platform.com" />
+    
+    <!-- 移动端优化 -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="家教平台" />
+    
+    <!-- 图标配置 -->
+    <!-- <link rel="icon" type="image/svg+xml" href="/favicon.ico" /> -->
+    <!-- <link rel="icon" type="image/png" href="/favicon.ico" /> -->
+    <!-- <link rel="apple-touch-icon" href="/apple-touch-icon.png" /> -->
+    
+    <!-- 预加载关键资源 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    
+    <!-- PWA配置 -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#409eff" />
+    
+    <title>家教平台 - 专业在线教育服务</title>
+    
+    <!-- 防止页面闪烁 -->
+    <style>
+      #app {
+        min-height: 100vh;
+        background-color: #f5f5f5;
+      }
+      
+      .loading-container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+      }
+      
+      .loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #409eff;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      
+      .loading-text {
+        margin-top: 20px;
+        color: #666;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <!-- 加载动画 -->
+      <div id="loading" class="loading-container">
+        <div>
+          <div class="loading-spinner"></div>
+          <div class="loading-text">正在加载中...</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 移除加载动画的脚本 -->
+    <script>
+      window.addEventListener('DOMContentLoaded', function() {
+        setTimeout(function() {
+          const loading = document.getElementById('loading');
+          if (loading) {
+            loading.style.display = 'none';
+          }
+        }, 100);
+      });
+    </script>
+    
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html> 

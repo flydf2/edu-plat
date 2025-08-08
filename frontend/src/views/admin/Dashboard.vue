@@ -26,7 +26,7 @@
           </div>
         </div>
         <div class="stat-icon">
-          <el-icon class="icon-book"><BookOpen /></el-icon>
+          <el-icon class="icon-book"><Notebook /></el-icon>
         </div>
       </el-card>
 
@@ -114,7 +114,7 @@
 import { ref, onMounted, reactive, toRefs } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
-import { User, BookOpen, ShoppingCart, Money } from '@element-plus/icons-vue'
+import { User, Notebook, ShoppingCart, Money } from '@element-plus/icons-vue'
 
 declare interface Order {
   id: string
@@ -362,7 +362,7 @@ onMounted(() => {
 }
 
 .icon-users,
-.icon-book-open,
+.icon-notebook,
 .icon-shopping-cart,
 .icon-money {
   font-size: 24px;

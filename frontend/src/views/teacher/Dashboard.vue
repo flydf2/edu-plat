@@ -26,32 +26,7 @@
         <div class="course-performance">
           <el-card title="课程表现" class="performance-card">
             <div class="chart-container">
-              <el-chart :height="300">
-                <el-tooltip />
-                <el-x-axis
-                  dataKey="name"
-                  :axisLabel="{ interval: 0, rotate: 30 }"
-                />
-                <el-y-axis />
-                <el-legend />
-                <el-bar
-                  dataKey="students"
-                  name="学生数量"
-                  :style="{ fill: '#409eff' }"
-                />
-                <el-line
-                  type="monotone"
-                  dataKey="rating"
-                  name="评分"
-                  :style="{ stroke: '#f56c6c', strokeWidth: 2 }"
-                  yAxisIndex="1"
-                />
-                <el-y-axis
-                  yAxisIndex="1"
-                  orientation="right"
-                  :domain="[0, 5]"
-                />
-              </el-chart>
+              <v-chart :height="300" :option="chartOption" />
             </div>
           </el-card>
         </div>
@@ -117,6 +92,53 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Calendar, Clock, Check, Warning } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import VChart from 'vue-echarts'
+import 'echarts'
+
+// 定义图表选项
+const chartOption = {
+  tooltip: {},
+  legend: {},
+  grid: {
+    left: '3%',
+    right: '4%',
+    bottom: '15%',
+    containLabel: true
+  },
+  xAxis: [{
+    type: 'category',
+    data: [],
+    axisLabel: {
+      interval: 0,
+      rotate: 30
+    }
+  }],
+  yAxis: [{
+    type: 'value'
+  }, {
+    type: 'value',
+    orientation: 'right',
+    domain: [0, 5]
+  }],
+  series: [{
+    name: '学生数量',
+    type: 'bar',
+    data: [],
+    itemStyle: {
+      color: '#409eff'
+    }
+  }, {
+    name: '评分',
+    type: 'line',
+    yAxisIndex: 1,
+    data: [],
+    lineStyle: {
+      color: '#f56c6c',
+      width: 2
+    },
+    smooth: true
+  }]
+}
 
 declare interface DashboardStat {
   label: string
@@ -172,22 +194,27 @@ const markAsCompleted = (index: number) => {
 }
 
 // 加载仪表板数据
-const loadDashboardData = () => {
-  // 实际应用中，这里应该调用API获取数据
-  // 模拟数据
-  dashboardStats.value = [
-    { label: '已发布课程', value: 4, suffix: '门' },
-    { label: '学生总数', value: 128, suffix: '人' },
-    { label: '平均评分', value: 4.7, suffix: '', precision: 1 },
-    { label: '总收入', value: 25600, prefix: '￥', suffix: '' }
-  ]
+  const loadDashboardData = () => {
+    // 实际应用中，这里应该调用API获取数据
+    // 模拟数据
+    dashboardStats.value = [
+      { label: '已发布课程', value: 4, suffix: '门' },
+      { label: '学生总数', value: 128, suffix: '人' },
+      { label: '平均评分', value: 4.7, suffix: '', precision: 1 },
+      { label: '总收入', value: 25600, prefix: '￥', suffix: '' }
+    ]
 
-  courseData.value = [
-    { name: '高等数学基础', students: 35, rating: 4.8 },
-    { name: '线性代数', students: 28, rating: 4.6 },
-    { name: '概率论与数理统计', students: 32, rating: 4.7 },
-    { name: '复变函数', students: 33, rating: 4.9 }
-  ]
+    courseData.value = [
+      { name: '高等数学基础', students: 35, rating: 4.8 },
+      { name: '线性代数', students: 28, rating: 4.6 },
+      { name: '概率论与数理统计', students: 32, rating: 4.7 },
+      { name: '复变函数', students: 33, rating: 4.9 }
+    ]
+
+    // 填充图表数据
+    chartOption.xAxis.data = courseData.value.map(item => item.name)
+    chartOption.series[0].data = courseData.value.map(item => item.students)
+    chartOption.series[1].data = courseData.value.map(item => item.rating)
 
   recentStudents.value = [
     {

@@ -125,19 +125,12 @@
 <script>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Message, Bell, Reading, ShoppingCart, Warning, Info } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
 export default {
   name: 'StudentMessages',
-  components: {
-    Message,
-    Bell,
-    Reading,
-    ShoppingCart,
-    Warning,
-    Info
-  },
+  // Icons are automatically imported by unplugin-vue-components
+  components: {},
   setup() {
     const router = useRouter()
     const activeTab = ref('all')
@@ -551,4 +544,4 @@ export default {
     flex-wrap: wrap;
   }
 }
-</style> 
+</style>
