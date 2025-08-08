@@ -41,3 +41,46 @@
 - 测试HTTP API调用是否正常工作
 - 确保认证服务与用户服务之间的通信稳定
 - 监控生产环境中的性能和错误
+
+## 3. 脚本功能增强: 支持单独启动和停止服务
+
+### 修改时间
+2025-08-08
+
+### 修改内容
+1. 添加并增强了 `stop_service` 函数，用于停止单个服务
+   - 接受服务名称参数
+   - 检查服务是否运行
+   - 停止服务进程并清理PID文件
+   - 处理各种异常情况
+   - 当PID文件不存在时，通过端口查找并停止进程，增强了兼容性
+
+2. 重构了 `stop_all_services` 函数
+   - 调用 `stop_service` 函数停止每个服务
+   - 移除了按端口号强制杀死进程的代码，更加安全
+
+3. 在主函数中添加新命令选项
+   - `start-service [service_name]`: 启动单个服务
+   - `stop-service [service_name]`: 停止单个服务
+   - 增加参数验证和错误处理
+
+4. 更新了命令用法说明
+   - 添加新命令选项的描述
+   - 列出可用的服务名称
+
+### 使用示例
+```bash
+# 启动单个服务
+./scripts/start-all-services.sh start-service auth-service
+
+# 停止单个服务
+./scripts/start-all-services.sh stop-service auth-service
+
+# 查看可用服务
+./scripts/start-all-services.sh
+```
+
+### 影响范围
+- 所有服务的启动和停止流程
+- 提高了服务管理的灵活性
+- 减少了不必要的服务重启

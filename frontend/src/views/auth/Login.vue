@@ -67,7 +67,7 @@ const loginForm = reactive({
   username: '',
   password: '',
   captcha: '',
-  captchaToken: ''
+  captcha_id: ''
 })
 const loading = ref(false)
 const captchaUrl = ref('')
@@ -94,8 +94,8 @@ const rules = {
 const refreshCaptcha = async () => {
   try {
     const result = await authAPI.getCaptcha()
-    loginForm.captchaToken = result.data.token
-    captchaUrl.value = result.data.image
+    loginForm.captcha_id = result.captcha_id
+    captchaUrl.value = 'data:image/png;base64,' + result.image_base64
   } catch (error) {
     ElMessage.error('获取验证码失败，请重试')
     console.error('Get captcha error:', error)
@@ -113,9 +113,10 @@ const handleLogin = async () => {
     const loginParams: LoginParams = {
       username: loginForm.username,
       password: loginForm.password,
-      captcha: loginForm.captcha,
-      captchaToken: loginForm.captchaToken
+      captcha_code: loginForm.captcha,
+      captcha_id: loginForm.captcha_id
     }
+    console.log(loginParams)
     await authStore.login(loginParams)
     ElMessage.success('登录成功')
     // 检查是否有重定向路径

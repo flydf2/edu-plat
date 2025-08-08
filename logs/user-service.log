@@ -20,10 +20,13 @@
 [GIN-debug] GET    /students/:id/profile     --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*StudentHandler).GetStudentProfile-fm (5 handlers)
 [GIN-debug] PUT    /students/:id/profile     --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*StudentHandler).UpdateStudentProfile-fm (5 handlers)
 [GIN-debug] GET    /students                 --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*StudentHandler).ListStudents-fm (5 handlers)
-{"level":"INFO","location":"main.go:57","message":"Starting HTTP server on :8083","time":"2025-08-07 20:35:04.650"}
+{"level":"INFO","location":"main.go:57","message":"Starting HTTP server on :8083","time":"2025-08-08 16:37:14.411"}
 [GIN-debug] [WARNING] You trusted all proxies, this is NOT safe. We recommend you to set a value.
 Please check https://pkg.go.dev/github.com/gin-gonic/gin#readme-don-t-trust-all-proxies for details.
 [GIN-debug] Listening and serving HTTP on :8083
-[GIN-debug] [ERROR] listen tcp :8083: bind: address already in use
-{"level":"FATAL","location":"main.go:59","message":"Failed to start HTTP server: listen tcp :8083: bind: address already in use","time":"2025-08-07 20:35:04.650"}
-exit status 1
+[GIN] 2025/08/08 - 16:37:49 | 404 |         437ns |             ::1 | GET      "/health"
+[GIN] 2025/08/08 - 18:17:18 | 404 |         603ns |       127.0.0.1 | POST     "/api/v1/users/register"
+[GIN] 2025/08/08 - 18:17:19 | 404 |         864ns |       127.0.0.1 | POST     "/api/v1/users/register"
+[GIN] 2025/08/08 - 18:17:21 | 404 |         532ns |       127.0.0.1 | POST     "/api/v1/users/register"
+[GIN] 2025/08/08 - 18:18:35 | 404 |         518ns |       127.0.0.1 | POST     "/api/v1/users/register"
+[GIN] 2025/08/08 - 18:22:01 | 404 |         656ns |       127.0.0.1 | POST     "/api/v1/users/register"

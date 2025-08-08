@@ -23,26 +23,29 @@ interface RegisterResult {
 export interface LoginParams {
   username: string
   password: string
-  captcha: string
-  captchaToken: string
+  captcha_id: string
+  captcha_code: string
 }
 
 export interface LoginResult {
   access_token: string
   refresh_token: string
-  expires_in: number
 }
 
 export interface CaptchaResult {
-  token: string
-  image: string
+  captcha_id: string
+  image_base64: string
+}
+
+export interface VerifyCaptchaResult {
+  valid: boolean
 }
 
 export const authAPI = {
   // 用户注册
   register: (data: RegisterParams) => {
     return request<RegisterResult>({
-      url: '/users/register',
+      url: '/api/v1/users/register',
       method: 'post',
       data
     })
@@ -50,15 +53,17 @@ export const authAPI = {
 
   // 获取验证码
   getCaptcha: () => {
-    return request<{ data: CaptchaResult }>({
-      url: '/auth/captcha',
-      method: 'get'
+    return request<CaptchaResult>({
+      url: '/api/v1/auth/captcha',
+      method: 'get',
+      // 绕过统一响应处理
+      transformResponse: [(data) => JSON.parse(data)]
     })
   },
   
   // 验证验证码
   verifyCaptcha: (data: { captcha_id: string, captcha_code: string }) => {
-    return request({
+    return request<{ data: VerifyCaptchaResult }>({
       url: '/api/v1/auth/verify-captcha',
       method: 'post',
       data
@@ -67,8 +72,8 @@ export const authAPI = {
   
   // 用户登录
   login: (data: LoginParams) => {
-    return request<LoginResult>({
-      url: '/auth/login',
+    return request<{ data: LoginResult }>({
+      url: '/api/v1/auth/login',
       method: 'post',
       data
     })

@@ -113,20 +113,52 @@ check_health() {
     fi
 }
 
+# 停止单个服务
+stop_service() {
+    local service_name=$1
+    local port=$(get_service_port "$service_name")
+    
+    echo "🛑 停止 $service_name (端口: $port)..."
+    
+    local pid_file="$LOG_DIR/$service_name.pid"
+    local pid
+    
+    # 尝试从PID文件获取PID
+    if [ -f "$pid_file" ]; then
+        pid=$(cat "$pid_file")
+        if ps -p $pid > /dev/null; then
+            echo "🛑 停止 $service_name (PID: $pid)"
+            kill $pid
+            rm -f "$pid_file"
+            echo "✅ $service_name 已停止"
+            return 0
+        else
+            echo "⚠️ $service_name 未运行 (PID文件存在但进程不存在)"
+            rm -f "$pid_file"
+        fi
+    fi
+    
+    # 如果PID文件不存在或进程已结束，尝试通过端口查找进程
+    if [ -n "$port" ] && [ "$port" != "0" ]; then
+        pid=$(lsof -t -i:$port)
+        if [ -n "$pid" ]; then
+            echo "🛑 发现 $service_name 进程在端口 $port 上运行 (PID: $pid)"
+            kill $pid
+            echo "✅ $service_name 已停止"
+            return 0
+        fi
+    fi
+    
+    echo "⚠️ $service_name 未运行"
+    return 1
+}
+
 # 停止所有服务
 stop_all_services() {
     echo "🛑 停止所有服务..."
     
     for service_name in "${SERVICE_NAMES[@]}"; do
-        local pid_file="$LOG_DIR/$service_name.pid"
-        if [ -f "$pid_file" ]; then
-            local pid=$(cat "$pid_file")
-            if ps -p $pid > /dev/null; then
-                echo "🛑 停止 $service_name (PID: $pid)"
-                kill $pid
-                rm -f "$pid_file"
-            fi
-        fi
+        stop_service "$service_name"
     done
     
     echo "✅ 所有服务已停止"
@@ -220,15 +252,54 @@ main() {
                 ls -la "$LOG_DIR"/*.log 2>/dev/null || echo "暂无日志文件"
             fi
             ;;
+        "start-service")
+            if [ -n "$2" ]; then
+                local service_name=$2
+                local port=$(get_service_port "$service_name")
+                if [ "$port" != "0" ]; then
+                    start_service "$service_name" "$port"
+                else
+                    echo "❌ 无效的服务名称: $service_name"
+                    echo "可用的服务: ${SERVICE_NAMES[*]}"
+                    exit 1
+                fi
+            else
+                echo "❌ 请指定服务名称"
+                echo "用法: $0 start-service [service_name]"
+                echo "可用的服务: ${SERVICE_NAMES[*]}"
+                exit 1
+            fi
+            ;;
+        "stop-service")
+            if [ -n "$2" ]; then
+                local service_name=$2
+                local port=$(get_service_port "$service_name")
+                if [ "$port" != "0" ]; then
+                    stop_service "$service_name"
+                else
+                    echo "❌ 无效的服务名称: $service_name"
+                    echo "可用的服务: ${SERVICE_NAMES[*]}"
+                    exit 1
+                fi
+            else
+                echo "❌ 请指定服务名称"
+                echo "用法: $0 stop-service [service_name]"
+                echo "可用的服务: ${SERVICE_NAMES[*]}"
+                exit 1
+            fi
+            ;;
         *)
-            echo "用法: $0 {start|stop|restart|status|logs [service_name]}"
+            echo "用法: $0 {start|stop|restart|status|logs [service_name]|start-service [service_name]|stop-service [service_name]}"
             echo ""
             echo "命令说明:"
-            echo "  start   - 启动所有服务"
-            echo "  stop    - 停止所有服务"
-            echo "  restart - 重启所有服务"
-            echo "  status  - 显示服务状态"
-            echo "  logs    - 查看日志 (可指定服务名)"
+            echo "  start             - 启动所有服务"
+            echo "  stop              - 停止所有服务"
+            echo "  restart           - 重启所有服务"
+            echo "  status            - 显示服务状态"
+            echo "  logs [service_name] - 查看日志 (可指定服务名)"
+            echo "  start-service [service_name] - 启动单个服务"
+            echo "  stop-service [service_name]  - 停止单个服务"
+            echo "可用的服务: ${SERVICE_NAMES[*]}"
             exit 1
             ;;
     esac
@@ -238,4 +309,4 @@ main() {
 trap 'stop_all_services; exit 0' INT
 
 # 执行主函数
-main "$@" 
+main "$@"

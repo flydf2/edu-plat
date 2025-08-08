@@ -17,7 +17,7 @@ const service: AxiosInstance = axios.create({
 })
 
 // 重试配置
-const MAX_RETRY_COUNT = 2
+const MAX_RETRY_COUNT = 0
 const RETRY_DELAY = 1000
 
 // 重试函数
@@ -59,7 +59,12 @@ service.interceptors.response.use(
   (response: AxiosResponse) => {
     const res = response.data
     
-    // 统一处理响应格式
+    // 对验证码接口特殊处理
+    if (response.config.url === '/api/v1/auth/captcha') {
+      return res
+    }
+    
+    // 统一处理其他响应格式
     if (res.code !== 200) {
       ElMessage.error(res.message || '请求失败')
       

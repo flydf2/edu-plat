@@ -2,6 +2,10 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
+
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/router"
@@ -9,9 +13,6 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/database"
 	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/logger"
 	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/redis"
-	"os"
-	"os/signal"
-	"syscall"
 )
 
 func main() {
@@ -44,12 +45,12 @@ func main() {
 	studentRepo := repository.NewStudentRepository(db)
 
 	// 初始化服务
-userService := service.NewUserService(cfg, userRepo, teacherRepo, studentRepo, redisClient)
-teacherService := service.NewTeacherService(teacherRepo, userRepo)
-studentService := service.NewStudentService(studentRepo, userRepo)
+	userService := service.NewUserService(cfg, userRepo, teacherRepo, studentRepo, redisClient)
+	teacherService := service.NewTeacherService(teacherRepo, userRepo)
+	studentService := service.NewStudentService(studentRepo, userRepo)
 
 	// 初始化路由
-r := router.InitRouter(cfg, userService, teacherService, studentService)
+	r := router.InitRouter(cfg, userService, teacherService, studentService)
 
 	// 启动服务器
 	go func() {

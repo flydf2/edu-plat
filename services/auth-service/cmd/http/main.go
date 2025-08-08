@@ -75,7 +75,6 @@ func main() {
 		public.POST("/login", authHandler.Login)
 		public.POST("/refresh", authHandler.RefreshToken)
 		public.POST("/logout", authHandler.Logout)
-		public.GET("/validate", authHandler.ValidateToken)
 		public.GET("/captcha", authHandler.GenerateCaptcha)
 		public.POST("/verify-captcha", authHandler.VerifyCaptcha)
 
@@ -85,7 +84,7 @@ func main() {
 	protected := router.Group("/api/v1/auth")
 	protected.Use(middleware.AuthMiddleware(authServiceInstance, logger))
 	{
-
+		protected.GET("/validate", authHandler.ValidateToken)
 	}
 
 	// 启动服务器

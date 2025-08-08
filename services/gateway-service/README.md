@@ -121,6 +121,10 @@ jwt:
   secret: your-secret-key
   expires_in: 24h
   skip_paths:             # 免认证路径
+    - /api/v1/auth/health
+    - /api/v1/auth/validate
+    - /api/v1/auth/captcha
+    - /api/v1/auth/verify-captcha
     - /api/v1/auth/login
     - /api/v1/auth/register
     - /health

@@ -11,6 +11,6 @@
 [GIN-debug] GET    /api/v1/payments/order/:order_id --> github.com/edt-platform/service-edt-plat/services/payment-service/internal/handler.(*PaymentHandler).GetPaymentsByOrderID-fm (7 handlers)
 [GIN-debug] GET    /api/v1/payments/user     --> github.com/edt-platform/service-edt-plat/services/payment-service/internal/handler.(*PaymentHandler).GetUserPayments-fm (7 handlers)
 [GIN-debug] POST   /api/v1/payments/:id/refund --> github.com/edt-platform/service-edt-plat/services/payment-service/internal/handler.(*PaymentHandler).InitiateRefund-fm (7 handlers)
-{"level":"info","timestamp":"2025-08-07T20:35:20.725+0800","caller":"logger/logger.go:91","msg":"Starting HTTP server","port":8086}
-{"level":"fatal","timestamp":"2025-08-07T20:35:20.725+0800","caller":"logger/logger.go:106","msg":"Failed to start server","error":"listen tcp :8086: bind: address already in use","stacktrace":"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger.(*zapLogger).Fatal\n\t/System/Volumes/Data/webcode/service-edt-plat/services/payment-service/pkg/logger/logger.go:106\nmain.main.func1\n\t/System/Volumes/Data/webcode/service-edt-plat/services/payment-service/cmd/http/main.go:84"}
-exit status 1
+{"level":"info","timestamp":"2025-08-08T16:37:29.916+0800","caller":"logger/logger.go:91","msg":"Starting HTTP server","port":8086}
+{"level":"info","timestamp":"2025-08-08T16:37:49.123+0800","caller":"logger/logger.go:91","msg":"Request processed","method":"GET","path":"/health","status":404,"duration":0.000000208,"client_ip":"::1"}
+[GIN] 2025/08/08 - 16:37:49 | 404 |   18.501806ms |             ::1 | GET      "/health"

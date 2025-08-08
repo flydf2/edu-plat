@@ -14,9 +14,10 @@ import (
 	"strconv"
 	"time"
 
+	"go.uber.org/zap"
+
 	"github.com/dchest/captcha"
 	"github.com/golang-jwt/jwt/v5"
-	"go.uber.org/zap"
 	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
 )
 
@@ -206,19 +207,36 @@ func (s *authService) ValidateToken(ctx context.Context, token string) (int64, s
 	return userIDInt64, claims.Username, nil
 }
 
+// generateRandomNumberString 生成指定长度的随机数字字符串
+func generateRandomNumberString(length int) string {
+	const digits = "0123456789"
+	result := make([]byte, length)
+	for i := range result {
+		result[i] = digits[mathrand.Intn(len(digits))]
+	}
+	return string(result)
+}
+
 // GenerateCaptcha 生成验证码
 func (s *authService) GenerateCaptcha(ctx context.Context) (string, string, error) {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 
 	// 生成验证码ID
-	captchaID := captcha.NewLen(6)
+	captchaID := captcha.NewLen(4)
 
-	// 生成随机验证码代码
-	captchaCode := generateRandomNumberString(6)
+	// 生成只包含数字的验证码代码（4位）
+	captchaCode := make([]byte, 4)
+	for i := range captchaCode {
+		// 生成0-9之间的随机整数作为验证码值
+		captchaCode[i] = byte(mathrand.Intn(10))
+	}
+
+	// 转换为字符串形式存储到Redis
+	captchaCodeStr := fmt.Sprintf("%d%d%d%d", captchaCode[0], captchaCode[1], captchaCode[2], captchaCode[3])
 
 	// 存储验证码到Redis，设置5分钟过期
 	expiryTime := time.Now().Add(5 * time.Minute)
-	err := s.repo.StoreCaptcha(ctx, captchaID, captchaCode, expiryTime)
+	err := s.repo.StoreCaptcha(ctx, captchaID, captchaCodeStr, expiryTime)
 	if err != nil {
 		log.Error("Failed to store captcha", zap.Error(err))
 		return "", "", err
@@ -226,7 +244,7 @@ func (s *authService) GenerateCaptcha(ctx context.Context) (string, string, erro
 
 	// 生成验证码图片
 	var buf bytes.Buffer
-	img := captcha.NewImage(captchaID, []byte(captchaCode), 200, 80)
+	img := captcha.NewImage(captchaID, captchaCode, 200, 80)
 	if err := png.Encode(&buf, img); err != nil {
 		log.Error("Failed to encode captcha image", zap.Error(err))
 		return "", "", err
@@ -341,19 +359,6 @@ func generateRandomString(length int) string {
 	return base64.URLEncoding.EncodeToString(bytes)[:length]
 }
 
-// generateRandomNumberString 生成指定长度的随机数字字符串
-func generateRandomNumberString(length int) string {
-	// 定义数字字符集
-	digits := "0123456789"
-
-	// 生成随机字符串
-	result := make([]byte, length)
-	for i := range result {
-		result[i] = digits[mathrand.Intn(len(digits))]
-	}
-
-	return string(result)
-}
 
 // Claims JWT声明
 type Claims struct {

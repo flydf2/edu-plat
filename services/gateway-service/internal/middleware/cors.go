@@ -46,6 +46,11 @@ func CORSMiddleware(cfg *config.CORSConfig) gin.HandlerFunc {
 		}
 
 		if c.Request.Method == "OPTIONS" {
+			c.Header("Access-Control-Allow-Origin", "*")
+			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			c.Header("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization, X-Requested-With")
+			c.Header("Access-Control-Expose-Headers", "Content-Length, Content-Type")
+			c.Header("Access-Control-Allow-Credentials", "true")
 			c.AbortWithStatus(204)
 			return
 		}
