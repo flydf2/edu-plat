@@ -29,6 +29,6 @@
     "paths": {
       "@/*": ["./src/*"]
     },
-    "types": ["vite/client", "element-plus/global"]
+    "types": ["vite/client"]
   }
 } 

@@ -1,4 +1,5 @@
-@import './variables.scss';
+@use 'sass:color';
+@use './variables' as v;
 
 // 重置样式
 * {
@@ -15,26 +16,26 @@ body {
   padding: 0;
   font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 
               'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
-  font-size: $font-size-md;
-  line-height: $line-height-md;
-  color: $text-primary;
-  background-color: $bg-color-page;
+  font-size: v.$font-size-md;
+  line-height: v.$line-height-md;
+  color: v.$text-primary;
+  background-color: v.$bg-color-page;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 // 链接样式
 a {
-  color: $primary-color;
+  color: v.$primary-color;
   text-decoration: none;
-  transition: $transition-fast;
+  transition: v.$transition-fast;
   
   &:hover {
-    color: lighten($primary-color, 10%);
+    color: color.scale(v.$primary-color, $lightness: 26.7%);
   }
   
   &:focus {
-    outline: 2px solid $primary-color;
+    outline: 2px solid v.$primary-color;
     outline-offset: 2px;
   }
 }
@@ -67,16 +68,16 @@ img {
 }
 
 ::-webkit-scrollbar-track {
-  background: $bg-color;
+  background: v.$bg-color;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: $border-base;
+  background: v.$border-base;
   border-radius: 3px;
   
   &:hover {
-    background: darken($border-base, 10%);
+    background: color.scale(v.$border-base, $lightness: -11.3%);
   }
 }
 
@@ -85,15 +86,15 @@ img {
 .text-left { text-align: left; }
 .text-right { text-align: right; }
 
-.text-primary { color: $text-primary; }
-.text-regular { color: $text-regular; }
-.text-secondary { color: $text-secondary; }
-.text-placeholder { color: $text-placeholder; }
+.text-primary { color: v.$text-primary; }
+.text-regular { color: v.$text-regular; }
+.text-secondary { color: v.$text-secondary; }
+.text-placeholder { color: v.$text-placeholder; }
 
-.text-success { color: $success-color; }
-.text-warning { color: $warning-color; }
-.text-danger { color: $danger-color; }
-.text-info { color: $info-color; }
+.text-success { color: v.$success-color; }
+.text-warning { color: v.$warning-color; }
+.text-danger { color: v.$danger-color; }
+.text-info { color: v.$info-color; }
 
 // 布局工具类
 .flex { display: flex; }
@@ -124,29 +125,29 @@ img {
 .mb-0 { margin-bottom: 0; }
 .ml-0 { margin-left: 0; }
 
-.m-xs { margin: $spacing-xs; }
-.mt-xs { margin-top: $spacing-xs; }
-.mr-xs { margin-right: $spacing-xs; }
-.mb-xs { margin-bottom: $spacing-xs; }
-.ml-xs { margin-left: $spacing-xs; }
+.m-xs { margin: v.$spacing-xs; }
+.mt-xs { margin-top: v.$spacing-xs; }
+.mr-xs { margin-right: v.$spacing-xs; }
+.mb-xs { margin-bottom: v.$spacing-xs; }
+.ml-xs { margin-left: v.$spacing-xs; }
 
-.m-sm { margin: $spacing-sm; }
-.mt-sm { margin-top: $spacing-sm; }
-.mr-sm { margin-right: $spacing-sm; }
-.mb-sm { margin-bottom: $spacing-sm; }
-.ml-sm { margin-left: $spacing-sm; }
+.m-sm { margin: v.$spacing-sm; }
+.mt-sm { margin-top: v.$spacing-sm; }
+.mr-sm { margin-right: v.$spacing-sm; }
+.mb-sm { margin-bottom: v.$spacing-sm; }
+.ml-sm { margin-left: v.$spacing-sm; }
 
-.m-md { margin: $spacing-md; }
-.mt-md { margin-top: $spacing-md; }
-.mr-md { margin-right: $spacing-md; }
-.mb-md { margin-bottom: $spacing-md; }
-.ml-md { margin-left: $spacing-md; }
+.m-md { margin: v.$spacing-md; }
+.mt-md { margin-top: v.$spacing-md; }
+.mr-md { margin-right: v.$spacing-md; }
+.mb-md { margin-bottom: v.$spacing-md; }
+.ml-md { margin-left: v.$spacing-md; }
 
-.m-lg { margin: $spacing-lg; }
-.mt-lg { margin-top: $spacing-lg; }
-.mr-lg { margin-right: $spacing-lg; }
-.mb-lg { margin-bottom: $spacing-lg; }
-.ml-lg { margin-left: $spacing-lg; }
+.m-lg { margin: v.$spacing-lg; }
+.mt-lg { margin-top: v.$spacing-lg; }
+.mr-lg { margin-right: v.$spacing-lg; }
+.mb-lg { margin-bottom: v.$spacing-lg; }
+.ml-lg { margin-left: v.$spacing-lg; }
 
 .p-0 { padding: 0; }
 .pt-0 { padding-top: 0; }
@@ -154,56 +155,56 @@ img {
 .pb-0 { padding-bottom: 0; }
 .pl-0 { padding-left: 0; }
 
-.p-xs { padding: $spacing-xs; }
-.pt-xs { padding-top: $spacing-xs; }
-.pr-xs { padding-right: $spacing-xs; }
-.pb-xs { padding-bottom: $spacing-xs; }
-.pl-xs { padding-left: $spacing-xs; }
+.p-xs { padding: v.$spacing-xs; }
+.pt-xs { padding-top: v.$spacing-xs; }
+.pr-xs { padding-right: v.$spacing-xs; }
+.pb-xs { padding-bottom: v.$spacing-xs; }
+.pl-xs { padding-left: v.$spacing-xs; }
 
-.p-sm { padding: $spacing-sm; }
-.pt-sm { padding-top: $spacing-sm; }
-.pr-sm { padding-right: $spacing-sm; }
-.pb-sm { padding-bottom: $spacing-sm; }
-.pl-sm { padding-left: $spacing-sm; }
+.p-sm { padding: v.$spacing-sm; }
+.pt-sm { padding-top: v.$spacing-sm; }
+.pr-sm { padding-right: v.$spacing-sm; }
+.pb-sm { padding-bottom: v.$spacing-sm; }
+.pl-sm { padding-left: v.$spacing-sm; }
 
-.p-md { padding: $spacing-md; }
-.pt-md { padding-top: $spacing-md; }
-.pr-md { padding-right: $spacing-md; }
-.pb-md { padding-bottom: $spacing-md; }
-.pl-md { padding-left: $spacing-md; }
+.p-md { padding: v.$spacing-md; }
+.pt-md { padding-top: v.$spacing-md; }
+.pr-md { padding-right: v.$spacing-md; }
+.pb-md { padding-bottom: v.$spacing-md; }
+.pl-md { padding-left: v.$spacing-md; }
 
-.p-lg { padding: $spacing-lg; }
-.pt-lg { padding-top: $spacing-lg; }
-.pr-lg { padding-right: $spacing-lg; }
-.pb-lg { padding-bottom: $spacing-lg; }
-.pl-lg { padding-left: $spacing-lg; }
+.p-lg { padding: v.$spacing-lg; }
+.pt-lg { padding-top: v.$spacing-lg; }
+.pr-lg { padding-right: v.$spacing-lg; }
+.pb-lg { padding-bottom: v.$spacing-lg; }
+.pl-lg { padding-left: v.$spacing-lg; }
 
 // 阴影工具类
-.shadow-light { box-shadow: $box-shadow-light; }
-.shadow-base { box-shadow: $box-shadow-base; }
-.shadow-dark { box-shadow: $box-shadow-dark; }
+.shadow-light { box-shadow: v.$box-shadow-light; }
+.shadow-base { box-shadow: v.$box-shadow-base; }
+.shadow-dark { box-shadow: v.$box-shadow-dark; }
 
 // 圆角工具类
-.rounded-sm { border-radius: $border-radius-sm; }
-.rounded-md { border-radius: $border-radius-md; }
-.rounded-lg { border-radius: $border-radius-lg; }
-.rounded-xl { border-radius: $border-radius-xl; }
+.rounded-sm { border-radius: v.$border-radius-sm; }
+.rounded-md { border-radius: v.$border-radius-md; }
+.rounded-lg { border-radius: v.$border-radius-lg; }
+.rounded-xl { border-radius: v.$border-radius-xl; }
 .rounded-full { border-radius: 50%; }
 
 // 响应式工具类
-@media (max-width: $breakpoint-sm) {
+@media (max-width: v.$breakpoint-sm) {
   .hidden-xs { display: none !important; }
 }
 
-@media (min-width: $breakpoint-sm) and (max-width: $breakpoint-md) {
+@media (min-width: v.$breakpoint-sm) and (max-width: v.$breakpoint-md) {
   .hidden-sm { display: none !important; }
 }
 
-@media (min-width: $breakpoint-md) and (max-width: $breakpoint-lg) {
+@media (min-width: v.$breakpoint-md) and (max-width: v.$breakpoint-lg) {
   .hidden-md { display: none !important; }
 }
 
-@media (min-width: $breakpoint-lg) {
+@media (min-width: v.$breakpoint-lg) {
   .hidden-lg { display: none !important; }
 }
 

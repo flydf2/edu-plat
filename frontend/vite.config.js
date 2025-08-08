@@ -4,6 +4,7 @@ import { resolve } from 'path'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
+import fs from 'fs'
 
 export default defineConfig({
   plugins: [
@@ -30,25 +31,54 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
-        additionalData: `@import "@/assets/styles/variables.scss";`
+        api: 'modern-compiler' // 使用现代Sass编译器
       }
     }
   },
   server: {
     port: 3000,
-    host: true,
+    host: '0.0.0.0',
+    // 启用热重载
+    hmr: {
+      overlay: true
+    },
+    // 优化开发服务器性能
+    fs: {
+      strict: false
+    },
+
+    // 减少代理超时时间
     proxy: {
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '')
+        timeout: 10000,
+        proxyTimeout: 10000,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/api/, ''),
+        configure: (proxy, options) => {
+          proxy.on('error', (err, req, res) => {
+            console.log('proxy error', err);
+          });
+          proxy.on('proxyReq', (proxyReq, req, res) => {
+            console.log('Sending Request to the Target:', req.method, req.url);
+          });
+          proxy.on('proxyRes', (proxyRes, req, res) => {
+            console.log('Received Response from the Target:', proxyRes.statusCode, req.url);
+          });
+        }
       },
       '/auth': {
-        target: 'http://localhost:8081',
+        target: 'http://localhost:8080',
         changeOrigin: true,
+        timeout: 10000,
+        proxyTimeout: 10000,
+        secure: false,
         rewrite: (path) => path.replace(/^\/auth/, '/api/v1/auth')
       }
-    }
+    },
+    // 启用CORS
+    cors: true
   },
   build: {
     outDir: 'dist',
@@ -92,6 +122,13 @@ export default defineConfig({
       'element-plus',
       'dayjs',
       'echarts'
-    ]
+    ],
+    // 强制预构建依赖
+    force: false
+  },
+  // 启用esbuild优化
+  esbuild: {
+    target: 'es2020',
+    drop: ['console', 'debugger']
   }
-}) 
+})

@@ -1,4 +1,12 @@
 import { createApp } from 'vue'
+import type { App as AppType } from 'vue'
+
+// 扩展Window接口，添加__VUE_APP__属性
+declare global {
+  interface Window {
+    __VUE_APP__?: AppType
+  }
+}
 import App from './App.vue'
 import router from './router'
 import store from './store'
@@ -7,7 +15,7 @@ import store from './store'
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
-import zhCn from 'element-plus/locale/zh-cn'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 
 // 全局样式
 import '@/assets/styles/global.scss'
@@ -45,5 +53,5 @@ app.mount('#app')
 // 开发环境下的调试工具
 if (import.meta.env.DEV) {
   // 暴露应用实例到全局，便于调试
-  window.__VUE_APP__ = app
-} 
+  (window as Window & { __VUE_APP__?: AppType }).__VUE_APP__ = app
+}

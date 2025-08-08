@@ -17,7 +17,7 @@
           </div>
         </div>
         <div class="hero-image">
-          <img src="/images/hero-illustration.svg" alt="在线教育" />
+          <img src="" alt="在线教育" />
         </div>
       </div>
     </div>
@@ -103,6 +103,8 @@ const learnMore = () => {
 </script>
 
 <style lang="scss" scoped>
+@use "@/assets/styles/variables" as vars;
+
 .home-page {
   min-height: 100vh;
 }
@@ -167,7 +169,7 @@ const learnMore = () => {
     font-size: 2.5rem;
     font-weight: 600;
     margin-bottom: 60px;
-    color: $text-primary;
+    color: vars.$text-primary;
   }
   
   .features-grid {
@@ -188,7 +190,7 @@ const learnMore = () => {
     }
     
     .feature-icon {
-      color: $primary-color;
+      color: vars.$primary-color;
       margin-bottom: 20px;
     }
     
@@ -196,11 +198,11 @@ const learnMore = () => {
       font-size: 1.5rem;
       font-weight: 600;
       margin-bottom: 15px;
-      color: $text-primary;
+      color: vars.$text-primary;
     }
     
     p {
-      color: $text-regular;
+      color: vars.$text-regular;
       line-height: 1.6;
     }
   }
@@ -222,13 +224,13 @@ const learnMore = () => {
     .stat-number {
       font-size: 3rem;
       font-weight: 700;
-      color: $primary-color;
+      color: vars.$primary-color;
       margin-bottom: 10px;
     }
     
     .stat-label {
       font-size: 1.1rem;
-      color: $text-regular;
+      color: vars.$text-regular;
     }
   }
 }

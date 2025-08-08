@@ -1,0 +1,392 @@
+<template>
+  <div class="teacher-dashboard-page">
+    <div class="container">
+      <div class="page-header">
+        <h1>教师仪表板</h1>
+        <p>管理您的课程和学生</p>
+      </div>
+
+      <div class="stats-overview">
+        <el-statistic
+          v-for="(stat, index) in dashboardStats"
+          :key="index"
+          :value="stat.value"
+          :precision="stat.precision || 0"
+          :prefix="stat.prefix || ''"
+          :suffix="stat.suffix || ''"
+          class="stat-card"
+        >
+          <template #label>
+            <span class="stat-label">{{ stat.label }}</span>
+          </template>
+        </el-statistic>
+      </div>
+
+      <div class="dashboard-content">
+        <div class="course-performance">
+          <el-card title="课程表现" class="performance-card">
+            <div class="chart-container">
+              <el-chart :height="300">
+                <el-tooltip />
+                <el-x-axis
+                  dataKey="name"
+                  :axisLabel="{ interval: 0, rotate: 30 }"
+                />
+                <el-y-axis />
+                <el-legend />
+                <el-bar
+                  dataKey="students"
+                  name="学生数量"
+                  :style="{ fill: '#409eff' }"
+                />
+                <el-line
+                  type="monotone"
+                  dataKey="rating"
+                  name="评分"
+                  :style="{ stroke: '#f56c6c', strokeWidth: 2 }"
+                  yAxisIndex="1"
+                />
+                <el-y-axis
+                  yAxisIndex="1"
+                  orientation="right"
+                  :domain="[0, 5]"
+                />
+              </el-chart>
+            </div>
+          </el-card>
+        </div>
+
+        <div class="recent-students">
+          <el-card title="最近报名学生" class="students-card">
+            <el-table
+              :data="recentStudents"
+              border
+              style="width: 100%"
+              class="students-table"
+            >
+              <el-table-column prop="name" label="学生姓名" width="150" />
+              <el-table-column prop="courseName" label="课程名称" width="200" />
+              <el-table-column prop="enrollDate" label="报名日期" width="180" />
+              <el-table-column prop="progress" label="学习进度" width="120" :formatter="formatProgress" />
+              <el-table-column label="查看详情" width="100" fixed="right">
+                <template #default="scope">
+                  <el-button type="primary" size="small" @click="viewStudentDetail(scope.row.id)">
+                    详情
+                  </el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </el-card>
+        </div>
+      </div>
+
+      <div class="upcoming-tasks">
+        <el-card title="待办任务" class="tasks-card">
+          <el-timeline>
+            <el-timeline-item
+              v-for="(task, index) in upcomingTasks"
+              :key="index"
+              :timestamp="task.time"
+              :icon="task.icon"
+            >
+              <div class="task-content">
+                <h4 class="task-title">{{ task.title }}</h4>
+                <p class="task-description">{{ task.description }}</p>
+                <div class="task-actions">
+                  <el-button
+                    v-if="!task.completed"
+                    type="primary"
+                    size="small"
+                    @click="markAsCompleted(index)"
+                  >
+                    标记完成
+                  </el-button>
+                  <span v-else class="completed-tag">已完成</span>
+                </div>
+              </div>
+            </el-timeline-item>
+          </el-timeline>
+        </el-card>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { Calendar, Clock, Check, Warning } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+
+declare interface DashboardStat {
+  label: string
+  value: number
+  prefix?: string
+  suffix?: string
+  precision?: number
+}
+
+declare interface CourseData {
+  name: string
+  students: number
+  rating: number
+}
+
+declare interface RecentStudent {
+  id: number
+  name: string
+  avatar: string
+  courseName: string
+  enrollDate: string
+  progress: number
+}
+
+declare interface UpcomingTask {
+  title: string
+  description: string
+  time: string
+  icon: any
+  completed: boolean
+}
+
+const router = useRouter()
+const dashboardStats = ref<DashboardStat[]>([])
+const courseData = ref<CourseData[]>([])
+const recentStudents = ref<RecentStudent[]>([])
+const upcomingTasks = ref<UpcomingTask[]>([])
+
+// 格式化进度
+const formatProgress = (row: RecentStudent) => {
+  return row.progress + '%'
+}
+
+// 查看学生详情
+const viewStudentDetail = (studentId: number) => {
+  router.push(`/teacher/students/${studentId}`)
+}
+
+// 标记任务完成
+const markAsCompleted = (index: number) => {
+  upcomingTasks.value[index].completed = true
+  ElMessage.success('任务已标记为完成')
+}
+
+// 加载仪表板数据
+const loadDashboardData = () => {
+  // 实际应用中，这里应该调用API获取数据
+  // 模拟数据
+  dashboardStats.value = [
+    { label: '已发布课程', value: 4, suffix: '门' },
+    { label: '学生总数', value: 128, suffix: '人' },
+    { label: '平均评分', value: 4.7, suffix: '', precision: 1 },
+    { label: '总收入', value: 25600, prefix: '￥', suffix: '' }
+  ]
+
+  courseData.value = [
+    { name: '高等数学基础', students: 35, rating: 4.8 },
+    { name: '线性代数', students: 28, rating: 4.6 },
+    { name: '概率论与数理统计', students: 32, rating: 4.7 },
+    { name: '复变函数', students: 33, rating: 4.9 }
+  ]
+
+  recentStudents.value = [
+    {
+      id: 1001,
+      name: '张三',
+      avatar: 'https://picsum.photos/id/1027/100/100',
+      courseName: '高等数学基础',
+      enrollDate: '2023-06-20',
+      progress: 85
+    },
+    {
+      id: 1002,
+      name: '李四',
+      avatar: 'https://picsum.photos/id/1025/100/100',
+      courseName: '线性代数',
+      enrollDate: '2023-06-19',
+      progress: 60
+    },
+    {
+      id: 1003,
+      name: '王五',
+      avatar: 'https://picsum.photos/id/1066/100/100',
+      courseName: '概率论与数理统计',
+      enrollDate: '2023-06-18',
+      progress: 45
+    },
+    {
+      id: 1004,
+      name: '赵六',
+      avatar: 'https://picsum.photos/id/1074/100/100',
+      courseName: '复变函数',
+      enrollDate: '2023-06-17',
+      progress: 90
+    }
+  ]
+
+  upcomingTasks.value = [
+    {
+      title: '课程作业批改',
+      description: '批改高等数学基础课程的第一次作业',
+      time: '2023-06-22 14:00',
+      icon: 'Clock',
+      completed: false
+    },
+    {
+      title: '在线答疑',
+      description: '线性代数课程的在线答疑 session',
+      time: '2023-06-23 19:00',
+      icon: 'Calendar',
+      completed: false
+    },
+    {
+      title: '新课程发布',
+      description: '发布新的微积分课程大纲',
+      time: '2023-06-25 10:00',
+      icon: 'Warning',
+      completed: false
+    },
+    {
+      title: '学生期中评教',
+      description: '查看并回复学生的期中评教反馈',
+      time: '2023-06-20 09:00',
+      icon: 'Check',
+      completed: true
+    }
+  ]
+}
+
+// 初始加载
+onMounted(() => {
+  loadDashboardData()
+})
+</script>
+
+<style lang="scss" scoped>
+.teacher-dashboard-page {
+  min-height: 100vh;
+  background-color: #f5f7fa;
+  padding: 20px 0;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.page-header {
+  margin-bottom: 30px;
+
+  h1 {
+    font-size: 2rem;
+    color: #303133;
+    margin-bottom: 10px;
+  }
+
+  p {
+    font-size: 1.1rem;
+    color: #606266;
+  }
+}
+
+.stats-overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.stat-card {
+  flex: 1;
+  min-width: 150px;
+  background-color: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  text-align: center;
+
+  .stat-label {
+    font-size: 0.9rem;
+    color: #606266;
+  }
+}
+
+.dashboard-content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.course-performance,
+.recent-students {
+  flex: 1;
+  min-width: 300px;
+}
+
+.performance-card,
+.students-card,
+.tasks-card {
+  height: 100%;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.chart-container {
+  width: 100%;
+  height: 300px;
+}
+
+.students-table {
+  .el-table__header-wrapper {
+    background-color: #f5f7fa;
+  }
+}
+
+.upcoming-tasks {
+  margin-bottom: 30px;
+}
+
+.task-content {
+  background-color: #f0f9ff;
+  padding: 10px 15px;
+  border-radius: 8px;
+
+  .task-title {
+    font-size: 1rem;
+    font-weight: 500;
+    color: #303133;
+    margin-bottom: 5px;
+  }
+
+  .task-description {
+    font-size: 0.9rem;
+    color: #606266;
+    margin-bottom: 10px;
+  }
+
+  .task-actions {
+    display: flex;
+    justify-content: flex-end;
+
+    .completed-tag {
+      color: #67c23a;
+      font-size: 0.8rem;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .stats-overview {
+    flex-direction: column;
+  }
+
+  .stat-card {
+    min-width: 100%;
+  }
+
+  .dashboard-content {
+    flex-direction: column;
+  }
+}
+</style>

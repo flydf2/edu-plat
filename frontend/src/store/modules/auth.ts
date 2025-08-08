@@ -1,17 +1,23 @@
 import { defineStore } from 'pinia'
+import { authAPI, type LoginParams, type LoginResult } from '@/api/auth'
 
-interface User {
-  id: number
+export interface UserInfo {
+  id: string
   username: string
   email: string
+  phone: string
   role: 'student' | 'teacher' | 'admin'
+  avatar: string
+  created_at: string
+  updated_at: string
 }
 
 interface AuthState {
   isAuthenticated: boolean
-  user: User | null
+  user: UserInfo | null
   token: string | null
   refreshToken: string | null
+  permissions: string[]
 }
 
 export const useAuthStore = defineStore('auth', {
@@ -19,7 +25,8 @@ export const useAuthStore = defineStore('auth', {
     isAuthenticated: false,
     user: null,
     token: null,
-    refreshToken: null
+    refreshToken: null,
+    permissions: []
   }),
   
   getters: {
@@ -31,16 +38,61 @@ export const useAuthStore = defineStore('auth', {
   },
   
   actions: {
-    // 设置用户信息
-    setUser(user: User) {
-      this.user = user
-      this.isAuthenticated = true
+    // 登录
+    async login(loginData: LoginParams) {
+      try {
+        const response = await authAPI.login(loginData)
+        this.token = response.data.access_token
+        this.refreshToken = response.data.refresh_token
+        this.isAuthenticated = true
+        
+        // 获取用户信息
+        await this.fetchUserInfo()
+        
+        return Promise.resolve(response)
+      } catch (error) {
+        return Promise.reject(error)
+      }
     },
     
-    // 设置令牌
-    setTokens(token: string, refreshToken: string) {
-      this.token = token
-      this.refreshToken = refreshToken
+    // 登出
+    async logout() {
+      try {
+        await authAPI.logout()
+      } catch (error) {
+        console.error('Logout error:', error)
+      } finally {
+        this.clearAuth()
+      }
+    },
+    
+    // 获取用户信息
+    async fetchUserInfo() {
+      try {
+        const response = await authAPI.validateToken()
+        const userInfo: UserInfo = response.data
+        this.user = userInfo
+        return userInfo
+      } catch (error) {
+        this.clearAuth()
+        throw error
+      }
+    },
+    
+    // 刷新令牌
+    async refreshTokenAction() {
+      try {
+        if (!this.refreshToken) {
+          throw new Error('No refresh token available')
+        }
+        const response = await authAPI.refreshToken(this.refreshToken)
+        this.token = response.data.access_token
+        this.refreshToken = response.data.refresh_token
+        return response
+      } catch (error) {
+        this.clearAuth()
+        throw error
+      }
     },
     
     // 清除认证信息
@@ -49,18 +101,7 @@ export const useAuthStore = defineStore('auth', {
       this.user = null
       this.token = null
       this.refreshToken = null
-    },
-    
-    // 登录 - 简化版本
-    async login(credentials: { username: string; password: string }) {
-      // TODO: 实现实际的登录逻辑
-      console.log('Login with:', credentials)
-    },
-    
-    // 登出
-    async logout() {
-      // TODO: 实现实际的登出逻辑
-      this.clearAuth()
+      this.permissions = []
     }
   },
   
@@ -69,4 +110,4 @@ export const useAuthStore = defineStore('auth', {
     storage: localStorage,
     paths: ['token', 'refreshToken', 'user', 'isAuthenticated']
   }
-}) 
+})

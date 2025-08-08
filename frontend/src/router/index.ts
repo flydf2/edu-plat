@@ -1,45 +1,119 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import type { RouteRecordRaw } from 'vue-router'
+
+// 导入子路由模块
+import studentRoutes from './student'
+import teacherRoutes from './teacher'
+import adminRoutes from './admin'
 
 // 基础路由
-const routes: RouteRecordRaw[] = [
+const baseRoutes = [
   {
     path: '/',
     name: 'Home',
-    component: () => import('@/views/common/Home.vue'),
+    component: () => import('../views/common/Home.vue'),
     meta: { 
       title: '首页',
-      requiresAuth: false
+      requiresAuth: false 
     }
   },
   {
+    path: '/about',
+    name: 'About',
+    component: () => import('../views/common/About.vue'),
+    meta: { 
+      title: '关于我们',
+      requiresAuth: false 
+    }
+  },
+  {
+    path: '/contact',
+    name: 'Contact',
+    component: () => import('../views/common/Contact.vue'),
+    meta: { 
+      title: '联系我们',
+      requiresAuth: false 
+    }
+  },
+  // 通用登录注册路由
+  {
     path: '/login',
     name: 'Login',
-    component: () => import('@/views/auth/Login.vue'),
+    component: () => import('../views/auth/Login.vue'),
     meta: { 
       title: '登录',
-      guest: true
+      guest: true 
     }
   },
   {
     path: '/register',
     name: 'Register',
-    component: () => import('@/views/auth/Register.vue'),
+    component: () => import('../views/auth/Register.vue'),
     meta: { 
       title: '注册',
-      guest: true
-    }
-  },
-  {
-    path: '/:pathMatch(.*)*',
-    name: 'NotFound',
-    component: () => import('@/views/common/NotFound.vue'),
-    meta: {
-      title: '页面未找到'
+      guest: true 
     }
   }
 ]
 
+// 学生路由配置
+const studentRoute = {
+  path: '/student',
+  name: 'StudentLayout',
+  component: () => import('../layout/StudentLayout.vue'),
+  redirect: '/student/dashboard',
+  meta: { 
+    requiresAuth: true,
+    role: 'student' 
+  },
+  children: studentRoutes
+}
+
+// 教师路由配置
+const teacherRoute = {
+  path: '/teacher',
+  name: 'TeacherLayout',
+  component: () => import('../layout/TeacherLayout.vue'),
+  redirect: '/teacher/dashboard',
+  meta: { 
+    requiresAuth: true,
+    role: 'teacher' 
+  },
+  children: teacherRoutes
+}
+
+// 管理员路由配置
+const adminRoute = {
+  path: '/admin',
+  name: 'AdminLayout',
+  component: () => import('../layout/AdminLayout.vue'),
+  redirect: '/admin/dashboard',
+  meta: { 
+    requiresAuth: true,
+    role: 'admin' 
+  },
+  children: adminRoutes
+}
+
+// 404路由
+const notFoundRoute = {
+  path: '/:pathMatch(.*)*',
+  name: 'NotFound',
+  component: () => import('../views/common/NotFound.vue'),
+  meta: { 
+    title: '页面未找到' 
+  }
+}
+
+// 合并所有路由
+const routes = [
+  ...baseRoutes,
+  studentRoute,
+  teacherRoute,
+  adminRoute,
+  notFoundRoute
+]
+
+// 创建路由实例
 const router = createRouter({
   history: createWebHistory(),
   routes,
@@ -52,13 +126,42 @@ const router = createRouter({
   }
 })
 
-// 路由守卫 - 后续完善
+// 全局前置守卫
 router.beforeEach((to, from, next) => {
   // 设置页面标题
-  const title = to.meta.title as string
+  const title = to.meta.title
   document.title = title ? `${title} - 家教平台` : '家教平台'
   
-  next()
+  // 检查是否需要认证
+  const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
+  
+  // 检查是否需要特定角色
+  const requiredRole = to.meta.role
+  
+  // 从localStorage获取用户信息
+  const userInfo = JSON.parse(localStorage.getItem('auth') || 'null')
+  const isAuthenticated = userInfo?.isAuthenticated || false
+  const userRole = userInfo?.user?.role || ''
+  
+  if (requiresAuth && !isAuthenticated) {
+    // 需要认证但未登录，重定向到登录页
+    next({ name: 'Login', query: { redirect: to.fullPath } })
+  } else if (isAuthenticated && to.meta.guest) {
+    // 已登录但访问guest页面，重定向到对应仪表板
+    next(`/${userRole}/dashboard`)
+  } else if (requiredRole && userRole !== requiredRole) {
+    // 需要特定角色但不匹配，重定向到首页
+    next('/')
+  } else {
+    // 其他情况，正常跳转
+    next()
+  }
 })
 
-export default router 
+// 全局后置钩子
+router.afterEach((to, from) => {
+  // 可以在这里添加页面访问统计、加载完成处理等
+  console.log(`路由跳转: ${from.path} → ${to.path}`)
+})
+
+export default router
