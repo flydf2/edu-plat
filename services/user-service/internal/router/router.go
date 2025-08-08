@@ -26,7 +26,7 @@ func InitRouter(cfg *config.Config, userService service.UserService, teacherServ
 	}
 
 	// 公共路由组
-	public := r.Group("/")
+	public := r.Group("/api/v1")
 	{
 		// 用户注册
 		public.POST("/users/register", userHandler.Register)
@@ -35,7 +35,7 @@ func InitRouter(cfg *config.Config, userService service.UserService, teacherServ
 	}
 
 	// 需要认证的路由组
-	auth := r.Group("/")
+	auth := r.Group("/api/v1")
 	auth.Use(middleware.Auth(cfg))
 	{
 		// 用户信息
