@@ -3,10 +3,10 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
 	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
+	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 // AuthMiddleware 认证中间件
@@ -27,7 +27,7 @@ func AuthMiddleware(authService service.AuthService, log logger.Logger) gin.Hand
 		}
 
 		// 验证令牌
-		userID, username, err := authService.ValidateToken(c.Request.Context(), token)
+		userID, username, userData, err := authService.ValidateToken(c.Request.Context(), token)
 		if err != nil {
 			log.Error("Token validation failed", zap.Error(err))
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
@@ -38,6 +38,7 @@ func AuthMiddleware(authService service.AuthService, log logger.Logger) gin.Hand
 		// 将用户信息添加到上下文中
 		c.Set("userID", userID)
 		c.Set("username", username)
+		c.Set("userInfo", userData)
 
 		c.Next()
 	}

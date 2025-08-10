@@ -16,7 +16,7 @@ type AuthService interface {
 	// 刷新令牌
 	RefreshToken(ctx context.Context, refreshToken string) (string, string, error)
 	// 验证令牌
-	ValidateToken(ctx context.Context, token string) (int64, string, error)
+	ValidateToken(ctx context.Context, token string) (int64, string, map[string]interface{}, error)
 	// 生成验证码
 	GenerateCaptcha(ctx context.Context) (string, string, error)
 	// 验证验证码

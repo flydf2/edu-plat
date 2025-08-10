@@ -28,13 +28,19 @@ func (s *authService) Login(ctx context.Context, username string, password strin
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 
 	// 调用用户服务验证用户凭据 (通过HTTP API)
-	userID, err := userservice.GetUserServiceClient().CreateUserServiceRequest(ctx, username, password, ipAddress, userAgent, s.repo)
+	userID, userData, err := userservice.GetUserServiceClient().CreateUserServiceRequest(ctx, username, password, ipAddress, userAgent, s.repo)
 	if err != nil {
 		return "", "", err
 	}
-
+	userData = map[string]interface{}{
+		"role":       userData["role"],
+		"avatar_url": userData["avatar_url"],
+		"phone":      userData["phone"],
+		"email":      userData["email"],
+		"status":     userData["status"],
+	}
 	// 生成访问令牌和刷新令牌
-	accessToken, err := s.generateAccessToken(userID, username)
+	accessToken, err := s.generateAccessToken(userID, username, userData)
 	if err != nil {
 		log.Error("Failed to generate access token", zap.Error(err))
 		return "", "", err
@@ -92,8 +98,16 @@ func (s *authService) RefreshToken(ctx context.Context, refreshToken string) (st
 		return "", "", errors.New("invalid token type for refresh")
 	}
 
+	// 获取用户访问令牌的信息内容
+	accessToken, err := s.repo.FindAccessTokenByUserID(ctx, strconv.FormatInt(token.UserID, 10))
+	// 获取原始临牌的信息内容
+	claims, err := s.parseToken(accessToken.TokenHash)
+	if err != nil {
+		log.Error("Failed to parse token", zap.Error(err))
+		return "", "", err
+	}
 	// 3. 生成新的访问令牌和刷新令牌
-	newAccessToken, err := s.generateAccessToken(token.UserID, "")
+	newAccessToken, err := s.generateAccessToken(token.UserID, claims.Username, claims.UserData)
 	if err != nil {
 		log.Error("Failed to generate new access token", zap.Error(err))
 		return "", "", err
@@ -114,37 +128,37 @@ func (s *authService) RefreshToken(ctx context.Context, refreshToken string) (st
 }
 
 // ValidateToken 验证令牌
-func (s *authService) ValidateToken(ctx context.Context, token string) (int64, string, error) {
+func (s *authService) ValidateToken(ctx context.Context, token string) (int64, string, map[string]interface{}, error) {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 
 	// 1. 查找令牌
 	_, err := s.repo.FindTokenByHash(ctx, token)
 	if err != nil {
 		log.Error("Failed to find token", zap.Error(err))
-		return 0, "", err
+		return 0, "", nil, err
 	}
 
 	// 2. 解析令牌
 	claims, err := s.parseToken(token)
 	if err != nil {
 		log.Error("Failed to parse token", zap.Error(err))
-		return 0, "", err
+		return 0, "", nil, err
 	}
 
 	// 3. 验证令牌是否过期
 	if time.Now().After(claims.ExpiresAt.Time) {
 		log.Warn("Token expired", zap.String("tokenHash", token))
-		return 0, "", errors.New("token expired")
+		return 0, "", nil, errors.New("token expired")
 	}
 
 	// 转换UserID为int64类型
 	userIDInt64, err := strconv.ParseInt(claims.UserID, 10, 64)
 	if err != nil {
 		log.Error("Failed to convert userID to int64", zap.Error(err))
-		return 0, "", err
+		return 0, "", nil, err
 	}
 
-	return userIDInt64, claims.Username, nil
+	return userIDInt64, claims.Username, claims.UserData, nil
 }
 
 // generateRandomNumberString 生成指定长度的随机数字字符串
@@ -211,11 +225,12 @@ func (s *authService) VerifyCaptcha(ctx context.Context, captchaId string, captc
 }
 
 // generateAccessToken 生成访问令牌
-func (s *authService) generateAccessToken(userID int64, username string) (string, error) {
+func (s *authService) generateAccessToken(userID int64, username string, userData map[string]interface{}) (string, error) {
 	// 创建声明
 	claims := &Claims{
 		UserID:    fmt.Sprintf("%d", userID),
 		Username:  username,
+		UserData:  userData,
 		TokenType: "access",
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(s.accessTokenExpiry)),
@@ -303,8 +318,9 @@ func generateRandomString(length int) string {
 
 // Claims JWT声明
 type Claims struct {
-	UserID    string `json:"user_id"`
-	Username  string `json:"username"`
-	TokenType string `json:"token_type"`
+	UserID    string                 `json:"user_id"`
+	Username  string                 `json:"username"`
+	UserData  map[string]interface{} `json:"user_data"`
+	TokenType string                 `json:"token_type"`
 	jwt.RegisteredClaims
 }

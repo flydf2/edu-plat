@@ -4,14 +4,16 @@ import (
 	"context"
 	"time"
 
-	"gorm.io/gorm"
 	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/database"
+	"gorm.io/gorm"
 )
 
 // AuthRepository 认证仓库接口
 type AuthRepository interface {
 	// 创建令牌
 	CreateToken(ctx context.Context, userID int64, tokenHash string, tokenType string, expiresAt time.Time) error
+	// 根据用户ID查找访问令牌
+	FindAccessTokenByUserID(ctx context.Context, userId string) (*AuthToken, error)
 	// 查找令牌
 	FindTokenByHash(ctx context.Context, tokenHash string) (*AuthToken, error)
 	// 使令牌失效
@@ -35,7 +37,7 @@ type authRepository struct {
 // NewAuthRepository 创建认证仓库实例
 func NewAuthRepository(db *gorm.DB, redis database.RedisClient) AuthRepository {
 	return &authRepository{
-		db:  db,
+		db:    db,
 		redis: redis,
 	}
 }

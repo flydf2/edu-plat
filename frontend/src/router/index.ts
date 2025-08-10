@@ -62,7 +62,7 @@ const studentRoute = {
   component: () => import('../layout/StudentLayout.vue'),
   redirect: '/student/dashboard',
   meta: { 
-    requiresAuth: true,
+    requiresAuth: false,
     role: 'student' 
   },
   children: studentRoutes

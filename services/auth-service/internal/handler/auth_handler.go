@@ -151,10 +151,22 @@ func (h *AuthHandler) ValidateToken(c *gin.Context) {
 	if !exists {
 		username = ""
 	}
-
+	userInfo, exists := c.Get("userInfo")
+	if !exists {
+		userInfo = nil
+	}
+	userInfoMap, ok := userInfo.(map[string]interface{})
+	if !ok {
+		userInfoMap = nil
+	}
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"user_id":  userID,
 		"username": username,
+		"role":     userInfoMap["role"],
+		"avatar":   userInfoMap["avatar_url"],
+		"phone":    userInfoMap["phone"],
+		"email":    userInfoMap["email"],
+		"status":   userInfoMap["status"],
 	}))
 }
 
@@ -213,7 +225,7 @@ func AuthMiddleware(authService service.AuthService) gin.HandlerFunc {
 		}
 
 		// 验证令牌
-		userID, username, err := authService.ValidateToken(c.Request.Context(), token)
+		userID, username, userData, err := authService.ValidateToken(c.Request.Context(), token)
 		if err != nil {
 			log.Error("Token validation failed", zap.Error(err))
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
@@ -224,6 +236,7 @@ func AuthMiddleware(authService service.AuthService) gin.HandlerFunc {
 		// 将用户信息存储在上下文中
 		c.Set("userID", userID)
 		c.Set("username", username)
+		c.Set("userInfo", userData)
 
 		c.Next()
 	}

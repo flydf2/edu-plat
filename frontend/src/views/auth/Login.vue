@@ -94,8 +94,9 @@ const rules = {
 const refreshCaptcha = async () => {
   try {
     const result = await authAPI.getCaptcha()
-    loginForm.captcha_id = result.captcha_id
-    captchaUrl.value = 'data:image/png;base64,' + result.image_base64
+    // 正确访问Axios响应中的data属性
+    loginForm.captcha_id = result.data.captcha_id
+    captchaUrl.value = 'data:image/png;base64,' + result.data.image_base64
   } catch (error) {
     ElMessage.error('获取验证码失败，请重试')
     console.error('Get captcha error:', error)
@@ -119,8 +120,25 @@ const handleLogin = async () => {
     await authStore.login(loginParams)
     ElMessage.success('登录成功')
     // 检查是否有重定向路径
-    const redirectPath = router.currentRoute.value.query.redirect as string
-    if (redirectPath) {
+    const route = router.currentRoute.value
+    let redirectPath = route.query.redirect as string | undefined
+    
+    // 确保redirectPath是字符串且不为空
+    if (redirectPath && typeof redirectPath === 'string' && redirectPath.trim()) {
+      // 尝试解析可能的嵌套redirect参数
+      try {
+        // 检查是否是JSON对象格式
+        if (redirectPath.startsWith('{') && redirectPath.endsWith('}')) {
+          const parsed = JSON.parse(redirectPath)
+          if (typeof parsed === 'object' && parsed.query && parsed.query.redirect) {
+            // 如果是对象且包含query.redirect，则使用它
+            redirectPath = parsed.query.redirect as string
+          }
+        }
+      } catch (e) {
+        // 如果解析失败，保持原样
+      }
+      
       router.push(redirectPath)
     } else {
       // 根据用户角色重定向到对应仪表板

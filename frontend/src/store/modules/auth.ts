@@ -42,16 +42,27 @@ export const useAuthStore = defineStore('auth', {
     async login(loginData: LoginParams) {
       try {
         const response = await authAPI.login(loginData)
-        this.token = response.access_token
-        this.refreshToken = response.refresh_token
+        this.token = response.data.access_token
+        this.refreshToken = response.data.refresh_token
         this.isAuthenticated = true
         
         // 获取用户信息
+        // this.fetchUserInfo()
         await this.fetchUserInfo()
-        
+
+        console.log('登录成功，状态已更新:', this.$state)
+        console.log('持久化状态到localStorage...')
+        // 强制持久化到本地
+        localStorage.setItem('auth', JSON.stringify({
+          'token': this.token,
+          'refreshToken': this.refreshToken,
+          'user': this.user,
+          'isAuthenticated': true,
+          'permissions': this.permissions
+        }))
         return Promise.resolve(response)
       } catch (error) {
-        console.info("error", error)
+        console.info('登录错误:', error)
         return Promise.reject(error)
       }
     },
@@ -109,6 +120,11 @@ export const useAuthStore = defineStore('auth', {
   persist: {
     key: 'auth',
     storage: localStorage,
-    paths: ['token', 'refreshToken', 'user', 'isAuthenticated']
+    paths: ['token', 'refreshToken', 'user', 'isAuthenticated'],
+    // 添加序列化和反序列化配置，确保复杂对象正确处理
+    serializer: {
+      serialize: (value) => JSON.stringify(value),
+      deserialize: (value) => JSON.parse(value)
+    }
   }
 })

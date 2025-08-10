@@ -45,7 +45,7 @@ func GetUserServiceClient() *UserServiceClient {
 }
 
 // 创建用户服务请求
-func (c *UserServiceClient) CreateUserServiceRequest(ctx context.Context, username string, password string, ipAddress string, userAgent string, repo repository.AuthRepository) (int64, error) {
+func (c *UserServiceClient) CreateUserServiceRequest(ctx context.Context, username string, password string, ipAddress string, userAgent string, repo repository.AuthRepository) (int64, map[string]interface{}, error) {
 	data := map[string]string{
 		"username": username,
 		"password": password,
@@ -53,15 +53,15 @@ func (c *UserServiceClient) CreateUserServiceRequest(ctx context.Context, userna
 	api := "/api/v1/users/login"
 	req, err := c.createRequest(ctx, api, data)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	// 处理用户服务响应
-	userID, err := c.handleUserServiceResponse(ctx, req, username, ipAddress, userAgent, repo)
+	userID, userData, err := c.handleUserServiceResponse(ctx, req, username, ipAddress, userAgent, repo)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 
-	return userID, nil
+	return userID, userData, nil
 }
 func (c *UserServiceClient) createRequest(ctx context.Context, api string, data map[string]string) (*http.Request, error) {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
@@ -81,13 +81,13 @@ func (c *UserServiceClient) createRequest(ctx context.Context, api string, data 
 }
 
 // 处理用户服务响应
-func (c *UserServiceClient) handleUserServiceResponse(ctx context.Context, req *http.Request, username string, ipAddress string, userAgent string, repo repository.AuthRepository) (int64, error) {
+func (c *UserServiceClient) handleUserServiceResponse(ctx context.Context, req *http.Request, username string, ipAddress string, userAgent string, repo repository.AuthRepository) (int64, map[string]interface{}, error) {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
 		log.Error("Failed to call user service", zap.Error(err))
-		return 0, err
+		return 0, nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -96,7 +96,7 @@ func (c *UserServiceClient) handleUserServiceResponse(ctx context.Context, req *
 			log.Warn("Failed to record login log", zap.Error(err))
 		}
 		log.Error("User service returned non-200 status code", zap.Int("statusCode", resp.StatusCode))
-		return 0, fmt.Errorf("invalid credentials: user service returned status code %d", resp.StatusCode)
+		return 0, nil, fmt.Errorf("invalid credentials: user service returned status code %d", resp.StatusCode)
 	}
 
 	// 解析响应
@@ -105,26 +105,26 @@ func (c *UserServiceClient) handleUserServiceResponse(ctx context.Context, req *
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		log.Error("Failed to read response body", zap.Error(err))
-		return 0, err
+		return 0, nil, err
 	}
 	log.Info("User service response body", zap.String("body", string(body)))
 	if err := json.Unmarshal(body, &loginResponse); err != nil {
 		log.Error("Failed to decode user service response", zap.Error(err))
-		return 0, err
+		return 0, nil, err
 	}
 
 	// 提取用户ID
 	userData, ok := loginResponse["data"].(map[string]interface{})["user"].(map[string]interface{})
 	if !ok {
 		log.Error("Invalid response structure from user service")
-		return 0, errors.New("invalid response from user service")
+		return 0, nil, errors.New("invalid response from user service")
 	}
 
 	userIDFloat, ok := userData["id"].(float64)
 	if !ok {
 		log.Error("Failed to get user ID from response")
-		return 0, errors.New("invalid user ID in response")
+		return 0, nil, errors.New("invalid user ID in response")
 	}
 
-	return int64(userIDFloat), nil
+	return int64(userIDFloat), userData, nil
 }

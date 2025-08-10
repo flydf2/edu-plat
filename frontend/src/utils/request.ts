@@ -72,7 +72,7 @@ service.interceptors.response.use(
       return Promise.reject(new Error(res.message || '请求失败222' + res))
     }
     
-    return res.data
+    return res
   },
   async (error) => {
     console.error('Response error:', error)
