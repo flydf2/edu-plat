@@ -4,23 +4,21 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
 )
 
 // CorsMiddleware 处理跨域请求
 func CorsMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// 使用defer确保在所有情况下都设置CORS头
-		defer func() {
-			// 设置CORS头
-			c.Header("Access-Control-Allow-Origin", "*")
-			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-			c.Header("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization, X-Requested-With")
-			c.Header("Access-Control-Expose-Headers", "Content-Length, Content-Type")
-			c.Header("Access-Control-Allow-Credentials", "true")
-		}()
+		// 设置CORS头
+		c.Header("Access-Control-Allow-Origin", "*")
+		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		c.Header("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization, X-Requested-With")
+		c.Header("Access-Control-Expose-Headers", "Content-Length, Content-Type")
+		c.Header("Access-Control-Allow-Credentials", "true")
 
 		// 处理OPTIONS请求
 		if c.Request.Method == "OPTIONS" {

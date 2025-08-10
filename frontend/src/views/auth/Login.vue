@@ -116,7 +116,6 @@ const handleLogin = async () => {
       captcha_code: loginForm.captcha,
       captcha_id: loginForm.captcha_id
     }
-    console.log(loginParams)
     await authStore.login(loginParams)
     ElMessage.success('登录成功')
     // 检查是否有重定向路径

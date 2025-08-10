@@ -49,7 +49,7 @@ func main() {
 	}
 
 	// 初始化服务层
-	authService := service.NewAuthService(authRepository, cfg.JWT.Secret, accessTokenExpiry, refreshTokenExpiry, cfg.UserServiceURL)
+	authService := service.NewAuthService(authRepository, cfg.JWT.Secret, accessTokenExpiry, refreshTokenExpiry)
 
 	// 创建gRPC服务器实现
 	grpcServer := pb.NewServer(authService)

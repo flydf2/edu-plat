@@ -57,16 +57,20 @@ service.interceptors.request.use(
 // 响应拦截器
 service.interceptors.response.use(
   (response: AxiosResponse) => {
+    console.log(response)
+
     const res = response.data
     
     // 对验证码接口特殊处理
     if (response.config.url === '/api/v1/auth/captcha') {
       return res
     }
-    
+      return res
+
+    console.info(res)
     // 统一处理其他响应格式
-    if (res.code !== 200) {
-      ElMessage.error(res.message || '请求失败')
+    if (res.code !== 200 && res.code !== 204 ) {
+      ElMessage.error(res.message || '请求失败111' + res.code)
       
       // Token过期处理
       if (res.code === 401) {
@@ -75,7 +79,7 @@ service.interceptors.response.use(
         router.push('/login')
       }
       
-      return Promise.reject(new Error(res.message || '请求失败'))
+      return Promise.reject(new Error(res.message || '请求失败222' + res))
     }
     
     return res.data

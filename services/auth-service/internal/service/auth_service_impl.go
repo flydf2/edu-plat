@@ -5,132 +5,74 @@ import (
 	"context"
 	crand "crypto/rand"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"image/png"
 	mathrand "math/rand"
-	"net/http"
 	"strconv"
 	"time"
 
 	"go.uber.org/zap"
 
 	"github.com/dchest/captcha"
-	"github.com/golang-jwt/jwt/v5"
+
 	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
+	"github.com/edt-platform/service-edt-plat/services/auth-service/remote/userservice"
+	"github.com/golang-jwt/jwt/v5"
 )
 
+var UserServiceClient *userservice.UserServiceClient
+
 // Login 登录认证
-func (s *authService) Login(ctx context.Context, username string, password string, captchaId string, captchaCode string, ipAddress string, userAgent string) (string, string, error) {
+func (s *authService) Login(ctx context.Context, username string, password string, ipAddress string, userAgent string) (string, string, error) {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
-	
-	// 1. 验证验证码
-	if !s.VerifyCaptcha(ctx, captchaId, captchaCode) {
-		// 记录失败的登录尝试
-		if err := s.repo.RecordLoginLog(ctx, 0, username, ipAddress, userAgent, false, "Invalid captcha"); err != nil {
-			log.Warn("Failed to record login log", zap.Error(err))
-		}
-		log.Error("Invalid captcha", zap.String("username", username))
-		return "", "", errors.New("invalid captcha")
-	}
-	
-	// 2. 调用用户服务验证用户凭据 (通过HTTP API)
-	client := &http.Client{}
-	
-	data := map[string]string{
-		"username": username,
-		"password": password,
-	}
-	jsonData, err := json.Marshal(data)
+
+	UserServiceClient = userservice.GetUserServiceClient()
+
+	// 调用用户服务验证用户凭据 (通过HTTP API)
+	userID, err := UserServiceClient.CreateUserServiceRequest(ctx, username, password, ipAddress, userAgent, s.repo)
 	if err != nil {
-		log.Error("Failed to marshal login data", zap.Error(err))
 		return "", "", err
 	}
-	
-	req, err := http.NewRequestWithContext(ctx, "POST", s.userServiceURL, bytes.NewBuffer(jsonData))
-	if err != nil {
-		log.Error("Failed to create request", zap.Error(err))
-		return "", "", err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	
-	resp, err := client.Do(req)
-	if err != nil {
-		log.Error("Failed to call user service", zap.Error(err))
-		return "", "", err
-	}
-	defer resp.Body.Close()
-	
-	if resp.StatusCode != http.StatusOK {
-		// 记录失败的登录尝试
-		if err := s.repo.RecordLoginLog(ctx, 0, username, ipAddress, userAgent, false, fmt.Sprintf("User service returned status code: %d", resp.StatusCode)); err != nil {
-			log.Warn("Failed to record login log", zap.Error(err))
-		}
-		log.Error("User service returned non-200 status code", zap.Int("statusCode", resp.StatusCode))
-		return "", "", fmt.Errorf("invalid credentials: user service returned status code %d", resp.StatusCode)
-	}
-	
-	// 解析响应
-	var loginResponse map[string]interface{}
-	if err := json.NewDecoder(resp.Body).Decode(&loginResponse); err != nil {
-		log.Error("Failed to decode user service response", zap.Error(err))
-		return "", "", err
-	}
-	
-	// 提取用户ID
-	userData, ok := loginResponse["data"].(map[string]interface{})["user"].(map[string]interface{})
-	if !ok {
-		log.Error("Invalid response structure from user service")
-		return "", "", errors.New("invalid response from user service")
-	}
-	
-	userIDFloat, ok := userData["id"].(float64)
-	if !ok {
-		log.Error("Failed to get user ID from response")
-		return "", "", errors.New("invalid user ID in response")
-	}
-	
-	userID := int64(userIDFloat)
-	
-	// 2. 生成访问令牌和刷新令牌
+
+	// 生成访问令牌和刷新令牌
 	accessToken, err := s.generateAccessToken(userID, username)
 	if err != nil {
 		log.Error("Failed to generate access token", zap.Error(err))
 		return "", "", err
 	}
-	
+
 	refreshToken, err := s.generateRefreshToken(userID, username)
 	if err != nil {
 		log.Error("Failed to generate refresh token", zap.Error(err))
 		return "", "", err
 	}
-	
-	// 3. 记录登录日志
+
+	// 记录登录日志
 	if err := s.repo.RecordLoginLog(ctx, userID, username, ipAddress, userAgent, true, "Login successful"); err != nil {
 		log.Warn("Failed to record login log", zap.Error(err))
 	}
-	
+
 	return accessToken, refreshToken, nil
 }
 
 // Logout 登出
 func (s *authService) Logout(ctx context.Context, token string) error {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
-	
+
 	// 1. 解析令牌获取用户信息
 	claims, err := s.parseToken(token)
 	if err != nil {
 		log.Error("Failed to parse token", zap.Error(err))
 		return err
 	}
-	
+
 	// 2. 使令牌失效
 	if err := s.repo.InvalidateToken(ctx, token); err != nil {
 		log.Error("Failed to invalidate token", zap.Error(err))
 		return err
 	}
-	
+
 	log.Info("User logged out successfully", zap.String("userID", claims.UserID))
 	return nil
 }
@@ -138,72 +80,72 @@ func (s *authService) Logout(ctx context.Context, token string) error {
 // RefreshToken 刷新令牌
 func (s *authService) RefreshToken(ctx context.Context, refreshToken string) (string, string, error) {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
-	
+
 	// 1. 查找刷新令牌
 	token, err := s.repo.FindTokenByHash(ctx, refreshToken)
 	if err != nil {
 		log.Error("Failed to find refresh token", zap.Error(err))
 		return "", "", err
 	}
-	
+
 	// 2. 验证令牌类型
 	if token.TokenType != "refresh" {
 		log.Warn("Invalid token type for refresh", zap.String("tokenType", token.TokenType))
 		return "", "", errors.New("invalid token type for refresh")
 	}
-	
+
 	// 3. 生成新的访问令牌和刷新令牌
 	newAccessToken, err := s.generateAccessToken(token.UserID, "")
 	if err != nil {
 		log.Error("Failed to generate new access token", zap.Error(err))
 		return "", "", err
 	}
-	
+
 	newRefreshToken, err := s.generateRefreshToken(token.UserID, "")
 	if err != nil {
 		log.Error("Failed to generate new refresh token", zap.Error(err))
 		return "", "", err
 	}
-	
+
 	// 4. 使旧的刷新令牌失效
 	if err := s.repo.InvalidateToken(ctx, refreshToken); err != nil {
 		log.Warn("Failed to invalidate old refresh token", zap.Error(err))
 	}
-	
+
 	return newAccessToken, newRefreshToken, nil
 }
 
 // ValidateToken 验证令牌
 func (s *authService) ValidateToken(ctx context.Context, token string) (int64, string, error) {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
-	
+
 	// 1. 查找令牌
 	_, err := s.repo.FindTokenByHash(ctx, token)
 	if err != nil {
 		log.Error("Failed to find token", zap.Error(err))
 		return 0, "", err
 	}
-	
+
 	// 2. 解析令牌
 	claims, err := s.parseToken(token)
 	if err != nil {
 		log.Error("Failed to parse token", zap.Error(err))
-	return 0, "", err
+		return 0, "", err
 	}
-	
+
 	// 3. 验证令牌是否过期
 	if time.Now().After(claims.ExpiresAt.Time) {
 		log.Warn("Token expired", zap.String("tokenHash", token))
 		return 0, "", errors.New("token expired")
 	}
-	
+
 	// 转换UserID为int64类型
 	userIDInt64, err := strconv.ParseInt(claims.UserID, 10, 64)
 	if err != nil {
 		log.Error("Failed to convert userID to int64", zap.Error(err))
 		return 0, "", err
 	}
-	
+
 	return userIDInt64, claims.Username, nil
 }
 
@@ -235,7 +177,7 @@ func (s *authService) GenerateCaptcha(ctx context.Context) (string, string, erro
 	captchaCodeStr := fmt.Sprintf("%d%d%d%d", captchaCode[0], captchaCode[1], captchaCode[2], captchaCode[3])
 
 	// 存储验证码到Redis，设置5分钟过期
-	expiryTime := time.Now().Add(5 * time.Minute)
+	expiryTime := time.Now().Add(10 * time.Minute)
 	err := s.repo.StoreCaptcha(ctx, captchaID, captchaCodeStr, expiryTime)
 	if err != nil {
 		log.Error("Failed to store captcha", zap.Error(err))
@@ -274,8 +216,8 @@ func (s *authService) VerifyCaptcha(ctx context.Context, captchaId string, captc
 func (s *authService) generateAccessToken(userID int64, username string) (string, error) {
 	// 创建声明
 	claims := &Claims{
-		UserID:   fmt.Sprintf("%d", userID),
-		Username: username,
+		UserID:    fmt.Sprintf("%d", userID),
+		Username:  username,
 		TokenType: "access",
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(s.accessTokenExpiry)),
@@ -283,19 +225,19 @@ func (s *authService) generateAccessToken(userID int64, username string) (string
 			NotBefore: jwt.NewNumericDate(time.Now()),
 		},
 	}
-	
+
 	// 创建令牌
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	
+
 	// 签名并获取完整的编码后的字符串令牌
 	signedToken, err := token.SignedString([]byte(s.jwtSecret))
 	if err != nil {
 		return "", err
 	}
-	
+
 	// 存储令牌到数据库
 	// 这里省略了实际的存储逻辑
-	
+
 	return signedToken, nil
 }
 
@@ -303,8 +245,8 @@ func (s *authService) generateAccessToken(userID int64, username string) (string
 func (s *authService) generateRefreshToken(userID int64, username string) (string, error) {
 	// 创建声明
 	claims := &Claims{
-		UserID:   fmt.Sprintf("%d", userID),
-		Username: "", // 刷新令牌不需要存储用户名
+		UserID:    fmt.Sprintf("%d", userID),
+		Username:  "", // 刷新令牌不需要存储用户名
 		TokenType: "refresh",
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(s.refreshTokenExpiry)),
@@ -312,21 +254,21 @@ func (s *authService) generateRefreshToken(userID int64, username string) (strin
 			NotBefore: jwt.NewNumericDate(time.Now()),
 		},
 	}
-	
+
 	// 创建令牌
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	
+
 	// 签名并获取完整的编码后的字符串令牌
 	signedToken, err := token.SignedString([]byte(s.jwtSecret))
 	if err != nil {
 		return "", err
 	}
-	
+
 	// 存储刷新令牌到数据库
 	if err := s.repo.CreateToken(context.Background(), userID, signedToken, "refresh", claims.ExpiresAt.Time); err != nil {
 		return "", err
 	}
-	
+
 	return signedToken, nil
 }
 
@@ -340,15 +282,15 @@ func (s *authService) parseToken(tokenString string) (*Claims, error) {
 		}
 		return []byte(s.jwtSecret), nil
 	})
-	
+
 	if err != nil {
 		return nil, err
 	}
-	
+
 	if !token.Valid {
 		return nil, errors.New("invalid token")
 	}
-	
+
 	return claims, nil
 }
 
@@ -359,11 +301,10 @@ func generateRandomString(length int) string {
 	return base64.URLEncoding.EncodeToString(bytes)[:length]
 }
 
-
 // Claims JWT声明
 type Claims struct {
-	UserID   string `json:"user_id"`
-	Username string `json:"username"`
+	UserID    string `json:"user_id"`
+	Username  string `json:"username"`
 	TokenType string `json:"token_type"`
 	jwt.RegisteredClaims
 }

@@ -41,7 +41,9 @@ export const useAuthStore = defineStore('auth', {
     // 登录
     async login(loginData: LoginParams) {
       try {
+        console.log("loginData", loginData)
         const response = await authAPI.login(loginData)
+        console.log("response", response)
         this.token = response.data.access_token
         this.refreshToken = response.data.refresh_token
         this.isAuthenticated = true
@@ -51,6 +53,7 @@ export const useAuthStore = defineStore('auth', {
         
         return Promise.resolve(response)
       } catch (error) {
+        console.info("error", error)
         return Promise.reject(error)
       }
     },

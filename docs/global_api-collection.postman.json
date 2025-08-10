@@ -22,12 +22,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{
-  \"username\": \"student1\",
-  \"email\": \"student1@example.com\",
-  \"password\": \"password123\",
-  \"phone\": \"13800138000\",
-  \"role\": \"student\"}"
+              "raw": "{\"username\": \"student1\",\"email\": \"student1@example.com\",\"password\": \"password123\",\"phone\": \"13800138000\",\"role\": \"student\"}"
             },
             "url": {
               "raw": "{{base_url}}/users/register",
@@ -49,12 +44,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{
-  \"username\": \"student1\",
-  \"email\": \"student1@example.com\",
-  \"password\": \"password123\",
-  \"phone\": \"13800138000\",
-  \"role\": \"student\"}"
+                  "raw": "{\"username\": \"student1\",\"email\": \"student1@example.com\",\"password\": \"password123\",\"phone\": \"13800138000\",\"role\": \"student\"}"
                 },
                 "url": {
                   "raw": "{{base_url}}/users/register",
@@ -64,20 +54,7 @@
               },
               "status": "OK",
               "code": 200,
-              "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"id\": 1,
-    \"username\": \"student1\",
-    \"email\": \"student1@example.com\",
-    \"phone\": \"13800138000\",
-    \"role\": \"student\",
-    \"status\": \"active\",
-    \"created_at\": \"2023-07-10T10:15:30+08:00\"}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T10:15:30+08:00\"}",
+              "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"username\": \"student1\",\"email\": \"student1@example.com\",\"phone\": \"13800138000\",\"role\": \"student\",\"status\": \"active\",\"created_at\": \"2023-07-10T10:15:30+08:00\"}},\"errors\": null,\"timestamp\": \"2023-07-10T10:15:30+08:00\"}",
               "header": [
                 {
                   "key": "Content-Type",
@@ -99,9 +76,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{
-  \"username\": \"student1\",
-  \"password\": \"password123\"}"
+              "raw": "{\"username\": \"student1\",\"password\": \"password123\"}"
             },
             "url": {
               "raw": "{{base_url}}/users/login",
@@ -123,9 +98,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{
-  \"username\": \"student1\",
-  \"password\": \"password123\"}"
+                  "raw": "{\"username\": \"student1\",\"password\": \"password123\"}"
                 },
                 "url": {
                   "raw": "{{base_url}}/users/login",
@@ -135,19 +108,7 @@
               },
               "status": "OK",
               "code": 200,
-              "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"user\": {
-      \"id\": 1,
-      \"username\": \"student1\",
-      \"email\": \"student1@example.com\",
-      \"role\": \"student\"},
-    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\"}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T10:20:30+08:00\"}",
+              "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"user\": {\"id\": 1,\"username\": \"student1\",\"email\": \"student1@example.com\",\"role\": \"student\"},\"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\"}},\"errors\": null,\"timestamp\": \"2023-07-10T10:20:30+08:00\"}",
               "header": [
                 {
                   "key": "Content-Type",
@@ -201,24 +162,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"id\": 1,
-    \"username\": \"student1\",
-    \"email\": \"student1@example.com\",
-    \"phone\": \"13800138000\",
-    \"role\": \"student\",
-    \"real_name\": \"张三\",
-    \"avatar_url\": \"https://example.com/avatar.jpg\",
-    \"gender\": 1,
-    \"birth_date\": \"2005-01-01\",
-    \"status\": \"active\",
-    \"created_at\": \"2023-07-10T10:15:30+08:00\"}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T10:25:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"username\": \"student1\",\"email\": \"student1@example.com\",\"phone\": \"13800138000\",\"role\": \"student\",\"real_name\": \"张三\",\"avatar_url\": \"https://example.com/avatar.jpg\",\"gender\": 1,\"birth_date\": \"2005-01-01\",\"status\": \"active\",\"created_at\": \"2023-07-10T10:15:30+08:00\"}},\"errors\": null,\"timestamp\": \"2023-07-10T10:25:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -244,11 +188,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{
-  \"real_name\": \"张三\",
-  \"avatar_url\": \"https://example.com/avatar.jpg\",
-  \"gender\": 1,
-  \"birth_date\": \"2005-01-01\"}"
+                  "raw": "{\"real_name\": \"张三\",\"avatar_url\": \"https://example.com/avatar.jpg\",\"gender\": 1,\"birth_date\": \"2005-01-01\"}"
                 },
                 "url": {
                   "raw": "{{base_url}}/users/1",
@@ -274,11 +214,7 @@
                     ],
                     "body": {
                       "mode": "raw",
-                      "raw": "{
-  \"real_name\": \"张三\",
-  \"avatar_url\": \"https://example.com/avatar.jpg\",
-  \"gender\": 1,
-  \"birth_date\": \"2005-01-01\"}"
+                      "raw": "{\"real_name\": \"张三\",\"avatar_url\": \"https://example.com/avatar.jpg\",\"gender\": 1,\"birth_date\": \"2005-01-01\"}"
                     },
                     "url": {
                       "raw": "{{base_url}}/users/1",
@@ -288,19 +224,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"id\": 1,
-    \"username\": \"student1\",
-    \"real_name\": \"张三\",
-    \"avatar_url\": \"https://example.com/avatar.jpg\",
-    \"gender\": 1,
-    \"birth_date\": \"2005-01-01\"}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T10:30:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"username\": \"student1\",\"real_name\": \"张三\",\"avatar_url\": \"https://example.com/avatar.jpg\",\"gender\": 1,\"birth_date\": \"2005-01-01\"}},\"errors\": null,\"timestamp\": \"2023-07-10T10:30:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -366,16 +290,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"id\": 1,
-    \"username\": \"student1\",
-    \"avatar_url\": \"https://example.com/new-avatar.jpg\"}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T10:35:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"username\": \"student1\",\"avatar_url\": \"https://example.com/new-avatar.jpg\"}},\"errors\": null,\"timestamp\": \"2023-07-10T10:35:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -421,12 +336,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": null,
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T10:40:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": null,\"errors\": null,\"timestamp\": \"2023-07-10T10:40:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -500,30 +410,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"list\": [
-      {
-        \"id\": 1,
-        \"username\": \"student1\",
-        \"email\": \"student1@example.com\",
-        \"role\": \"student\",
-        \"status\": \"active\"},
-      {
-        \"id\": 2,
-        \"username\": \"student2\",
-        \"email\": \"student2@example.com\",
-        \"role\": \"student\",
-        \"status\": \"active\"}
-    ],
-    \"total\": 2,
-    \"page\": 1,
-    \"size\": 10}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T10:45:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"list\": [{\"id\": 1,\"username\": \"student1\",\"email\": \"student1@example.com\",\"role\": \"student\",\"status\": \"active\"},{\"id\": 2,\"username\": \"student2\",\"email\": \"student2@example.com\",\"role\": \"student\",\"status\": \"active\"}],\"total\": 2,\"page\": 1,\"size\": 10}},\"errors\": null,\"timestamp\": \"2023-07-10T10:45:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -554,14 +441,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{
-  \"education\": \"本科\",
-  \"major\": \"数学\",
-  \"university\": \"北京大学\",
-  \"experience_years\": 3,
-  \"subjects\": [\"math\", \"english\"],
-  \"certificate_urls\": [\"https://example.com/cert.jpg\"],
-  \"introduction\": \"数学专业教师，3年教学经验...\"}"
+                  "raw": "{\"education\": \"本科\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 3,\"subjects\": [\"math\", \"english\"],\"certificate_urls\": [\"https://example.com/cert.jpg\"],\"introduction\": \"数学专业教师，3年教学经验...\"}"
                 },
                 "url": {
                   "raw": "{{base_url}}/teachers/3/certification",
@@ -587,14 +467,7 @@
                     ],
                     "body": {
                       "mode": "raw",
-                      "raw": "{
-  \"education\": \"本科\",
-  \"major\": \"数学\",
-  \"university\": \"北京大学\",
-  \"experience_years\": 3,
-  \"subjects\": [\"math\", \"english\"],
-  \"certificate_urls\": [\"https://example.com/cert.jpg\"],
-  \"introduction\": \"数学专业教师，3年教学经验...\"}"
+                      "raw": "{\"education\": \"本科\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 3,\"subjects\": [\"math\", \"english\"],\"certificate_urls\": [\"https://example.com/cert.jpg\"],\"introduction\": \"数学专业教师，3年教学经验...\"}"
                     },
                     "url": {
                       "raw": "{{base_url}}/teachers/3/certification",
@@ -604,24 +477,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"id\": 1,
-    \"user_id\": 3,
-    \"education\": \"本科\",
-    \"major\": \"数学\",
-    \"university\": \"北京大学\",
-    \"experience_years\": 3,
-    \"subjects\": [\"math\", \"english\"],
-    \"certificate_urls\": [\"https://example.com/cert.jpg\"],
-    \"introduction\": \"数学专业教师，3年教学经验...\",
-    \"verification_status\": \"pending\",
-    \"created_at\": \"2023-07-10T11:00:30+08:00\"}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T11:00:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"user_id\": 3,\"education\": \"本科\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 3,\"subjects\": [\"math\", \"english\"],\"certificate_urls\": [\"https://example.com/cert.jpg\"],\"introduction\": \"数学专业教师，3年教学经验...\",\"verification_status\": \"pending\",\"created_at\": \"2023-07-10T11:00:30+08:00\"}},\"errors\": null,\"timestamp\": \"2023-07-10T11:00:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -667,27 +523,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"id\": 1,
-    \"user_id\": 3,
-    \"education\": \"本科\",
-    \"major\": \"数学\",
-    \"university\": \"北京大学\",
-    \"experience_years\": 3,
-    \"subjects\": [\"math\", \"english\"],
-    \"certificate_urls\": [\"https://example.com/cert.jpg\"],
-    \"introduction\": \"数学专业教师，3年教学经验...\",
-    \"verification_status\": \"approved\",
-    \"hourly_rate\": 200.0,
-    \"location\": \"北京市\",
-    \"created_at\": \"2023-07-10T11:00:30+08:00\",
-    \"updated_at\": \"2023-07-10T11:30:30+08:00\"}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T11:15:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"user_id\": 3,\"education\": \"本科\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 3,\"subjects\": [\"math\", \"english\"],\"certificate_urls\": [\"https://example.com/cert.jpg\"],\"introduction\": \"数学专业教师，3年教学经验...\",\"verification_status\": \"approved\",\"hourly_rate\": 200.0,\"location\": \"北京市\",\"created_at\": \"2023-07-10T11:00:30+08:00\",\"updated_at\": \"2023-07-10T11:30:30+08:00\"}},\"errors\": null,\"timestamp\": \"2023-07-10T11:15:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -713,15 +549,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{
-  \"education\": \"硕士\",
-  \"major\": \"数学\",
-  \"university\": \"北京大学\",
-  \"experience_years\": 5,
-  \"subjects\": [\"math\", \"physics\"],
-  \"introduction\": \"数学专业教师，5年教学经验...\",
-  \"hourly_rate\": 250.0,
-  \"location\": \"北京市\"}"
+                  "raw": "{\"education\": \"硕士\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 5,\"subjects\": [\"math\", \"physics\"],\"introduction\": \"数学专业教师，5年教学经验...\",\"hourly_rate\": 250.0,\"location\": \"北京市\"}"
                 },
                 "url": {
                   "raw": "{{base_url}}/teachers/3/profile",
@@ -747,15 +575,7 @@
                     ],
                     "body": {
                       "mode": "raw",
-                      "raw": "{
-  \"education\": \"硕士\",
-  \"major\": \"数学\",
-  \"university\": \"北京大学\",
-  \"experience_years\": 5,
-  \"subjects\": [\"math\", \"physics\"],
-  \"introduction\": \"数学专业教师，5年教学经验...\",
-  \"hourly_rate\": 250.0,
-  \"location\": \"北京市\"}"
+                      "raw": "{\"education\": \"硕士\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 5,\"subjects\": [\"math\", \"physics\"],\"introduction\": \"数学专业教师，5年教学经验...\",\"hourly_rate\": 250.0,\"location\": \"北京市\"}"
                     },
                     "url": {
                       "raw": "{{base_url}}/teachers/3/profile",
@@ -765,24 +585,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"id\": 1,
-    \"user_id\": 3,
-    \"education\": \"硕士\",
-    \"major\": \"数学\",
-    \"university\": \"北京大学\",
-    \"experience_years\": 5,
-    \"subjects\": [\"math\", \"physics\"],
-    \"introduction\": \"数学专业教师，5年教学经验...\",
-    \"hourly_rate\": 250.0,
-    \"location\": \"北京市\",
-    \"updated_at\": \"2023-07-10T11:30:30+08:00\"}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T11:30:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"user_id\": 3,\"education\": \"硕士\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 5,\"subjects\": [\"math\", \"physics\"],\"introduction\": \"数学专业教师，5年教学经验...\",\"hourly_rate\": 250.0,\"location\": \"北京市\",\"updated_at\": \"2023-07-10T11:30:30+08:00\"}},\"errors\": null,\"timestamp\": \"2023-07-10T11:30:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -856,34 +659,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"list\": [
-      {
-        \"id\": 1,
-        \"user_id\": 3,
-        \"name\": \"李老师\",
-        \"subjects\": [\"math\", \"english\"],
-        \"hourly_rate\": 200.0,
-        \"location\": \"北京市\",
-        \"verification_status\": \"approved\"},
-      {
-        \"id\": 2,
-        \"user_id\": 4,
-        \"name\": \"王老师\",
-        \"subjects\": [\"math\", \"physics\"],
-        \"hourly_rate\": 220.0,
-        \"location\": \"上海市\",
-        \"verification_status\": \"approved\"}
-    ],
-    \"total\": 2,
-    \"page\": 1,
-    \"size\": 10}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T11:45:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"list\": [{\"id\": 1,\"user_id\": 3,\"name\": \"李老师\",\"subjects\": [\"math\", \"english\"],\"hourly_rate\": 200.0,\"location\": \"北京市\",\"verification_status\": \"approved\"},{\"id\": 2,\"user_id\": 4,\"name\": \"王老师\",\"subjects\": [\"math\", \"physics\"],\"hourly_rate\": 220.0,\"location\": \"上海市\",\"verification_status\": \"approved\"}],\"total\": 2,\"page\": 1,\"size\": 10}},\"errors\": null,\"timestamp\": \"2023-07-10T11:45:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -909,9 +685,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{
-  \"status\": \"approved\",
-  \"reject_reason\": \"\"}"
+                  "raw": "{\"status\": \"approved\",\"reject_reason\": \"\"}"
                 },
                 "url": {
                   "raw": "{{base_url}}/teachers/3/verification",
@@ -937,9 +711,7 @@
                     ],
                     "body": {
                       "mode": "raw",
-                      "raw": "{
-  \"status\": \"approved\",
-  \"reject_reason\": \"\"}"
+                      "raw": "{\"status\": \"approved\",\"reject_reason\": \"\"}"
                     },
                     "url": {
                       "raw": "{{base_url}}/teachers/3/verification",
@@ -949,12 +721,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": null,
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T12:00:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": null,\"errors\": null,\"timestamp\": \"2023-07-10T12:00:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -1000,24 +767,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"id\": 1,
-    \"user_id\": 3,
-    \"education\": \"本科\",
-    \"major\": \"数学\",
-    \"university\": \"北京大学\",
-    \"experience_years\": 3,
-    \"subjects\": [\"math\", \"english\"],
-    \"introduction\": \"数学专业教师，3年教学经验...\",
-    \"verification_status\": \"approved\",
-    \"hourly_rate\": 200.0,
-    \"location\": \"北京市\"}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T12:15:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"user_id\": 3,\"education\": \"本科\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 3,\"subjects\": [\"math\", \"english\"],\"introduction\": \"数学专业教师，3年教学经验...\",\"verification_status\": \"approved\",\"hourly_rate\": 200.0,\"location\": \"北京市\"}},\"errors\": null,\"timestamp\": \"2023-07-10T12:15:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -1068,23 +818,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"id\": 1,
-    \"user_id\": 1,
-    \"name\": \"张三\",
-    \"age\": 16,
-    \"grade\": \"高一\",
-    \"school\": \"北京四中\",
-    \"learning_subjects\": [\"math\", \"english\"],
-    \"avatar_url\": \"https://example.com/avatar.jpg\",
-    \"learning_goals\": \"提高数学和英语成绩...\",
-    \"created_at\": \"2023-07-10T14:00:30+08:00\"}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T14:00:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"user_id\": 1,\"name\": \"张三\",\"age\": 16,\"grade\": \"高一\",\"school\": \"北京四中\",\"learning_subjects\": [\"math\", \"english\"],\"avatar_url\": \"https://example.com/avatar.jpg\",\"learning_goals\": \"提高数学和英语成绩...\",\"created_at\": \"2023-07-10T14:00:30+08:00\"}  },\"errors\": null,\"timestamp\": \"2023-07-10T14:00:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -1110,14 +844,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{
-  \"name\": \"张三\",
-  \"age\": 16,
-  \"grade\": \"高一\",
-  \"school\": \"北京四中\",
-  \"learning_subjects\": [\"math\", \"english\", \"physics\"],
-  \"avatar_url\": \"https://example.com/new-avatar.jpg\",
-  \"learning_goals\": \"提高数学、英语和物理成绩...\"}"
+                  "raw": "{\"name\": \"张三\",\"age\": 16,\"grade\": \"高一\",\"school\": \"北京四中\",\"learning_subjects\": [\"math\", \"english\", \"physics\"],\"avatar_url\": \"https://example.com/new-avatar.jpg\",\"learning_goals\": \"提高数学、英语和物理成绩...\"}"
                 },
                 "url": {
                   "raw": "{{base_url}}/students/1/profile",
@@ -1143,14 +870,7 @@
                     ],
                     "body": {
                       "mode": "raw",
-                      "raw": "{
-  \"name\": \"张三\",
-  \"age\": 16,
-  \"grade\": \"高一\",
-  \"school\": \"北京四中\",
-  \"learning_subjects\": [\"math\", \"english\", \"physics\"],
-  \"avatar_url\": \"https://example.com/new-avatar.jpg\",
-  \"learning_goals\": \"提高数学、英语和物理成绩...\"}"
+                      "raw": "{\"name\": \"张三\",\"age\": 16,\"grade\": \"高一\",\"school\": \"北京四中\",\"learning_subjects\": [\"math\", \"english\", \"physics\"],\"avatar_url\": \"https://example.com/new-avatar.jpg\",\"learning_goals\": \"提高数学、英语和物理成绩...\"}"
                     },
                     "url": {
                       "raw": "{{base_url}}/students/1/profile",
@@ -1160,23 +880,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"id\": 1,
-    \"user_id\": 1,
-    \"name\": \"张三\",
-    \"age\": 16,
-    \"grade\": \"高一\",
-    \"school\": \"北京四中\",
-    \"learning_subjects\": [\"math\", \"english\", \"physics\"],
-    \"avatar_url\": \"https://example.com/new-avatar.jpg\",
-    \"learning_goals\": \"提高数学、英语和物理成绩...\",
-    \"updated_at\": \"2023-07-10T14:30:30+08:00\"}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T14:30:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"user_id\": 1,\"name\": \"张三\",\"age\": 16,\"grade\": \"高一\",\"school\": \"北京四中\",\"learning_subjects\": [\"math\", \"english\", \"physics\"],\"avatar_url\": \"https://example.com/new-avatar.jpg\",\"learning_goals\": \"提高数学、英语和物理成绩...\",\"updated_at\": \"2023-07-10T14:30:30+08:00\"}},\"errors\": null,\"timestamp\": \"2023-07-10T14:30:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",
@@ -1250,34 +954,7 @@
                   },
                   "status": "OK",
                   "code": 200,
-                  "body": "{
-  \"code\": 200,
-  \"message\": \"success\",
-  \"data\": {
-    \"list\": [
-      {
-        \"id\": 1,
-        \"user_id\": 1,
-        \"name\": \"张三\",
-        \"age\": 16,
-        \"grade\": \"高一\",
-        \"school\": \"北京四中\",
-        \"learning_subjects\": [\"math\", \"english\"]},
-      {
-        \"id\": 2,
-        \"user_id\": 2,
-        \"name\": \"李四\",
-        \"age\": 16,
-        \"grade\": \"高一\",
-        \"school\": \"上海中学\",
-        \"learning_subjects\": [\"math\", \"physics\"]}
-    ],
-    \"total\": 2,
-    \"page\": 1,
-    \"size\": 10}
-  },
-  \"errors\": null,
-  \"timestamp\": \"2023-07-10T15:00:30+08:00\"}",
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"list\": [{\"id\": 1,\"user_id\": 1,\"name\": \"张三\",\"age\": 16,\"grade\": \"高一\",\"school\": \"北京四中\",\"learning_subjects\": [\"math\", \"english\"]},{\"id\": 2,\"user_id\": 2,\"name\": \"李四\",\"age\": 16,\"grade\": \"高一\",\"school\": \"上海中学\",\"learning_subjects\": [\"math\", \"physics\"]}],\"total\": 2,\"page\": 1,\"size\": 10}},\"errors\": null,\"timestamp\": \"2023-07-10T15:00:30+08:00\"}",
                   "header": [
                     {
                       "key": "Content-Type",

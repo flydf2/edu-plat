@@ -11,7 +11,7 @@ import (
 )
 
 // AuthServiceServerImpl 实现AuthServiceServer接口
- type AuthServiceServerImpl struct {
+type AuthServiceServerImpl struct {
 	UnimplementedAuthServiceServer
 	authService service.AuthService
 }
@@ -19,7 +19,7 @@ import (
 // NewServer 创建新的gRPC服务器实现
 func NewServer(authService service.AuthService) *AuthServiceServerImpl {
 	return &AuthServiceServerImpl{
-	authService: authService,
+		authService: authService,
 	}
 }
 
@@ -34,34 +34,32 @@ func (s *AuthServiceServerImpl) Login(ctx context.Context, req *LoginRequest) (*
 
 	// 调用服务层登录方法
 	accessToken, refreshToken, err := s.authService.Login(
-	ctx,
-	req.Username,
-	req.Password,
-	req.CaptchaId,
-	req.CaptchaCode,
-	ipAddress,
-	userAgent,
+		ctx,
+		req.Username,
+		req.Password,
+		ipAddress,
+		userAgent,
 	)
 
 	if err != nil {
 		return &LoginResponse{
-		Code:    400,
-		Message: err.Error(),
-		},
-		err
+				Code:    400,
+				Message: err.Error(),
+			},
+			err
 	}
 
 	// 计算过期时间
 	expiresAt := timestamppb.New(time.Now().Add(24 * time.Hour))
 
 	return &LoginResponse{
-	AccessToken:  accessToken,
-	RefreshToken: refreshToken,
-	ExpiresAt:    expiresAt,
-	Code:         200,
-	Message:      "Login successful",
-	},
-	nil
+			AccessToken:  accessToken,
+			RefreshToken: refreshToken,
+			ExpiresAt:    expiresAt,
+			Code:         200,
+			Message:      "Login successful",
+		},
+		nil
 }
 
 // RefreshToken 实现刷新令牌方法
@@ -73,23 +71,23 @@ func (s *AuthServiceServerImpl) RefreshToken(ctx context.Context, req *RefreshTo
 
 	if err != nil {
 		return &RefreshTokenResponse{
-		Code:    400,
-		Message: err.Error(),
-		},
-		err
+				Code:    400,
+				Message: err.Error(),
+			},
+			err
 	}
 
 	// 计算过期时间
 	expiresAt := timestamppb.New(time.Now().Add(24 * time.Hour))
 
 	return &RefreshTokenResponse{
-	AccessToken:  newAccessToken,
-	RefreshToken: newRefreshToken,
-	ExpiresAt:    expiresAt,
-	Code:         200,
-	Message:      "Token refreshed successfully",
-	},
-	nil
+			AccessToken:  newAccessToken,
+			RefreshToken: newRefreshToken,
+			ExpiresAt:    expiresAt,
+			Code:         200,
+			Message:      "Token refreshed successfully",
+		},
+		nil
 }
 
 // Logout 实现登出方法
@@ -115,23 +113,23 @@ func (s *AuthServiceServerImpl) ValidateToken(ctx context.Context, req *Validate
 
 	if err != nil {
 		return &ValidateTokenResponse{
-		Valid:   false,
-		Code:    400,
-		Message: err.Error(),
-		},
-		err
+				Valid:   false,
+				Code:    400,
+				Message: err.Error(),
+			},
+			err
 	}
 
 	return &ValidateTokenResponse{
-	Valid:    true,
-	UserId:   userID,
-	Username: username,
-	// 注意：这里简化处理，实际应用中应该从用户信息中获取角色
-	Role:     "user",
-	Code:     200,
-	Message:  "Token is valid",
-	},
-	nil
+			Valid:    true,
+			UserId:   userID,
+			Username: username,
+			// 注意：这里简化处理，实际应用中应该从用户信息中获取角色
+			Role:    "user",
+			Code:    200,
+			Message: "Token is valid",
+		},
+		nil
 }
 
 // GenerateCaptcha 实现生成验证码方法
@@ -143,19 +141,19 @@ func (s *AuthServiceServerImpl) GenerateCaptcha(ctx context.Context, req *Genera
 
 	if err != nil {
 		return &GenerateCaptchaResponse{
-		Code:    400,
-		Message: err.Error(),
-		},
-		err
+				Code:    400,
+				Message: err.Error(),
+			},
+			err
 	}
 
 	return &GenerateCaptchaResponse{
-	CaptchaId:    captchaID,
-	CaptchaImage: imageBase64,
-	Code:         200,
-	Message:      "Captcha generated successfully",
-	},
-	nil
+			CaptchaId:    captchaID,
+			CaptchaImage: imageBase64,
+			Code:         200,
+			Message:      "Captcha generated successfully",
+		},
+		nil
 }
 
 // VerifyCaptcha 实现验证验证码方法
@@ -167,17 +165,17 @@ func (s *AuthServiceServerImpl) VerifyCaptcha(ctx context.Context, req *VerifyCa
 
 	if !valid {
 		return &VerifyCaptchaResponse{
-		Success: false,
-		Code:    400,
-		Message: "Invalid captcha",
-		},
-		nil
+				Success: false,
+				Code:    400,
+				Message: "Invalid captcha",
+			},
+			nil
 	}
 
 	return &VerifyCaptchaResponse{
-	Success: true,
-	Code:    200,
-	Message: "Captcha verified successfully",
-	},
-	nil
+			Success: true,
+			Code:    200,
+			Message: "Captcha verified successfully",
+		},
+		nil
 }

@@ -32,3 +32,5 @@ logging:
 app:
   name: auth-service
   version: 1.0.0
+
+user_service_url: http://localhost:8083

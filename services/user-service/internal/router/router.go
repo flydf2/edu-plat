@@ -21,9 +21,9 @@ func InitRouter(cfg *config.Config, userService service.UserService, teacherServ
 	// 注册中间件
 	r.Use(gin.Recovery())
 	// 跨域中间件
-	if cfg.Server.Mode == "dev" {
-		r.Use(middleware.Cors())
-	}
+	// if cfg.Server.Mode == "dev" {
+	r.Use(middleware.Cors())
+	// }
 
 	// 公共路由组
 	public := r.Group("/api/v1")

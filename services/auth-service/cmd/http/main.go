@@ -16,6 +16,7 @@ import (
 	authService "github.com/edt-platform/service-edt-plat/services/auth-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/database"
 	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
+	"github.com/edt-platform/service-edt-plat/services/auth-service/remote/userservice"
 	"github.com/gin-gonic/gin"
 
 	"go.uber.org/zap"
@@ -56,9 +57,10 @@ func main() {
 	if err != nil {
 		logger.Fatal("Failed to parse refresh token expiry", zap.Error(err))
 	}
-
+	// 初始化远程服务
+	userservice.InitServiceClient(conf.UserServiceURL)
 	// 初始化服务层
-	authServiceInstance := authService.NewAuthService(authRepository, conf.JWT.Secret, accessTokenExpiry, refreshTokenExpiry, conf.UserServiceURL)
+	authServiceInstance := authService.NewAuthService(authRepository, conf.JWT.Secret, accessTokenExpiry, refreshTokenExpiry)
 
 	// 初始化处理器
 	authHandler := handler.NewAuthHandler(authServiceInstance)

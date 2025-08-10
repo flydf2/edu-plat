@@ -10,7 +10,7 @@ import (
 // AuthService 认证服务接口
 type AuthService interface {
 	// 登录认证
-	Login(ctx context.Context, username string, password string, captchaId string, captchaCode string, ipAddress string, userAgent string) (string, string, error)
+	Login(ctx context.Context, username string, password string, ipAddress string, userAgent string) (string, string, error)
 	// 登出
 	Logout(ctx context.Context, token string) error
 	// 刷新令牌
@@ -25,20 +25,18 @@ type AuthService interface {
 
 // authService 认证服务实现
 type authService struct {
-	repo repository.AuthRepository
-	jwtSecret string
-	accessTokenExpiry time.Duration
+	repo               repository.AuthRepository
+	jwtSecret          string
+	accessTokenExpiry  time.Duration
 	refreshTokenExpiry time.Duration
-	userServiceURL string
 }
 
 // NewAuthService 创建认证服务实例
-func NewAuthService(repo repository.AuthRepository, jwtSecret string, accessTokenExpiry time.Duration, refreshTokenExpiry time.Duration, userServiceURL string) AuthService {
+func NewAuthService(repo repository.AuthRepository, jwtSecret string, accessTokenExpiry time.Duration, refreshTokenExpiry time.Duration) AuthService {
 	return &authService{
-		repo: repo,
-		jwtSecret: jwtSecret,
-		accessTokenExpiry: accessTokenExpiry,
+		repo:               repo,
+		jwtSecret:          jwtSecret,
+		accessTokenExpiry:  accessTokenExpiry,
 		refreshTokenExpiry: refreshTokenExpiry,
-		userServiceURL: userServiceURL,
 	}
 }
