@@ -1,4 +1,57 @@
-import request from '@/utils/request'
+import axios from 'axios'
+import { ElMessage } from 'element-plus'
+
+// 创建课程服务专用axios实例
+const courseRequest = axios.create({
+  baseURL: import.meta.env.VITE_APP_AUTH_API || 'http://localhost:8081/api/v1',
+  timeout: 8000,
+  headers: {
+    'Content-Type': 'application/json;charset=UTF-8'
+  }
+})
+
+// 请求拦截器
+courseRequest.interceptors.request.use(
+  (config) => {
+    // 添加时间戳避免缓存
+    if (config.method === 'get') {
+      config.params = {
+        ...config.params,
+        _t: Date.now()
+      }
+    }
+    return config
+  },
+  (error) => {
+    console.error('Course request error:', error)
+    return Promise.reject(error)
+  }
+)
+
+// 响应拦截器
+courseRequest.interceptors.response.use(
+  (response) => {
+    const res = response.data
+    if (res.code !== 200 && res.code !== 204) {
+      ElMessage.error(res.message || '课程请求失败')
+      return Promise.reject(new Error(res.message || '课程请求失败'))
+    }
+    return res
+  },
+  (error) => {
+    console.error('Course response error:', error)
+    let errorMessage = '课程网络错误'
+    if (error.response) {
+      errorMessage = error.response.data?.message || `课程请求失败 (${error.response.status})`
+    } else if (error.code === 'ECONNABORTED') {
+      errorMessage = '课程请求超时，请检查网络连接'
+    } else if (error.message.includes('Network Error')) {
+      errorMessage = '课程网络连接失败，请检查网络设置'
+    }
+    ElMessage.error(errorMessage)
+    return Promise.reject(error)
+  }
+)
 
 // 课程信息接口
 export interface Course {
@@ -103,7 +156,7 @@ export interface SearchCourseParams {
 export const courseAPI = {
   // 创建课程
   createCourse: (data: CreateCourseParams) => {
-    return request<{ data: Course }>({
+    return courseRequest<{ data: Course }>({
       url: '/api/v1/courses',
       method: 'post',
       data
@@ -112,7 +165,7 @@ export const courseAPI = {
 
   // 获取课程列表
   getCourseList: (params: SearchCourseParams) => {
-    return request<{ data: { list: Course[], total: number } }>({
+    return courseRequest<{ data: { list: Course[], total: number } }>({
       url: '/api/v1/courses',
       method: 'get',
       params
@@ -121,7 +174,7 @@ export const courseAPI = {
 
   // 获取课程详情
   getCourseDetail: (id: number) => {
-    return request<{ data: Course }>({
+    return courseRequest<{ data: Course }>({
       url: `/api/v1/courses/${id}`,
       method: 'get'
     })
@@ -129,7 +182,7 @@ export const courseAPI = {
 
   // 更新课程
   updateCourse: (data: UpdateCourseParams) => {
-    return request<{ data: Course }>({
+    return courseRequest<{ data: Course }>({
       url: `/api/v1/courses/${data.id}`,
       method: 'put',
       data
@@ -138,7 +191,7 @@ export const courseAPI = {
 
   // 删除课程
   deleteCourse: (id: number) => {
-    return request({
+    return courseRequest({
       url: `/api/v1/courses/${id}`,
       method: 'delete'
     })
@@ -146,7 +199,7 @@ export const courseAPI = {
 
   // 发布课程
   publishCourse: (id: number) => {
-    return request({
+    return courseRequest({
       url: `/api/v1/courses/${id}/publish`,
       method: 'post'
     })
@@ -154,7 +207,7 @@ export const courseAPI = {
 
   // 下架课程
   unpublishCourse: (id: number) => {
-    return request({
+    return courseRequest({
       url: `/api/v1/courses/${id}/unpublish`,
       method: 'post'
     })
@@ -162,7 +215,7 @@ export const courseAPI = {
 
   // 搜索课程
   searchCourses: (params: SearchCourseParams) => {
-    return request<{ data: { list: Course[], total: number } }>({
+    return courseRequest<{ data: { list: Course[], total: number } }>({
       url: '/api/v1/courses/search',
       method: 'get',
       params
@@ -171,7 +224,7 @@ export const courseAPI = {
 
   // 获取推荐课程
   getRecommendedCourses: (params: { page: number, page_size: number }) => {
-    return request<{ data: { list: Course[], total: number } }>({
+    return courseRequest<{ data: { list: Course[], total: number } }>({
       url: '/api/v1/courses/recommend',
       method: 'get',
       params
@@ -180,7 +233,7 @@ export const courseAPI = {
 
   // 获取课程分类
   getCourseCategories: () => {
-    return request<{ data: { id: number, name: string, parent_id?: number }[] }>({
+    return courseRequest<{ data: { id: number, name: string, parent_id?: number }[] }>({
       url: '/api/v1/courses/categories',
       method: 'get'
     })
@@ -188,7 +241,7 @@ export const courseAPI = {
 
   // 获取热门课程
   getHotCourses: (params: { limit: number }) => {
-    return request<{ data: Course[] }>({
+    return courseRequest<{ data: Course[] }>({
       url: '/api/v1/courses/hot',
       method: 'get',
       params
@@ -197,7 +250,7 @@ export const courseAPI = {
 
   // 获取课程章节
   getCourseChapters: (courseId: number) => {
-    return request<{ data: Chapter[] }>({
+    return courseRequest<{ data: Chapter[] }>({
       url: `/api/v1/courses/${courseId}/schedules`,
       method: 'get'
     })
@@ -205,7 +258,7 @@ export const courseAPI = {
 
   // 创建课程章节
   createChapter: (data: CreateChapterParams) => {
-    return request<{ data: Chapter }>({
+    return courseRequest<{ data: Chapter }>({
       url: `/api/v1/courses/${data.course_id}/schedules`,
       method: 'post',
       data
@@ -216,7 +269,7 @@ export const courseAPI = {
   updateChapter: (data: UpdateChapterParams) => {
     const courseId = data.course_id
     delete data.course_id
-    return request<{ data: Chapter }>({
+    return courseRequest<{ data: Chapter }>({
       url: `/api/v1/courses/${courseId}/schedules/${data.id}`,
       method: 'put',
       data
@@ -225,7 +278,7 @@ export const courseAPI = {
 
   // 删除课程章节
   deleteChapter: (courseId: number, chapterId: number) => {
-    return request(
+    return courseRequest(
       {
         url: `/api/v1/courses/${courseId}/schedules/${chapterId}`,
         method: 'delete'
@@ -235,7 +288,7 @@ export const courseAPI = {
 
   // 创建课时
   createLesson: (data: CreateLessonParams) => {
-    return request<{ data: Lesson }>({
+    return courseRequest<{ data: Lesson }>({
       url: `/api/v1/courses/schedules/${data.chapter_id}/lessons`,
       method: 'post',
       data
@@ -246,7 +299,7 @@ export const courseAPI = {
   updateLesson: (data: UpdateLessonParams) => {
     const chapterId = data.chapter_id
     delete data.chapter_id
-    return request<{ data: Lesson }>({
+    return courseRequest<{ data: Lesson }>({
       url: `/api/v1/courses/schedules/${chapterId}/lessons/${data.id}`,
       method: 'put',
       data
@@ -255,7 +308,7 @@ export const courseAPI = {
 
   // 删除课时
   deleteLesson: (chapterId: number, lessonId: number) => {
-    return request(
+    return courseRequest(
       {
         url: `/api/v1/courses/schedules/${chapterId}/lessons/${lessonId}`,
         method: 'delete'

@@ -1,4 +1,121 @@
-import request from '@/utils/request'
+import axios from 'axios'
+import { ElMessage   // 用户注册
+  register: (data: { username: string, email: string, password: string, phone: string, role: string }) => {
+    return userRequest<{ data: UserInfo }>({
+      url: '/api/v1/users/register',
+      method: 'post',
+      data
+    })
+  },
+
+  // 用户登录
+  login: (data: { username: string, password: string }) => {
+    return userRequest<{ data: { user: UserInfo, token: string } }>({
+      url: '/api/v1/users/login',
+      method: 'post',
+      data
+    })
+  },
+
+  // 获取用户信息
+  getUserInfo: (id: number) => {
+    return userRequest<{ data: UserInfo }>({
+      url: `/api/v1/users/${id}`,
+      method: 'get'
+    })
+  },
+
+  // 用户列表
+  getUserList: (params: { page: number, page_size: number, role?: string, status?: string }) => {
+    return userRequest<{ data: { list: UserInfo[], total: number, page: number, size: number } }>({
+      url: '/api/v1/users',
+      method: 'get',
+      params
+    })
+  },
+
+  // 删除用户
+  deleteUser: (id: number) => {
+    return userRequest<{ data: null }>({
+      url: `/api/v1/users/${id}`,
+      method: 'delete'
+    })
+  },
+
+  // 更新教师认证状态
+  updateTeacherVerificationStatus: (userId: number, data: { status: string }) => {
+    return userRequest<{ data: null }>({
+      url: `/api/v1/teachers/${userId}/verification`,
+      method: 'put',
+      data
+    })
+  }
+} from 'element-plus'
+import { getToken } from '@/utils/auth'
+
+// 创建用户服务专用axios实例
+const userRequest = axios.create({
+  baseURL: import.meta.env.VITE_APP_USER_API as string,
+  timeout: 8000 // 8秒超时
+})
+
+// 请求拦截器
+userRequest.interceptors.request.use(
+  (config) => {
+    // 添加token
+    const token = getToken()
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    // 添加时间戳避免缓存
+    config.params = { ...config.params, _t: Date.now() }
+    return config
+  },
+  (error) => {
+    return Promise.reject(error)
+  }
+)
+
+// 响应拦截器
+userRequest.interceptors.response.use(
+  (response) => {
+    const res = response.data
+    return res
+  },
+  (error) => {
+    // 处理网络错误
+    let errorMessage = '请求失败'
+    if (error.response) {
+      // 服务器返回了错误状态码
+      const status = error.response.status
+      switch (status) {
+        case 401:
+          errorMessage = '未授权，请重新登录'
+          // 可以在这里添加跳转登录页的逻辑
+          break
+        case 403:
+          errorMessage = '权限不足'
+          break
+        case 404:
+          errorMessage = '请求资源不存在'
+          break
+        case 500:
+          errorMessage = '服务器内部错误'
+          break
+        default:
+          errorMessage = `请求失败，状态码: ${status}`
+      }
+    } else if (error.request) {
+      // 请求已发送但未收到响应
+      errorMessage = '请求超时'
+    } else {
+      // 设置请求时发生错误
+      errorMessage = `请求错误: ${error.message}`
+    }
+    ElMessage.error(errorMessage)
+    return Promise.reject(error)
+  }
+)
 
 // 用户信息接口
 export interface UserInfo {
@@ -75,7 +192,7 @@ export interface UpdateStudentInfoParams {
 export const userAPI = {
   // 获取用户信息
   getUserProfile: () => {
-    return request<{ data: UserInfo }>({
+    return userRequest<{ data: UserInfo }>({
       url: '/api/v1/users/profile',
       method: 'get'
     })
@@ -83,7 +200,7 @@ export const userAPI = {
 
   // 更新用户信息
   updateUserProfile: (data: UpdateUserInfoParams) => {
-    return request<{ data: UserInfo }>({
+    return userRequest<{ data: UserInfo }>({
       url: '/api/v1/users/profile',
       method: 'put',
       data
@@ -92,8 +209,8 @@ export const userAPI = {
 
   // 上传头像
   uploadAvatar: (formData: FormData) => {
-    return request<{ data: { avatar_url: string } }>({
-      url: '/api/v1/users/upload-avatar',
+    return userRequest<{ data: { avatar_url: string } }>({
+      url: '/api/v1/users/:id/avatar',
       method: 'post',
       data: formData,
       headers: {
@@ -103,69 +220,69 @@ export const userAPI = {
   },
 
   // 教师认证申请
-  applyTeacherCertification: (data: TeacherCertificationParams) => {
-    return request<{ data: TeacherInfo }>({
-      url: '/api/v1/users/teachers/certification',
+  applyTeacherCertification: (userId: number, data: TeacherCertificationParams) => {
+    return userRequest<{ data: TeacherInfo }>({
+      url: `/api/v1/teachers/${userId}/certification`,
       method: 'post',
       data
     })
   },
 
   // 获取教师详情
-  getTeacherProfile: () => {
-    return request<{ data: TeacherInfo }>({
-      url: '/api/v1/users/teachers/profile',
+  getTeacherProfile: (userId: number) => {
+    return userRequest<{ data: TeacherInfo }>({
+      url: `/api/v1/teachers/${userId}`,
       method: 'get'
     })
   },
 
   // 更新教师信息
-  updateTeacherProfile: (data: Partial<TeacherInfo>) => {
-    return request<{ data: TeacherInfo }>({
-      url: '/api/v1/users/teachers/profile',
+  updateTeacherProfile: (userId: number, data: Partial<TeacherInfo>) => {
+    return userRequest<{ data: TeacherInfo }>({
+      url: `/api/v1/teachers/${userId}`,
       method: 'put',
       data
     })
   },
 
   // 获取教师列表
-  getTeacherList: (params: { page: number, page_size: number, keyword?: string }) => {
-    return request<{ data: { list: TeacherInfo[], total: number } }>({
-      url: '/api/v1/users/teachers/list',
+  getTeacherList: (params: { page: number, page_size: number, subjects?: string[], location?: string, min_rating?: number, max_hourly_rate?: number }) => {
+    return userRequest<{ data: { list: TeacherInfo[], total: number, page: number, size: number } }>({
+      url: '/api/v1/teachers',
       method: 'get',
       params
     })
   },
 
-  // 获取指定教师信息
+  // 通过ID获取教师信息
   getTeacherById: (id: number) => {
-    return request<{ data: TeacherInfo }>({
-      url: `/api/v1/users/teachers/${id}`,
+    return userRequest<{ data: TeacherInfo }>({
+      url: `/api/v1/teachers/id/${id}`,
       method: 'get'
     })
   },
 
   // 获取学生详情
-  getStudentProfile: () => {
-    return request<{ data: StudentInfo }>({
-      url: '/api/v1/users/students/profile',
+  getStudentProfile: (userId: number) => {
+    return userRequest<{ data: StudentInfo }>({
+      url: `/api/v1/students/${userId}`,
       method: 'get'
     })
   },
 
   // 更新学生信息
-  updateStudentProfile: (data: UpdateStudentInfoParams) => {
-    return request<{ data: StudentInfo }>({
-      url: '/api/v1/users/students/profile',
+  updateStudentProfile: (userId: number, data: UpdateStudentInfoParams) => {
+    return userRequest<{ data: StudentInfo }>({
+      url: `/api/v1/students/${userId}`,
       method: 'put',
       data
     })
   },
 
   // 获取学生列表
-  getStudentList: (params: { page: number, page_size: number, keyword?: string }) => {
-    return request<{ data: { list: StudentInfo[], total: number } }>({
-      url: '/api/v1/users/students/list',
+  getStudentList: (params: { page: number, page_size: number, name?: string, age?: number, grade?: string, subject?: string }) => {
+    return userRequest<{ data: { list: StudentInfo[], total: number, page: number, size: number } }>({
+      url: '/api/v1/students',
       method: 'get',
       params
     })

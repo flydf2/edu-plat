@@ -1,4 +1,70 @@
-import request from '@/utils/request'
+import axios from 'axios'
+import { ElMessage } from 'element-plus'
+import { getToken } from '@/utils/auth'
+
+// 创建支付服务专用axios实例
+const paymentRequest = axios.create({
+  baseURL: import.meta.env.VITE_APP_ORDER_API as string,
+  timeout: 8000 // 8秒超时
+})
+
+// 请求拦截器
+paymentRequest.interceptors.request.use(
+  (config) => {
+    // 添加token
+    const token = getToken()
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    // 添加时间戳避免缓存
+    config.params = { ...config.params, _t: Date.now() }
+    return config
+  },
+  (error) => {
+    return Promise.reject(error)
+  }
+)
+
+// 响应拦截器
+paymentRequest.interceptors.response.use(
+  (response) => {
+    const res = response.data
+    return res
+  },
+  (error) => {
+    // 处理网络错误
+    let errorMessage = '请求失败'
+    if (error.response) {
+      // 服务器返回了错误状态码
+      const status = error.response.status
+      switch (status) {
+        case 401:
+          errorMessage = '未授权，请重新登录'
+          // 可以在这里添加跳转登录页的逻辑
+          break
+        case 403:
+          errorMessage = '权限不足'
+          break
+        case 404:
+          errorMessage = '请求资源不存在'
+          break
+        case 500:
+          errorMessage = '服务器内部错误'
+          break
+        default:
+          errorMessage = `请求失败，状态码: ${status}`
+      }
+    } else if (error.request) {
+      // 请求已发送但未收到响应
+      errorMessage = '请求超时'
+    } else {
+      // 设置请求时发生错误
+      errorMessage = `请求错误: ${error.message}`
+    }
+    ElMessage.error(errorMessage)
+    return Promise.reject(error)
+  }
+)
 
 // 支付方式枚举
 export enum PaymentMethod {
@@ -87,8 +153,8 @@ export interface PaymentRecord {
 export const paymentAPI = {
   // 创建支付
   createPayment: (data: CreatePaymentParams) => {
-    return request<{ data: PaymentResult }>({
-      url: '/api/v1/payments/create',
+    return paymentRequest<{ data: PaymentResult }>({
+      url: '/api/v1/payments',
       method: 'post',
       data
     })
@@ -96,24 +162,24 @@ export const paymentAPI = {
 
   // 支付回调处理
   handlePaymentCallback: (data: any) => {
-    return request({
+    return paymentRequest({
       url: '/api/v1/payments/callback',
       method: 'post',
       data
     })
   },
 
-  // 查询支付状态
-  getPaymentStatus: (id: number) => {
-    return request<{ data: PaymentStatus }>({
-      url: `/api/v1/payments/${id}/status`,
+  // 获取支付详情
+  getPaymentDetail: (id: number) => {
+    return paymentRequest<{ data: any }>({
+      url: `/api/v1/payments/${id}`,
       method: 'get'
     })
   },
 
   // 申请退款
   applyRefund: (data: RefundParams) => {
-    return request<{ data: RefundResult }>({
+    return paymentRequest<{ data: RefundResult }>({
       url: `/api/v1/payments/${data.payment_id}/refund`,
       method: 'post',
       data: {
@@ -125,18 +191,26 @@ export const paymentAPI = {
 
   // 获取支付方式列表
   getPaymentMethods: () => {
-    return request<{ data: PaymentMethodItem[] }>({
+    return paymentRequest<{ data: PaymentMethodItem[] }>({
       url: '/api/v1/payments/methods',
       method: 'get'
     })
   },
 
-  // 获取支付记录
-  getPaymentRecords: (params: { page: number, page_size: number, status?: PaymentStatus }) => {
-    return request<{ data: { list: PaymentRecord[], total: number } }>({
-      url: '/api/v1/payments/records',
+  // 获取用户的支付记录
+  getUserPaymentRecords: (params: { page: number, page_size: number, status?: PaymentStatus }) => {
+    return paymentRequest<{ data: any[] }>({
+      url: '/api/v1/payments/user',
       method: 'get',
       params
+    })
+  },
+
+  // 获取订单的支付记录
+  getOrderPaymentRecords: (orderId: number) => {
+    return paymentRequest<{ data: any[] }>({
+      url: `/api/v1/payments/order/${orderId}`,
+      method: 'get'
     })
   }
 }
