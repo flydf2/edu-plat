@@ -51,18 +51,30 @@ export const useAuthStore = defineStore('auth', {
         await this.fetchUserInfo()
 
         console.log('登录成功，状态已更新:', this.$state)
-        console.log('持久化状态到localStorage...')
-        // 强制持久化到本地
-        localStorage.setItem('auth', JSON.stringify({
-          'token': this.token,
-          'refreshToken': this.refreshToken,
-          'user': this.user,
-          'isAuthenticated': true,
-          'permissions': this.permissions
-        }))
+        console.log('状态将通过Pinia持久化插件自动保存到localStorage')
+        
+        // 验证持久化是否工作，如果不工作则手动保存
+        setTimeout(() => {
+          const storedAuth = localStorage.getItem('auth')
+          console.log('localStorage中的auth数据:', storedAuth)
+          if (storedAuth) {
+            console.log('Pinia持久化插件工作正常！')
+          } else {
+            console.warn('Pinia持久化插件未工作，手动保存状态到localStorage')
+            // 手动保存状态
+            localStorage.setItem('auth', JSON.stringify({
+              token: this.token,
+              refreshToken: this.refreshToken,
+              user: this.user,
+              isAuthenticated: this.isAuthenticated,
+              permissions: this.permissions
+            }))
+            console.log('手动持久化完成')
+          }
+        }, 100)
         return Promise.resolve(response)
       } catch (error) {
-        console.info('登录错误:', error)
+        console.error('登录错误:', error)
         return Promise.reject(error)
       }
     },
@@ -120,11 +132,6 @@ export const useAuthStore = defineStore('auth', {
   persist: {
     key: 'auth',
     storage: localStorage,
-    paths: ['token', 'refreshToken', 'user', 'isAuthenticated'],
-    // 添加序列化和反序列化配置，确保复杂对象正确处理
-    serializer: {
-      serialize: (value) => JSON.stringify(value),
-      deserialize: (value) => JSON.parse(value)
-    }
+    paths: ['token', 'refreshToken', 'user', 'isAuthenticated', 'permissions']
   }
 })

@@ -62,7 +62,7 @@ const studentRoute = {
   component: () => import('../layout/StudentLayout.vue'),
   redirect: '/student/dashboard',
   meta: { 
-    requiresAuth: false,
+    requiresAuth: true,
     role: 'student' 
   },
   children: studentRoutes
@@ -138,10 +138,22 @@ router.beforeEach((to, from, next) => {
   // 检查是否需要特定角色
   const requiredRole = to.meta.role
   
-  // 从localStorage获取用户信息
-  const userInfo = JSON.parse(localStorage.getItem('auth') || 'null')
-  const isAuthenticated = userInfo?.isAuthenticated || false
-  const userRole = userInfo?.user?.role || ''
+  // 从localStorage获取用户信息（pinia持久化格式）
+  const authData = localStorage.getItem('auth')
+  let isAuthenticated = false
+  let userRole = ''
+  
+  if (authData) {
+    try {
+      const parsedAuth = JSON.parse(authData)
+      isAuthenticated = parsedAuth?.isAuthenticated || false
+      userRole = parsedAuth?.user?.role || ''
+    } catch (error) {
+      console.error('解析localStorage中的auth数据失败:', error)
+      // 清除损坏的数据
+      localStorage.removeItem('auth')
+    }
+  }
   
   if (requiresAuth && !isAuthenticated) {
     // 需要认证但未登录，重定向到登录页
