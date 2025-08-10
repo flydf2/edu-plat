@@ -60,7 +60,6 @@ func (r *authRepository) FindTokenByHash(ctx context.Context, tokenHash string) 
 		}
 		return token, nil
 	}
-
 	// Redis中不存在，从数据库查找
 	token := &AuthToken{}
 	result := r.db.WithContext(ctx).Where("token_hash = ? AND expires_at > ?", tokenHash, time.Now()).First(token)

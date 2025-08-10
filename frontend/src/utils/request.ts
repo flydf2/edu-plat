@@ -57,17 +57,7 @@ service.interceptors.request.use(
 // 响应拦截器
 service.interceptors.response.use(
   (response: AxiosResponse) => {
-    console.log(response)
-
     const res = response.data
-    
-    // 对验证码接口特殊处理
-    if (response.config.url === '/api/v1/auth/captcha') {
-      return res
-    }
-      return res
-
-    console.info(res)
     // 统一处理其他响应格式
     if (res.code !== 200 && res.code !== 204 ) {
       ElMessage.error(res.message || '请求失败111' + res.code)

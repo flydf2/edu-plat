@@ -27,10 +27,8 @@ var UserServiceClient *userservice.UserServiceClient
 func (s *authService) Login(ctx context.Context, username string, password string, ipAddress string, userAgent string) (string, string, error) {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 
-	UserServiceClient = userservice.GetUserServiceClient()
-
 	// 调用用户服务验证用户凭据 (通过HTTP API)
-	userID, err := UserServiceClient.CreateUserServiceRequest(ctx, username, password, ipAddress, userAgent, s.repo)
+	userID, err := userservice.GetUserServiceClient().CreateUserServiceRequest(ctx, username, password, ipAddress, userAgent, s.repo)
 	if err != nil {
 		return "", "", err
 	}
@@ -236,7 +234,9 @@ func (s *authService) generateAccessToken(userID int64, username string) (string
 	}
 
 	// 存储令牌到数据库
-	// 这里省略了实际的存储逻辑
+	if err := s.repo.CreateToken(context.Background(), userID, signedToken, "access", claims.ExpiresAt.Time); err != nil {
+		return "", err
+	}
 
 	return signedToken, nil
 }

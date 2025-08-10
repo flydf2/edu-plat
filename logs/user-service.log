@@ -1,0 +1,28 @@
+[GIN-debug] [WARNING] Creating an Engine instance with the Logger and Recovery middleware already attached.
+
+[GIN-debug] [WARNING] Running in "debug" mode. Switch to "release" mode in production.
+ - using env:	export GIN_MODE=release
+ - using code:	gin.SetMode(gin.ReleaseMode)
+
+[GIN-debug] POST   /api/v1/users/register    --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*UserHandler).Register-fm (5 handlers)
+[GIN-debug] POST   /api/v1/users/login       --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*UserHandler).Login-fm (5 handlers)
+[GIN-debug] GET    /api/v1/users/:id         --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*UserHandler).GetUserInfo-fm (6 handlers)
+[GIN-debug] PUT    /api/v1/users/:id         --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*UserHandler).UpdateUserInfo-fm (6 handlers)
+[GIN-debug] POST   /api/v1/users/:id/avatar  --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*UserHandler).UploadAvatar-fm (6 handlers)
+[GIN-debug] DELETE /api/v1/users/:id         --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*UserHandler).DeleteUser-fm (6 handlers)
+[GIN-debug] GET    /api/v1/users             --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*UserHandler).ListUsers-fm (6 handlers)
+[GIN-debug] POST   /api/v1/teachers/:id/certification --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*TeacherHandler).Certification-fm (6 handlers)
+[GIN-debug] GET    /api/v1/teachers/:id/profile --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*TeacherHandler).GetTeacherProfile-fm (6 handlers)
+[GIN-debug] PUT    /api/v1/teachers/:id/profile --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*TeacherHandler).UpdateTeacherProfile-fm (6 handlers)
+[GIN-debug] GET    /api/v1/teachers          --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*TeacherHandler).ListTeachers-fm (6 handlers)
+[GIN-debug] PUT    /api/v1/teachers/:id/verification --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*TeacherHandler).UpdateTeacherVerificationStatus-fm (6 handlers)
+[GIN-debug] GET    /api/v1/teachers/:id      --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*TeacherHandler).GetTeacherByID-fm (6 handlers)
+[GIN-debug] GET    /api/v1/students/:id/profile --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*StudentHandler).GetStudentProfile-fm (6 handlers)
+[GIN-debug] PUT    /api/v1/students/:id/profile --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*StudentHandler).UpdateStudentProfile-fm (6 handlers)
+[GIN-debug] GET    /api/v1/students          --> github.com/edt-platform/service-edt-plat/services/user-service/internal/handler.(*StudentHandler).ListStudents-fm (6 handlers)
+{"level":"INFO","location":"main.go:58","message":"Starting HTTP server on :8083","time":"2025-08-09 08:44:45.922"}
+[GIN-debug] [WARNING] You trusted all proxies, this is NOT safe. We recommend you to set a value.
+Please check https://pkg.go.dev/github.com/gin-gonic/gin#readme-don-t-trust-all-proxies for details.
+[GIN-debug] Listening and serving HTTP on :8083
+[GIN] 2025/08/09 - 08:45:20 | 404 |       8.712µs |             ::1 | GET      "/health"
+{"level":"INFO","location":"main.go:68","message":"Shutting down server...","time":"2025-08-09 08:53:20.786"}

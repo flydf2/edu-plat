@@ -72,7 +72,7 @@ export const authAPI = {
   
   // 用户登录
   login: (data: LoginParams) => {
-    return request<{ data: LoginResult }>({
+    return request<LoginResult>({
       url: '/api/v1/auth/login',
       method: 'post',
       data

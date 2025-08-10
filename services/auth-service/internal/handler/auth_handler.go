@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
 	"github.com/gin-gonic/gin"
@@ -48,7 +49,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	var req LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Error("Invalid login request", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "Invalid request body", nil))
 		return
 	}
 
@@ -60,7 +61,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	// verify := h.service.VerifyCaptcha(c.Request.Context(), req.CaptchaId, req.CaptchaCode)
 	// if !verify {
 	// 	log.Error("Invalid captcha")
-	// 	c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid captcha"})
+	// 	c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "Invalid captcha", nil))
 	// 	return
 	// }
 
@@ -68,15 +69,15 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	accessToken, refreshToken, err := h.service.Login(c.Request.Context(), req.Username, req.Password, ipAddress, userAgent)
 	if err != nil {
 		log.Error("Login failed", zap.Error(err))
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid username or password"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "Invalid username or password", nil))
 		return
 	}
 
 	// 返回令牌
-	c.JSON(http.StatusOK, gin.H{
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"access_token":  accessToken,
 		"refresh_token": refreshToken,
-	})
+	}))
 }
 
 // Logout 处理登出请求
@@ -87,7 +88,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	token := c.GetHeader("Authorization")
 	if token == "" {
 		log.Warn("No token provided for logout")
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Authorization token is required"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "Authorization token is required", nil))
 		return
 	}
 
@@ -99,11 +100,13 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	// 调用服务层登出方法
 	if err := h.service.Logout(c.Request.Context(), token); err != nil {
 		log.Error("Logout failed", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to logout"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "Failed to logout", nil))
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Successfully logged out"})
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"message": "Successfully logged out",
+	}))
 }
 
 // RefreshToken 处理刷新令牌请求
@@ -113,7 +116,7 @@ func (h *AuthHandler) RefreshToken(c *gin.Context) {
 	var req RefreshTokenRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Error("Invalid refresh token request", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "Invalid request body", nil))
 		return
 	}
 
@@ -121,15 +124,15 @@ func (h *AuthHandler) RefreshToken(c *gin.Context) {
 	newAccessToken, newRefreshToken, err := h.service.RefreshToken(c.Request.Context(), req.RefreshToken)
 	if err != nil {
 		log.Error("Failed to refresh token", zap.Error(err))
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired refresh token"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "Invalid or expired refresh token", nil))
 		return
 	}
 
 	// 返回新令牌
-	c.JSON(http.StatusOK, gin.H{
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"access_token":  newAccessToken,
 		"refresh_token": newRefreshToken,
-	})
+	}))
 }
 
 // ValidateToken 验证令牌
@@ -140,7 +143,7 @@ func (h *AuthHandler) ValidateToken(c *gin.Context) {
 	userID, exists := c.Get("userID")
 	if !exists {
 		log.Warn("User ID not found in context")
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "Unauthorized", nil))
 		return
 	}
 
@@ -149,10 +152,10 @@ func (h *AuthHandler) ValidateToken(c *gin.Context) {
 		username = ""
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"user_id":  userID,
 		"username": username,
-	})
+	}))
 }
 
 // GenerateCaptcha 生成验证码
@@ -162,14 +165,14 @@ func (h *AuthHandler) GenerateCaptcha(c *gin.Context) {
 	captchaId, imageBase64, err := h.service.GenerateCaptcha(c.Request.Context())
 	if err != nil {
 		log.Error("Failed to generate captcha", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate captcha"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "Failed to generate captcha", nil))
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"captcha_id":   captchaId,
 		"image_base64": imageBase64,
-	})
+	}))
 }
 
 // VerifyCaptcha 验证验证码
@@ -179,13 +182,15 @@ func (h *AuthHandler) VerifyCaptcha(c *gin.Context) {
 	var req VerifyCaptchaRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Error("Invalid verify captcha request", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "Invalid request body", nil))
 		return
 	}
 
 	isValid := h.service.VerifyCaptcha(c.Request.Context(), req.CaptchaId, req.CaptchaCode)
 
-	c.JSON(http.StatusOK, gin.H{"valid": isValid})
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"valid": isValid,
+	}))
 }
 
 // AuthMiddleware 认证中间件
@@ -197,7 +202,7 @@ func AuthMiddleware(authService service.AuthService) gin.HandlerFunc {
 		token := c.GetHeader("Authorization")
 		if token == "" {
 			log.Warn("No authorization token provided")
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Authorization token is required"})
+			c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "Authorization token is required", nil))
 			c.Abort()
 			return
 		}

@@ -20,13 +20,13 @@ type TeacherHandler struct {
 func (h *TeacherHandler) UpdateTeacherVerificationStatus(c *gin.Context) {
 	userID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, response.NewErrorResponse(400, "无效的用户ID", nil))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "无效的用户ID", nil))
 		return
 	}
 
 	var req request.UpdateTeacherVerificationStatusRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, response.NewErrorResponse(400, "参数错误", err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "参数错误", err))
 		return
 	}
 
@@ -36,11 +36,11 @@ func (h *TeacherHandler) UpdateTeacherVerificationStatus(c *gin.Context) {
 		req.Status,
 	)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, response.NewErrorResponse(500, "更新认证状态失败", err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "更新认证状态失败", err))
 		return
 	}
 
-	c.JSON(http.StatusOK, response.NewSuccessResponse(nil))
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(nil))
 }
 
 // NewTeacherHandler 创建教师处理器实例
@@ -52,13 +52,13 @@ func NewTeacherHandler(teacherService service.TeacherService) *TeacherHandler {
 func (h *TeacherHandler) Certification(c *gin.Context) {
 	userID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, response.NewErrorResponse(400, "无效的用户ID", nil))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "无效的用户ID", nil))
 		return
 	}
 
 	var req request.TeacherCertificationRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, response.NewErrorResponse(400, "参数错误", err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "参数错误", err))
 		return
 	}
 
@@ -74,28 +74,28 @@ func (h *TeacherHandler) Certification(c *gin.Context) {
 		req.Introduction,
 	)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, response.NewErrorResponse(500, "认证申请失败", err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "认证申请失败", err))
 		return
 	}
 
-	c.JSON(http.StatusOK, response.NewSuccessResponse(teacherProfile))
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(teacherProfile))
 }
 
 // GetTeacherProfile 获取教师详情
 func (h *TeacherHandler) GetTeacherProfile(c *gin.Context) {
 	userID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, response.NewErrorResponse(400, "无效的用户ID", nil))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "无效的用户ID", nil))
 		return
 	}
 
 	teacherProfile, err := h.teacherService.GetTeacherProfile(c.Request.Context(), userID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, response.NewErrorResponse(404, "教师资料不存在", nil))
+		c.JSON(http.StatusNotFound, response.NewStandardErrorResponse(404, "教师资料不存在", nil))
 		return
 	}
 
-	c.JSON(http.StatusOK, response.NewSuccessResponse(teacherProfile))
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(teacherProfile))
 }
 
 // GetTeacherByID 通过ID获取教师信息

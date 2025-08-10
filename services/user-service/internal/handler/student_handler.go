@@ -23,17 +23,17 @@ func NewStudentHandler(studentService service.StudentService) *StudentHandler {
 func (h *StudentHandler) GetStudentProfile(c *gin.Context) {
 	userID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, response.NewErrorResponse(400, "无效的用户ID", nil))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "无效的用户ID", nil))
 		return
 	}
 
 	studentProfile, err := h.studentService.GetStudentProfile(c.Request.Context(), userID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, response.NewErrorResponse(404, "学生资料不存在", nil))
+		c.JSON(http.StatusNotFound, response.NewStandardErrorResponse(404, "学生资料不存在", nil))
 		return
 	}
 
-	c.JSON(http.StatusOK, response.NewSuccessResponse(studentProfile))
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(studentProfile))
 }
 
 // UpdateStudentProfile 更新学生信息
@@ -46,7 +46,7 @@ func (h *StudentHandler) UpdateStudentProfile(c *gin.Context) {
 
 	var req request.UpdateStudentProfileRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, response.NewErrorResponse(400, "参数错误", err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "参数错误", err))
 		return
 	}
 
@@ -62,11 +62,11 @@ func (h *StudentHandler) UpdateStudentProfile(c *gin.Context) {
 		req.LearningGoals,
 	)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, response.NewErrorResponse(500, "更新失败", err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "更新失败", err))
 		return
 	}
 
-	c.JSON(http.StatusOK, response.NewSuccessResponse(studentProfile))
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(studentProfile))
 }
 
 // ListStudents 学生列表
@@ -96,7 +96,7 @@ func (h *StudentHandler) ListStudents(c *gin.Context) {
 		subject,
 	)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, response.NewErrorResponse(500, "获取失败", err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "获取失败", err))
 		return
 	}
 
