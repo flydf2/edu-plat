@@ -1,0 +1,1366 @@
+{
+  "info": {
+    "_postman_id": "edt-platform-api-collection",
+    "name": "EDT Platform API Collection",
+    "description": "API collection for EDT Platform services",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth Service",
+      "item": [
+        {
+          "name": "User Login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": ["{{base_url}}"] ,
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"string\",\n  \"password\": \"string\",\n  \"captcha_id\": \"string\",\n  \"captcha_code\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "User login to get access token"
+          },
+          "response": []
+        },
+        {
+          "name": "User Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": ["{{base_url}}"] ,
+              "path": ["api", "v1", "auth", "logout"]
+            },
+            "description": "User logout"
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": ["{{base_url}}"] ,
+              "path": ["api", "v1", "auth", "refresh"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Refresh access token"
+          },
+          "response": []
+        },
+        {
+          "name": "Generate Captcha",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/captcha",
+              "host": ["{{base_url}}"] ,
+              "path": ["api", "v1", "auth", "captcha"]
+            },
+            "description": "Generate captcha image (base64 encoded)"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Captcha",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/verify-captcha",
+              "host": ["{{base_url}}"] ,
+              "path": ["api", "v1", "auth", "verify-captcha"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"captcha_id\": \"string\",\n  \"captcha_code\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Verify captcha"
+          },
+          "response": []
+        },
+        {
+          "name": "Validate Token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/validate",
+              "host": ["{{base_url}}"] ,
+              "path": ["api", "v1", "auth", "validate"]
+            },
+            "description": "Validate token and get user info"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Course Service",
+      "item": [
+        {
+          "name": "Get Course List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{course_base_url}}/courses?page=1&pageSize=10&category_id={{category_id}}&teacher_id={{teacher_id}}&status={{status}}",
+              "host": ["{{course_base_url}}"] ,
+              "path": ["courses"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "category_id",
+                  "value": "{{category_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "teacher_id",
+                  "value": "{{teacher_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get course list"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Course Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{course_base_url}}/courses/{{course_id}}",
+              "host": ["{{course_base_url}}"] ,
+              "path": ["courses", "{{course_id}}"]
+            },
+            "description": "Get course details"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Course",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{course_base_url}}/courses",
+              "host": ["{{course_base_url}}"] ,
+              "path": ["courses"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Go语言基础\",\n  \"description\": \"Go语言入门课程\",\n  \"cover_image\": \"https://example.com/cover.jpg\",\n  \"price\": 99.00,\n  \"original_price\": 199.00,\n  \"category_id\": 1,\n  \"teacher_id\": 1001,\n  \"level\": \"初级\",\n  \"duration\": 360,\n  \"status\": \"draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Create new course"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Course",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{course_base_url}}/courses/{{course_id}}",
+              "host": ["{{course_base_url}}"] ,
+              "path": ["courses", "{{course_id}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Go语言基础（更新版）\",\n  \"description\": \"Go语言入门课程\",\n  \"cover_image\": \"https://example.com/cover.jpg\",\n  \"price\": 89.00,\n  \"original_price\": 199.00,\n  \"category_id\": 1,\n  \"teacher_id\": 1001,\n  \"level\": \"初级\",\n  \"duration\": 360,\n  \"status\": \"published\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Update course"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Course",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{course_base_url}}/courses/{{course_id}}",
+              "host": ["{{course_base_url}}"] ,
+              "path": ["courses", "{{course_id}}"]
+            },
+            "description": "Delete course"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Course Chapters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{course_base_url}}/courses/{{course_id}}/chapters",
+              "host": ["{{course_base_url}}"] ,
+              "path": ["courses", "{{course_id}}", "chapters"]
+            },
+            "description": "Get course chapters"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Chapter Lessons",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{course_base_url}}/chapters/{{chapter_id}}/lessons",
+              "host": ["{{course_base_url}}"] ,
+              "path": ["chapters", "{{chapter_id}}", "lessons"]
+            },
+            "description": "Get chapter lessons"
+          },
+          "response": []
+        },
+        {
+          "name": "Enroll Course",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{course_base_url}}/courses/{{course_id}}/enroll",
+              "host": ["{{course_base_url}}"] ,
+              "path": ["courses", "{{course_id}}", "enroll"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 10001\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Enroll course"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Enrollments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{course_base_url}}/user/enrollments?page=1&pageSize=10",
+              "host": ["{{course_base_url}}"] ,
+              "path": ["user", "enrollments"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Get user enrollments"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Matching Service",
+      "item": [
+        {
+          "name": "Set Matching Preferences",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{matching_base_url}}/api/v1/matching/preferences",
+              "host": ["{{matching_base_url}}"] ,
+              "path": ["api", "v1", "matching", "preferences"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": [\"math\", \"physics\"],\n  \"level\": [\"high_school\"],\n  \"price_range\": [100, 300],\n  \"teaching_style\": [\"interactive\", \"practical\"],\n  \"availability\": [\"weekends\", \"evenings\"],\n  \"location\": \"Beijing\",\n  \"distance\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Set matching preferences"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Recommended Teachers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{matching_base_url}}/api/v1/matching/recommended-teachers",
+              "host": ["{{matching_base_url}}"] ,
+              "path": ["api", "v1", "matching", "recommended-teachers"]
+            },
+            "description": "Get recommended teachers"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Recommended Students",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{matching_base_url}}/api/v1/matching/recommended-students",
+              "host": ["{{matching_base_url}}"] ,
+              "path": ["api", "v1", "matching", "recommended-students"]
+            },
+            "description": "Get recommended students"
+          },
+          "response": []
+        },
+        {
+          "name": "Send Matching Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{matching_base_url}}/api/v1/matching/request",
+              "host": ["{{matching_base_url}}"] ,
+              "path": ["api", "v1", "matching", "request"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target_user_id\": 123,\n  \"type\": \"teacher\",\n  \"message\": \"I'd like to schedule a lesson with you\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Send matching request"
+          },
+          "response": []
+        },
+        {
+          "name": "Respond To Matching Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{matching_base_url}}/api/v1/matching/respond",
+              "host": ["{{matching_base_url}}"] ,
+              "path": ["api", "v1", "matching", "respond"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request_id\": 456,\n  \"status\": \"accepted\",\n  \"message\": \"I accept your request\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Respond to matching request"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Matching History",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{matching_base_url}}/api/v1/matching/history",
+              "host": ["{{matching_base_url}}"] ,
+              "path": ["api", "v1", "matching", "history"]
+            },
+            "description": "Get matching history"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Order Service",
+      "item": [
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{order_base_url}}/api/v1/orders",
+              "host": ["{{order_base_url}}"] ,
+              "path": ["api", "v1", "orders"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"course_id\": 1,\n  \"teacher_id\": 1001,\n  \"course_name\": \"数学入门\",\n  \"teacher_name\": \"张老师\",\n  \"price\": 199.00,\n  \"quantity\": 1,\n  \"start_time\": \"2023-10-15T10:00:00Z\",\n  \"end_time\": \"2023-10-15T12:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Create new order"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Order Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{order_base_url}}/api/v1/orders/{{order_id}}",
+              "host": ["{{order_base_url}}"] ,
+              "path": ["api", "v1", "orders", "{{order_id}}"]
+            },
+            "description": "Get order details"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{order_base_url}}/api/v1/orders?page=1&pageSize=10",
+              "host": ["{{order_base_url}}"] ,
+              "path": ["api", "v1", "orders"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Get user orders"
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Order",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{order_base_url}}/api/v1/orders/{{order_id}}/cancel",
+              "host": ["{{order_base_url}}"] ,
+              "path": ["api", "v1", "orders", "{{order_id}}", "cancel"]
+            },
+            "description": "Cancel order"
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm Order",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{order_base_url}}/api/v1/orders/{{order_id}}/confirm",
+              "host": ["{{order_base_url}}"] ,
+              "path": ["api", "v1", "orders", "{{order_id}}", "confirm"]
+            },
+            "description": "Confirm order"
+          },
+          "response": []
+        },
+        {
+          "name": "Complete Order",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{order_base_url}}/api/v1/orders/{{order_id}}/complete",
+              "host": ["{{order_base_url}}"] ,
+              "path": ["api", "v1", "orders", "{{order_id}}", "complete"]
+            },
+            "description": "Complete order"
+          },
+          "response": []
+        },
+        {
+          "name": "Apply for Refund",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{order_base_url}}/api/v1/orders/{{order_id}}/refund",
+              "host": ["{{order_base_url}}"] ,
+              "path": ["api", "v1", "orders", "{{order_id}}", "refund"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refund_amount\": 199.00,\n  \"refund_reason\": \"课程时间冲突\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Apply for refund"
+          },
+          "response": []
+        },
+        {
+          "name": "Process Payment Callback",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{order_base_url}}/api/v1/orders/payment/callback",
+              "host": ["{{order_base_url}}"] ,
+              "path": ["api", "v1", "orders", "payment", "callback"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"alipay\",\n  \"transaction_id\": \"TRADE123456789\",\n  \"success\": true,\n  \"amount\": 199.00,\n  \"timestamp\": 1697000000,\n  \"signature\": \"a1b2c3d4e5f6\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Process payment callback"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Payment Service",
+      "item": [
+        {
+          "name": "Create Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{payment_base_url}}/api/v1/payments",
+              "host": ["{{payment_base_url}}"] ,
+              "path": ["api", "v1", "payments"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 12345,\n  \"amount\": 99.99,\n  \"channel\": \"wechat\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Create new payment"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Payment Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{payment_base_url}}/api/v1/payments/{{payment_id}}",
+              "host": ["{{payment_base_url}}"] ,
+              "path": ["api", "v1", "payments", "{{payment_id}}"]
+            },
+            "description": "Get payment details"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Order Payments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{payment_base_url}}/api/v1/payments/order/{{order_id}}",
+              "host": ["{{payment_base_url}}"] ,
+              "path": ["api", "v1", "payments", "order", "{{order_id}}"]
+            },
+            "description": "Get order payments"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Payments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{payment_base_url}}/api/v1/payments/user",
+              "host": ["{{payment_base_url}}"] ,
+              "path": ["api", "v1", "payments", "user"]
+            },
+            "description": "Get user payments"
+          },
+          "response": []
+        },
+        {
+          "name": "Initiate Refund",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{payment_base_url}}/api/v1/payments/{{payment_id}}/refund",
+              "host": ["{{payment_base_url}}"] ,
+              "path": ["api", "v1", "payments", "{{payment_id}}", "refund"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_id\": {{payment_id}},\n  \"refund_amount\": 50.0,\n  \"reason\": \"商品质量问题\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Initiate refund"
+          },
+          "response": []
+        },
+        {
+          "name": "Handle Payment Callback",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{payment_base_url}}/api/v1/payments/callback?channel=wechat",
+              "host": ["{{payment_base_url}}"] ,
+              "path": ["api", "v1", "payments", "callback"],
+              "query": [
+                {
+                  "key": "channel",
+                  "value": "wechat"
+                }
+              ]
+            },
+            "description": "Handle payment callback"
+          },
+          "response": []
+        },
+        {
+          "name": "Handle Refund Callback",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{payment_base_url}}/api/v1/payments/refund/callback?channel=wechat",
+              "host": ["{{payment_base_url}}"] ,
+              "path": ["api", "v1", "payments", "refund", "callback"],
+              "query": [
+                {
+                  "key": "channel",
+                  "value": "wechat"
+                }
+              ]
+            },
+            "description": "Handle refund callback"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "User Service",
+      "item": [
+        {
+          "name": "User Register",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/users/register",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "users", "register"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"student123\",\n  \"email\": \"student@example.com\",\n  \"password\": \"password123\",\n  \"phone\": \"13800138000\",\n  \"role\": \"student\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "User registration"
+          },
+          "response": []
+        },
+        {
+          "name": "User Login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/users/login",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "users", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"student123\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "User login"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Info",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/users/{{user_id}}",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "users", "{{user_id}}"]
+            },
+            "description": "Get user information"
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Info",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/users/{{user_id}}",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "users", "{{user_id}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"real_name\": \"张三\",\n  \"avatar_url\": \"https://example.com/avatar.jpg\",\n  \"gender\": \"male\",\n  \"birth_date\": \"2000-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Update user information"
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Avatar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/users/{{user_id}}/avatar",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "users", "{{user_id}}", "avatar"]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "avatar_url",
+                  "value": "https://example.com/new-avatar.jpg"
+                }
+              ]
+            },
+            "description": "Upload user avatar"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/users?page=1&page_size=10&role={{role}}&status={{status}}",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "users"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "page_size",
+                  "value": "10"
+                },
+                {
+                  "key": "role",
+                  "value": "{{role}}",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get user list (admin only)"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/users/{{user_id}}",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "users", "{{user_id}}"]
+            },
+            "description": "Delete user (admin only)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Student Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/students/{{user_id}}",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "students", "{{user_id}}"]
+            },
+            "description": "Get student profile"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Student Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/students/{{user_id}}",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "students", "{{user_id}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"张三\",\n  \"age\": 20,\n  \"grade\": \"大一\",\n  \"school\": \"北京大学\",\n  \"learning_subjects\": [\"数学\", \"英语\"],\n  \"avatar_url\": \"https://example.com/avatar.jpg\",\n  \"learning_goals\": \"提高编程能力\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Update student profile"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Student List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/students?page=1&page_size=10&name={{name}}&age={{age}}&grade={{grade}}&subject={{subject}}",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "students"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "page_size",
+                  "value": "10"
+                },
+                {
+                  "key": "name",
+                  "value": "{{name}}",
+                  "disabled": true
+                },
+                {
+                  "key": "age",
+                  "value": "{{age}}",
+                  "disabled": true
+                },
+                {
+                  "key": "grade",
+                  "value": "{{grade}}",
+                  "disabled": true
+                },
+                {
+                  "key": "subject",
+                  "value": "{{subject}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get student list (admin or teacher)"
+          },
+          "response": []
+        },
+        {
+          "name": "Apply for Teacher Certification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/teachers/{{user_id}}/certification",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "teachers", "{{user_id}}", "certification"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"education\": \"本科\",\n  \"major\": \"计算机科学\",\n  \"university\": \"北京大学\",\n  \"experience_years\": 3,\n  \"subjects\": [\"数学\", \"英语\", \"编程\"],\n  \"certificate_urls\": [\"https://example.com/cert1.jpg\"],\n  \"introduction\": \"拥有3年编程教学经验\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Apply for teacher certification"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Teacher Verification Status",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/teachers/{{user_id}}/verification",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "teachers", "{{user_id}}", "verification"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Update teacher verification status (admin only)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Teacher Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/teachers/{{user_id}}",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "teachers", "{{user_id}}"]
+            },
+            "description": "Get teacher profile"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Teacher By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/teachers/id/{{teacher_id}}",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "teachers", "id", "{{teacher_id}}"]
+            },
+            "description": "Get teacher by ID"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Teacher Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/teachers/{{user_id}}",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "teachers", "{{user_id}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"education\": \"硕士\",\n  \"major\": \"计算机科学与技术\",\n  \"university\": \"清华大学\",\n  \"experience_years\": 5,\n  \"subjects\": [\"数学\", \"编程\", \"人工智能\"],\n  \"introduction\": \"拥有5年编程教学经验\",\n  \"hourly_rate\": 300,\n  \"location\": \"上海市\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Update teacher profile"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Teacher List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_base_url}}/api/v1/teachers?page=1&page_size=10&subjects={{subjects}}&location={{location}}&min_rating={{min_rating}}&max_hourly_rate={{max_hourly_rate}}",
+              "host": ["{{user_base_url}}"] ,
+              "path": ["api", "v1", "teachers"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "page_size",
+                  "value": "10"
+                },
+                {
+                  "key": "subjects",
+                  "value": "{{subjects}}",
+                  "disabled": true
+                },
+                {
+                  "key": "location",
+                  "value": "{{location}}",
+                  "disabled": true
+                },
+                {
+                  "key": "min_rating",
+                  "value": "{{min_rating}}",
+                  "disabled": true
+                },
+                {
+                  "key": "max_hourly_rate",
+                  "value": "{{max_hourly_rate}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get teacher list"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "course_base_url",
+      "value": "http://localhost:8081/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "matching_base_url",
+      "value": "http://localhost:8084",
+      "type": "string"
+    },
+    {
+      "key": "order_base_url",
+      "value": "http://localhost:8083",
+      "type": "string"
+    },
+    {
+      "key": "payment_base_url",
+      "value": "http://localhost:8083",
+      "type": "string"
+    },
+    {
+      "key": "user_base_url",
+      "value": "http://localhost:8082",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "course_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "payment_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "1",
+      "type": "string"
+    }
+  ]
+}
