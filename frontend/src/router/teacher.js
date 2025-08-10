@@ -1,5 +1,16 @@
 // 教师端子路由配置
 const teacherRoutes = [
+  // 教师认证
+  {
+    path: 'certification',
+    name: 'TeacherCertification',
+    component: () => import('../views/teacher/Certification.vue'),
+    meta: {
+      title: '教师认证',
+      requiresAuth: true,
+      role: 'teacher'
+    }
+  },
   // 教师仪表板
   {
     path: 'dashboard',
@@ -16,8 +27,8 @@ const teacherRoutes = [
   {
     path: 'courses',
     name: 'TeacherCourseManagement',
-    component: () => import('../views/teacher/CourseManagement.vue'),
-    meta: { 
+    component: () => import('../views/teacher/CourseManage.vue'),
+    meta: {
       title: '课程管理',
       requiresAuth: true,
       role: 'teacher'
@@ -53,6 +64,16 @@ const teacherRoutes = [
       role: 'teacher'
     }
   },
+  {
+    path: 'courses/:id/content',
+    name: 'TeacherCourseContent',
+    component: () => import('../views/teacher/CourseContent.vue'),
+    meta: { 
+      title: '课程内容管理',
+      requiresAuth: true,
+      role: 'teacher'
+    }
+  },
   
   // 学生管理
   {
@@ -80,8 +101,8 @@ const teacherRoutes = [
   {
     path: 'profile',
     name: 'TeacherProfile',
-    component: () => import('../views/teacher/Profile.vue'),
-    meta: { 
+    component: () => import('../views/teacher/ProfileSetup.vue'),
+    meta: {
       title: '个人资料',
       requiresAuth: true,
       role: 'teacher'

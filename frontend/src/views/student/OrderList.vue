@@ -6,6 +6,17 @@
         <p>查看和管理您的所有订单</p>
       </div>
 
+      <div class="order-stats-container">
+        <el-card class="stats-card">
+          <template #header>
+            <div class="card-header">
+              <span>订单状态统计</span>
+            </div>
+          </template>
+          <div class="chart-container" ref="statsChartRef"></div>
+        </el-card>
+      </div>
+
       <div class="search-filter">
         <el-form :model="searchForm" class="search-form">
           <el-form-item>
@@ -126,10 +137,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
-import { ElMessage, ElLoading } from 'element-plus'
+import { ElMessage, ElLoading, ElMessageBox } from 'element-plus'
+import * as echarts from 'echarts'
 
 declare interface SearchForm {
   orderNo: string
@@ -155,6 +167,16 @@ declare interface Pagination {
   pageSize: number
   total: number
 }
+
+declare interface OrderStats {
+  status: string
+  count: number
+  percentage: number
+}
+
+// 图表引用
+const statsChartRef = ref<HTMLDivElement | null>(null)
+const statsChartInstance = ref<echarts.ECharts | null>(null)
 
 const router = useRouter()
 const searchForm = reactive<SearchForm>({
@@ -286,6 +308,24 @@ const searchOrders = () => {
   loadOrders() // 模拟重新加载数据
 }
 
+// 当搜索结果加载完成后更新图表
+const originalLoadOrders = loadOrders
+const loadOrdersWithChartUpdate = () => {
+  originalLoadOrders()
+  // 使用setTimeout确保在orders数据更新后再更新图表
+  setTimeout(() => {
+    updateStatsChart()
+  }, 600)
+}
+
+// 替换原始的loadOrders函数
+Object.defineProperty(window, 'loadOrders', {
+  value: loadOrdersWithChartUpdate
+})
+
+// 初始加载数据使用带图表更新的版本
+loadOrdersWithChartUpdate()
+
 // 重置搜索
 const resetSearch = () => {
   searchForm.orderNo = ''
@@ -302,7 +342,7 @@ const payOrder = (orderId: number) => {
 
 // 取消订单
 const cancelOrder = (orderId: number) => {
-  ElMessage.confirm('确定要取消此订单吗？', '取消订单', {
+  ElMessageBox.confirm('确定要取消此订单吗？', '取消订单', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
@@ -343,8 +383,152 @@ const handleCurrentChange = (current: number) => {
   loadOrders() // 模拟重新加载数据
 }
 
+// 生成订单状态统计数据
+const generateOrderStats = (orders: Order[]): OrderStats[] => {
+  const statusCounts: Record<string, number> = {}
+  const total = orders.length
+  
+  // 计算各状态订单数量
+  orders.forEach(order => {
+    statusCounts[order.status] = (statusCounts[order.status] || 0) + 1
+  })
+  
+  // 转换为统计数据
+  return Object.entries(statusCounts).map(([status, count]) => ({
+    status,
+    count,
+    percentage: total > 0 ? Math.round((count / total) * 100) : 0
+  }))
+}
+
+// 初始化统计图表
+const initStatsChart = (orders: Order[]) => {
+  if (!statsChartRef.value) return
+  
+  // 销毁已存在的图表实例
+  if (statsChartInstance.value) {
+    statsChartInstance.value.dispose()
+  }
+  
+  // 创建新的图表实例
+  statsChartInstance.value = echarts.init(statsChartRef.value)
+  
+  // 准备图表数据
+  const statsData = generateOrderStats(orders)
+  const statusMap: Record<string, string> = {
+    'pending': '待支付',
+    'paid': '已支付',
+    'cancelled': '已取消',
+    'completed': '已完成',
+    'refunded': '已退款'
+  }
+  const colors = ['#E6A23C', '#67C23A', '#F56C6C', '#409EFF', '#909399']
+  
+  // 配置图表选项
+  const option = {
+    tooltip: {
+      trigger: 'item',
+      formatter: '{b}: {c} ({d}%)'
+    },
+    legend: {
+      orient: 'vertical',
+      left: 10,
+      data: statsData.map(item => statusMap[item.status] || item.status)
+    },
+    series: [
+      {
+        name: '订单状态',
+        type: 'pie',
+        radius: ['40%', '70%'],
+        center: ['60%', '50%'],
+        avoidLabelOverlap: false,
+        itemStyle: {
+          borderRadius: 10,
+          borderColor: '#fff',
+          borderWidth: 2
+        },
+        label: {
+          show: false,
+          position: 'center'
+        },
+        emphasis: {
+          label: {
+            show: true,
+            fontSize: 20,
+            fontWeight: 'bold'
+          }
+        },
+        labelLine: {
+          show: false
+        },
+        data: statsData.map((item, index) => ({
+          value: item.count,
+          name: statusMap[item.status] || item.status,
+          itemStyle: {
+            color: colors[index % colors.length]
+          }
+        }))
+      }
+    ]
+  }
+  
+  // 设置图表选项
+  statsChartInstance.value.setOption(option)
+}
+
+// 处理窗口大小变化
+const handleResize = () => {
+  if (statsChartInstance.value) {
+    statsChartInstance.value.resize()
+  }
+}
+
+// 监听窗口大小变化
+watch(
+  () => window.innerWidth,
+  () => {
+    handleResize()
+  }
+)
+
+// 页面加载时初始化图表
+onMounted(() => {
+  nextTick(() => {
+    if (orders.value.length > 0) {
+      initStatsChart(orders.value)
+    }
+    window.addEventListener('resize', handleResize)
+  })
+})
+
+// 组件卸载时清理
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
+  if (statsChartInstance.value) {
+    statsChartInstance.value.dispose()
+    statsChartInstance.value = null
+  }
+})
+
+// 更新图表数据
+const updateStatsChart = () => {
+  if (orders.value.length > 0) {
+    initStatsChart(orders.value)
+  }
+}
+
 // 初始加载数据
 loadOrders()
+
+// 监听订单数据变化，更新图表
+watch(orders, (newOrders) => {
+  if (newOrders.length > 0) {
+    updateStatsChart()
+  }
+})
+
+// 导入onUnmounted以支持组件卸载时的清理
+import { onUnmounted } from 'vue'
 </script>
 
 <style lang="scss" scoped>
@@ -450,4 +634,31 @@ loadOrders()
     overflow-x: auto;
   }
 }
+.order-stats-container {
+  margin-bottom: 30px;
+}
+
+.stats-card {
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.chart-container {
+  width: 100%;
+  height: 300px;
+}
+
+@media (max-width: 768px) {
+  .chart-container {
+    height: 250px;
+  }
+}
+
 </style>

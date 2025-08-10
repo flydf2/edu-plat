@@ -157,6 +157,11 @@
                 </el-statistic>
               </div>
 
+              <div class="learning-trend-chart">
+                <h3 class="section-title">学习趋势</h3>
+                <div class="chart-container" ref="trendChartRef"></div>
+              </div>
+
               <div class="learning-progress">
                 <h3 class="section-title">课程学习进度</h3>
                 <el-progress
@@ -164,7 +169,7 @@
                   :key="index"
                   :percentage="course.progress"
                   :status="course.progress === 100 ? 'success' : 'normal'"
-                  :format="(percentage) => `${percentage}%`"
+                  :format="(percentage: number) => `${percentage}%`"
                   class="progress-item"
                 >
                   <div class="progress-info">
@@ -203,11 +208,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 // Icons will be auto-imported by unplugin-vue-components
 // import { User, Lock, Book, Upload } from '@element-plus/icons-vue'
 import { ElMessage, ElForm } from 'element-plus'
+import * as echarts from 'echarts'
+
+declare interface LearningTrendData {
+  date: string
+  hours: number
+  courses: number
+  lessons: number
+}
 
 declare interface UserInfo {
   id: number
@@ -282,12 +295,19 @@ const passwordForm = reactive<PasswordForm>({
   confirmPassword: ''
 })
 const profileFormRef = ref<InstanceType<typeof ElForm>>()
-const passwordFormRef = ref<InstanceType<typeof ElForm>>()
-const learningStats = ref<LearningStat[]>([])
-const courseProgress = ref<CourseProgress[]>([])
-const recentLearning = ref<RecentLearning[]>([])
+  const passwordFormRef = ref<InstanceType<typeof ElForm>>()
 
-// 验证规则
+  // 学习统计数据类型声明
+  const learningStats = ref<LearningStat[]>([])
+  const courseProgress = ref<CourseProgress[]>([])
+  const recentLearning = ref<RecentLearning[]>([])
+  const learningTrendData = ref<LearningTrendData[]>([])
+
+  // 图表引用
+  const trendChartRef = ref<HTMLDivElement | null>(null)
+  const trendChartInstance = ref<echarts.ECharts | null>(null)
+
+  // 验证规则
 const profileRules = {
   name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
   phone: [
@@ -455,11 +475,136 @@ const loadLearningStats = () => {
   ]
 }
 
+// 初始化学习趋势图表
+const initLearningTrendChart = () => {
+  if (!trendChartRef.value || learningTrendData.value.length === 0) return
+  
+  // 销毁已存在的图表实例
+  if (trendChartInstance.value) {
+    trendChartInstance.value.dispose()
+  }
+  
+  // 创建新的图表实例
+  trendChartInstance.value = echarts.init(trendChartRef.value)
+  
+  // 配置图表选项
+  const option = {
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: {
+        type: 'cross',
+        label: {
+          backgroundColor: '#6a7985'
+        }
+      }
+    },
+    legend: {
+      data: ['学习时长(小时)', '完成课程数', '完成课时数'],
+      top: 0
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      containLabel: true
+    },
+    xAxis: [
+      {
+        type: 'category',
+        boundaryGap: false,
+        data: learningTrendData.value.map(item => item.date)
+      }
+    ],
+    yAxis: [
+      {
+        type: 'value',
+        name: '时长(小时)',
+        position: 'left',
+        axisLabel: {
+          formatter: '{value}'
+        }
+      },
+      {
+        type: 'value',
+        name: '数量',
+        position: 'right',
+        axisLabel: {
+          formatter: '{value}'
+        }
+      }
+    ],
+    series: [
+      {
+        name: '学习时长(小时)',
+        type: 'line',
+        stack: 'Total',
+        areaStyle: {},
+        emphasis: {
+          focus: 'series'
+        },
+        data: learningTrendData.value.map(item => item.hours),
+        smooth: true
+      },
+      {
+        name: '完成课程数',
+        type: 'line',
+        yAxisIndex: 1,
+        data: learningTrendData.value.map(item => item.courses),
+        smooth: true
+      },
+      {
+        name: '完成课时数',
+        type: 'line',
+        yAxisIndex: 1,
+        data: learningTrendData.value.map(item => item.lessons),
+        smooth: true
+      }
+    ]
+  }
+  
+  // 设置图表选项
+  trendChartInstance.value.setOption(option)
+}
+
+// 处理窗口大小变化
+const handleResize = () => {
+  if (trendChartInstance.value) {
+    trendChartInstance.value.resize()
+  }
+}
+
+// 监听学习趋势数据变化
+watch(learningTrendData, (newData) => {
+  if (newData.length > 0) {
+    initLearningTrendChart()
+  }
+})
+
 // 初始加载
 onMounted(() => {
   loadUserInfo()
   loadLearningStats()
+  
+  // 延迟初始化图表，确保DOM已经渲染
+  nextTick(() => {
+    if (learningTrendData.value.length > 0) {
+      initLearningTrendChart()
+    }
+    window.addEventListener('resize', handleResize)
+  })
 })
+
+// 组件卸载时清理
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
+  if (trendChartInstance.value) {
+    trendChartInstance.value.dispose()
+    trendChartInstance.value = null
+  }
+})
+
+// 导入onUnmounted以支持组件卸载时的清理
+import { onUnmounted } from 'vue'
 </script>
 
 <style lang="scss" scoped>
@@ -497,6 +642,21 @@ onMounted(() => {
 
 .profile-sidebar {
   flex: 0 0 300px;
+}
+
+.learning-trend-chart {
+  margin-top: 30px;
+}
+
+.chart-container {
+  width: 100%;
+  height: 300px;
+}
+
+@media (max-width: 768px) {
+  .chart-container {
+    height: 250px;
+  }
 }
 
 .user-info-card {

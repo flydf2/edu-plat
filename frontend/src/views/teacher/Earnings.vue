@@ -213,9 +213,10 @@
 </template>
 
 <script>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { Money, TrendCharts, Reading, User } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import * as echarts from 'echarts'
 
 export default {
   name: 'TeacherEarnings',
@@ -317,8 +318,121 @@ export default {
     
     onMounted(() => {
       // 初始化图表
-      console.log('初始化收入统计图表')
+      nextTick(() => {
+        initEarningsChart()
+      })
     })
+
+    // 初始化收入趋势图表
+    const initEarningsChart = () => {
+      const chartDom = document.getElementById('earningsChart')
+      if (!chartDom) return
+
+      const myChart = echarts.init(chartDom)
+
+      // 生成模拟数据
+      const generateChartData = () => {
+        const data = []
+        let baseAmount = 1000
+        const today = new Date()
+        let daysCount = 30
+
+        // 根据选择的周期调整天数
+        if (chartPeriod.value === '7days') daysCount = 7
+        else if (chartPeriod.value === '3months') daysCount = 90
+        else if (chartPeriod.value === '1year') daysCount = 365
+
+        for (let i = daysCount; i >= 0; i--) {
+          const date = new Date(today)
+          date.setDate(today.getDate() - i)
+          const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+          // 随机波动
+          const fluctuation = (Math.random() - 0.5) * 0.3
+          baseAmount = baseAmount * (1 + fluctuation)
+          data.push({
+            date: dateStr,
+            earnings: Math.round(baseAmount)
+          })
+        }
+
+        return data
+      }
+
+      // 初始数据
+      const chartData = generateChartData()
+      const xAxisData = chartData.map(item => item.date)
+      const seriesData = chartData.map(item => item.earnings)
+
+      // 图表配置
+      const option = {
+        tooltip: {
+          trigger: 'axis',
+          formatter: '{b}: ¥{c}',
+          axisPointer: {
+            type: 'shadow'
+          }
+        },
+        grid: {
+          left: '3%',
+          right: '4%',
+          bottom: '3%',
+          containLabel: true
+        },
+        xAxis: {
+          type: 'category',
+          data: xAxisData,
+          axisLabel: {
+            rotate: 45,
+            interval: Math.ceil(xAxisData.length / 7) - 1 // 控制显示的标签数量
+          }
+        },
+        yAxis: {
+          type: 'value',
+          name: '收入 (¥)',
+          axisLabel: {
+            formatter: '¥{value}'
+          }
+        },
+        series: [{
+          data: seriesData,
+          type: 'line',
+          smooth: true,
+          itemStyle: {
+            color: '#409EFF'
+          },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{
+              offset: 0,
+              color: 'rgba(64, 158, 255, 0.5)'
+            }, {
+              offset: 1,
+              color: 'rgba(64, 158, 255, 0.1)'
+            }])
+          }
+        }]
+      }
+
+      myChart.setOption(option)
+
+      // 监听窗口大小变化，重置图表
+      window.addEventListener('resize', () => {
+        myChart.resize()
+      })
+
+      // 监听周期变化，更新图表
+      chartPeriod.value && watch(chartPeriod, () => {
+        const newData = generateChartData()
+        myChart.setOption({
+          xAxis: {
+            data: newData.map(item => item.date)
+          },
+          series: [{
+            data: newData.map(item => item.earnings)
+          }]
+        })
+      })
+    }
     
     return {
       chartPeriod,
@@ -599,4 +713,4 @@ export default {
     gap: 10px;
   }
 }
-</style> 
+</style>

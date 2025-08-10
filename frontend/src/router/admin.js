@@ -1,5 +1,16 @@
 // 管理员端子路由配置
 const adminRoutes = [
+  // 教师审核
+  {
+    path: 'teacher-verify',
+    name: 'AdminTeacherVerify',
+    component: () => import('../views/admin/TeacherVerify.vue'),
+    meta: {
+      title: '教师审核',
+      requiresAuth: true,
+      role: 'admin'
+    }
+  },
   // 管理员仪表板
   {
     path: 'dashboard',

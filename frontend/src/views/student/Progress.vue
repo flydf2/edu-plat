@@ -55,7 +55,7 @@
         <template #header>
           <span>学习进度趋势</span>
         </template>
-        <div class="chart-container" id="progressChart"></div>
+        <div class="chart-container" ref="chartRef"></div>
       </el-card>
     </div>
 
@@ -128,10 +128,305 @@
   </div>
 </template>
 
-<script>
-import { ref, computed, onMounted } from 'vue'
+<script setup lang="ts">
+// 修复: 移除可能的修饰符错误
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
+// 修复: 移除可能的修饰符错误
 import { useRouter } from 'vue-router'
 import { Reading, Check, Clock, Trophy } from '@element-plus/icons-vue'
+import * as echarts from 'echarts'
+
+declare interface Course {
+  id: number
+  title: string
+  teacher: string
+  cover: string
+  totalLessons: number
+  completedLessons: number
+  progress: number
+  studyHours: number
+  lastScore: number | null
+  status: 'learning' | 'completed' | 'not_started'
+}
+
+declare interface ProgressData {
+  date: string
+  hours: number
+  courses: number
+  lessons: number
+}
+
+const router = useRouter()
+const filterStatus = ref('all')
+const chartRef = ref<HTMLDivElement | null>(null)
+const chartInstance = ref<echarts.ECharts | null>(null)
+
+// 模拟数据
+const courses = ref<Course[]>([
+  {
+    id: 1,
+    title: '高中数学进阶',
+    teacher: '李老师',
+    cover: '/images/course1.jpg',
+    totalLessons: 20,
+    completedLessons: 15,
+    progress: 75,
+    studyHours: 30,
+    lastScore: 85,
+    status: 'learning'
+  },
+  {
+    id: 2,
+    title: '物理力学基础',
+    teacher: '王老师',
+    cover: '/images/course2.jpg',
+    totalLessons: 16,
+    completedLessons: 16,
+    progress: 100,
+    studyHours: 25,
+    lastScore: 92,
+    status: 'completed'
+  },
+  {
+    id: 3,
+    title: '英语语法精讲',
+    teacher: '张老师',
+    cover: '/images/course3.jpg',
+    totalLessons: 12,
+    completedLessons: 0,
+    progress: 0,
+    studyHours: 0,
+    lastScore: null,
+    status: 'not_started'
+  }
+])
+
+// 生成学习趋势数据
+const generateProgressData = (): ProgressData[] => {
+  const data: ProgressData[] = []
+  const today = new Date()
+
+  for (let i = 7; i >= 0; i--) {
+    const date = new Date(today)
+    date.setDate(today.getDate() - i)
+    const dateStr = `${date.getMonth() + 1}/${date.getDate()}`
+
+    // 随机生成学习数据
+    const hours = Math.random() * 5
+    const courses = Math.floor(Math.random() * 3)
+    const lessons = Math.floor(Math.random() * 5)
+
+    data.push({
+      date: dateStr,
+      hours: parseFloat(hours.toFixed(1)),
+      courses,
+      lessons
+    })
+  }
+
+  return data
+}
+
+const progressData = ref<ProgressData[]>(generateProgressData())
+
+// 计算属性
+const totalCourses = computed(() => courses.value.length)
+const completedCourses = computed(() => 
+  courses.value.filter(course => course.progress === 100).length
+)
+const totalHours = computed(() => 
+  courses.value.reduce((total, course) => total + course.studyHours, 0)
+)
+const averageScore = computed(() => {
+  const coursesWithScore = courses.value.filter(course => course.lastScore)
+  if (coursesWithScore.length === 0) return 0
+  const totalScore = coursesWithScore.reduce((total, course) => total + (course.lastScore || 0), 0)
+  return Math.round(totalScore / coursesWithScore.length)
+})
+
+const filteredCourses = computed(() => {
+  if (filterStatus.value === 'all') return courses.value
+  return courses.value.filter(course => course.status === filterStatus.value)
+})
+
+// 方法
+const getProgressColor = (progress: number) => {
+  if (progress === 0) return '#909399'
+  if (progress < 30) return '#F56C6C'
+  if (progress < 70) return '#E6A23C'
+  if (progress < 100) return '#409EFF'
+  return '#67C23A'
+}
+
+const continueLearning = (courseId: number) => {
+  router.push(`/student/courses/${courseId}`)
+}
+
+const viewDetails = (courseId: number) => {
+  router.push(`/student/courses/${courseId}`)
+}
+
+// 初始化图表
+const initChart = () => {
+  if (!chartRef.value) return
+
+  // 销毁已存在的图表实例
+  if (chartInstance.value) {
+    chartInstance.value.dispose()
+  }
+
+  // 创建新的图表实例
+  chartInstance.value = echarts.init(chartRef.value)
+
+  // 配置图表选项
+  const option = {
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: {
+        type: 'cross',
+        label: {
+          backgroundColor: '#6a7985'
+        }
+      }
+    },
+    legend: {
+      data: ['学习时长(小时)', '完成课程数', '完成课时数'],
+      top: 0
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      containLabel: true
+    },
+    xAxis: [
+      {
+        type: 'category',
+        boundaryGap: false,
+        data: progressData.value.map(item => item.date)
+      }
+    ],
+    yAxis: [
+      {
+        type: 'value',
+        name: '时长(小时)',
+        position: 'left',
+        axisLabel: {
+          formatter: '{value}'
+        }
+      },
+      {
+        type: 'value',
+        name: '数量',
+        position: 'right',
+        axisLabel: {
+          formatter: '{value}'
+        }
+      }
+    ],
+    series: [
+      {
+        name: '学习时长(小时)',
+        type: 'line',
+        stack: 'Total',
+        areaStyle: {},
+        emphasis: {
+          focus: 'series'
+        },
+        data: progressData.value.map(item => item.hours),
+        smooth: true
+      },
+      {
+        name: '完成课程数',
+        type: 'line',
+        yAxisIndex: 1,
+        data: progressData.value.map(item => item.courses),
+        smooth: true
+      },
+      {
+        name: '完成课时数',
+        type: 'line',
+        yAxisIndex: 1,
+        data: progressData.value.map(item => item.lessons),
+        smooth: true
+      }
+    ]
+  }
+
+  // 设置图表选项
+  chartInstance.value.setOption(option)
+}
+
+// 处理窗口大小变化
+const handleResize = () => {
+  if (chartInstance.value) {
+    chartInstance.value.resize()
+  }
+}
+
+// 监听窗口大小变化
+watch(
+  () => window.innerWidth,
+  () => {
+    handleResize()
+  }
+)
+
+// 页面加载时初始化图表
+onMounted(() => {
+  nextTick(() => {
+    initChart()
+    window.addEventListener('resize', handleResize)
+  })
+})
+
+// 组件卸载时清理
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
+  if (chartInstance.value) {
+    chartInstance.value.dispose()
+    chartInstance.value = null
+  }
+})
+
+// 重新生成数据
+const refreshData = () => {
+  progressData.value = generateProgressData()
+  if (chartInstance.value) {
+    chartInstance.value.setOption({
+      xAxis: [
+        {
+          data: progressData.value.map(item => item.date)
+        }
+      ],
+      series: [
+        {
+          data: progressData.value.map(item => item.hours)
+        },
+        {
+          data: progressData.value.map(item => item.courses)
+        },
+        {
+          data: progressData.value.map(item => item.lessons)
+        }
+      ]
+    })
+  }
+}
+
+// 定期刷新数据（模拟实时更新）
+const intervalId = setInterval(() => {
+  refreshData()
+}, 5000)
+
+// 清理定时器
+onUnmounted(() => {
+  clearInterval(intervalId)
+})
+</script>
+
+<script>
+import { onUnmounted } from 'vue'
 
 export default {
   name: 'StudentProgress',
@@ -140,109 +435,6 @@ export default {
     Check,
     Clock,
     Trophy
-  },
-  setup() {
-    const router = useRouter()
-    const filterStatus = ref('all')
-    
-    // 模拟数据
-    const courses = ref([
-      {
-        id: 1,
-        title: '高中数学进阶',
-        teacher: '李老师',
-        cover: '/images/course1.jpg',
-        totalLessons: 20,
-        completedLessons: 15,
-        progress: 75,
-        studyHours: 30,
-        lastScore: 85,
-        status: 'learning'
-      },
-      {
-        id: 2,
-        title: '物理力学基础',
-        teacher: '王老师',
-        cover: '/images/course2.jpg',
-        totalLessons: 16,
-        completedLessons: 16,
-        progress: 100,
-        studyHours: 25,
-        lastScore: 92,
-        status: 'completed'
-      },
-      {
-        id: 3,
-        title: '英语语法精讲',
-        teacher: '张老师',
-        cover: '/images/course3.jpg',
-        totalLessons: 12,
-        completedLessons: 0,
-        progress: 0,
-        studyHours: 0,
-        lastScore: null,
-        status: 'not_started'
-      }
-    ])
-    
-    // 计算属性
-    const totalCourses = computed(() => courses.value.length)
-    const completedCourses = computed(() => 
-      courses.value.filter(course => course.progress === 100).length
-    )
-    const totalHours = computed(() => 
-      courses.value.reduce((total, course) => total + course.studyHours, 0)
-    )
-    const averageScore = computed(() => {
-      const coursesWithScore = courses.value.filter(course => course.lastScore)
-      if (coursesWithScore.length === 0) return 0
-      const totalScore = coursesWithScore.reduce((total, course) => total + course.lastScore, 0)
-      return Math.round(totalScore / coursesWithScore.length)
-    })
-    
-    const filteredCourses = computed(() => {
-      if (filterStatus.value === 'all') return courses.value
-      return courses.value.filter(course => course.status === filterStatus.value)
-    })
-    
-    // 方法
-    const getProgressColor = (progress) => {
-      if (progress === 0) return '#909399'
-      if (progress < 30) return '#F56C6C'
-      if (progress < 70) return '#E6A23C'
-      if (progress < 100) return '#409EFF'
-      return '#67C23A'
-    }
-    
-    const continueLearning = (courseId) => {
-      router.push(`/student/courses/${courseId}`)
-    }
-    
-    const viewDetails = (courseId) => {
-      router.push(`/student/courses/${courseId}`)
-    }
-    
-    const initChart = () => {
-      // 这里可以集成图表库如 ECharts
-      console.log('初始化进度图表')
-    }
-    
-    onMounted(() => {
-      initChart()
-    })
-    
-    return {
-      filterStatus,
-      courses,
-      totalCourses,
-      completedCourses,
-      totalHours,
-      averageScore,
-      filteredCourses,
-      getProgressColor,
-      continueLearning,
-      viewDetails
-    }
   }
 }
 </script>
@@ -426,4 +618,4 @@ export default {
     gap: 5px;
   }
 }
-</style> 
+</style>

@@ -38,10 +38,9 @@
           />
         </el-form-item>
         <el-form-item prop="phone">
-          <el-input
+          <PhoneNumber
             v-model="registerForm.phone"
             placeholder="请输入手机号（选填）"
-            :prefix-icon="Phone"
             :disabled="loading"
           />
         </el-form-item>
@@ -72,7 +71,8 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import { User, Message, Lock, Phone } from '@element-plus/icons-vue'
+import { User, Message, Lock } from '@element-plus/icons-vue'
+import PhoneNumber from '@/components/Auth/PhoneNumber.vue'
 import { ElMessage } from 'element-plus'
 import { authAPI, type RegisterParams } from '@/api/auth'
 
@@ -126,8 +126,8 @@ const rules = {
   ],
   phone: [
     {
-      pattern: /^1[3-9]\d{9}$/,
-      message: '请输入有效的手机号码',
+      pattern: /^\+[1-9]\d{1,14}$/,
+      message: '请输入有效的国际手机号码（E.164标准，如+8613800138000）',
       trigger: 'blur'
     }
   ],
