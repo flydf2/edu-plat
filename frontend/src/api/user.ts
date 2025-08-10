@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { ElMessage   // 用户注册
+import { ElMessage } from 'element-plus'
   register: (data: { username: string, email: string, password: string, phone: string, role: string }) => {
     return userRequest<{ data: UserInfo }>({
       url: '/api/v1/users/register',
