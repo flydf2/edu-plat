@@ -50,8 +50,8 @@ export const useAuthStore = defineStore('auth', {
         // this.fetchUserInfo()
         await this.fetchUserInfo()
 
-        console.log('登录成功，状态已更新:', this.$state)
-        console.log('状态将通过Pinia持久化插件自动保存到localStorage')
+        console.info('登录成功，状态已更新:', this.$state)
+        console.info('状态将通过Pinia持久化插件自动保存到localStorage')
         
         // 验证持久化是否工作，如果不工作则手动保存
         setTimeout(() => {

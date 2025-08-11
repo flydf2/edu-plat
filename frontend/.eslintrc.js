@@ -43,8 +43,9 @@ module.exports = {
     '@typescript-eslint/no-empty-function': 'warn',
     
     // 通用规则
-    'no-console': process.env.NODE_ENV === 'production' ? 'warn' : 'off',
-    'no-debugger': process.env.NODE_ENV === 'production' ? 'warn' : 'off',
+    // 'no-console': process.env.NODE_ENV === 'production' ? 'warn' : 'on',
+    'no-console': 'off',
+    'no-debugger': process.env.NODE_ENV === 'production' ? 'warn' : 'on',
     'no-unused-vars': 'off', // 使用 TypeScript 规则替代
     'prefer-const': 'error',
     'no-var': 'error',

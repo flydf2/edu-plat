@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { useAuthStore } from '@/store/modules/auth'
 
 // 创建课程服务专用axios实例
 const courseRequest = axios.create({
@@ -13,6 +14,11 @@ const courseRequest = axios.create({
 // 请求拦截器
 courseRequest.interceptors.request.use(
   (config) => {
+    const authStore = useAuthStore()
+    if (authStore.token) {
+      config.headers = config.headers || {}
+      config.headers['Authorization'] = `Bearer ${authStore.token}`
+    }
     // 添加时间戳避免缓存
     if (config.method === 'get') {
       config.params = {
