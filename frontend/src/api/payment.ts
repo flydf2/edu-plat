@@ -153,7 +153,7 @@ export interface PaymentRecord {
 export const paymentAPI = {
   // 创建支付
   createPayment: (data: CreatePaymentParams) => {
-    return paymentRequest<{ data: PaymentResult }>({
+    return paymentRequest<PaymentResult>({
       url: '/api/v1/payments',
       method: 'post',
       data
@@ -171,7 +171,7 @@ export const paymentAPI = {
 
   // 获取支付详情
   getPaymentDetail: (id: number) => {
-    return paymentRequest<{ data: any }>({
+    return paymentRequest<any>({
       url: `/api/v1/payments/${id}`,
       method: 'get'
     })
@@ -179,7 +179,7 @@ export const paymentAPI = {
 
   // 申请退款
   applyRefund: (data: RefundParams) => {
-    return paymentRequest<{ data: RefundResult }>({
+    return paymentRequest<RefundResult>({
       url: `/api/v1/payments/${data.payment_id}/refund`,
       method: 'post',
       data: {
@@ -191,7 +191,7 @@ export const paymentAPI = {
 
   // 获取支付方式列表
   getPaymentMethods: () => {
-    return paymentRequest<{ data: PaymentMethodItem[] }>({
+    return paymentRequest<PaymentMethodItem[]>({
       url: '/api/v1/payments/methods',
       method: 'get'
     })
@@ -199,7 +199,7 @@ export const paymentAPI = {
 
   // 获取用户的支付记录
   getUserPaymentRecords: (params: { page: number, page_size: number, status?: PaymentStatus }) => {
-    return paymentRequest<{ data: any[] }>({
+    return paymentRequest<any[]>({
       url: '/api/v1/payments/user',
       method: 'get',
       params
@@ -208,7 +208,7 @@ export const paymentAPI = {
 
   // 获取订单的支付记录
   getOrderPaymentRecords: (orderId: number) => {
-    return paymentRequest<{ data: any[] }>({
+    return paymentRequest<any[]>({
       url: `/api/v1/payments/order/${orderId}`,
       method: 'get'
     })

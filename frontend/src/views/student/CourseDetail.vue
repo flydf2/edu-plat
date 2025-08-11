@@ -122,10 +122,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ArrowLeft, User, Star } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { courseAPI } from '@/api/course'
+import { userAPI } from '@/api/user'
+
+// 常量定义
+const DEFAULT_STUDENT_AVATAR = 'https://picsum.photos/id/1005/100/100' // 默认头像（临时解决方案，建议替换为项目内的图片资源）
 
 declare interface Course {
   id: number
@@ -244,73 +249,45 @@ const handleReviewCurrentChange = (current: number) => {
 }
 
 // 加载课程详情
-const loadCourseDetail = () => {
-  const courseId = Number(route.params.id)
-  // 实际应用中，这里应该调用API获取课程详情
-  // 模拟数据
-  course.value = {
-    id: courseId,
-    title: courseId === 1 ? '高等数学基础' : 'Python编程入门',
-    category: courseId === 1 ? 'math' : 'programming',
-    image: courseId === 1 ? 'https://picsum.photos/id/1/800/400' : 'https://picsum.photos/id/48/800/400',
-    price: courseId === 1 ? 299 : 499,
-    originalPrice: courseId === 1 ? 399 : 599,
-    teacherName: courseId === 1 ? '李老师' : '张老师',
-    teacherAvatar: courseId === 1 ? 'https://picsum.photos/id/1005/100/100' : 'https://picsum.photos/id/1012/100/100',
-    teacherTitle: courseId === 1 ? '数学教授' : '高级软件工程师',
-    rating: courseId === 1 ? 4.8 : 4.9,
-    reviewCount: courseId === 1 ? 120 : 156,
-    studentCount: courseId === 1 ? 356 : 421,
-    description: `<p>本课程${courseId === 1 ? '系统讲解高等数学的基础知识，包括极限、导数、积分等内容。' : '从零基础开始讲解Python编程，包括语法基础、数据结构、函数、面向对象编程等内容。'}</p><p>通过本课程的学习，学生将${courseId === 1 ? '掌握高等数学的基本概念和解题方法，为后续学习打下坚实基础。' : '掌握Python编程的核心技能，能够独立开发简单的Python应用程序。'}</p><p>课程适合${courseId === 1 ? '大学一年级学生或需要复习高等数学的学习者。' : '零基础的编程爱好者或需要学习Python的职场人士。'}</p>`,
-    outline: [
-      {
-        title: courseId === 1 ? '第1章：函数与极限' : '第1章：Python基础',
-        lessons: [
-          { title: courseId === 1 ? '1.1 函数的概念与性质' : '1.1 Python简介与环境搭建', duration: '45分钟' },
-          { title: courseId === 1 ? '1.2 数列的极限' : '1.2 变量与数据类型', duration: '30分钟' },
-          { title: courseId === 1 ? '1.3 函数的极限' : '1.3 运算符与表达式', duration: '35分钟' },
-          { title: courseId === 1 ? '1.4 无穷小与无穷大' : '1.4 控制流语句', duration: '50分钟' }
-        ]
-      },
-      {
-        title: courseId === 1 ? '第2章：导数与微分' : '第2章：函数与模块',
-        lessons: [
-          { title: courseId === 1 ? '2.1 导数的概念' : '2.1 函数定义与调用', duration: '40分钟' },
-          { title: courseId === 1 ? '2.2 导数的计算法则' : '2.2 函数参数与返回值', duration: '45分钟' },
-          { title: courseId === 1 ? '2.3 高阶导数' : '2.3 模块与包', duration: '35分钟' },
-          { title: courseId === 1 ? '2.4 微分' : '2.4 异常处理', duration: '30分钟' }
-        ]
+const loadCourseDetail = async () => {
+  try {
+    const courseId = Number(route.params.id)
+    // 调用API获取课程详情
+    const courseDetail = await courseAPI.getCourseDetail(courseId)
+    course.value = courseDetail
+
+    // 获取用户报名状态
+    await checkEnrollmentStatus(courseId)
+
+    // 获取教师信息
+    if (courseDetail.teacherId) {
+      try {
+        const teacherInfo = await userAPI.getTeacherInfo(courseDetail.teacherId)
+        course.value.teacherName = teacherInfo.name
+        course.value.teacherAvatar = teacherInfo.avatar
+        course.value.teacherTitle = teacherInfo.title
+      } catch (error) {
+        console.error('获取教师信息失败:', error)
+        // 使用默认值
+        course.value.teacherName = '未知教师'
+        course.value.teacherAvatar = DEFAULT_STUDENT_AVATAR
+        course.value.teacherTitle = '教师'
       }
-    ],
-    reviews: [
-      {
-        id: 1,
-        userId: 1001,
-        userName: '张三',
-        userAvatar: 'https://picsum.photos/id/1027/100/100',
-        rating: 5,
-        content: courseId === 1 ? '老师讲解非常清晰，例题丰富，对我的学习帮助很大。' : '课程内容通俗易懂，非常适合零基础学习，推荐！',
-        createdAt: '2023-05-15T10:30:00Z'
-      },
-      {
-        id: 2,
-        userId: 1002,
-        userName: '李四',
-        userAvatar: 'https://picsum.photos/id/1025/100/100',
-        rating: 4,
-        content: courseId === 1 ? '课程内容很全面，但有些地方讲解可以再详细一些。' : '老师讲得很好，但希望能增加更多的实战案例。',
-        createdAt: '2023-05-20T14:15:00Z'
-      },
-      {
-        id: 3,
-        userId: 1003,
-        userName: '王五',
-        userAvatar: 'https://picsum.photos/id/1066/100/100',
-        rating: 5,
-        content: courseId === 1 ? '非常棒的课程，帮助我顺利通过了考试，感谢老师！' : '学习完这门课程后，我成功找到了Python相关的工作，非常感谢！',
-        createdAt: '2023-06-02T09:45:00Z'
-      }
-    ]
+    }
+  } catch (error) {
+    ElMessage.error('获取课程详情失败')
+    console.error('加载课程详情失败:', error)
+  }
+}
+
+// 检查报名状态
+const checkEnrollmentStatus = async (courseId: number) => {
+  try {
+    const result = await userAPI.checkEnrollment(courseId)
+    isEnrolled.value = result.enrolled
+  } catch (error) {
+    console.error('检查报名状态失败:', error)
+    isEnrolled.value = false
   }
 }
 

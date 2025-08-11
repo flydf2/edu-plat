@@ -5,23 +5,14 @@
  * @returns token字符串，如果不存在则返回空字符串
  */
 export function getToken(): string {
-  return localStorage.getItem('token') || ''
+  const auth = localStorage.getItem('auth')
+  if (auth) {
+    return JSON.parse(auth).token
+  }
+  return ''
 }
 
-/**
- * 设置认证token
- * @param token - 要设置的token字符串
- */
-export function setToken(token: string): void {
-  localStorage.setItem('token', token)
-}
 
-/**
- * 删除认证token
- */
-export function removeToken(): void {
-  localStorage.removeItem('token')
-}
 
 /**
  * 检查是否已登录

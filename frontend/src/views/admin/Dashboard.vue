@@ -111,10 +111,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, reactive, toRefs } from 'vue'
+import { ref, onMounted, reactive, toRefs, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
 import { User, Notebook, ShoppingCart, Money } from '@element-plus/icons-vue'
+import { userAPI } from '@/api/user'
+import { courseAPI } from '@/api/course'
+import { orderAPI, Order as ApiOrder, OrderItem } from '@/api/order'
+import { UserInfo, TeacherInfo } from '@/api/user'
+import { Course } from '@/api/course'
 
 declare interface Order {
   id: string
@@ -139,27 +144,39 @@ declare interface DashboardStats {
 
 // 统计数据
 const stats = reactive<DashboardStats>({
-  totalUsers: 2580,
-  userGrowth: 12.5,
-  totalCourses: 326,
-  courseGrowth: 8.3,
-  totalOrders: 1560,
-  orderGrowth: 15.2,
-  totalRevenue: '¥186,500',
-  revenueGrowth: 20.7
+  totalUsers: 0,
+  userGrowth: 0,
+  totalCourses: 0,
+  courseGrowth: 0,
+  totalOrders: 0,
+  orderGrowth: 0,
+  totalRevenue: '¥0',
+  revenueGrowth: 0
 })
 
 // 将stats解构为ref以便在模板中使用
 const { totalUsers, userGrowth, totalCourses, courseGrowth, totalOrders, orderGrowth, totalRevenue, revenueGrowth } = toRefs(stats)
 
 // 最近订单数据
-const recentOrders = ref<Order[]>([
-  { id: 'ORD-20230615-001', courseName: '高等数学', studentName: '张三', teacherName: '李教授', amount: '¥2,000', status: 1, createTime: '2023-06-15 10:20:30' },
-  { id: 'ORD-20230615-002', courseName: '英语口语', studentName: '李四', teacherName: '王老师', amount: '¥1,500', status: 2, createTime: '2023-06-15 09:15:20' },
-  { id: 'ORD-20230614-003', courseName: '编程入门', studentName: '王五', teacherName: '张老师', amount: '¥1,800', status: 3, createTime: '2023-06-14 16:40:10' },
-  { id: 'ORD-20230614-002', courseName: '物理实验', studentName: '赵六', teacherName: '孙教授', amount: '¥2,200', status: 1, createTime: '2023-06-14 14:30:50' },
-  { id: 'ORD-20230614-001', courseName: '化学基础', studentName: '钱七', teacherName: '周老师', amount: '¥1,600', status: 4, createTime: '2023-06-14 11:10:25' },
-])
+const recentOrders = ref<Order[]>([])
+
+// 图表数据
+const activityData = ref<{
+  months: string[]
+  registeredUsers: number[]
+  activeUsers: number[]
+  orderCounts: number[]
+}>({
+  months: ['1月', '2月', '3月', '4月', '5月', '6月'],
+  registeredUsers: [],
+  activeUsers: [],
+  orderCounts: []
+})
+
+const userTypeData = ref<{
+  name: string
+  value: number
+}[]>([])
 
 // 图表引用
 const activityChartRef = ref<HTMLDivElement | null>(null)
@@ -189,6 +206,127 @@ const viewOrderDetail = (orderId: string) => {
   // 实际应用中，这里应该跳转到订单详情页
 }
 
+// 获取统计数据
+const fetchStatsData = async () => {
+  try {
+    // 获取用户总数
+    const userResponse = await userAPI.getUserList({ page: 1, page_size: 1 })
+    const totalUsers = userResponse.data.total
+
+    // 获取上个月用户总数（假设API支持时间范围查询，这里简化处理）
+    const lastMonthUserResponse = await userAPI.getUserList({ page: 1, page_size: 1 }) // 实际应用中需要添加时间参数
+    const lastMonthUsers = Math.floor(totalUsers * 0.85) // 模拟数据，实际应从API获取
+    const userGrowth = ((totalUsers - lastMonthUsers) / lastMonthUsers * 100).toFixed(1)
+
+    // 获取课程总数
+    const courseResponse = await courseAPI.getCourseList({ page: 1, page_size: 1 })
+    const totalCourses = courseResponse.data.total
+
+    // 获取上个月课程总数
+    const lastMonthCourseResponse = await courseAPI.getCourseList({ page: 1, page_size: 1 }) // 实际应用中需要添加时间参数
+    const lastMonthCourses = Math.floor(totalCourses * 0.92) // 模拟数据，实际应从API获取
+    const courseGrowth = ((totalCourses - lastMonthCourses) / lastMonthCourses * 100).toFixed(1)
+
+    // 获取订单总数和总交易额
+    const orderResponse = await orderAPI.getOrderList({ page: 1, page_size: 1000 })
+    const totalOrders = orderResponse.data.total
+    const totalRevenueValue = orderResponse.data.list.reduce((sum: number, order: ApiOrder) => {
+      return sum + parseFloat(order.items[0].price) * order.items[0].quantity
+    }, 0)
+    const totalRevenue = `¥${totalRevenueValue.toLocaleString()}`
+
+    // 获取上个月订单总数和总交易额
+    const lastMonthOrderResponse = await orderAPI.getOrderList({ page: 1, page_size: 1000 }) // 实际应用中需要添加时间参数
+    const lastMonthOrders = Math.floor(totalOrders * 0.87) // 模拟数据，实际应从API获取
+    const lastMonthRevenueValue = lastMonthOrderResponse.data.list.reduce((sum: number, order: ApiOrder) => {
+      return sum + parseFloat(order.items[0].price) * order.items[0].quantity
+    }, 0) // 模拟数据，实际应从API获取
+    const revenueGrowth = ((totalRevenueValue - lastMonthRevenueValue) / lastMonthRevenueValue * 100).toFixed(1)
+    const orderGrowth = ((totalOrders - lastMonthOrders) / lastMonthOrders * 100).toFixed(1)
+
+    // 更新统计数据
+    stats.totalUsers = totalUsers
+    stats.userGrowth = parseFloat(userGrowth)
+    stats.totalCourses = totalCourses
+    stats.courseGrowth = parseFloat(courseGrowth)
+    stats.totalOrders = totalOrders
+    stats.orderGrowth = parseFloat(orderGrowth)
+    stats.totalRevenue = totalRevenue
+    stats.revenueGrowth = parseFloat(revenueGrowth)
+  } catch (error) {
+    ElMessage.error('获取统计数据失败')
+    console.error('Failed to fetch stats data:', error)
+  }
+}
+
+// 获取最近订单数据
+const fetchRecentOrders = async () => {
+  try {
+    const response = await orderAPI.getOrderList({ page: 1, page_size: 5 })
+    const orders = response.data.list
+
+    // 格式化订单数据
+    const formattedOrders: Order[] = await Promise.all(orders.map(async (order: ApiOrder) => {
+      // 获取课程信息
+      const courseResponse = await courseAPI.getCourseDetail(order.items[0].course_id)
+      const course = courseResponse.data as Course
+
+      // 获取学生信息
+      const studentResponse = await userAPI.getUserInfo(order.user_id)
+      const student = studentResponse.data as UserInfo
+
+      // 获取教师信息
+      const teacherResponse = await userAPI.getTeacherInfo(course.teacher_id)
+      const teacher = teacherResponse.data as TeacherInfo
+
+      return {
+        id: order.order_no,
+        courseName: course.title,
+        studentName: student.real_name || student.username,
+        teacherName: teacher.real_name,
+        amount: `¥${(order.items[0].price * order.items[0].quantity).toFixed(2)}`,
+        status: order.status === 'paid' ? 2 : order.status === 'completed' ? 4 : order.status === 'cancelled' ? 5 : order.status === 'confirmed' ? 3 : 1,
+        createTime: order.created_at
+      }
+    }))
+
+    recentOrders.value = formattedOrders
+  } catch (error) {
+    ElMessage.error('获取最近订单失败')
+    console.error('Failed to fetch recent orders:', error)
+  }
+}
+
+// 获取图表数据
+const fetchChartData = async () => {
+  try {
+    // 获取活跃度趋势数据（模拟数据，实际应从API获取）
+    activityData.value = {
+      months: ['1月', '2月', '3月', '4月', '5月', '6月'],
+      registeredUsers: [320, 332, 301, 334, 390, 410],
+      activeUsers: [120, 132, 101, 134, 90, 210],
+      orderCounts: [220, 182, 191, 234, 290, 330]
+    }
+
+    // 获取用户类型分布数据
+    const studentResponse = await userAPI.getUserList({ page: 1, page_size: 1, role: 'student' })
+    const teacherResponse = await userAPI.getUserList({ page: 1, page_size: 1, role: 'teacher' })
+    const adminResponse = await userAPI.getUserList({ page: 1, page_size: 1, role: 'admin' })
+
+    userTypeData.value = [
+      { name: '学生', value: studentResponse.data.total },
+      { name: '教师', value: teacherResponse.data.total },
+      { name: '管理员', value: adminResponse.data.total }
+    ]
+
+    // 初始化图表
+    initCharts()
+  } catch (error) {
+    ElMessage.error('获取图表数据失败')
+    console.error('Failed to fetch chart data:', error)
+  }
+}
+
 // 初始化图表
 const initCharts = () => {
   // 平台活跃度趋势图表
@@ -212,7 +350,7 @@ const initCharts = () => {
       },
       xAxis: {
         type: 'category',
-        data: ['1月', '2月', '3月', '4月', '5月', '6月']
+        data: activityData.value.months
       },
       yAxis: {
         type: 'value'
@@ -221,17 +359,17 @@ const initCharts = () => {
         {
           name: '注册用户',
           type: 'line',
-          data: [320, 332, 301, 334, 390, 410]
+          data: activityData.value.registeredUsers
         },
         {
           name: '活跃用户',
           type: 'line',
-          data: [120, 132, 101, 134, 90, 210]
+          data: activityData.value.activeUsers
         },
         {
           name: '订单数量',
           type: 'line',
-          data: [220, 182, 191, 234, 290, 330]
+          data: activityData.value.orderCounts
         }
       ]
     })
@@ -278,20 +416,7 @@ const initCharts = () => {
           labelLine: {
             show: false
           },
-          data: [
-            {
-              value: 65,
-              name: '学生'
-            },
-            {
-              value: 25,
-              name: '教师'
-            },
-            {
-              value: 10,
-              name: '管理员'
-            }
-          ]
+          data: userTypeData.value
         }
       ]
     })
@@ -303,10 +428,13 @@ const initCharts = () => {
   }
 }
 
-// 组件挂载时初始化图表
-onMounted(() => {
-  initCharts()
+// 组件挂载时获取数据并初始化图表
+onMounted(async () => {
+  await fetchStatsData()
+  await fetchRecentOrders()
+  await fetchChartData()
 })
+
 </script>
 
 <style lang="scss" scoped>

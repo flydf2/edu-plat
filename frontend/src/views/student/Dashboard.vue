@@ -79,6 +79,8 @@ import { ref, onMounted } from 'vue'
 import { useAuthStore } from '@/store/modules/auth'
 import { Reading, Clock, Check, Star } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { userAPI } from '@/api/user'
+import { courseAPI } from '@/api/course'
 
 declare interface DashboardStats {
   enrolledCourses: number
@@ -113,59 +115,54 @@ const stats = ref<DashboardStats>({
 const upcomingClasses = ref<UpcomingClass[]>([])
 const progressCourses = ref<CourseProgress[]>([])
 
-// 模拟数据加载
-const loadDashboardData = () => {
-  // 实际应用中，这里应该调用API获取数据
-  username.value = '张三'
-  stats.value = {
-    enrolledCourses: 3,
-    learningHours: 12.5,
-    completedLessons: 8,
-    averageScore: 92
+// 加载仪表板数据
+const loadDashboardData = async () => {
+  try {
+    // 获取用户信息
+    const userInfoResponse = await userAPI.getUserProfile()
+    const userInfo = userInfoResponse.data
+    username.value = userInfo.real_name || userInfo.username
+    const userId = userInfo.id
+
+    // 获取学习统计数据
+    const statsResponse = await userAPI.getLearningStats(userId)
+    const statsData = statsResponse.data
+
+    // 获取平均成绩
+    const scoreResponse = await userAPI.getStudentAverageScore(userId)
+    const scoreData = scoreResponse.data
+
+    stats.value = {
+      enrolledCourses: statsData.enrolled_courses,
+      learningHours: statsData.learning_hours,
+      completedLessons: statsData.completed_courses,
+      averageScore: scoreData.average_score
+    }
+
+    // 获取近期课程数据
+    const upcomingResponse = await courseAPI.getUpcomingClasses(userId)
+    const upcomingData = upcomingResponse.data
+    upcomingClasses.value = upcomingData.map((item: any) => ({
+      id: item.id,
+      courseName: item.course_name,
+      teacherName: item.teacher_name,
+      date: item.date,
+      time: `${item.start_time}-${item.end_time}`
+    }))
+
+    // 获取课程进度数据
+    const progressResponse = await courseAPI.getCourseProgress(userId)
+    const progressData = progressResponse.data
+    progressCourses.value = progressData.map((item: any) => ({
+      id: item.course_id,
+      name: item.course_name,
+      teacher: item.teacher_name,
+      progress: item.progress
+    }))
+  } catch (error) {
+    ElMessage.error('加载仪表板数据失败')
+    console.error('加载仪表板数据失败:', error)
   }
-  upcomingClasses.value = [
-    {
-      id: 1,
-      courseName: '高等数学',
-      teacherName: '李老师',
-      date: '2024-07-15',
-      time: '19:00-21:00'
-    },
-    {
-      id: 2,
-      courseName: '英语听力',
-      teacherName: '王老师',
-      date: '2024-07-16',
-      time: '14:00-16:00'
-    },
-    {
-      id: 3,
-      courseName: '编程基础',
-      teacherName: '张老师',
-      date: '2024-07-17',
-      time: '10:00-12:00'
-    }
-  ]
-  progressCourses.value = [
-    {
-      id: 101,
-      name: '高等数学',
-      teacher: '李老师',
-      progress: 60
-    },
-    {
-      id: 102,
-      name: '英语听力',
-      teacher: '王老师',
-      progress: 40
-    },
-    {
-      id: 103,
-      name: '编程基础',
-      teacher: '张老师',
-      progress: 80
-    }
-  ]
 }
 
 // 加入课堂

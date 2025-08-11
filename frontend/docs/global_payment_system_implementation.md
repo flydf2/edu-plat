@@ -229,7 +229,7 @@ defineExpose({
 export const paymentAPI = {
   // 创建支付
   createPayment: (data: CreatePaymentParams) => {
-    return request<{ data: PaymentResult }>({
+    return Request<PaymentResult>({
       url: '/api/v1/payments/create',
       method: 'post',
       data
@@ -247,7 +247,7 @@ export const paymentAPI = {
 
   // 查询支付状态
   getPaymentStatus: (id: number) => {
-    return request<{ data: PaymentStatus }>({
+    return Request<PaymentStatus>({
       url: `/api/v1/payments/${id}/status`,
       method: 'get'
     })
@@ -255,7 +255,7 @@ export const paymentAPI = {
 
   // 申请退款
   applyRefund: (data: RefundParams) => {
-    return request<{ data: RefundResult }>({
+    return Request<RefundResult>({
       url: `/api/v1/payments/${data.payment_id}/refund`,
       method: 'post',
       data: {
@@ -267,7 +267,7 @@ export const paymentAPI = {
 
   // 获取支付方式列表
   getPaymentMethods: () => {
-    return request<{ data: PaymentMethodItem[] }>({
+    return Request<PaymentMethodItem[]>({
       url: '/api/v1/payments/methods',
       method: 'get'
     })
@@ -275,7 +275,7 @@ export const paymentAPI = {
 
   // 获取支付记录
   getPaymentRecords: (params: { page: number, page_size: number, status?: PaymentStatus }) => {
-    return request<{ data: { list: PaymentRecord[], total: number } }>({
+    return Request<{ list: PaymentRecord[], total: number }>({
       url: '/api/v1/payments/records',
       method: 'get',
       params

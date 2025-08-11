@@ -94,7 +94,7 @@ userRequest.interceptors.response.use(
 ```typescript
 // 用户注册
 register: (data: { username: string, email: string, password: string, phone: string, role: string }) => {
-  return userRequest<{ data: UserInfo }>({
+  return userRequest<UserInfo>({
     url: '/api/v1/users/register',
     method: 'post',
     data
@@ -106,7 +106,7 @@ register: (data: { username: string, email: string, password: string, phone: str
 ```typescript
 // 用户登录
 login: (data: { username: string, password: string }) => {
-  return userRequest<{ data: { user: UserInfo, token: string } }>({
+  return userRequest<{ user: UserInfo, token: string }>({
     url: '/api/v1/users/login',
     method: 'post',
     data
@@ -118,7 +118,7 @@ login: (data: { username: string, password: string }) => {
 ```typescript
 // 获取用户信息
 getUserProfile: () => {
-  return userRequest<{ data: UserInfo }>({
+  return userRequest<UserInfo>({
     url: '/api/v1/users/profile',
     method: 'get'
   })
@@ -129,7 +129,7 @@ getUserProfile: () => {
 ```typescript
 // 获取指定用户信息
 getUserInfo: (id: number) => {
-  return userRequest<{ data: UserInfo }>({
+  return userRequest<UserInfo>({
     url: `/api/v1/users/${id}`,
     method: 'get'
   })
@@ -140,7 +140,7 @@ getUserInfo: (id: number) => {
 ```typescript
 // 更新用户信息
 updateUserProfile: (data: UpdateUserInfoParams) => {
-  return userRequest<{ data: UserInfo }>({
+  return userRequest<UserInfo>({
     url: '/api/v1/users/profile',
     method: 'put',
     data
@@ -152,7 +152,7 @@ updateUserProfile: (data: UpdateUserInfoParams) => {
 ```typescript
 // 上传头像
 uploadAvatar: (formData: FormData) => {
-  return userRequest<{ data: { avatar_url: string } }>({
+  return userRequest<{ avatar_url: string }>({
     url: '/api/v1/users/:id/avatar',
     method: 'post',
     data: formData,
@@ -167,7 +167,7 @@ uploadAvatar: (formData: FormData) => {
 ```typescript
 // 用户列表
 getUserList: (params: { page: number, page_size: number, role?: string, status?: string }) => {
-  return userRequest<{ data: { list: UserInfo[], total: number, page: number, size: number } }>({
+  return userRequest<{ list: UserInfo[], total: number, page: number, size: number }>({
     url: '/api/v1/users',
     method: 'get',
     params
@@ -179,7 +179,7 @@ getUserList: (params: { page: number, page_size: number, role?: string, status?:
 ```typescript
 // 删除用户
 deleteUser: (id: number) => {
-  return userRequest<{ data: null }>({
+  return userRequest<null>({
     url: `/api/v1/users/${id}`,
     method: 'delete'
   })
@@ -190,7 +190,7 @@ deleteUser: (id: number) => {
 ```typescript
 // 教师认证申请
 applyTeacherCertification: (userId: number, data: TeacherCertificationParams) => {
-  return userRequest<{ data: TeacherInfo }>({
+  return userRequest<TeacherInfo>({
     url: `/api/v1/teachers/${userId}/certification`,
     method: 'post',
     data
@@ -202,7 +202,7 @@ applyTeacherCertification: (userId: number, data: TeacherCertificationParams) =>
 ```typescript
 // 获取教师详情
 getTeacherProfile: (userId: number) => {
-  return userRequest<{ data: TeacherInfo }>({
+  return userRequest<TeacherInfo>({
     url: `/api/v1/teachers/${userId}`,
     method: 'get'
   })
@@ -213,7 +213,7 @@ getTeacherProfile: (userId: number) => {
 ```typescript
 // 通过ID获取教师信息
 getTeacherById: (id: number) => {
-  return userRequest<{ data: TeacherInfo }>({
+  return userRequest<TeacherInfo>({
     url: `/api/v1/teachers/id/${id}`,
     method: 'get'
   })
@@ -224,7 +224,7 @@ getTeacherById: (id: number) => {
 ```typescript
 // 更新教师信息
 updateTeacherProfile: (userId: number, data: Partial<TeacherInfo>) => {
-  return userRequest<{ data: TeacherInfo }>({
+  return userRequest<TeacherInfo>({
     url: `/api/v1/teachers/${userId}`,
     method: 'put',
     data
@@ -236,7 +236,7 @@ updateTeacherProfile: (userId: number, data: Partial<TeacherInfo>) => {
 ```typescript
 // 更新教师认证状态
 updateTeacherVerificationStatus: (userId: number, data: { status: string }) => {
-  return userRequest<{ data: null }>({
+  return userRequest<null>({
     url: `/api/v1/teachers/${userId}/verification`,
     method: 'put',
     data
@@ -248,7 +248,7 @@ updateTeacherVerificationStatus: (userId: number, data: { status: string }) => {
 ```typescript
 // 获取教师列表
 getTeacherList: (params: { page: number, page_size: number, subjects?: string[], location?: string, min_rating?: number, max_hourly_rate?: number }) => {
-  return userRequest<{ data: { list: TeacherInfo[], total: number, page: number, size: number } }>({
+  return userRequest<{ list: TeacherInfo[], total: number, page: number, size: number }>({
     url: '/api/v1/teachers',
     method: 'get',
     params
@@ -260,7 +260,7 @@ getTeacherList: (params: { page: number, page_size: number, subjects?: string[],
 ```typescript
 // 获取学生详情
 getStudentProfile: (userId: number) => {
-  return userRequest<{ data: StudentInfo }>({
+  return userRequest<StudentInfo>({
     url: `/api/v1/students/${userId}`,
     method: 'get'
   })
@@ -271,7 +271,7 @@ getStudentProfile: (userId: number) => {
 ```typescript
 // 更新学生信息
 updateStudentProfile: (userId: number, data: UpdateStudentInfoParams) => {
-  return userRequest<{ data: StudentInfo }>({
+  return userRequest<StudentInfo>({
     url: `/api/v1/students/${userId}`,
     method: 'put',
     data
@@ -283,7 +283,7 @@ updateStudentProfile: (userId: number, data: UpdateStudentInfoParams) => {
 ```typescript
 // 获取学生列表
 getStudentList: (params: { page: number, page_size: number, name?: string, age?: number, grade?: string, subject?: string }) => {
-  return userRequest<{ data: { list: StudentInfo[], total: number, page: number, size: number } }>({
+  return userRequest<{ list: StudentInfo[], total: number, page: number, size: number }>({
     url: '/api/v1/students',
     method: 'get',
     params

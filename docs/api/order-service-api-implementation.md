@@ -95,7 +95,7 @@ orderRequest.interceptors.response.use(
 ### 1. 创建订单
 ```typescript
 createOrder: (data: CreateOrderParams) => {
-  return orderRequest<{ data: Order }>({
+  return orderRequest<Order>({
     url: '/api/v1/orders',
     method: 'post',
     data
@@ -106,7 +106,7 @@ createOrder: (data: CreateOrderParams) => {
 ### 2. 获取订单列表
 ```typescript
 getOrderList: (params: { page: number, page_size: number, status?: OrderStatus }) => {
-  return orderRequest<{ data: { list: Order[], total: number } }>({
+  return orderRequest<{ list: Order[], total: number }>({
     url: '/api/v1/orders',
     method: 'get',
     params
@@ -117,7 +117,7 @@ getOrderList: (params: { page: number, page_size: number, status?: OrderStatus }
 ### 3. 获取订单详情
 ```typescript
 getOrderDetail: (id: number) => {
-  return orderRequest<{ data: Order }>({
+  return orderRequest<Order>({
     url: `/api/v1/orders/${id}`,
     method: 'get'
   })
@@ -168,7 +168,7 @@ applyRefund: (data: ApplyRefundParams) => {
 ### 8. 获取退款列表
 ```typescript
 getRefundList: (params: { page: number, page_size: number }) => {
-  return orderRequest<{ data: { list: any[], total: number } }>({
+  return orderRequest<{ list: any[], total: number }>({
     url: '/api/v1/orders/refunds',
     method: 'get',
     params
@@ -190,7 +190,7 @@ handleRefund: (id: number, data: { status: string, reason?: string }) => {
 ### 10. 获取课时记录
 ```typescript
 getLessonRecords: (orderId: number) => {
-  return orderRequest<{ data: LessonRecord[] }>({
+  return orderRequest<LessonRecord[]>({
     url: `/api/v1/orders/${orderId}/lessons`,
     method: 'get'
   })
@@ -200,7 +200,7 @@ getLessonRecords: (orderId: number) => {
 ### 11. 创建课时记录
 ```typescript
 createLessonRecord: (data: CreateLessonRecordParams) => {
-  return orderRequest<{ data: LessonRecord }>({
+  return orderRequest<LessonRecord>({
     url: `/api/v1/orders/${data.order_id}/lessons`,
     method: 'post',
     data

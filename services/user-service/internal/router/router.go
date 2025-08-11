@@ -38,6 +38,8 @@ func InitRouter(cfg *config.Config, userService service.UserService, teacherServ
 	auth := r.Group("/api/v1")
 	auth.Use(middleware.Auth(cfg))
 	{
+		// 获取登录用户信息
+		auth.GET("/users/profile", userHandler.GetUserProfile)
 		// 用户信息
 		auth.GET("/users/:id", userHandler.GetUserInfo)
 		auth.PUT("/users/:id", userHandler.UpdateUserInfo)

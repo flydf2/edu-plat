@@ -1095,7 +1095,7 @@ export interface UpdateLessonStatusParams {
 export const orderAPI = {
   // 创建订单
   createOrder: (data: CreateOrderParams) => {
-    return request<{ data: Order }>({
+    return Request<Order>({
       url: '/api/v1/orders',
       method: 'post',
       data
@@ -1104,7 +1104,7 @@ export const orderAPI = {
 
   // 获取订单列表
   getOrderList: (params: { page: number, page_size: number, status?: OrderStatus, order_no?: string, course_name?: string }) => {
-    return request<{ data: { list: Order[], total: number } }>({
+    return Request<{ list: Order[], total: number }>({
       url: '/api/v1/orders',
       method: 'get',
       params
@@ -1113,7 +1113,7 @@ export const orderAPI = {
 
   // 获取订单详情
   getOrderDetail: (id: number) => {
-    return request<{ data: Order }>({
+    return Request<Order>({
       url: `/api/v1/orders/${id}`,
       method: 'get'
     })
@@ -1154,7 +1154,7 @@ export const orderAPI = {
 
   // 获取退款列表
   getRefundList: (params: { page: number, page_size: number }) => {
-    return request<{ data: { list: any[], total: number } }>({
+    return Request<{ list: any[], total: number }>({
       url: '/api/v1/orders/refunds',
       method: 'get',
       params
@@ -1172,7 +1172,7 @@ export const orderAPI = {
 
   // 获取课时记录
   getLessonRecords: (orderId: number) => {
-    return request<{ data: LessonRecord[] }>({
+    return Request<LessonRecord[]>({
       url: `/api/v1/orders/${orderId}/lessons`,
       method: 'get'
     })
@@ -1180,7 +1180,7 @@ export const orderAPI = {
 
   // 创建课时记录
   createLessonRecord: (data: CreateLessonRecordParams) => {
-    return request<{ data: LessonRecord }>({
+    return Request<LessonRecord>({
       url: `/api/v1/orders/${data.order_id}/lessons`,
       method: 'post',
       data

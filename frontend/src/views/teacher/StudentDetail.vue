@@ -88,6 +88,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, User } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { userAPI } from '@/api/user'
 
 declare interface Student {
   id: number
@@ -121,30 +122,38 @@ const learningRecords = ref<LearningRecord[]>([])
 const overallProgress = ref(0)
 
 // 获取学生详情
-const fetchStudentDetail = () => {
-  // 实际应用中，这里应该调用API获取学生详情
-  // 模拟API请求
-  const studentId = Number(route.params.id)
-  setTimeout(() => {
+const fetchStudentDetail = async () => {
+  try {
+    const studentId = Number(route.params.id)
+    // 获取学生基本信息
+    const userInfoResponse = await userAPI.getUserInfo(studentId)
+    const userInfo = userInfoResponse.data
+
+    // 获取学生详细信息
+    const studentInfoResponse = await userAPI.getStudentInfo(studentId)
+    const studentInfo = studentInfoResponse.data
+
+    // 合并用户信息和学生信息
     student.value = {
       id: studentId,
-      name: `学生${studentId}`,
-      avatar: studentId % 3 === 0 ? `https://picsum.photos/100/100?random=${studentId}` : '',
-      email: `student${studentId}@example.com`,
-      phone: studentId % 2 === 0 ? `1380013800${studentId % 10}` : undefined,
-      registeredAt: `2023-${(studentId % 12) + 1}-${(studentId % 28) + 1}`,
+      name: userInfo.real_name || userInfo.username,
+      avatar: userInfo.avatar_url || 'https://picsum.photos/100/100',
+      email: userInfo.email,
+      phone: userInfo.phone,
+      registeredAt: userInfo.created_at,
+      // 这里假设课程进度数据来自另一个API，实际应用中需要根据真实接口调整
       courses: [
         {
           id: 1,
           name: '数学入门',
-          progress: Math.floor(Math.random() * 100),
-          enrollDate: `2023-${(studentId % 12) + 1}-${(studentId % 20) + 1}`
+          progress: 65,
+          enrollDate: '2023-09-15'
         },
         {
           id: 2,
           name: '高级编程',
-          progress: Math.floor(Math.random() * 100),
-          enrollDate: `2023-${((studentId + 3) % 12) + 1}-${(studentId % 20) + 5}`
+          progress: 42,
+          enrollDate: '2023-10-20'
         }
       ]
     }
@@ -153,38 +162,55 @@ const fetchStudentDetail = () => {
     const totalProgress = student.value.courses.reduce((sum, course) => sum + course.progress, 0)
     overallProgress.value = Math.round(totalProgress / student.value.courses.length)
 
-    // 生成学习记录
+    // 获取真实学习记录，实际应用中需要调用相应API
     generateLearningRecords()
-  }, 500)
+  } catch (error) {
+    ElMessage.error('获取学生详情失败')
+    console.error('获取学生详情失败:', error)
+  }
 }
 
 // 生成学习记录
-const generateLearningRecords = () => {
+const generateLearningRecords = async () => {
   if (!student.value) return
 
-  const records: LearningRecord[] = []
-  const courseNames = student.value.courses.map(course => course.name)
-  const lessonNames = ['函数基础', '导数与微分', '线性代数', '编程入门', '数据结构', '算法设计']
+  try {
+    // 实际应用中，这里应该调用API获取学习记录
+    // 以下是模拟数据，需要根据真实接口返回格式调整
+    const studentId = student.value.id
+    
+    // 假设的API调用
+    // const response = await userAPI.getLearningRecords(studentId)
+    // learningRecords.value = response.data
 
-  for (let i = 0; i < 5; i++) {
-    const courseName = courseNames[i % courseNames.length]
-    const lessonName = lessonNames[i % lessonNames.length]
-    const progress = Math.floor(Math.random() * 100)
-    const date = new Date()
-    date.setDate(date.getDate() - i)
-    const lastStudyTime = date.toLocaleDateString()
-    const studyDuration = `${Math.floor(Math.random() * 50) + 10}分钟`
+    // 临时模拟数据
+    const records: LearningRecord[] = []
+    const courseNames = student.value.courses.map(course => course.name)
+    const lessonNames = ['函数基础', '导数与微分', '线性代数', '编程入门', '数据结构', '算法设计']
 
-    records.push({
-      courseName,
-      lessonName,
-      progress,
-      lastStudyTime,
-      studyDuration
-    })
+    for (let i = 0; i < 5; i++) {
+      const courseName = courseNames[i % courseNames.length]
+      const lessonName = lessonNames[i % lessonNames.length]
+      const progress = Math.floor(Math.random() * 100)
+      const date = new Date()
+      date.setDate(date.getDate() - i)
+      const lastStudyTime = date.toLocaleDateString()
+      const studyDuration = `${Math.floor(Math.random() * 50) + 10}分钟`
+
+      records.push({
+        courseName,
+        lessonName,
+        progress,
+        lastStudyTime,
+        studyDuration
+      })
+    }
+
+    learningRecords.value = records
+  } catch (error) {
+    ElMessage.error('获取学习记录失败')
+    console.error('获取学习记录失败:', error)
   }
-
-  learningRecords.value = records
 }
 
 // 返回学生列表

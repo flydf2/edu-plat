@@ -79,6 +79,17 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
+		// 检查token是否过期
+		if claims, ok := token.Claims.(jwt.MapClaims); ok {
+			if claims["exp"].(float64) < float64(time.Now().Unix()) {
+				c.JSON(http.StatusUnauthorized, gin.H{
+					"code":    401,
+					"message": "token已过期",
+				})
+				c.Abort()
+				return
+			}
+		}
 
 		// 提取用户信息
 		if claims, ok := token.Claims.(jwt.MapClaims); ok {

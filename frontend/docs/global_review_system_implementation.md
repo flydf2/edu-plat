@@ -160,7 +160,7 @@ updateMatchingHistory: (id: number, data: { rating?: number, review?: string }) 
 
 // 获取匹配历史（包含评价信息）
 getMatchingHistory: (params: { page: number, page_size: number, status?: MatchingStatus }) => {
-  return request<{ data: { list: MatchingHistory[], total: number } }>({
+  return Request<{ list: MatchingHistory[], total: number }>({
     url: '/api/v1/matching/history',
     method: 'get',
     params

@@ -14,7 +14,7 @@
 ```typescript
 // 获取验证码
 getCaptcha: () => {
-  return request<{ data: CaptchaResult }>({
+  return Request<CaptchaResult>({
     url: '/api/v1/auth/captcha',
     method: 'get'
   })

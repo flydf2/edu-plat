@@ -75,11 +75,11 @@
 
           <div class="pagination-container">
             <el-pagination
-              v-model:current-page="currentPage"
-              v-model:page-size="pageSize"
+              v-model:current-page="pagination.currentPage"
+              v-model:page-size="pagination.pageSize"
               :page-sizes="[10, 20, 50, 100]"
               layout="total, sizes, prev, pager, next, jumper"
-              :total="totalStudents"
+              :total="pagination.total"
               @size-change="handleSizeChange"
               @current-change="handleCurrentChange"
             />
@@ -91,10 +91,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { Search } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { userAPI } from '@/api/user'
+import { courseAPI } from '@/api/course'
+import { enrollmentAPI } from '@/api/enrollment'
+import type { StudentInfo } from '@/api/user'
+import type { Course } from '@/api/course'
+import type { StudentCourseInfo } from '@/api/enrollment'
 
 declare interface Student {
   id: number
@@ -124,29 +130,64 @@ const pagination = reactive<Pagination>({
 })
 
 // 获取学生数据
-const fetchStudents = () => {
+const fetchStudents = async () => {
   loading.value = true
-  // 实际应用中，这里应该调用API获取学生数据
-  // 模拟API请求
-  setTimeout(() => {
-    const mockData: Student[] = []
-    for (let i = 1; i <= pagination.pageSize; i++) {
-      const id = (pagination.currentPage - 1) * pagination.pageSize + i
-      mockData.push({
-        id,
-        name: `学生${id}`,
-        avatar: id % 3 === 0 ? `https://picsum.photos/40/40?random=${id}` : '',
-        email: `student${id}@example.com`,
-        phone: `1380013800${id % 10}`,
-        courseName: ['数学入门', '高级编程', '英语听力', '物理基础'][id % 4],
-        enrollDate: `2023-${(id % 12) + 1}-${(id % 28) + 1}`,
-        progress: Math.floor(Math.random() * 100)
+  try {
+    // 获取教师信息
+    const userInfoResponse = await userAPI.getUserProfile()
+    const teacherId = userInfoResponse.data.id
+
+    // 获取教师的学生报名信息
+    const enrollmentsResponse = await enrollmentAPI.getTeacherStudentEnrollments(teacherId, {
+      page: pagination.currentPage,
+      page_size: pagination.pageSize
+    })
+
+    // 处理学生报名数据
+    const studentsWithCourses = []
+    for (const enrollment of enrollmentsResponse.data.list) {
+      // 获取学生信息
+      const studentInfoResponse = await userAPI.getUserInfo(enrollment.student_id)
+      const studentInfo = studentInfoResponse.data
+
+      studentsWithCourses.push({
+        id: studentInfo.id,
+        name: studentInfo.real_name || studentInfo.username,
+        avatar: studentInfo.avatar_url || 'https://picsum.photos/40/40',
+        email: studentInfo.email || '',
+        phone: studentInfo.phone || '',
+        courseName: enrollment.course_name,
+        enrollDate: enrollment.enroll_date.split('T')[0],
+        progress: enrollment.progress
       })
     }
-    studentsData.value = mockData
-    pagination.total = 100 // 模拟总数据量
+
+    studentsData.value = studentsWithCourses
+    pagination.total = enrollmentsResponse.data.total
+  } catch (error) {
+    ElMessage.error('获取学生数据失败')
+    console.error('获取学生数据失败:', error)
+  } finally {
     loading.value = false
-  }, 500)
+  }
+}
+
+// 获取教师的课程列表 (不再使用，但保留函数定义以避免错误)
+const fetchTeacherCourses = async () => {
+  try {
+    const userInfoResponse = await userAPI.getUserProfile()
+    const teacherId = userInfoResponse.data.id
+    const coursesResponse = await courseAPI.getCourseList({
+      teacher_id: teacherId,
+      page: 1,
+      page_size: 100
+    })
+    return coursesResponse.data.list
+  } catch (error) {
+    ElMessage.error('获取课程列表失败')
+    console.error('获取课程列表失败:', error)
+    return []
+  }
 }
 
 // 搜索学生

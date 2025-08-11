@@ -145,6 +145,41 @@ export interface UpdateLessonParams extends Partial<CreateLessonParams> {
   id: number
 }
 
+// 教师收入接口
+interface TeacherRevenue {
+  total_revenue: number
+  monthly_revenue: { [key: string]: number }
+}
+
+// 教师任务接口
+interface TeacherTask {
+  id: number
+  title: string
+  description: string
+  type: 'assignment' | 'exam' | 'meeting' | 'other'
+  due_date: string
+  status: 'pending' | 'completed'
+}
+
+// 学生近期课程接口
+interface UpcomingClass {
+  id: number
+  course_id: number
+  course_name: string
+  teacher_name: string
+  start_time: string
+  end_time: string
+  date: string
+}
+
+// 学生课程进度接口
+interface CourseProgress {
+  course_id: number
+  course_name: string
+  teacher_name: string
+  progress: number
+}
+
 // 课程搜索参数接口
 export interface SearchCourseParams {
   keyword?: string
@@ -162,7 +197,7 @@ export interface SearchCourseParams {
 export const courseAPI = {
   // 创建课程
   createCourse: (data: CreateCourseParams) => {
-    return courseRequest<{ data: Course }>({
+    return courseRequest<Course>({
       url: '/api/v1/courses',
       method: 'post',
       data
@@ -171,7 +206,7 @@ export const courseAPI = {
 
   // 获取课程列表
   getCourseList: (params: SearchCourseParams) => {
-    return courseRequest<{ data: { list: Course[], total: number } }>({
+    return courseRequest<{ list: Course[], total: number }>({
       url: '/api/v1/courses',
       method: 'get',
       params
@@ -180,7 +215,7 @@ export const courseAPI = {
 
   // 获取课程详情
   getCourseDetail: (id: number) => {
-    return courseRequest<{ data: Course }>({
+    return courseRequest<Course>({
       url: `/api/v1/courses/${id}`,
       method: 'get'
     })
@@ -188,7 +223,7 @@ export const courseAPI = {
 
   // 更新课程
   updateCourse: (data: UpdateCourseParams) => {
-    return courseRequest<{ data: Course }>({
+    return courseRequest<Course>({
       url: `/api/v1/courses/${data.id}`,
       method: 'put',
       data
@@ -221,7 +256,7 @@ export const courseAPI = {
 
   // 搜索课程
   searchCourses: (params: SearchCourseParams) => {
-    return courseRequest<{ data: { list: Course[], total: number } }>({
+    return courseRequest<{ list: Course[], total: number }>({
       url: '/api/v1/courses/search',
       method: 'get',
       params
@@ -230,7 +265,7 @@ export const courseAPI = {
 
   // 获取推荐课程
   getRecommendedCourses: (params: { page: number, page_size: number }) => {
-    return courseRequest<{ data: { list: Course[], total: number } }>({
+    return courseRequest<{ list: Course[], total: number }>({
       url: '/api/v1/courses/recommend',
       method: 'get',
       params
@@ -239,7 +274,7 @@ export const courseAPI = {
 
   // 获取课程分类
   getCourseCategories: () => {
-    return courseRequest<{ data: { id: number, name: string, parent_id?: number }[] }>({
+    return courseRequest<{ id: number, name: string, parent_id?: number }[]>({
       url: '/api/v1/courses/categories',
       method: 'get'
     })
@@ -247,7 +282,7 @@ export const courseAPI = {
 
   // 获取热门课程
   getHotCourses: (params: { limit: number }) => {
-    return courseRequest<{ data: Course[] }>({
+    return courseRequest<Course[]>({
       url: '/api/v1/courses/hot',
       method: 'get',
       params
@@ -256,7 +291,7 @@ export const courseAPI = {
 
   // 获取课程章节
   getCourseChapters: (courseId: number) => {
-    return courseRequest<{ data: Chapter[] }>({
+    return courseRequest<Chapter[]>({
       url: `/api/v1/courses/${courseId}/schedules`,
       method: 'get'
     })
@@ -264,7 +299,7 @@ export const courseAPI = {
 
   // 创建课程章节
   createChapter: (data: CreateChapterParams) => {
-    return courseRequest<{ data: Chapter }>({
+    return courseRequest<Chapter>({
       url: `/api/v1/courses/${data.course_id}/schedules`,
       method: 'post',
       data
@@ -275,7 +310,7 @@ export const courseAPI = {
   updateChapter: (data: UpdateChapterParams) => {
     const courseId = data.course_id
     delete data.course_id
-    return courseRequest<{ data: Chapter }>({
+    return courseRequest<Chapter>({
       url: `/api/v1/courses/${courseId}/schedules/${data.id}`,
       method: 'put',
       data
@@ -294,7 +329,7 @@ export const courseAPI = {
 
   // 创建课时
   createLesson: (data: CreateLessonParams) => {
-    return courseRequest<{ data: Lesson }>({
+    return courseRequest<Lesson>({
       url: `/api/v1/courses/schedules/${data.chapter_id}/lessons`,
       method: 'post',
       data
@@ -305,10 +340,62 @@ export const courseAPI = {
   updateLesson: (data: UpdateLessonParams) => {
     const chapterId = data.chapter_id
     delete data.chapter_id
-    return courseRequest<{ data: Lesson }>({
+    return courseRequest<Lesson>({
       url: `/api/v1/courses/schedules/${chapterId}/lessons/${data.id}`,
       method: 'put',
       data
+    })
+  },
+
+  // 获取教师收入
+  getTeacherRevenue: (teacherId: number) => {
+    return courseRequest<{ total_revenue: number, monthly_revenue: { [key: string]: number } }>({
+      url: `/api/v1/teachers/${teacherId}/revenue`,
+      method: 'get'
+    })
+  },
+
+  // 获取教师待办任务
+  getTeacherTasks: (teacherId: number) => {
+    return courseRequest<{
+      id: number,
+      title: string,
+      description: string,
+      type: 'assignment' | 'exam' | 'meeting' | 'other',
+      due_date: string,
+      status: 'pending' | 'completed'
+    }[]>({
+      url: `/api/v1/teachers/${teacherId}/tasks`,
+      method: 'get'
+    })
+  },
+
+  // 获取学生近期课程
+  getUpcomingClasses: (studentId: number) => {
+    return courseRequest<{
+      id: number,
+      course_id: number,
+      course_name: string,
+      teacher_name: string,
+      start_time: string,
+      end_time: string,
+      date: string
+    }[]>({
+      url: `/api/v1/students/${studentId}/upcoming-classes`,
+      method: 'get'
+    })
+  },
+
+  // 获取学生课程进度
+  getCourseProgress: (studentId: number) => {
+    return courseRequest<{
+      course_id: number,
+      course_name: string,
+      teacher_name: string,
+      progress: number
+    }[]>({
+      url: `/api/v1/students/${studentId}/course-progress`,
+      method: 'get'
     })
   },
 

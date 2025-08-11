@@ -48,16 +48,16 @@ func NewGateway(cfg *config.Config, logger *zap.Logger) *Gateway {
 		proxy := httputil.NewSingleHostReverseProxy(serviceURL)
 
 		// 自定义Director函数
-		originalDirector := proxy.Director
-		proxy.Director = func(req *http.Request) {
-			originalDirector(req)
-			// 移除前缀路径
-			req.URL.Path = strings.TrimPrefix(req.URL.Path, serviceCfg.Prefix)
-			if req.URL.Path == "" {
-				req.URL.Path = "/"
-			}
-			req.Host = serviceURL.Host
-		}
+		// originalDirector := proxy.Director
+		// proxy.Director = func(req *http.Request) {
+		// 	originalDirector(req)
+		// 	// 移除前缀路径
+		// 	req.URL.Path = strings.TrimPrefix(req.URL.Path, serviceCfg.Prefix)
+		// 	if req.URL.Path == "" {
+		// 		req.URL.Path = "/"
+		// 	}
+		// 	req.Host = serviceURL.Host
+		// }
 
 		// 自定义错误处理
 		proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {

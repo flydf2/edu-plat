@@ -1,13 +1,14 @@
 package handler
 
 import (
+	"net/http"
+	"strconv"
+	"time"
+
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
 	"github.com/gin-gonic/gin"
-	"net/http"
-	"strconv"
-	"time"
 )
 
 // UserHandler 用户处理器
@@ -58,6 +59,27 @@ func (h *UserHandler) Login(c *gin.Context) {
 		"user":  user,
 		"token": token,
 	}))
+}
+func (h *UserHandler) GetUserProfile(c *gin.Context) {
+	// 从上下文获取用户ID
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "未授权访问", nil))
+		return
+	}
+	userIDstr := userID.(string)
+	userIDInt, err := strconv.ParseInt(userIDstr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "未授权访问", nil))
+		return
+	}
+	user, err := h.userService.GetUserInfo(c.Request.Context(), userIDInt)
+	if err != nil {
+		c.JSON(http.StatusNotFound, response.NewStandardErrorResponse(404, "用户不存在", nil))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(user))
 }
 
 // GetUserInfo 获取用户信息

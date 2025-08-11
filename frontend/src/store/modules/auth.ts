@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { authAPI, type LoginParams, type LoginResult } from '@/api/auth'
+import { userAPI } from '@/api/user'
 
 export interface UserInfo {
   id: string
@@ -93,11 +94,23 @@ export const useAuthStore = defineStore('auth', {
     // 获取用户信息
     async fetchUserInfo() {
       try {
-        const response = await authAPI.validateToken()
-        const userInfo: UserInfo = response.data
+        const response = await userAPI.getUserProfile()
+        // 正确处理响应数据结构，从response.data.data中获取用户信息
+        const userInfo: UserInfo = {
+          id: response.data.id,
+          username: response.data.username,
+          email: response.data.email,
+          phone: response.data.phone,
+          role: response.data.role,
+          avatar: response.data.avatar_url,
+          created_at: response.data.created_at,
+          updated_at: response.data.updated_at
+        }
         this.user = userInfo
+        console.info('成功获取用户信息:', userInfo)
         return userInfo
       } catch (error) {
+        console.error('获取用户信息失败:', error)
         this.clearAuth()
         throw error
       }

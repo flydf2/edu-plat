@@ -141,7 +141,7 @@ export interface UpdateStudentInfoParams {
 export const userAPI = {
   // 用户注册
   register: (data: { username: string, email: string, password: string, phone: string, role: string }) => {
-    return userRequest<{ data: UserInfo }>({
+    return userRequest<UserInfo>({
       url: '/api/v1/users/register',
       method: 'post',
       data
@@ -150,7 +150,7 @@ export const userAPI = {
 
   // 用户登录
   login: (data: { username: string, password: string }) => {
-    return userRequest<{ data: { user: UserInfo, token: string } }>({
+    return userRequest<{ user: UserInfo, token: string }>({
       url: '/api/v1/users/login',
       method: 'post',
       data
@@ -159,7 +159,7 @@ export const userAPI = {
 
   // 获取用户信息
   getUserInfo: (id: number) => {
-    return userRequest<{ data: UserInfo }>({
+    return userRequest<UserInfo>({
       url: `/api/v1/users/${id}`,
       method: 'get'
     });
@@ -167,7 +167,7 @@ export const userAPI = {
 
   // 用户列表
   getUserList: (params: { page: number, page_size: number, role?: string, status?: string }) => {
-    return userRequest<{ data: { list: UserInfo[], total: number, page: number, size: number } }>({
+    return userRequest<{ list: UserInfo[], total: number, page: number, size: number }>({
       url: '/api/v1/users',
       method: 'get',
       params
@@ -176,7 +176,7 @@ export const userAPI = {
 
   // 删除用户
   deleteUser: (id: number) => {
-    return userRequest<{ data: null }>({
+    return userRequest<null>({
       url: `/api/v1/users/${id}`,
       method: 'delete'
     });
@@ -184,7 +184,7 @@ export const userAPI = {
 
   // 更新教师认证状态
   updateTeacherVerificationStatus: (userId: number, data: { status: string }) => {
-    return userRequest<{ data: null }>({
+    return userRequest<null>({
       url: `/api/v1/teachers/${userId}/verification`,
       method: 'put',
       data
@@ -193,7 +193,7 @@ export const userAPI = {
 
   // 获取用户个人资料
   getUserProfile: () => {
-    return userRequest<{ data: UserInfo }>({
+    return userRequest<UserInfo>({
       url: '/api/v1/users/profile',
       method: 'get'
     });
@@ -201,7 +201,7 @@ export const userAPI = {
 
   // 更新用户信息
   updateUserInfo: (data: UpdateUserInfoParams) => {
-    return userRequest<{ data: UserInfo }>({
+    return userRequest<UserInfo>({
       url: '/api/v1/users/profile',
       method: 'put',
       data
@@ -210,7 +210,7 @@ export const userAPI = {
 
   // 上传用户头像
   uploadAvatar: (file: FormData) => {
-    return userRequest<{ data: { avatar_url: string } }>({
+    return userRequest<{ avatar_url: string }>({
       url: '/api/v1/users/avatar',
       method: 'post',
       data: file,
@@ -222,7 +222,7 @@ export const userAPI = {
 
   // 教师认证
   teacherCertification: (data: TeacherCertificationParams) => {
-    return userRequest<{ data: TeacherInfo }>({
+    return userRequest<TeacherInfo>({
       url: '/api/v1/teachers/certification',
       method: 'post',
       data
@@ -231,7 +231,7 @@ export const userAPI = {
 
   // 获取教师信息
   getTeacherInfo: (userId: number) => {
-    return userRequest<{ data: TeacherInfo }>({
+    return userRequest<TeacherInfo>({
       url: `/api/v1/teachers/${userId}`,
       method: 'get'
     });
@@ -239,7 +239,7 @@ export const userAPI = {
 
   // 获取教师列表
   getTeacherList: (params: { page: number, page_size: number, certification_status?: string }) => {
-    return userRequest<{ data: { list: TeacherInfo[], total: number, page: number, size: number } }>({
+    return userRequest<{ list: TeacherInfo[], total: number, page: number, size: number }>({
       url: '/api/v1/teachers',
       method: 'get',
       params
@@ -248,7 +248,7 @@ export const userAPI = {
 
   // 更新教师信息
   updateTeacherInfo: (userId: number, data: Partial<TeacherInfo>) => {
-    return userRequest<{ data: TeacherInfo }>({
+    return userRequest<TeacherInfo>({
       url: `/api/v1/teachers/${userId}`,
       method: 'put',
       data
@@ -257,7 +257,7 @@ export const userAPI = {
 
   // 获取学生信息
   getStudentInfo: (userId: number) => {
-    return userRequest<{ data: StudentInfo }>({
+    return userRequest<StudentInfo>({
       url: `/api/v1/students/${userId}`,
       method: 'get'
     });
@@ -265,7 +265,7 @@ export const userAPI = {
 
   // 获取学生列表
   getStudentList: (params: { page: number, page_size: number, grade?: string }) => {
-    return userRequest<{ data: { list: StudentInfo[], total: number, page: number, size: number } }>({
+    return userRequest<{ list: StudentInfo[], total: number, page: number, size: number }>({
       url: '/api/v1/students',
       method: 'get',
       params
@@ -274,10 +274,59 @@ export const userAPI = {
 
   // 更新学生信息
   updateStudentInfo: (userId: number, data: UpdateStudentInfoParams) => {
-    return userRequest<{ data: StudentInfo }>({
+    return userRequest<StudentInfo>({
       url: `/api/v1/students/${userId}`,
       method: 'put',
       data
+    });
+  },
+
+  // 获取学生学习统计
+  getLearningStats: (studentId: number) => {
+    return userRequest<{
+      enrolled_courses: number,
+      learning_hours: number,
+      completed_courses: number,
+      pending_assignments: number
+    }>({
+      url: `/api/v1/students/${studentId}/learning-stats`,
+      method: 'get'
+    })
+  },
+
+  // 获取学生平均成绩
+  getStudentAverageScore: (studentId: number) => {
+    return userRequest<{
+      average_score: number
+    }>({
+      url: `/api/v1/students/${studentId}/average-score`,
+      method: 'get'
+    })
+  },
+
+  // 检查课程报名状态
+  checkEnrollment: (courseId: number) => {
+    return userRequest<{
+      enrolled: boolean
+    }>({
+      url: `/api/v1/students/courses/${courseId}/enrollment`,
+      method: 'get'
+    });
+  },
+
+  // 报名课程
+  enrollCourse: (courseId: number) => {
+    return userRequest<null>({
+      url: `/api/v1/students/courses/${courseId}/enroll`,
+      method: 'post'
+    });
+  },
+
+  // 添加课程到收藏夹
+  addToFavorite: (courseId: number) => {
+    return userRequest<null>({
+      url: `/api/v1/students/courses/${courseId}/favorite`,
+      method: 'post'
     });
   }
 }

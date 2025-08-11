@@ -94,6 +94,23 @@ import { Calendar, Clock, Check, Warning } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import VChart from 'vue-echarts'
 import 'echarts'
+import { userAPI } from '@/api/user'
+import { courseAPI } from '@/api/course'
+import { enrollmentAPI } from '@/api/enrollment'
+import type { Course } from '@/api/course'
+import type { StudentCourseInfo } from '@/api/enrollment'
+
+// 扩展Course接口，添加students属性
+declare module '@/api/course' {
+  interface Course {
+    students?: number
+  }
+}
+import type { StudentInfo } from '@/api/user'
+
+// 常量定义
+const DEFAULT_COURSE_RATING = 4.5 // 课程默认评分（临时解决方案）
+const DEFAULT_STUDENT_AVATAR = 'https://picsum.photos/id/1005/100/100' // 默认学生头像（临时解决方案，建议替换为项目内的图片资源）
 
 // 定义图表选项
 const chartOption = {
@@ -107,7 +124,7 @@ const chartOption = {
   },
   xAxis: [{
     type: 'category',
-    data: [],
+    data: [] as string[],
     axisLabel: {
       interval: 0,
       rotate: 30
@@ -123,7 +140,7 @@ const chartOption = {
   series: [{
     name: '学生数量',
     type: 'bar',
-    data: [],
+    data: [] as number[],
     itemStyle: {
       color: '#409eff'
     }
@@ -131,7 +148,7 @@ const chartOption = {
     name: '评分',
     type: 'line',
     yAxisIndex: 1,
-    data: [],
+    data: [] as number[],
     lineStyle: {
       color: '#f56c6c',
       width: 2
@@ -194,94 +211,112 @@ const markAsCompleted = (index: number) => {
 }
 
 // 加载仪表板数据
-  const loadDashboardData = () => {
-    // 实际应用中，这里应该调用API获取数据
-    // 模拟数据
-    dashboardStats.value = [
-      { label: '已发布课程', value: 4, suffix: '门' },
-      { label: '学生总数', value: 128, suffix: '人' },
-      { label: '平均评分', value: 4.7, suffix: '', precision: 1 },
-      { label: '总收入', value: 25600, prefix: '￥', suffix: '' }
-    ]
+  const loadDashboardData = async () => {
+    try {
+      // 获取用户信息
+      const userInfoResponse = await userAPI.getUserProfile()
+      const userInfo = userInfoResponse.data
+      const teacherId = userInfo.id
 
-    courseData.value = [
-      { name: '高等数学基础', students: 35, rating: 4.8 },
-      { name: '线性代数', students: 28, rating: 4.6 },
-      { name: '概率论与数理统计', students: 32, rating: 4.7 },
-      { name: '复变函数', students: 33, rating: 4.9 }
-    ]
+      // 获取课程列表
+      const courseResponse = await courseAPI.getCourseList({
+        teacher_id: teacherId,
+        page: 1,
+        page_size: 10
+      })
+      const courses = courseResponse.data.list
 
-    // 填充图表数据
-    chartOption.xAxis.data = courseData.value.map(item => item.name)
-    chartOption.series[0].data = courseData.value.map(item => item.students)
-    chartOption.series[1].data = courseData.value.map(item => item.rating)
+      // 获取学生列表
+      const studentResponse = await userAPI.getStudentList({
+        page: 1,
+        page_size: 10
+      })
+      const students = studentResponse.data.list
 
-  recentStudents.value = [
-    {
-      id: 1001,
-      name: '张三',
-      avatar: 'https://picsum.photos/id/1027/100/100',
-      courseName: '高等数学基础',
-      enrollDate: '2023-06-20',
-      progress: 85
-    },
-    {
-      id: 1002,
-      name: '李四',
-      avatar: 'https://picsum.photos/id/1025/100/100',
-      courseName: '线性代数',
-      enrollDate: '2023-06-19',
-      progress: 60
-    },
-    {
-      id: 1003,
-      name: '王五',
-      avatar: 'https://picsum.photos/id/1066/100/100',
-      courseName: '概率论与数理统计',
-      enrollDate: '2023-06-18',
-      progress: 45
-    },
-    {
-      id: 1004,
-      name: '赵六',
-      avatar: 'https://picsum.photos/id/1074/100/100',
-      courseName: '复变函数',
-      enrollDate: '2023-06-17',
-      progress: 90
+      // 计算统计数据
+      const totalStudents = students.length
+      let totalRating = 0
+
+      // 获取教师收入
+      const revenueResponse = await courseAPI.getTeacherRevenue(teacherId)
+      const revenueData = revenueResponse.data
+      const totalRevenue = revenueData.total_revenue
+
+      // 计算平均评分
+      courses.forEach((course: Course) => {
+        totalRating += course.rating || 0;
+      })
+
+      const avgRating = courses.length > 0 ? totalRating / courses.length : 0
+
+      // 设置统计数据
+      dashboardStats.value = [
+        { label: '已发布课程', value: courses.length, suffix: '门' },
+        { label: '学生总数', value: totalStudents, suffix: '人' },
+        { label: '平均评分', value: avgRating, suffix: '', precision: 1 },
+        { label: '总收入', value: totalRevenue, prefix: '￥', suffix: '' }
+      ]
+
+      // 准备课程数据
+      courseData.value = courses.map((course: Course) => ({
+        name: course.title,
+        students: course.students || 0,
+        rating: course.rating || DEFAULT_COURSE_RATING
+      }))
+
+      // 填充图表数据
+      chartOption.xAxis[0].data = courseData.value.map(item => item.name)
+      chartOption.series[0].data = courseData.value.map(item => item.students)
+      chartOption.series[1].data = courseData.value.map(item => item.rating)
+
+      // 获取教师的学生报名信息
+      const enrollmentResponse = await enrollmentAPI.getTeacherStudentEnrollments(teacherId, {
+        page: 1,
+        page_size: 4
+      })
+      const enrollments = enrollmentResponse.data.list
+
+      // 准备最近报名学生数据
+      recentStudents.value = enrollments.map((enrollment: StudentCourseInfo) => ({
+        id: enrollment.student_id,
+        name: students.find(s => s.id === enrollment.student_id)?.real_name || '未知',
+        avatar: students.find(s => s.id === enrollment.student_id)?.avatar_url || DEFAULT_STUDENT_AVATAR,
+        courseName: enrollment.course_name,
+        enrollDate: enrollment.enroll_date,
+        progress: enrollment.progress
+      }))
+
+      // 获取教师待办任务
+      const tasksResponse = await courseAPI.getTeacherTasks(teacherId)
+      const tasksData = tasksResponse.data
+
+      // 获取任务图标
+      function getTaskIcon(type: string) {
+        switch (type) {
+          case 'assignment':
+            return Clock
+          case 'exam':
+            return Calendar
+          case 'meeting':
+            return Warning
+          default:
+            return Check
+        }
+      }
+
+      // 准备待办任务数据
+      upcomingTasks.value = tasksData.map((task: any) => ({
+        title: task.title,
+        description: task.description,
+        time: task.due_date,
+        icon: getTaskIcon(task.type),
+        completed: task.status === 'completed'
+      }))
+    } catch (error) {
+      ElMessage.error('加载仪表板数据失败')
+      console.error('加载仪表板数据失败:', error)
     }
-  ]
-
-  upcomingTasks.value = [
-    {
-      title: '课程作业批改',
-      description: '批改高等数学基础课程的第一次作业',
-      time: '2023-06-22 14:00',
-      icon: 'Clock',
-      completed: false
-    },
-    {
-      title: '在线答疑',
-      description: '线性代数课程的在线答疑 session',
-      time: '2023-06-23 19:00',
-      icon: 'Calendar',
-      completed: false
-    },
-    {
-      title: '新课程发布',
-      description: '发布新的微积分课程大纲',
-      time: '2023-06-25 10:00',
-      icon: 'Warning',
-      completed: false
-    },
-    {
-      title: '学生期中评教',
-      description: '查看并回复学生的期中评教反馈',
-      time: '2023-06-20 09:00',
-      icon: 'Check',
-      completed: true
-    }
-  ]
-}
+  }
 
 // 初始加载
 onMounted(() => {

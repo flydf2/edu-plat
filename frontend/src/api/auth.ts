@@ -1,6 +1,8 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/store/modules/auth'
+import type { UserInfo } from '@/api/user'
+import { userAPI } from './user'
 
 // 创建认证服务专用axios实例
 const authRequest = axios.create({
@@ -122,7 +124,7 @@ export const authAPI = {
   
   // 验证验证码
   verifyCaptcha: (data: { captcha_id: string, captcha_code: string }) => {
-    return authRequest<{ data: VerifyCaptchaResult }>({
+    return authRequest<VerifyCaptchaResult>({
       url: '/api/v1/auth/verify-captcha',
       method: 'post',
       data
@@ -161,5 +163,7 @@ export const authAPI = {
       url: '/api/v1/auth/validate',
       method: 'get'
     })
-  }
+  },
+
+
 }

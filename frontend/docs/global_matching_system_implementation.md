@@ -332,7 +332,7 @@ export const matchingAPI = {
 
   // 获取推荐教师
   getRecommendedTeachers: (params: { page: number, page_size: number }) => {
-    return request<{ data: { list: TeacherMatchItem[], total: number } }>({
+    return Request<{ list: TeacherMatchItem[], total: number }>({
       url: '/api/v1/matching/teachers',
       method: 'get',
       params
@@ -341,7 +341,7 @@ export const matchingAPI = {
 
   // 获取推荐学生
   getRecommendedStudents: (params: { page: number, page_size: number }) => {
-    return request<{ data: { list: StudentMatchItem[], total: number } }>({
+    return Request<{ list: StudentMatchItem[], total: number }>({
       url: '/api/v1/matching/students',
       method: 'get',
       params
@@ -350,7 +350,7 @@ export const matchingAPI = {
 
   // 发起匹配请求
   sendMatchingRequest: (data: { target_user_id: number, type: 'teacher' | 'student', message?: string }) => {
-    return request<{ data: MatchingRequest }>({
+    return Request<MatchingRequest>({
       url: '/api/v1/matching/request',
       method: 'post',
       data
@@ -368,7 +368,7 @@ export const matchingAPI = {
 
   // 获取匹配历史
   getMatchingHistory: (params: { page: number, page_size: number, status?: MatchingStatus }) => {
-    return request<{ data: { list: MatchingHistory[], total: number } }>({
+    return Request<{ list: MatchingHistory[], total: number }>({
       url: '/api/v1/matching/history',
       method: 'get',
       params

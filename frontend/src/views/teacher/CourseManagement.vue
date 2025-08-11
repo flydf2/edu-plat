@@ -102,16 +102,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search, Plus } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { courseAPI } from '@/api/course'
+import { userAPI } from '@/api/user'
+import type { Course as ApiCourse, SearchCourseParams } from '@/api/course'
 
 declare interface SearchForm {
   keyword: string
   status: string
 }
 
+// 默认课程封面图URL（临时解决方案，建议替换为项目内的图片资源）
+const DEFAULT_COURSE_IMAGE = 'https://picsum.photos/id/20/100/100'
+
+// 本地课程接口定义，适配页面展示需求
 declare interface Course {
   id: number
   title: string
@@ -121,6 +128,11 @@ declare interface Course {
   rating: number
   status: string
   createdAt: string
+}
+
+// 分类ID到名称的映射
+declare interface CategoryMap {
+  [key: number]: string
 }
 
 declare interface Pagination {
@@ -134,6 +146,7 @@ const searchForm = reactive<SearchForm>({
   keyword: '',
   status: ''
 })
+const teacherId = ref<number | null>(null)
 const courses = ref<Course[]>([])
 const pagination = reactive<Pagination>({
   currentPage: 1,
@@ -169,74 +182,84 @@ const formatDate = (row: Course) => {
   return date.toLocaleString()
 }
 
-// 模拟数据加载
-const loadCourses = () => {
+// 分类名称映射
+const categoryMap = ref<CategoryMap>({})
+const categoriesLoaded = ref(false)
+
+// 获取课程分类
+const loadCategories = async () => {
+  try {
+    const response = await courseAPI.getCourseCategories()
+    const map: CategoryMap = {}
+    response.data.forEach((category: { id: number; name: string }) => {
+      map[category.id] = category.name
+    })
+    categoryMap.value = map
+    categoriesLoaded.value = true
+  } catch (error) {
+    ElMessage.error('获取课程分类失败')
+    console.error('获取课程分类失败:', error)
+  }
+}
+
+// 加载课程数据
+const loadCourses = async () => {
   loading.value = true
-  // 实际应用中，这里应该调用API获取数据
-  setTimeout(() => {
-    courses.value = [
-      {
-        id: 1,
-        title: '高等数学基础',
-        image: 'https://picsum.photos/id/1/100/100',
-        category: '数学',
-        students: 35,
-        rating: 4.8,
-        status: 'published',
-        createdAt: '2023-05-15T10:30:00Z'
-      },
-      {
-        id: 2,
-        title: '线性代数',
-        image: 'https://picsum.photos/id/20/100/100',
-        category: '数学',
-        students: 28,
-        rating: 4.6,
-        status: 'published',
-        createdAt: '2023-05-20T14:15:00Z'
-      },
-      {
-        id: 3,
-        title: '概率论与数理统计',
-        image: 'https://picsum.photos/id/48/100/100',
-        category: '数学',
-        students: 32,
-        rating: 4.7,
-        status: 'published',
-        createdAt: '2023-05-25T09:45:00Z'
-      },
-      {
-        id: 4,
-        title: '复变函数',
-        image: 'https://picsum.photos/id/96/100/100',
-        category: '数学',
-        students: 0,
-        rating: 0,
-        status: 'draft',
-        createdAt: '2023-06-01T16:20:00Z'
-      },
-      {
-        id: 5,
-        title: '微积分进阶',
-        image: 'https://picsum.photos/id/225/100/100',
-        category: '数学',
-        students: 15,
-        rating: 4.5,
-        status: 'unpublished',
-        createdAt: '2023-06-10T11:05:00Z'
-      }
-    ]
-    pagination.total = 12 // 模拟总数据量
+  try {
+    // 等待分类加载完成
+    if (!categoriesLoaded.value) {
+      await loadCategories()
+    }
+
+    // 确保教师ID已加载
+    if (!teacherId.value) {
+      await loadTeacherId()
+    }
+
+    const params: SearchCourseParams = {
+      page: pagination.currentPage,
+      page_size: pagination.pageSize,
+      teacher_id: teacherId.value as number
+    }
+
+    // 添加搜索条件
+    if (searchForm.keyword) {
+      params.keyword = searchForm.keyword
+    }
+
+    if (searchForm.status) {
+      params.status = searchForm.status
+    }
+
+    // 调用API获取课程列表
+    const response = await courseAPI.getCourseList(params)
+
+    // 转换API数据为页面所需格式
+    courses.value = response.data.list.map((apiCourse: ApiCourse) => ({
+      id: apiCourse.id,
+      title: apiCourse.title,
+      image: apiCourse.cover_image || DEFAULT_COURSE_IMAGE,
+      category: categoryMap.value[apiCourse.category_id] || '未知分类',
+      students: apiCourse.student_count || 0,
+      rating: apiCourse.rating || 0,
+      status: apiCourse.status,
+      createdAt: apiCourse.created_at
+    }))
+
+    pagination.total = response.data.total
+  } catch (error) {
+    ElMessage.error('获取课程数据失败')
+    console.error('获取课程数据失败:', error)
+  } finally {
     loading.value = false
-  }, 500)
+  }
 }
 
 // 搜索课程
-const searchCourses = () => {
-  ElMessage.info('搜索课程: ' + JSON.stringify(searchForm))
-  // 实际应用中，这里应该调用API搜索课程
+const searchCourses = async () => {
+  // 重置当前页码
   pagination.currentPage = 1
-  loadCourses() // 模拟重新加载数据
+  await loadCourses()
 }
 
 // 重置搜索
@@ -257,64 +280,96 @@ const editCourse = (courseId: number) => {
 }
 
 // 发布课程
-const publishCourse = (courseId: number) => {
-  ElMessageBox.confirm('确定要发布此课程吗？', '发布课程', {
+const publishCourse = async (courseId: number) => {
+  ElMessageBox.confirm('确定要发布这门课程吗？', '确认', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'success'
-  }).then(() => {
-    // 实际应用中，这里应该调用API发布课程
-    ElMessage.success('课程已发布')
-    loadCourses() // 重新加载课程数据
+    type: 'warning'
+  }).then(async () => {
+    try {
+      await courseAPI.publishCourse(courseId)
+      ElMessage.success('课程发布成功')
+      // 重新加载课程数据
+      await loadCourses()
+    } catch (error) {
+      ElMessage.error('课程发布失败')
+      console.error('发布课程失败:', error)
+    }
   }).catch(() => {
     // 取消操作
   })
 }
 
 // 下架课程
-const unpublishCourse = (courseId: number) => {
-  ElMessageBox.confirm('确定要下架此课程吗？', '下架课程', {
+const unpublishCourse = async (courseId: number) => {
+  ElMessageBox.confirm('确定要下架这门课程吗？', '确认', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    // 实际应用中，这里应该调用API下架课程
-    ElMessage.success('课程已下架')
-    loadCourses() // 重新加载课程数据
+  }).then(async () => {
+    try {
+      await courseAPI.unpublishCourse(courseId)
+      ElMessage.success('课程下架成功')
+      // 重新加载课程数据
+      await loadCourses()
+    } catch (error) {
+      ElMessage.error('课程下架失败')
+      console.error('下架课程失败:', error)
+    }
   }).catch(() => {
     // 取消操作
   })
 }
 
 // 删除课程
-const deleteCourse = (courseId: number) => {
-  ElMessageBox.confirm('确定要删除此课程吗？删除后将无法恢复！', '删除课程', {
+const deleteCourse = async (courseId: number) => {
+  ElMessageBox.confirm('确定要删除这门课程吗？删除后将无法恢复！', '警告', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'danger'
-  }).then(() => {
-    // 实际应用中，这里应该调用API删除课程
-    ElMessage.success('课程已删除')
-    loadCourses() // 重新加载课程数据
+    type: 'error'
+  }).then(async () => {
+    try {
+      await courseAPI.deleteCourse(courseId)
+      ElMessage.success('课程删除成功')
+      // 重新加载课程数据
+      await loadCourses()
+    } catch (error) {
+      ElMessage.error('课程删除失败')
+      console.error('删除课程失败:', error)
+    }
   }).catch(() => {
     // 取消操作
   })
 }
 
 // 分页大小变化
-const handleSizeChange = (size: number) => {
+const handleSizeChange = async (size: number) => {
   pagination.pageSize = size
-  loadCourses() // 模拟重新加载数据
+  await loadCourses()
 }
 
 // 当前页码变化
-const handleCurrentChange = (current: number) => {
+const handleCurrentChange = async (current: number) => {
   pagination.currentPage = current
-  loadCourses() // 模拟重新加载数据
+  await loadCourses()
 }
 
-// 初始加载数据
-loadCourses()
+// 加载教师ID
+const loadTeacherId = async () => {
+  try {
+    const userInfoResponse = await userAPI.getUserProfile()
+    teacherId.value = userInfoResponse.data.id
+  } catch (error) {
+    ElMessage.error('获取用户信息失败')
+    console.error('获取用户信息失败:', error)
+  }
+}
+
+// 初始化加载课程数据
+onMounted(async () => {
+  await loadTeacherId()
+  await loadCourses()
+})
 </script>
 
 <style lang="scss" scoped>

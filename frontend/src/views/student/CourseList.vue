@@ -23,11 +23,11 @@
               class="category-select"
             >
               <el-option label="全部课程" value=""></el-option>
-              <el-option label="数学" value="math"></el-option>
-              <el-option label="英语" value="english"></el-option>
-              <el-option label="编程" value="programming"></el-option>
-              <el-option label="物理" value="physics"></el-option>
-              <el-option label="化学" value="chemistry"></el-option>
+              <el-option label="数学" value="数学"></el-option>
+              <el-option label="英语" value="英语"></el-option>
+              <el-option label="编程" value="编程"></el-option>
+              <el-option label="物理" value="物理"></el-option>
+              <el-option label="化学" value="化学"></el-option>
             </el-select>
           </el-form-item>
           <el-form-item>
@@ -100,10 +100,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search, User } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { courseAPI } from '@/api/course'
+import { userAPI } from '@/api/user'
+import type { Course as ApiCourse, SearchCourseParams } from '@/api/course'
 
 declare interface SearchForm {
   keyword: string
@@ -111,18 +114,25 @@ declare interface SearchForm {
   level: string
 }
 
+// 本地课程接口定义，适配页面展示需求
 declare interface Course {
   id: number
   title: string
-  category: string
+  category: number
   level: string
   image: string
   price: number
+  teacherId: number
   teacherName: string
   teacherAvatar: string
   rating: number
   reviewCount: number
   studentCount: number
+}
+
+// 分类ID到名称的映射
+declare interface CategoryMap {
+  [key: number]: string
 }
 
 declare interface Pagination {
@@ -145,111 +155,113 @@ const pagination = reactive<Pagination>({
 })
 
 // 分类名称映射
-const categoryMap: Record<string, string> = {
-  'math': '数学',
-  'english': '英语',
-  'programming': '编程',
-  'physics': '物理',
-  'chemistry': '化学'
+const categoryMap = ref<CategoryMap>({})
+const categoriesLoaded = ref(false)
+
+// 获取课程分类
+const loadCategories = async () => {
+  try {
+    const response = await courseAPI.getCourseCategories()
+    const map: CategoryMap = {}
+    response.data.forEach((category: { id: number; name: string }) => {
+      map[category.id] = category.name
+    })
+    categoryMap.value = map
+    categoriesLoaded.value = true
+  } catch (error) {
+    ElMessage.error('获取课程分类失败')
+    console.error('获取课程分类失败:', error)
+  }
 }
 
 // 获取分类名称
-const getCategoryName = (category: string) => {
-  return categoryMap[category] || category
+const getCategoryName = (categoryId: number) => {
+  return categoryMap.value[categoryId] || '未知分类'
 }
 
-// 模拟数据加载
-const loadCourses = () => {
-  // 实际应用中，这里应该调用API获取数据
-  courses.value = [
-    {
-      id: 1,
-      title: '高等数学基础',
-      category: 'math',
-      level: 'beginner',
-      image: 'https://picsum.photos/id/1/400/200',
-      price: 299,
-      teacherName: '李老师',
-      teacherAvatar: 'https://picsum.photos/id/1005/100/100',
-      rating: 4.8,
-      reviewCount: 120,
-      studentCount: 356
-    },
-    {
-      id: 2,
-      title: '英语口语提升',
-      category: 'english',
-      level: 'intermediate',
-      image: 'https://picsum.photos/id/20/400/200',
-      price: 399,
-      teacherName: '王老师',
-      teacherAvatar: 'https://picsum.photos/id/1006/100/100',
-      rating: 4.7,
-      reviewCount: 98,
-      studentCount: 289
-    },
-    {
-      id: 3,
-      title: 'Python编程入门',
-      category: 'programming',
-      level: 'beginner',
-      image: 'https://picsum.photos/id/48/400/200',
-      price: 499,
-      teacherName: '张老师',
-      teacherAvatar: 'https://picsum.photos/id/1012/100/100',
-      rating: 4.9,
-      reviewCount: 156,
-      studentCount: 421
-    },
-    {
-      id: 4,
-      title: '大学物理',
-      category: 'physics',
-      level: 'intermediate',
-      image: 'https://picsum.photos/id/96/400/200',
-      price: 349,
-      teacherName: '赵老师',
-      teacherAvatar: 'https://picsum.photos/id/1025/100/100',
-      rating: 4.6,
-      reviewCount: 87,
-      studentCount: 198
-    },
-    {
-      id: 5,
-      title: '有机化学',
-      category: 'chemistry',
-      level: 'advanced',
-      image: 'https://picsum.photos/id/225/400/200',
-      price: 399,
-      teacherName: '陈老师',
-      teacherAvatar: 'https://picsum.photos/id/1027/100/100',
-      rating: 4.5,
-      reviewCount: 65,
-      studentCount: 145
-    },
-    {
-      id: 6,
-      title: '数据结构与算法',
-      category: 'programming',
-      level: 'advanced',
-      image: 'https://picsum.photos/id/3/400/200',
-      price: 599,
-      teacherName: '刘老师',
-      teacherAvatar: 'https://picsum.photos/id/1025/100/100',
-      rating: 4.9,
-      reviewCount: 132,
-      studentCount: 287
+// 加载课程数据
+const loadCourses = async () => {
+  try {
+    // 等待分类加载完成
+    if (!categoriesLoaded.value) {
+      await loadCategories()
     }
-  ]
-  pagination.total = 24 // 模拟总数据量
+
+    const params: SearchCourseParams = {
+      page: pagination.currentPage,
+      page_size: pagination.pageSize
+    }
+
+    // 添加搜索条件
+    if (searchForm.keyword) {
+      params.keyword = searchForm.keyword
+    }
+
+    // 注意：API使用category_id而不是category
+    if (searchForm.category) {
+      // 查找分类ID
+      const categoryId = Object.keys(categoryMap.value).find(
+        key => categoryMap.value[Number(key)] === searchForm.category
+      )
+      if (categoryId) {
+        params.category_id = Number(categoryId)
+      }
+    }
+
+    // 添加难度级别筛选
+    if (searchForm.level) {
+      params.level = searchForm.level
+    }
+
+    // 调用API获取课程列表
+    const response = await courseAPI.getCourseList(params)
+
+    // 转换API数据为页面所需格式
+    const courseList = response.data.list.map((apiCourse: ApiCourse) => ({
+      id: apiCourse.id,
+      title: apiCourse.title,
+      category: apiCourse.category_id,
+      level: apiCourse.level || 'beginner',
+      image: apiCourse.cover_image,
+      price: apiCourse.price,
+      teacherId: apiCourse.teacher_id,
+      teacherName: '加载中...',
+      teacherAvatar: 'https://picsum.photos/id/1005/100/100',
+      rating: apiCourse.rating || 0,
+      reviewCount: 0, // 后续可从评价API获取
+      studentCount: apiCourse.student_count || 0
+    }))
+
+    // 获取教师信息并填充
+    await Promise.all(courseList.map(async (course: Course) => {
+      try {
+        const teacherInfo = await userAPI.getTeacherInfo(course.teacherId)
+        course.teacherName = teacherInfo.data.real_name || teacherInfo.data.username
+        course.teacherAvatar = teacherInfo.data.avatar_url || 'https://picsum.photos/id/1005/100/100'
+      } catch (error) {
+        console.error(`获取教师ID ${course.teacherId} 信息失败:`, error)
+        // 保持默认值
+      }
+    }))
+
+    courses.value = courseList
+
+    pagination.total = response.data.total
+  } catch (error) {
+    ElMessage.error('获取课程数据失败')
+    console.error('获取课程数据失败:', error)
+  }
 }
 
 // 搜索课程
-const searchCourses = () => {
-  ElMessage.info('搜索课程: ' + JSON.stringify(searchForm))
-  // 实际应用中，这里应该调用API搜索课程
-  pagination.currentPage = 1
-  loadCourses() // 模拟重新加载数据
+const searchCourses = async () => {
+  try {
+    pagination.currentPage = 1
+    await loadCourses()
+  } catch (error) {
+    ElMessage.error('搜索课程失败')
+    console.error('搜索课程失败:', error)
+  }
 }
 
 // 重置搜索
@@ -266,19 +278,21 @@ const viewCourseDetail = (courseId: number) => {
 }
 
 // 分页大小变化
-const handleSizeChange = (size: number) => {
+const handleSizeChange = async (size: number) => {
   pagination.pageSize = size
-  loadCourses() // 模拟重新加载数据
+  await loadCourses()
 }
 
 // 当前页码变化
-const handleCurrentChange = (current: number) => {
+const handleCurrentChange = async (current: number) => {
   pagination.currentPage = current
-  loadCourses() // 模拟重新加载数据
+  await loadCourses()
 }
 
 // 初始加载数据
-loadCourses()
+onMounted(async () => {
+  await loadCourses()
+})
 </script>
 
 <style lang="scss" scoped>

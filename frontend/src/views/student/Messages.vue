@@ -29,7 +29,15 @@
 
     <!-- 消息列表 -->
     <div class="message-list">
-      <el-card v-if="filteredMessages.length === 0" class="empty-state">
+      <el-skeleton v-if="loading" :rows="10" class="message-skeleton" />
+      <el-card v-else-if="error" class="error-state">
+        <div class="error-content">
+          <el-icon size="64" color="#F56C6C"><Warning /></el-icon>
+          <p>{{ error }}</p>
+          <el-button @click="loadMessages">重试</el-button>
+        </div>
+      </el-card>
+      <el-card v-else-if="filteredMessages.length === 0" class="empty-state">
         <div class="empty-content">
           <el-icon size="64" color="#C0C4CC"><Message /></el-icon>
           <p>暂无消息</p>
@@ -126,6 +134,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { messageAPI } from '@/api/message'
+// 导入Message类型接口
 
 export default {
   name: 'StudentMessages',
@@ -137,63 +147,36 @@ export default {
     const selectedMessages = ref([])
     const currentPage = ref(1)
     const pageSize = ref(20)
+    const messages = ref([])
+    const total = ref(0)
+    const loading = ref(false)
+    const error = ref('')
     
-    // 模拟消息数据
-    const messages = ref([
-      {
-        id: 1,
-        type: 'system',
-        title: '系统维护通知',
-        content: '系统将于今晚22:00-24:00进行维护，期间可能无法正常使用...',
-        fullContent: '系统将于今晚22:00-24:00进行维护，期间可能无法正常使用。维护内容包括数据库优化、功能升级等。给您带来的不便，敬请谅解。',
-        isRead: false,
-        createdAt: '2024-01-15 14:30:00',
-        actionUrl: null,
-        actionText: null,
-        isExpanded: false
-      },
-      {
-        id: 2,
-        type: 'course',
-        title: '新课程上线通知',
-        content: '您关注的李老师发布了新课程《高等数学进阶》...',
-        fullContent: '您关注的李老师发布了新课程《高等数学进阶》，课程包含微积分、线性代数等内容，适合高三学生学习。',
-        isRead: true,
-        createdAt: '2024-01-14 10:15:00',
-        actionUrl: '/student/courses/123',
-        actionText: '查看课程',
-        isExpanded: false
-      },
-      {
-        id: 3,
-        type: 'order',
-        title: '订单支付成功',
-        content: '您的订单 #2024011501 支付成功，可以开始学习了...',
-        fullContent: '您的订单 #2024011501 支付成功，金额：¥299.00。课程《物理力学基础》已开通，您可以立即开始学习。',
-        isRead: false,
-        createdAt: '2024-01-13 16:45:00',
-        actionUrl: '/student/orders/2024011501',
-        actionText: '查看订单',
-        isExpanded: false
+    // 加载消息数据
+    const loadMessages = async () => {
+      loading.value = true
+      error.value = ''
+      try {
+        const params = {
+          page: currentPage.value,
+          page_size: pageSize.value,
+          type: activeTab.value !== 'all' ? activeTab.value : undefined
+        }
+        const res = await messageAPI.getMessageList(params)
+        messages.value = res.list.map(msg => ({...msg, isExpanded: false}))
+        total.value = res.total
+      } catch (err) {
+        error.value = '加载消息失败'
+        console.error('Failed to load messages:', err)
+      } finally {
+        loading.value = false
       }
-    ])
+    }
     
     // 计算属性
     const filteredMessages = computed(() => {
-      let filtered = messages.value
-      if (activeTab.value !== 'all') {
-        filtered = messages.value.filter(msg => msg.type === activeTab.value)
-      }
-      
-      // 分页处理
-      const start = (currentPage.value - 1) * pageSize.value
-      const end = start + pageSize.value
-      return filtered.slice(start, end)
-    })
-    
-    const totalMessages = computed(() => {
-      if (activeTab.value === 'all') return messages.value.length
-      return messages.value.filter(msg => msg.type === activeTab.value).length
+      // 由于API已经做了分页和筛选，这里直接返回messages.value
+      return messages.value
     })
     
     const hasUnreadMessages = computed(() => {
@@ -276,41 +259,71 @@ export default {
       }
     }
     
-    const markAsRead = (messageId) => {
-      const message = messages.value.find(msg => msg.id === messageId)
-      if (message) {
-        message.isRead = true
+    const markAsRead = async (messageId) => {
+      try {
+        await messageAPI.markAsRead(messageId)
+        // 更新本地消息状态
+        const message = messages.value.find(msg => msg.id === messageId)
+        if (message) {
+          message.isRead = true
+        }
         ElMessage.success('已标记为已读')
+      } catch (err) {
+        ElMessage.error('标记失败，请重试')
+        console.error('Failed to mark message as read:', err)
       }
     }
     
-    const markAllAsRead = () => {
-      messages.value.forEach(msg => {
-        msg.isRead = true
-      })
-      ElMessage.success('所有消息已标记为已读')
-    }
-    
-    const deleteMessage = (messageId) => {
-      const index = messages.value.findIndex(msg => msg.id === messageId)
-      if (index > -1) {
-        messages.value.splice(index, 1)
-        ElMessage.success('消息已删除')
+    const markAllAsRead = async () => {
+      try {
+        await messageAPI.markAllAsRead(activeTab.value !== 'all' ? activeTab.value : undefined)
+        // 更新本地消息状态
+        messages.value.forEach(msg => {
+          msg.isRead = true
+        })
+        ElMessage.success('所有消息已标记为已读')
+      } catch (err) {
+        ElMessage.error('标记失败，请重试')
+        console.error('Failed to mark all messages as read:', err)
       }
     }
     
-    const deleteSelected = () => {
-      if (selectedMessages.value.length === 0) return
-      
-      selectedMessages.value.forEach(messageId => {
+    const deleteMessage = async (messageId) => {
+      try {
+        await messageAPI.deleteMessage(messageId)
+        // 从本地列表中移除
         const index = messages.value.findIndex(msg => msg.id === messageId)
         if (index > -1) {
           messages.value.splice(index, 1)
+          total.value--
         }
-      })
+        ElMessage.success('消息已删除')
+      } catch (err) {
+        ElMessage.error('删除失败，请重试')
+        console.error('Failed to delete message:', err)
+      }
+    }
+    
+    const deleteSelected = async () => {
+      if (selectedMessages.value.length === 0) return
       
-      selectedMessages.value = []
-      ElMessage.success(`已删除 ${selectedMessages.value.length} 条消息`)
+      try {
+        await messageAPI.batchDeleteMessages(selectedMessages.value)
+        // 从本地列表中移除
+        selectedMessages.value.forEach(messageId => {
+          const index = messages.value.findIndex(msg => msg.id === messageId)
+          if (index > -1) {
+            messages.value.splice(index, 1)
+            total.value--
+          }
+        })
+        
+        selectedMessages.value = []
+        ElMessage.success(`已删除 ${selectedMessages.value.length} 条消息`)
+      } catch (err) {
+        ElMessage.error('删除失败，请重试')
+        console.error('Failed to delete selected messages:', err)
+      }
     }
     
     const handleAction = (message) => {
@@ -321,17 +334,25 @@ export default {
     
     const handleTabChange = (tabName) => {
       currentPage.value = 1
+      loadMessages()
     }
     
     const handleSizeChange = (newSize) => {
       pageSize.value = newSize
       currentPage.value = 1
+      loadMessages()
     }
     
     const handleCurrentChange = (newPage) => {
       currentPage.value = newPage
+      loadMessages()
     }
     
+    // 在挂载时加载消息
+    onMounted(() => {
+      loadMessages()
+    })
+
     return {
       activeTab,
       selectedMessages,
@@ -339,7 +360,9 @@ export default {
       pageSize,
       messages,
       filteredMessages,
-      totalMessages,
+      total,
+      loading,
+      error,
       hasUnreadMessages,
       getMessageIcon,
       getMessageIconColor,

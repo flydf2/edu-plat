@@ -2,16 +2,17 @@ package middleware
 
 import (
 	"errors"
-	"github.com/dgrijalva/jwt-go"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
-	"github.com/gin-gonic/gin"
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/dgrijalva/jwt-go"
+	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
+	"github.com/gin-gonic/gin"
 )
 
 // 定义JWT声明结构
- type Claims struct {
+type Claims struct {
 	UserID   int64  `json:"user_id"`
 	Username string `json:"username"`
 	Role     string `json:"role"`
@@ -38,8 +39,10 @@ func Auth(cfg *config.Config) gin.HandlerFunc {
 		}
 
 		// 解析token
-		claims := &Claims{}
-		token, err := jwt.ParseWithClaims(tokenStr, claims, func(token *jwt.Token) (interface{}, error) {
+		token, err := jwt.Parse(tokenStr, func(token *jwt.Token) (interface{}, error) {
+			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+				return nil, jwt.ErrSignatureInvalid
+			}
 			return []byte(cfg.JWT.Secret), nil
 		})
 
@@ -53,19 +56,23 @@ func Auth(cfg *config.Config) gin.HandlerFunc {
 		}
 
 		// 检查token是否过期
-		if claims.ExpiresAt < time.Now().Unix() {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"code":    401,
-				"message": "token已过期",
-			})
-			c.Abort()
-			return
+		if claims, ok := token.Claims.(jwt.MapClaims); ok {
+			if claims["exp"].(float64) < float64(time.Now().Unix()) {
+				c.JSON(http.StatusUnauthorized, gin.H{
+					"code":    401,
+					"message": "token已过期",
+				})
+				c.Abort()
+				return
+			}
 		}
 
-		// 将用户信息存储在上下文中
-		c.Set("userID", claims.UserID)
-		c.Set("username", claims.Username)
-		c.Set("role", claims.Role)
+		// 提取用户信息
+		if claims, ok := token.Claims.(jwt.MapClaims); ok {
+			c.Set("userID", claims["user_id"].(string))
+			c.Set("username", claims["username"].(string))
+			c.Set("role", claims["user_data"].(map[string]interface{})["role"].(string))
+		}
 
 		c.Next()
 	}
@@ -112,10 +119,10 @@ func GenerateToken(cfg *config.Config, userID int64, username, role string) (str
 	}
 
 	// 创建token
-	 token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
 	// 签名并获取完整的编码后的字符串token
-	 tokenString, err := token.SignedString([]byte(cfg.JWT.Secret))
+	tokenString, err := token.SignedString([]byte(cfg.JWT.Secret))
 	if err != nil {
 		return "", err
 	}
@@ -127,7 +134,7 @@ func GenerateToken(cfg *config.Config, userID int64, username, role string) (str
 func ParseToken(cfg *config.Config, tokenString string) (*Claims, error) {
 	// 解析token
 	claims := &Claims{}
-	 token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
+	token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
 		return []byte(cfg.JWT.Secret), nil
 	})
 
