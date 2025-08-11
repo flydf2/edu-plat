@@ -4,11 +4,11 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
+	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/dto/response"
+	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/middleware"
+	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/model"
+	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/service"
+	"github.com/edt-platform/service-edt-plat/services/comment-service/pkg/logger"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )

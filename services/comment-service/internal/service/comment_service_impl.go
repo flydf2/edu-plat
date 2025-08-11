@@ -5,8 +5,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/repository"
+	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/model"
+	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/repository"
 )
 
 // CommentServiceImpl 评论服务实现

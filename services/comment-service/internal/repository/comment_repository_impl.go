@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"gorm.io/gorm"
-	"service-edt-plat/services/course-service/internal/model"
+	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/model"
 )
 
 // CommentRepositoryImpl 评论仓库实现

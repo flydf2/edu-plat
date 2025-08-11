@@ -55,17 +55,14 @@ func main() {
 	// 初始化存储层
 	courseRepository := courseRepo.NewCourseRepository(db)
 	categoryRepository := courseRepo.NewCategoryRepository(db)
-	commentRepository := courseRepo.NewCommentRepository(db)
 
 	// 初始化服务层
 	courseServiceInstance := courseService.NewCourseService(courseRepository)
 	categoryServiceInstance := courseService.NewCategoryService(categoryRepository)
-	commentServiceInstance := courseService.NewCommentService(commentRepository)
 
 	// 初始化处理器
 	courseHandler := handler.NewCourseHandler(courseServiceInstance)
 	categoryHandler := handler.NewCategoryHandler(categoryServiceInstance)
-	commentHandler := handler.NewCommentHandler(commentServiceInstance)
 	healthHandler := handler.NewHealthHandler()
 
 	// 设置路由
@@ -79,7 +76,6 @@ func main() {
 	// 注册路由
 	courseHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
 	categoryHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
-	commentHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
 	healthHandler.RegisterRoutes(router.Group("/api/v1"))
 
 	// 启动服务器

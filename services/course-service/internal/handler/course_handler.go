@@ -459,12 +459,12 @@ func (h *CourseHandler) SearchCourses(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"list":     courses,
 		"total":    total,
 		"page":     page,
 		"pageSize": pageSize,
-	})
+	}))
 }
 
 // GetRecommendedCourses 获取推荐课程

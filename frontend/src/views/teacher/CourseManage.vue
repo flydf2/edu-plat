@@ -170,7 +170,6 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElForm, ElPagination, ElUpload } from 'element-plus'
 import { useAuthStore } from '@/store/modules/auth'
 import { courseAPI } from '@/api/course'
-import type { Course, CreateCourseParams, UpdateCourseParams, SearchCourseParams }
 
 declare interface Category {
   id: number
