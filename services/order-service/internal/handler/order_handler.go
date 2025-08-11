@@ -5,10 +5,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
 	"github.com/edt-platform/service-edt-plat/services/order-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/order-service/pkg/logger"
+	"github.com/edt-platform/service-edt-plat/services/order-service/pkg/utils"
+	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 // CreateOrderRequest 创建订单请求结构体
@@ -37,29 +38,29 @@ type OrderItemResponse struct {
 
 // OrderResponse 订单响应结构体
 type OrderResponse struct {
-	ID             int64              `json:"id"`
-	UserID         int64              `json:"user_id"`
-	TotalAmount    float64            `json:"total_amount"`
-	Status         string             `json:"status"`
-	PaymentStatus  string             `json:"payment_status"`
-	PaymentMethod  string             `json:"payment_method"`
-	TransactionID  string             `json:"transaction_id"`
-	StartTime      time.Time          `json:"start_time"`
-	EndTime        time.Time          `json:"end_time"`
-	CreatedAt      time.Time          `json:"created_at"`
-	UpdatedAt      time.Time          `json:"updated_at"`
-	OrderItems     []*OrderItemResponse `json:"order_items"`
+	ID            int64                `json:"id"`
+	UserID        int64                `json:"user_id"`
+	TotalAmount   float64              `json:"total_amount"`
+	Status        string               `json:"status"`
+	PaymentStatus string               `json:"payment_status"`
+	PaymentMethod string               `json:"payment_method"`
+	TransactionID string               `json:"transaction_id"`
+	StartTime     time.Time            `json:"start_time"`
+	EndTime       time.Time            `json:"end_time"`
+	CreatedAt     time.Time            `json:"created_at"`
+	UpdatedAt     time.Time            `json:"updated_at"`
+	OrderItems    []*OrderItemResponse `json:"order_items"`
 }
 
 // PaymentCallbackRequest 支付回调请求结构体
 type PaymentCallbackRequest struct {
-	OrderID        int64  `json:"order_id" binding:"required"`
-	PaymentMethod  string `json:"payment_method" binding:"required"`
-	TransactionID  string `json:"transaction_id" binding:"required"`
-	Success        bool   `json:"success" binding:"required"`
-	Amount         float64 `json:"amount" binding:"required,gt=0"`
-	Timestamp      int64  `json:"timestamp" binding:"required"`
-	Signature      string `json:"signature" binding:"required"`
+	OrderID       int64   `json:"order_id" binding:"required"`
+	PaymentMethod string  `json:"payment_method" binding:"required"`
+	TransactionID string  `json:"transaction_id" binding:"required"`
+	Success       bool    `json:"success" binding:"required"`
+	Amount        float64 `json:"amount" binding:"required,gt=0"`
+	Timestamp     int64   `json:"timestamp" binding:"required"`
+	Signature     string  `json:"signature" binding:"required"`
 }
 
 // OrderHandler 订单处理器
@@ -114,7 +115,7 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	}
 
 	// 从上下文中获取用户ID
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		log.Error("User ID not found in context")
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
@@ -140,7 +141,7 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	totalAmount := req.Price * float64(req.Quantity)
 
 	// 调用服务层创建订单
-	order, err := h.service.CreateOrder(c.Request.Context(), userID.(int64), req.CourseID, totalAmount, startTime, endTime)
+	order, err := h.service.CreateOrder(c.Request.Context(), userID, req.CourseID, totalAmount, startTime, endTime)
 	if err != nil {
 		log.Error("Failed to create order", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create order"})
@@ -181,18 +182,18 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	}
 
 	response := &OrderResponse{
-		ID:             order.ID,
-		UserID:         order.UserID,
-		TotalAmount:    order.TotalAmount,
-		Status:         order.Status,
-		PaymentStatus:  order.PaymentStatus,
-		PaymentMethod:  order.PaymentMethod,
-		TransactionID:  order.TransactionID,
-		StartTime:      order.StartTime,
-		EndTime:        order.EndTime,
-		CreatedAt:      order.CreatedAt,
-		UpdatedAt:      order.UpdatedAt,
-		OrderItems:     orderItems,
+		ID:            order.ID,
+		UserID:        order.UserID,
+		TotalAmount:   order.TotalAmount,
+		Status:        order.Status,
+		PaymentStatus: order.PaymentStatus,
+		PaymentMethod: order.PaymentMethod,
+		TransactionID: order.TransactionID,
+		StartTime:     order.StartTime,
+		EndTime:       order.EndTime,
+		CreatedAt:     order.CreatedAt,
+		UpdatedAt:     order.UpdatedAt,
+		OrderItems:    orderItems,
 	}
 
 	c.JSON(http.StatusCreated, response)
@@ -212,7 +213,7 @@ func (h *OrderHandler) GetOrder(c *gin.Context) {
 	}
 
 	// 从上下文中获取用户ID
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		log.Error("User ID not found in context")
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
@@ -228,8 +229,8 @@ func (h *OrderHandler) GetOrder(c *gin.Context) {
 	}
 
 	// 检查权限
-	if order.UserID != userID.(int64) {
-		log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID.(int64)))
+	if order.UserID != userID {
+		log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID))
 		c.JSON(http.StatusForbidden, gin.H{"error": "Unauthorized access"})
 		return
 	}
@@ -257,18 +258,18 @@ func (h *OrderHandler) GetOrder(c *gin.Context) {
 	}
 
 	response := &OrderResponse{
-		ID:             order.ID,
-		UserID:         order.UserID,
-		TotalAmount:    order.TotalAmount,
-		Status:         order.Status,
-		PaymentStatus:  order.PaymentStatus,
-		PaymentMethod:  order.PaymentMethod,
-		TransactionID:  order.TransactionID,
-		StartTime:      order.StartTime,
-		EndTime:        order.EndTime,
-		CreatedAt:      order.CreatedAt,
-		UpdatedAt:      order.UpdatedAt,
-		OrderItems:     responseItems,
+		ID:            order.ID,
+		UserID:        order.UserID,
+		TotalAmount:   order.TotalAmount,
+		Status:        order.Status,
+		PaymentStatus: order.PaymentStatus,
+		PaymentMethod: order.PaymentMethod,
+		TransactionID: order.TransactionID,
+		StartTime:     order.StartTime,
+		EndTime:       order.EndTime,
+		CreatedAt:     order.CreatedAt,
+		UpdatedAt:     order.UpdatedAt,
+		OrderItems:    responseItems,
 	}
 
 	c.JSON(http.StatusOK, response)
@@ -280,7 +281,7 @@ func (h *OrderHandler) GetUserOrders(c *gin.Context) {
 	log := h.logger.WithContext(c.Request.Context())
 
 	// 从上下文中获取用户ID
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		log.Error("User ID not found in context")
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
@@ -292,7 +293,7 @@ func (h *OrderHandler) GetUserOrders(c *gin.Context) {
 	pageSize, _ := strconv.Atoi(c.Query("pageSize"))
 
 	// 调用服务层获取订单列表
-	orders, total, err := h.service.GetUserOrders(c.Request.Context(), userID.(int64), page, pageSize)
+	orders, total, err := h.service.GetUserOrders(c.Request.Context(), userID, page, pageSize)
 	if err != nil {
 		log.Error("Failed to get user orders", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get orders"})
@@ -300,9 +301,9 @@ func (h *OrderHandler) GetUserOrders(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"orders": orders,
-		"total":  total,
-		"page":   page,
+		"orders":   orders,
+		"total":    total,
+		"page":     page,
 		"pageSize": pageSize,
 	})
 }
@@ -321,7 +322,7 @@ func (h *OrderHandler) CancelOrder(c *gin.Context) {
 	}
 
 	// 从上下文中获取用户ID
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		log.Error("User ID not found in context")
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
@@ -336,8 +337,8 @@ func (h *OrderHandler) CancelOrder(c *gin.Context) {
 		return
 	}
 
-	if order.UserID != userID.(int64) {
-		log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID.(int64)))
+	if order.UserID != userID {
+		log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID))
 		c.JSON(http.StatusForbidden, gin.H{"error": "Unauthorized access"})
 		return
 	}
@@ -366,7 +367,7 @@ func (h *OrderHandler) ConfirmOrder(c *gin.Context) {
 	}
 
 	// 从上下文中获取用户ID
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		log.Error("User ID not found in context")
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
@@ -381,8 +382,8 @@ func (h *OrderHandler) ConfirmOrder(c *gin.Context) {
 		return
 	}
 
-	if order.UserID != userID.(int64) {
-		log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID.(int64)))
+	if order.UserID != userID {
+		log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID))
 		c.JSON(http.StatusForbidden, gin.H{"error": "Unauthorized access"})
 		return
 	}
@@ -411,7 +412,7 @@ func (h *OrderHandler) CompleteOrder(c *gin.Context) {
 	}
 
 	// 从上下文中获取用户ID
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		log.Error("User ID not found in context")
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
@@ -426,8 +427,8 @@ func (h *OrderHandler) CompleteOrder(c *gin.Context) {
 		return
 	}
 
-	if order.UserID != userID.(int64) {
-		log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID.(int64)))
+	if order.UserID != userID {
+		log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID))
 		c.JSON(http.StatusForbidden, gin.H{"error": "Unauthorized access"})
 		return
 	}
@@ -444,9 +445,9 @@ func (h *OrderHandler) CompleteOrder(c *gin.Context) {
 
 // ApplyRefundRequest 申请退款请求结构体
 type ApplyRefundRequest struct {
-	OrderID       int64   `json:"order_id" binding:"required"`
-	RefundAmount  float64 `json:"refund_amount" binding:"required,gt=0"`
-	RefundReason  string  `json:"refund_reason" binding:"required,min=5"`
+	OrderID      int64   `json:"order_id" binding:"required"`
+	RefundAmount float64 `json:"refund_amount" binding:"required,gt=0"`
+	RefundReason string  `json:"refund_reason" binding:"required,min=5"`
 }
 
 // ApplyRefund 申请退款
@@ -461,7 +462,7 @@ func (h *OrderHandler) ApplyRefund(c *gin.Context) {
 	}
 
 	// 从上下文中获取用户ID
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		log.Error("User ID not found in context")
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
@@ -476,14 +477,14 @@ func (h *OrderHandler) ApplyRefund(c *gin.Context) {
 		return
 	}
 
-	if order.UserID != userID.(int64) {
-		log.Error("Unauthorized access to order", zap.Int64("orderID", req.OrderID), zap.Int64("userID", userID.(int64)))
+	if order.UserID != userID {
+		log.Error("Unauthorized access to order", zap.Int64("orderID", req.OrderID), zap.Int64("userID", userID))
 		c.JSON(http.StatusForbidden, gin.H{"error": "Unauthorized access"})
 		return
 	}
 
 	// 调用服务层申请退款
-	refund, err := h.service.ApplyRefund(c.Request.Context(), userID.(int64), req.OrderID, req.RefundAmount, req.RefundReason)
+	refund, err := h.service.ApplyRefund(c.Request.Context(), userID, req.OrderID, req.RefundAmount, req.RefundReason)
 	if err != nil {
 		log.Error("Failed to apply refund", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -491,10 +492,10 @@ func (h *OrderHandler) ApplyRefund(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"message": "Refund request processed successfully",
-		"refund_id": refund.ID,
+		"message":       "Refund request processed successfully",
+		"refund_id":     refund.ID,
 		"refund_amount": refund.Amount,
-		"status": refund.Status,
+		"status":        refund.Status,
 	})
 }
 
@@ -546,7 +547,7 @@ func AuthMiddleware() gin.HandlerFunc {
 		userID := int64(1) // 模拟用户ID
 
 		// 将用户ID存入上下文
-		c.Set("userID", userID)
+		c.Set("user_id", userID)
 
 		c.Next()
 	}

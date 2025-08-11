@@ -14,7 +14,7 @@ upstream:
     
     user-service:
       url: http://localhost:8083
-      prefix: /api/v1/users
+      prefix: /api/v1/users,/api/v1/teachers,/api/v1/students
       health_check: /api/v1/users/health
       timeout: 30s
       retry_count: 3

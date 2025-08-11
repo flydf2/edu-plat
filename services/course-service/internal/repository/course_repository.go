@@ -29,9 +29,11 @@ type CourseRepository interface {
 	GetUserEnrollments(ctx context.Context, userID int64, page, pageSize int) ([]*model.Enrollment, int64, error)
 	// 获取章节下的课时
 	GetLessonsByChapterID(ctx context.Context, chapterID int64) ([]*model.Lesson, error)
-	
+
 	// 学员报名课程
 	EnrollCourse(ctx context.Context, enrollment *model.Enrollment) error
+	// UnEnrollCourse 取消报名课程
+	UnEnrollCourse(ctx context.Context, userID, courseID int64) error
 	// 检查学员是否已报名课程
 	CheckEnrollment(ctx context.Context, userID, courseID int64) (bool, error)
 	// 获取课程下的章节

@@ -7,17 +7,28 @@
 
       <div class="course-header">
         <div class="course-cover">
+          <h1 class="course-title">{{ course.title }}</h1>
           <img :src="course.image" alt="课程封面" class="cover-image" />
         </div>
         <div class="course-basic-info">
           <div class="course-category">{{ getCategoryName(course.category) }}</div>
-          <h1 class="course-title">{{ course.title }}</h1>
           <div class="course-teacher">
             <img :src="course.teacherAvatar" alt="教师头像" class="teacher-avatar" />
             <div class="teacher-info">
               <div class="teacher-name">{{ course.teacherName }}</div>
               <div class="teacher-title">{{ course.teacherTitle }}</div>
+              <div class="teacher-education">学历：{{ course.teacherEducation }}</div>
+              <div class="teacher-university">毕业（在读）院校：{{ course.teacherUniversity }}</div>
+              <div class="teacher-major">专业：{{ course.teacherMajor }}</div>
+              <div class="teacher-experience">工作经验：{{ course.teacherExperience }}</div>
+              <div class="teacher-subjects">教授科目：{{ course.teacherSubjects.join('、') }}</div>
+              <div class="teacher-students">学生总数：{{ course.teacherStudents }}</div>
+              <div class="teacher-rating">教师评分：{{ course.teacherRating }}</div>
             </div>
+          </div>
+          <div class="teacher-introduction" v-if="course.teacherIntroduction">
+            <h3>教师介绍</h3>
+            <p>{{ course.teacherIntroduction }}</p>
           </div>
           <div class="course-rating">
             <el-rate
@@ -53,6 +64,7 @@
                   v-for="(section, index) in course.outline"
                   :key="index"
                   :title="section.title"
+                  :description="section.description"
                 >
                   <div class="section-content">
                     <div
@@ -62,6 +74,7 @@
                     >
                       <div class="lesson-info">
                         <span class="lesson-title">{{ lesson.title }}</span>
+                        <span class="lesson-description">{{ lesson.description }}</span>
                         <span class="lesson-duration">{{ lesson.duration }}</span>
                       </div>
                     </div>
@@ -124,10 +137,12 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ArrowLeft, User, Star } from '@element-plus/icons-vue'
+import { ArrowLeft, User, Star, School, Clock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { courseAPI } from '@/api/course'
 import { userAPI } from '@/api/user'
+// 确保userAPI类型正确
+import { enrollmentAPI } from '@/api/enrollment'
 
 // 常量定义
 const DEFAULT_STUDENT_AVATAR = 'https://picsum.photos/id/1005/100/100' // 默认头像（临时解决方案，建议替换为项目内的图片资源）
@@ -142,6 +157,14 @@ declare interface Course {
   teacherName: string
   teacherAvatar: string
   teacherTitle: string
+  teacherEducation: string
+  teacherUniversity: string
+  teacherMajor: string
+  teacherExperience: string
+  teacherSubjects: string[]
+  teacherStudents: number
+  teacherRating: number
+  teacherIntroduction: string
   rating: number
   reviewCount: number
   studentCount: number
@@ -152,11 +175,13 @@ declare interface Course {
 
 declare interface CourseSection {
   title: string
+  description: string
   lessons: CourseLesson[]
 }
 
 declare interface CourseLesson {
   title: string
+  description: string
   duration: string
 }
 
@@ -186,6 +211,9 @@ const course = ref<Course>({
   teacherName: '',
   teacherAvatar: '',
   teacherTitle: '',
+  teacherEducation: '',
+  teacherExperience: '',
+  teacherIntroduction: '',
   rating: 0,
   reviewCount: 0,
   studentCount: 0,
@@ -228,14 +256,30 @@ const goBack = () => {
 }
 
 // 报名课程
-const enrollCourse = () => {
-  ElMessage.success('报名成功！')
-  isEnrolled.value = true
+const enrollCourse = async () => {
+  try {
+    const courseId = Number(route.params.id)
+    await enrollmentAPI.enrollCourse(courseId)
+    ElMessage.success('报名成功！')
+    isEnrolled.value = true
+    // 更新学生数量
+    course.value.studentCount += 1
+  } catch (error) {
+    console.error('报名课程失败:', error)
+    ElMessage.error('报名课程失败，请重试')
+  }
 }
 
 // 添加收藏
-const addToFavorite = () => {
-  ElMessage.success('收藏成功！')
+const addToFavorite = async () => {
+  try {
+    const courseId = Number(route.params.id)
+    await userAPI.addToFavorite(courseId)
+    ElMessage.success('收藏成功！')
+  } catch (error) {
+    console.error('添加收藏失败:', error)
+    ElMessage.error('添加收藏失败，请重试')
+  }
 }
 
 // 评价分页大小变化
@@ -253,38 +297,99 @@ const loadCourseDetail = async () => {
   try {
     const courseId = Number(route.params.id)
     // 调用API获取课程详情
-    const courseDetail = await courseAPI.getCourseDetail(courseId)
-    course.value = courseDetail
+    const response = await courseAPI.getCourseDetail(courseId)
+
+    // 映射API数据到课程对象
+    course.value = {
+      id: response.data.id,
+      title: response.data.title,
+      category: response.data.category_id.toString(), // 假设category需要字符串
+      image: response.data.cover_image,
+      price: response.data.price,
+      originalPrice: response.data.original_price,
+      teacherName: '', // 将在后面获取
+      teacherAvatar: '', // 将在后面获取
+      teacherTitle: '', // 将在后面获取
+      teacherEducation: '', // 将在后面获取
+      teacherExperience: '', // 将在后面获取
+      teacherIntroduction: '', // 将在后面获取
+      rating: response.data.rating || 0,
+      reviewCount: 0, // 暂时设为0，需要调用评价API
+      studentCount: response.data.student_count || 0,
+      description: response.data.description,
+      outline: [], // 将在获取章节时填充
+      reviews: [] // 暂时为空，需要调用评价API
+    }
 
     // 获取用户报名状态
     await checkEnrollmentStatus(courseId)
 
     // 获取教师信息
-    if (courseDetail.teacherId) {
-      try {
-        const teacherInfo = await userAPI.getTeacherInfo(courseDetail.teacherId)
-        course.value.teacherName = teacherInfo.name
-        course.value.teacherAvatar = teacherInfo.avatar
-        course.value.teacherTitle = teacherInfo.title
-      } catch (error) {
-        console.error('获取教师信息失败:', error)
-        // 使用默认值
-        course.value.teacherName = '未知教师'
-        course.value.teacherAvatar = DEFAULT_STUDENT_AVATAR
-        course.value.teacherTitle = '教师'
-      }
+    try {
+      const teacherResponse = await userAPI.getTeacherInfo(response.data.teacher_id)
+      course.value.teacherName = teacherResponse.data.real_name
+      course.value.teacherAvatar = teacherResponse.data.avatar_url || DEFAULT_STUDENT_AVATAR
+      course.value.teacherTitle = teacherResponse.data.verification_status === 'verified' ? '认证教师' : '教师'
+      course.value.teacherEducation = teacherResponse.data.education
+      course.value.teacherUniversity = teacherResponse.data.university
+      course.value.teacherMajor = teacherResponse.data.major
+      course.value.teacherExperience = `${teacherResponse.data.experience_years}年教学经验`
+      course.value.teacherSubjects = teacherResponse.data.subjects || []
+      course.value.teacherStudents = teacherResponse.data.total_students
+      course.value.teacherRating = teacherResponse.data.rating
+      course.value.teacherIntroduction = teacherResponse.data.introduction
+    } catch (error) {
+      console.error('获取教师信息失败:', error)
+      // 使用默认值
+      course.value.teacherName = '未知教师'
+      course.value.teacherAvatar = DEFAULT_STUDENT_AVATAR
+      course.value.teacherTitle = '教师'
+      course.value.teacherEducation = '未知'
+      course.value.teacherExperience = '未知'
+      course.value.teacherIntroduction = '暂无介绍'
     }
+
+    // 获取课程章节和课时
+    await loadCourseChapters(courseId)
   } catch (error) {
     ElMessage.error('获取课程详情失败')
     console.error('加载课程详情失败:', error)
   }
 }
 
+// 加载课程章节和课时
+const loadCourseChapters = async (courseId: number) => {
+  try {
+    const chaptersResponse = await courseAPI.getCourseChapters(courseId)
+
+    // 映射章节数据
+    course.value.outline = chaptersResponse.data.map(chapter => ({
+      title: chapter.title,
+      description: chapter.description,
+      lessons: chapter.lessons?.map(lesson => ({
+        title: lesson.title,
+        description: lesson.description || '',
+        duration: formatDuration(lesson.duration)
+      })) || []
+    }))
+  } catch (error) {
+    console.error('获取课程章节失败:', error)
+    ElMessage.error('获取课程大纲失败')
+  }
+}
+
+// 格式化时长（秒转分:秒）
+const formatDuration = (seconds: number) => {
+  const mins = Math.floor(seconds / 60)
+  const secs = seconds % 60
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`
+}
+
 // 检查报名状态
 const checkEnrollmentStatus = async (courseId: number) => {
   try {
-    const result = await userAPI.checkEnrollment(courseId)
-    isEnrolled.value = result.enrolled
+    const enrollmentResponse = await enrollmentAPI.checkEnrollment(courseId)
+    isEnrolled.value = enrollmentResponse.data.enrolled
   } catch (error) {
     console.error('检查报名状态失败:', error)
     isEnrolled.value = false
@@ -360,27 +465,63 @@ onMounted(() => {
 
 .course-teacher {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 15px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #f0f0f0;
 
   .teacher-avatar {
-    width: 40px;
-    height: 40px;
+    width: 260px;
+    height: 260px;
     border-radius: 50%;
-    margin-right: 10px;
+    margin-right: 15px;
+    margin-top: 5px;
   }
 
   .teacher-info {
+    flex: 1;
+
     .teacher-name {
-      font-size: 1rem;
-      font-weight: 500;
+      font-size: 1.1rem;
+      font-weight: 600;
       color: #303133;
+      margin-bottom: 5px;
     }
 
     .teacher-title {
-      font-size: 0.8rem;
-      color: #606266;
+      font-size: 0.9rem;
+      color: #409eff;
+      margin-bottom: 5px;
     }
+
+    .teacher-education,
+    .teacher-experience {
+      font-size: 0.85rem;
+      color: #606266;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+    }
+  }
+}
+
+.teacher-introduction {
+  background-color: #f9f9f9;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #303133;
+    margin-bottom: 10px;
+  }
+
+  p {
+    font-size: 0.9rem;
+    color: #606266;
+    line-height: 1.6;
   }
 }
 

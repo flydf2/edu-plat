@@ -252,7 +252,7 @@ const getUsers = async () => {
     // 使用Record类型允许动态添加属性
     const params: Record<string, any> = {
       page: currentPage.value,
-      page_size: pageSize.value,
+      pageSize: pageSize.value,
       keyword: searchKeyword.value,
       role: roleFilter.value !== 'all' ? roleFilter.value : undefined,
       status: statusFilter.value !== 'all' ? statusFilter.value : undefined

@@ -91,7 +91,7 @@ const loadCourses = async () => {
 
     const params: SearchCourseParams = {
       page: pagination.currentPage,
-      page_size: pagination.pageSize
+      pageSize: pagination.pageSize
     }
 
     // 添加搜索条件

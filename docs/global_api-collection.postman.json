@@ -357,7 +357,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{base_url}}/users?page=1&page_size=10&role=student",
+                  "raw": "{{base_url}}/users?page=1&pageSize=10&role=student",
                   "host": ["{{base_url}}"],
                   "path": ["users"],
                   "query": [
@@ -366,7 +366,7 @@
                       "value": "1"
                     },
                     {
-                      "key": "page_size",
+                      "key": "pageSize",
                       "value": "10"
                     },
                     {
@@ -389,7 +389,7 @@
                       }
                     ],
                     "url": {
-                      "raw": "{{base_url}}/users?page=1&page_size=10&role=student",
+                      "raw": "{{base_url}}/users?page=1&pageSize=10&role=student",
                       "host": ["{{base_url}}"],
                       "path": ["users"],
                       "query": [
@@ -398,7 +398,7 @@
                           "value": "1"
                         },
                         {
-                          "key": "page_size",
+                          "key": "pageSize",
                           "value": "10"
                         },
                         {
@@ -606,7 +606,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{base_url}}/teachers?page=1&page_size=10&subject=math",
+                  "raw": "{{base_url}}/teachers?page=1&pageSize=10&subject=math",
                   "host": ["{{base_url}}"],
                   "path": ["teachers"],
                   "query": [
@@ -615,7 +615,7 @@
                       "value": "1"
                     },
                     {
-                      "key": "page_size",
+                      "key": "pageSize",
                       "value": "10"
                     },
                     {
@@ -638,7 +638,7 @@
                       }
                     ],
                     "url": {
-                      "raw": "{{base_url}}/teachers?page=1&page_size=10&subject=math",
+                      "raw": "{{base_url}}/teachers?page=1&pageSize=10&subject=math",
                       "host": ["{{base_url}}"],
                       "path": ["teachers"],
                       "query": [
@@ -647,7 +647,7 @@
                           "value": "1"
                         },
                         {
-                          "key": "page_size",
+                          "key": "pageSize",
                           "value": "10"
                         },
                         {
@@ -901,7 +901,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{base_url}}/students?page=1&page_size=10&grade=高一",
+                  "raw": "{{base_url}}/students?page=1&pageSize=10&grade=高一",
                   "host": ["{{base_url}}"],
                   "path": ["students"],
                   "query": [
@@ -910,7 +910,7 @@
                       "value": "1"
                     },
                     {
-                      "key": "page_size",
+                      "key": "pageSize",
                       "value": "10"
                     },
                     {
@@ -933,7 +933,7 @@
                       }
                     ],
                     "url": {
-                      "raw": "{{base_url}}/students?page=1&page_size=10&grade=高一",
+                      "raw": "{{base_url}}/students?page=1&pageSize=10&grade=高一",
                       "host": ["{{base_url}}"],
                       "path": ["students"],
                       "query": [
@@ -942,7 +942,7 @@
                           "value": "1"
                         },
                         {
-                          "key": "page_size",
+                          "key": "pageSize",
                           "value": "10"
                         },
                         {

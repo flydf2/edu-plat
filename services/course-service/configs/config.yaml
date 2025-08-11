@@ -1,6 +1,7 @@
 server:
-  http_port: 8084
   mode: debug
+  http_port: 8084
+  port: 8084
 
 database:
   mysql:

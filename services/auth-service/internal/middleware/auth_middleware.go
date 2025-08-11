@@ -36,7 +36,7 @@ func AuthMiddleware(authService service.AuthService, log logger.Logger) gin.Hand
 		}
 
 		// 将用户信息添加到上下文中
-		c.Set("userID", userID)
+		c.Set("user_id", userID)
 		c.Set("username", username)
 		c.Set("userInfo", userData)
 

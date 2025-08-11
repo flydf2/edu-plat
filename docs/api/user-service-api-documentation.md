@@ -222,7 +222,7 @@
 
 **查询参数**: 
 - `page`: 页码，默认1
-- `page_size`: 每页数量，默认10
+- `pageSize`: 每页数量，默认10
 - `role`: 角色筛选（student, teacher, admin）
 - `status`: 状态筛选（active, inactive, locked）
 
@@ -379,7 +379,7 @@
 
 **查询参数**: 
 - `page`: 页码，默认1
-- `page_size`: 每页数量，默认10
+- `pageSize`: 每页数量，默认10
 - `name`: 姓名筛选
 - `age`: 年龄筛选
 - `grade`: 年级筛选
@@ -636,7 +636,7 @@
 
 **查询参数**: 
 - `page`: 页码，默认1
-- `page_size`: 每页数量，默认10
+- `pageSize`: 每页数量，默认10
 - `subjects`: 教授科目筛选（可多选）
 - `location`: 地点筛选
 - `min_rating`: 最低评分筛选

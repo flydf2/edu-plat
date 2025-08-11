@@ -36,7 +36,7 @@ const fetchStudents = async () => {
     // 获取教师的学生报名信息
     const enrollmentsResponse = await enrollmentAPI.getTeacherStudentEnrollments(teacherId, {
       page: pagination.currentPage,
-      page_size: pagination.pageSize
+      pageSize: pagination.pageSize
     })
 
     // 处理学生报名数据

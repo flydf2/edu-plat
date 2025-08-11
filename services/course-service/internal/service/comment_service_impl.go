@@ -1,0 +1,192 @@
+package service
+
+import (
+	"context"
+	"math"
+	"time"
+
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/repository"
+)
+
+// CommentServiceImpl 评论服务实现
+type CommentServiceImpl struct {
+	commentRepo repository.CommentRepository
+}
+
+// NewCommentService 创建评论服务实例
+func NewCommentService(commentRepo repository.CommentRepository) CommentService {
+	return &CommentServiceImpl{commentRepo: commentRepo}
+}
+
+// CreateComment 创建评论
+func (s *CommentServiceImpl) CreateComment(ctx context.Context, comment *model.Comment) error {
+	// 1. 创建评论
+	if err := s.commentRepo.Create(ctx, comment); err != nil {
+		return err
+	}
+
+	// 2. 更新评分汇总
+	return s.updateRatingSummary(ctx, comment.CourseID, comment.Rating)
+}
+
+// GetCommentByID 根据ID获取评论
+func (s *CommentServiceImpl) GetCommentByID(ctx context.Context, id int64) (*model.Comment, error) {
+	return s.commentRepo.GetByID(ctx, id)
+}
+
+// GetCommentsByCourseID 根据课程ID获取评论列表
+func (s *CommentServiceImpl) GetCommentsByCourseID(ctx context.Context, courseID int64, page, pageSize int) ([]*model.Comment, int64, error) {
+	return s.commentRepo.GetListByCourseID(ctx, courseID, page, pageSize)
+}
+
+// GetCommentsByUserID 根据用户ID获取评论列表
+func (s *CommentServiceImpl) GetCommentsByUserID(ctx context.Context, userID int64, page, pageSize int) ([]*model.Comment, int64, error) {
+	return s.commentRepo.GetListByUserID(ctx, userID, page, pageSize)
+}
+
+// UpdateComment 更新评论
+func (s *CommentServiceImpl) UpdateComment(ctx context.Context, comment *model.Comment) error {
+	// 1. 获取旧评论
+	oldComment, err := s.commentRepo.GetByID(ctx, comment.ID)
+	if err != nil {
+		return err
+	}
+
+	// 2. 更新评论
+	if err := s.commentRepo.Update(ctx, comment); err != nil {
+		return err
+	}
+
+	// 3. 如果评分发生变化，更新评分汇总
+	if oldComment.Rating != comment.Rating {
+		if err := s.updateRatingSummaryAfterUpdate(ctx, comment.CourseID, oldComment.Rating, comment.Rating); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// DeleteComment 删除评论
+func (s *CommentServiceImpl) DeleteComment(ctx context.Context, id int64) error {
+	// 1. 获取要删除的评论
+	comment, err := s.commentRepo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	// 2. 删除评论
+	if err := s.commentRepo.Delete(ctx, id); err != nil {
+		return err
+	}
+
+	// 3. 更新评分汇总
+	return s.updateRatingSummaryAfterDelete(ctx, comment.CourseID, comment.Rating)
+}
+
+// GetCourseRating 获取课程评分
+func (s *CommentServiceImpl) GetCourseRating(ctx context.Context, courseID int64) (*model.RatingSummary, error) {
+	return s.commentRepo.GetRatingSummaryByCourseID(ctx, courseID)
+}
+
+// updateRatingSummary 更新评分汇总（创建新评论时）
+func (s *CommentServiceImpl) updateRatingSummary(ctx context.Context, courseID int64, rating float64) error {
+	// 1. 尝试获取现有评分汇总
+	summary, err := s.commentRepo.GetRatingSummaryByCourseID(ctx, courseID)
+	if err != nil {
+		// 如果不存在，则创建新的评分汇总
+		summary = &model.RatingSummary{
+			CourseID:  courseID,
+			Average:   rating,
+			Count:     1,
+			UpdatedAt: time.Now(),
+		}
+
+		// 根据评分设置对应的星级计数
+		s.setStarCount(summary, rating, 1)
+
+		return s.commentRepo.CreateRatingSummary(ctx, summary)
+	}
+
+	// 2. 更新评分汇总
+	summary.Count++
+	// 计算新的平均分（保留两位小数）
+	summary.Average = math.Round((summary.Average*float64(summary.Count-1)+rating)*100) / 100
+	// 根据评分更新对应的星级计数
+	s.setStarCount(summary, rating, 1)
+	summary.UpdatedAt = time.Now()
+
+	return s.commentRepo.UpdateRatingSummary(ctx, summary)
+}
+
+// updateRatingSummaryAfterUpdate 更新评分汇总（更新评论时）
+func (s *CommentServiceImpl) updateRatingSummaryAfterUpdate(ctx context.Context, courseID int64, oldRating, newRating float64) error {
+	summary, err := s.commentRepo.GetRatingSummaryByCourseID(ctx, courseID)
+	if err != nil {
+		return err
+	}
+
+	// 减去旧评分对应的星级计数
+	s.setStarCount(summary, oldRating, -1)
+	// 加上新评分对应的星级计数
+	s.setStarCount(summary, newRating, 1)
+
+	// 重新计算平均分
+	var total float64
+	if summary.Count > 0 {
+		total = summary.Average * float64(summary.Count)
+		total = total - oldRating + newRating
+		summary.Average = math.Round(total*100/float64(summary.Count)) / 100
+	}
+
+	summary.UpdatedAt = time.Now()
+	return s.commentRepo.UpdateRatingSummary(ctx, summary)
+}
+
+// updateRatingSummaryAfterDelete 更新评分汇总（删除评论时）
+func (s *CommentServiceImpl) updateRatingSummaryAfterDelete(ctx context.Context, courseID int64, rating float64) error {
+	summary, err := s.commentRepo.GetRatingSummaryByCourseID(ctx, courseID)
+	if err != nil {
+		return err
+	}
+
+	// 如果只有一条评论，删除评分汇总
+	if summary.Count == 1 {
+		return s.commentRepo.Delete(ctx, summary.ID)
+	}
+
+	// 减去评分对应的星级计数
+	s.setStarCount(summary, rating, -1)
+	summary.Count--
+
+	// 重新计算平均分
+	var total float64
+	if summary.Count > 0 {
+		total = summary.Average * float64(summary.Count+1)
+		total -= rating
+		summary.Average = math.Round(total*100/float64(summary.Count)) / 100
+	}
+
+	summary.UpdatedAt = time.Now()
+	return s.commentRepo.UpdateRatingSummary(ctx, summary)
+}
+
+// setStarCount 设置星级计数
+func (s *CommentServiceImpl) setStarCount(summary *model.RatingSummary, rating float64, delta int) {
+	// 四舍五入到最近的整数星级
+	star := int(math.Round(rating))
+
+	switch star {
+	case 5:
+		summary.FiveStar += delta
+	case 4:
+		summary.FourStar += delta
+	case 3:
+		summary.ThreeStar += delta
+	case 2:
+		summary.TwoStar += delta
+	case 1:
+		summary.OneStar += delta
+	}
+}

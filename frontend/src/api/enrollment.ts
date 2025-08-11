@@ -85,6 +85,49 @@ export interface StudentCourseInfo {
 }
 
 export const enrollmentAPI = {
+  // 检查课程报名状态
+  checkEnrollment: (courseId: number) => {
+    return enrollmentRequest<{
+      enrolled: boolean
+    }>({
+      url: `/api/v1/courses/${courseId}/check-enrollment`,
+      method: 'get'
+    });
+  },
+  // 取消报名
+  unEnrollCourse: (courseId: number) => {
+    return enrollmentRequest<null>({
+      url: `/api/v1/courses/${courseId}/unenroll`,
+      method: 'delete'
+    });
+  },
+
+  // 报名课程
+  enrollCourse: (courseId: number) => {
+    return enrollmentRequest<null>({
+      url: `/api/v1/courses/${courseId}/enroll`,
+      method: 'post'
+    });
+  },
+
+  updateEnrollmentStatus: (enrollmentId: number, data: { status: string }) => {
+    return enrollmentRequest<Enrollment>({
+      url: `/api/v1/enrollments/${enrollmentId}/status`,
+      method: 'put',
+      data
+    })
+  },
+  // 使用enrollmentAPI获取已报名课程，并添加分页参数
+  fetchUserEnrollments :(params: { page: number, pageSize: number }) =>{
+    return enrollmentRequest<{
+      list: Enrollment[],
+      total: number
+    }>({
+      url: `/api/v1/courses/user/enrollments`,
+      method: 'get',
+      params
+    })
+  },
   // 获取学生的课程报名信息
   getStudentEnrollments: (studentId: number) => {
     return enrollmentRequest<{
@@ -97,7 +140,7 @@ export const enrollmentAPI = {
   },
 
   // 获取教师的学生报名信息
-  getTeacherStudentEnrollments: (teacherId: number, params: { page: number, page_size: number }) => {
+  getTeacherStudentEnrollments: (teacherId: number, params: { page: number, pageSize: number }) => {
     return enrollmentRequest<{
       list: StudentCourseInfo[],
       total: number

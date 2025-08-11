@@ -99,6 +99,7 @@ export interface Chapter {
   id: number
   course_id: number
   title: string
+  description: string
   sort_order: number
   created_at: string
   updated_at: string
@@ -189,7 +190,7 @@ export interface SearchCourseParams {
   max_price?: number
   status?: string
   page: number
-  page_size: number
+  pageSize: number
   sort_by?: string
   sort_order?: 'asc' | 'desc'
 }
@@ -264,7 +265,7 @@ export const courseAPI = {
   },
 
   // 获取推荐课程
-  getRecommendedCourses: (params: { page: number, page_size: number }) => {
+  getRecommendedCourses: (params: { page: number, pageSize: number }) => {
     return courseRequest<{ list: Course[], total: number }>({
       url: '/api/v1/courses/recommend',
       method: 'get',
@@ -274,9 +275,13 @@ export const courseAPI = {
 
   // 获取课程分类
   getCourseCategories: () => {
-    return courseRequest<{ id: number, name: string, parent_id?: number }[]>({
+    return courseRequest<{ list: { id: number, name: string }[], total: number }>({
       url: '/api/v1/courses/categories',
-      method: 'get'
+      method: 'get',
+      params: {
+        page: 1,
+        pageSize: 1000
+      }
     })
   },
 
@@ -292,7 +297,7 @@ export const courseAPI = {
   // 获取课程章节
   getCourseChapters: (courseId: number) => {
     return courseRequest<Chapter[]>({
-      url: `/api/v1/courses/${courseId}/schedules`,
+      url: `/api/v1/courses/${courseId}/chapters`,
       method: 'get'
     })
   },
@@ -300,7 +305,7 @@ export const courseAPI = {
   // 创建课程章节
   createChapter: (data: CreateChapterParams) => {
     return courseRequest<Chapter>({
-      url: `/api/v1/courses/${data.course_id}/schedules`,
+      url: `/api/v1/courses/${data.course_id}/chapters`,
       method: 'post',
       data
     })

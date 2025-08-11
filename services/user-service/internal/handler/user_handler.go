@@ -8,6 +8,7 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
+	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/utils"
 	"github.com/gin-gonic/gin"
 )
 
@@ -62,14 +63,8 @@ func (h *UserHandler) Login(c *gin.Context) {
 }
 func (h *UserHandler) GetUserProfile(c *gin.Context) {
 	// 从上下文获取用户ID
-	userID, exists := c.Get("userID")
+	userIDInt, exists := utils.GetUserIDFromContext(c)
 	if !exists {
-		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "未授权访问", nil))
-		return
-	}
-	userIDstr := userID.(string)
-	userIDInt, err := strconv.ParseInt(userIDstr, 10, 64)
-	if err != nil {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "未授权访问", nil))
 		return
 	}
@@ -156,7 +151,7 @@ func (h *UserHandler) UploadAvatar(c *gin.Context) {
 // ListUsers 用户列表
 func (h *UserHandler) ListUsers(c *gin.Context) {
 	page, _ := strconv.Atoi(c.Query("page"))
-	pageSize, _ := strconv.Atoi(c.Query("page_size"))
+	pageSize, _ := strconv.Atoi(c.Query("pageSize"))
 	role := c.Query("role")
 	status := c.Query("status")
 

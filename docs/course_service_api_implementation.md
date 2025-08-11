@@ -148,7 +148,7 @@ interface SearchCourseParams {
   max_price?: number
   status?: string
   page: number
-  page_size: number
+  pageSize: number
   sort_by?: string
   sort_order?: 'asc' | 'desc'
 }
@@ -166,7 +166,7 @@ async function fetchCourses() {
   try {
     const response = await courseAPI.getCourseList({
       page: 1,
-      page_size: 10
+      pageSize: 10
     })
     console.log('课程列表:', response.data.list)
     return response.data.list

@@ -34,7 +34,7 @@ stats.value = statsResponse.data
 const upcomingResponse = await courseAPI.getUpcomingClasses({
   student_id: userId,
   page: 1,
-  page_size: 5
+  pageSize: 5
 })
 upcomingClasses.value = upcomingResponse.list
 ```

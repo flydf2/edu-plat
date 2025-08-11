@@ -36,6 +36,7 @@ type Chapter struct {
 	CreatedAt   time.Time      `json:"created_at"`
 	UpdatedAt   time.Time      `json:"updated_at"`
 	DeletedAt   gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
+	Lessons     []*Lesson      `gorm:"foreignKey:ChapterID" json:"lessons,omitempty"`
 }
 
 // Lesson 课时模型
@@ -64,6 +65,7 @@ type Enrollment struct {
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
+	Course    Course         `gorm:"foreignKey:CourseID;references:ID" json:"course"`
 }
 
 // TableName 设置表名

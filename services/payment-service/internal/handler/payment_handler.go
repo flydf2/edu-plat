@@ -10,6 +10,7 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger"
+	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/utils"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -90,14 +91,14 @@ func (h *PaymentHandler) CreatePayment(c *gin.Context) {
 	}
 
 	// 获取用户ID（从token中）
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "未授权访问"})
 		return
 	}
 
 	// 转换用户ID类型
-	userIDInt, ok := userID.(int64)
+	userIDInt, ok := userID
 	if !ok {
 		// 尝试从string类型转换
 		userIdStr, ok := userID.(string)
@@ -228,14 +229,14 @@ func (h *PaymentHandler) GetPaymentsByOrderID(c *gin.Context) {
 // GetUserPayments 获取用户的支付记录
 func (h *PaymentHandler) GetUserPayments(c *gin.Context) {
 	// 获取用户ID（从token中）
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "未授权访问"})
 		return
 	}
 
 	// 转换用户ID类型
-	userIDInt, ok := userID.(int64)
+	userIDInt, ok := userID
 	if !ok {
 		// 尝试从string类型转换
 		userIdStr, ok := userID.(string)
@@ -306,14 +307,14 @@ func (h *PaymentHandler) InitiateRefund(c *gin.Context) {
 	}
 
 	// 获取用户ID（从token中）
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "未授权访问"})
 		return
 	}
 
 	// 转换用户ID类型
-	userIDInt, ok := userID.(int64)
+	userIDInt, ok := userID
 	if !ok {
 		// 尝试从string类型转换
 		userIdStr, ok := userID.(string)
@@ -351,7 +352,7 @@ func (h *PaymentHandler) InitiateRefund(c *gin.Context) {
 	}
 
 	// 发起退款
-err = h.service.InitiateRefund(context.Background(), id, req.RefundAmount, req.Reason)
+	err = h.service.InitiateRefund(context.Background(), id, req.RefundAmount, req.Reason)
 	if err != nil {
 		h.logger.Error("Failed to initiate refund", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "发起退款失败"})

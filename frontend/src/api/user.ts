@@ -96,10 +96,18 @@ export interface TeacherInfo {
   real_name: string
   avatar_url?: string
   education: string
-  teaching_experience: string
-  specialty: string
+  major: string
+  university: string
+  experience_years: number
+  subjects: string[]
+  certificate_urls: string[]
   introduction: string
-  certification_status: string
+  hourly_rate: number
+  location: string
+  verification_status: string
+  rating: number
+  total_students: number
+  total_hours: number
   created_at: string
   updated_at: string
 }
@@ -166,7 +174,7 @@ export const userAPI = {
   },
 
   // 用户列表
-  getUserList: (params: { page: number, page_size: number, role?: string, status?: string }) => {
+  getUserList: (params: { page: number, pageSize: number, role?: string, status?: string }) => {
     return userRequest<{ list: UserInfo[], total: number, page: number, size: number }>({
       url: '/api/v1/users',
       method: 'get',
@@ -238,7 +246,7 @@ export const userAPI = {
   },
 
   // 获取教师列表
-  getTeacherList: (params: { page: number, page_size: number, certification_status?: string }) => {
+  getTeacherList: (params: { page: number, pageSize: number, certification_status?: string }) => {
     return userRequest<{ list: TeacherInfo[], total: number, page: number, size: number }>({
       url: '/api/v1/teachers',
       method: 'get',
@@ -264,7 +272,7 @@ export const userAPI = {
   },
 
   // 获取学生列表
-  getStudentList: (params: { page: number, page_size: number, grade?: string }) => {
+  getStudentList: (params: { page: number, pageSize: number, grade?: string }) => {
     return userRequest<{ list: StudentInfo[], total: number, page: number, size: number }>({
       url: '/api/v1/students',
       method: 'get',
@@ -304,28 +312,12 @@ export const userAPI = {
     })
   },
 
-  // 检查课程报名状态
-  checkEnrollment: (courseId: number) => {
-    return userRequest<{
-      enrolled: boolean
-    }>({
-      url: `/api/v1/students/courses/${courseId}/enrollment`,
-      method: 'get'
-    });
-  },
-
-  // 报名课程
-  enrollCourse: (courseId: number) => {
-    return userRequest<null>({
-      url: `/api/v1/students/courses/${courseId}/enroll`,
-      method: 'post'
-    });
-  },
+  
 
   // 添加课程到收藏夹
   addToFavorite: (courseId: number) => {
     return userRequest<null>({
-      url: `/api/v1/students/courses/${courseId}/favorite`,
+      url: `/api/v1/courses/${courseId}/favorite`,
       method: 'post'
     });
   }

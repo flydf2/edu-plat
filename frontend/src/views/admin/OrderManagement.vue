@@ -130,9 +130,9 @@ const canComplete = (status: string) => {
 const getOrderList = async () => {
   loading.value = true
   try {
-    const params: { page: number; page_size: number; status?: OrderStatus } = {
+    const params: { page: number; pageSize: number; status?: OrderStatus } = {
       page: currentPage.value,
-      page_size: pageSize.value
+      pageSize: pageSize.value
     }
 
     // 添加状态筛选

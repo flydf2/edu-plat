@@ -166,7 +166,7 @@ uploadAvatar: (formData: FormData) => {
 ### 7. 用户列表
 ```typescript
 // 用户列表
-getUserList: (params: { page: number, page_size: number, role?: string, status?: string }) => {
+getUserList: (params: { page: number, pageSize: number, role?: string, status?: string }) => {
   return userRequest<{ list: UserInfo[], total: number, page: number, size: number }>({
     url: '/api/v1/users',
     method: 'get',
@@ -247,7 +247,7 @@ updateTeacherVerificationStatus: (userId: number, data: { status: string }) => {
 ### 14. 获取教师列表
 ```typescript
 // 获取教师列表
-getTeacherList: (params: { page: number, page_size: number, subjects?: string[], location?: string, min_rating?: number, max_hourly_rate?: number }) => {
+getTeacherList: (params: { page: number, pageSize: number, subjects?: string[], location?: string, min_rating?: number, max_hourly_rate?: number }) => {
   return userRequest<{ list: TeacherInfo[], total: number, page: number, size: number }>({
     url: '/api/v1/teachers',
     method: 'get',
@@ -282,7 +282,7 @@ updateStudentProfile: (userId: number, data: UpdateStudentInfoParams) => {
 ### 17. 获取学生列表
 ```typescript
 // 获取学生列表
-getStudentList: (params: { page: number, page_size: number, name?: string, age?: number, grade?: string, subject?: string }) => {
+getStudentList: (params: { page: number, pageSize: number, name?: string, age?: number, grade?: string, subject?: string }) => {
   return userRequest<{ list: StudentInfo[], total: number, page: number, size: number }>({
     url: '/api/v1/students',
     method: 'get',

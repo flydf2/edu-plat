@@ -222,14 +222,14 @@ const markAsCompleted = (index: number) => {
       const courseResponse = await courseAPI.getCourseList({
         teacher_id: teacherId,
         page: 1,
-        page_size: 10
+        pageSize: 10
       })
       const courses = courseResponse.data.list
 
       // 获取学生列表
       const studentResponse = await userAPI.getStudentList({
         page: 1,
-        page_size: 10
+        pageSize: 10
       })
       const students = studentResponse.data.list
 
@@ -272,7 +272,7 @@ const markAsCompleted = (index: number) => {
       // 获取教师的学生报名信息
       const enrollmentResponse = await enrollmentAPI.getTeacherStudentEnrollments(teacherId, {
         page: 1,
-        page_size: 4
+        pageSize: 4
       })
       const enrollments = enrollmentResponse.data.list
 

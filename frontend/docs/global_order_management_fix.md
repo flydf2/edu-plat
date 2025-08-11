@@ -65,13 +65,13 @@ const orderStatuses = [
 // 修改前
 const params = {
   page: currentPage.value,
-  page_size: pageSize.value
+  pageSize: pageSize.value
 }
 
 // 修改后
-const params: { page: number; page_size: number; status?: OrderStatus } = {
+const params: { page: number; pageSize: number; status?: OrderStatus } = {
   page: currentPage.value,
-  page_size: pageSize.value
+  pageSize: pageSize.value
 }
 ```
 

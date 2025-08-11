@@ -84,7 +84,7 @@ message CreateCourseRequest {
 // 获取课程列表请求
 message GetCourseListRequest {
   int32 page = 1;
-  int32 page_size = 2;
+  int32 pageSize = 2;
   map<string, string> filters = 3;
 }
 

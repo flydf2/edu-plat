@@ -159,7 +159,7 @@ updateMatchingHistory: (id: number, data: { rating?: number, review?: string }) 
 }
 
 // 获取匹配历史（包含评价信息）
-getMatchingHistory: (params: { page: number, page_size: number, status?: MatchingStatus }) => {
+getMatchingHistory: (params: { page: number, pageSize: number, status?: MatchingStatus }) => {
   return Request<{ list: MatchingHistory[], total: number }>({
     url: '/api/v1/matching/history',
     method: 'get',
@@ -204,7 +204,7 @@ export const useMatchingStore = defineStore('matching', {
       try {
         await matchingAPI.updateMatchingHistory(id, data)
         // 重新获取匹配历史
-        await this.fetchHistoryList({ page: 1, page_size: 10 })
+        await this.fetchHistoryList({ page: 1, pageSize: 10 })
         return true
       } catch (error) {
         console.error('提交评价失败:', error)

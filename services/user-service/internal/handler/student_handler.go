@@ -1,12 +1,13 @@
 package handler
 
 import (
-	"github.com/gin-gonic/gin"
+	"net/http"
+	"strconv"
+
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
-	"net/http"
-	"strconv"
+	"github.com/gin-gonic/gin"
 )
 
 // StudentHandler 学生处理器
@@ -72,7 +73,7 @@ func (h *StudentHandler) UpdateStudentProfile(c *gin.Context) {
 // ListStudents 学生列表
 func (h *StudentHandler) ListStudents(c *gin.Context) {
 	page, _ := strconv.Atoi(c.Query("page"))
-	pageSize, _ := strconv.Atoi(c.Query("page_size"))
+	pageSize, _ := strconv.Atoi(c.Query("pageSize"))
 	name := c.Query("name")
 	age, _ := strconv.Atoi(c.Query("age"))
 	grade := c.Query("grade")

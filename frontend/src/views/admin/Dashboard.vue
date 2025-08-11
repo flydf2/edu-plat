@@ -210,25 +210,25 @@ const viewOrderDetail = (orderId: string) => {
 const fetchStatsData = async () => {
   try {
     // 获取用户总数
-    const userResponse = await userAPI.getUserList({ page: 1, page_size: 1 })
+    const userResponse = await userAPI.getUserList({ page: 1, pageSize: 1 })
     const totalUsers = userResponse.data.total
 
     // 获取上个月用户总数（假设API支持时间范围查询，这里简化处理）
-    const lastMonthUserResponse = await userAPI.getUserList({ page: 1, page_size: 1 }) // 实际应用中需要添加时间参数
+    const lastMonthUserResponse = await userAPI.getUserList({ page: 1, pageSize: 1 }) // 实际应用中需要添加时间参数
     const lastMonthUsers = Math.floor(totalUsers * 0.85) // 模拟数据，实际应从API获取
     const userGrowth = ((totalUsers - lastMonthUsers) / lastMonthUsers * 100).toFixed(1)
 
     // 获取课程总数
-    const courseResponse = await courseAPI.getCourseList({ page: 1, page_size: 1 })
+    const courseResponse = await courseAPI.getCourseList({ page: 1, pageSize: 1 })
     const totalCourses = courseResponse.data.total
 
     // 获取上个月课程总数
-    const lastMonthCourseResponse = await courseAPI.getCourseList({ page: 1, page_size: 1 }) // 实际应用中需要添加时间参数
+    const lastMonthCourseResponse = await courseAPI.getCourseList({ page: 1, pageSize: 1 }) // 实际应用中需要添加时间参数
     const lastMonthCourses = Math.floor(totalCourses * 0.92) // 模拟数据，实际应从API获取
     const courseGrowth = ((totalCourses - lastMonthCourses) / lastMonthCourses * 100).toFixed(1)
 
     // 获取订单总数和总交易额
-    const orderResponse = await orderAPI.getOrderList({ page: 1, page_size: 1000 })
+    const orderResponse = await orderAPI.getOrderList({ page: 1, pageSize: 1000 })
     const totalOrders = orderResponse.data.total
     const totalRevenueValue = orderResponse.data.list.reduce((sum: number, order: ApiOrder) => {
       return sum + parseFloat(order.items[0].price) * order.items[0].quantity
@@ -236,7 +236,7 @@ const fetchStatsData = async () => {
     const totalRevenue = `¥${totalRevenueValue.toLocaleString()}`
 
     // 获取上个月订单总数和总交易额
-    const lastMonthOrderResponse = await orderAPI.getOrderList({ page: 1, page_size: 1000 }) // 实际应用中需要添加时间参数
+    const lastMonthOrderResponse = await orderAPI.getOrderList({ page: 1, pageSize: 1000 }) // 实际应用中需要添加时间参数
     const lastMonthOrders = Math.floor(totalOrders * 0.87) // 模拟数据，实际应从API获取
     const lastMonthRevenueValue = lastMonthOrderResponse.data.list.reduce((sum: number, order: ApiOrder) => {
       return sum + parseFloat(order.items[0].price) * order.items[0].quantity
@@ -262,7 +262,7 @@ const fetchStatsData = async () => {
 // 获取最近订单数据
 const fetchRecentOrders = async () => {
   try {
-    const response = await orderAPI.getOrderList({ page: 1, page_size: 5 })
+    const response = await orderAPI.getOrderList({ page: 1, pageSize: 5 })
     const orders = response.data.list
 
     // 格式化订单数据
@@ -309,9 +309,9 @@ const fetchChartData = async () => {
     }
 
     // 获取用户类型分布数据
-    const studentResponse = await userAPI.getUserList({ page: 1, page_size: 1, role: 'student' })
-    const teacherResponse = await userAPI.getUserList({ page: 1, page_size: 1, role: 'teacher' })
-    const adminResponse = await userAPI.getUserList({ page: 1, page_size: 1, role: 'admin' })
+    const studentResponse = await userAPI.getUserList({ page: 1, pageSize: 1, role: 'student' })
+    const teacherResponse = await userAPI.getUserList({ page: 1, pageSize: 1, role: 'teacher' })
+    const adminResponse = await userAPI.getUserList({ page: 1, pageSize: 1, role: 'admin' })
 
     userTypeData.value = [
       { name: '学生', value: studentResponse.data.total },

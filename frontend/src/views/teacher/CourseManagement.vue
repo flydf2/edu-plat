@@ -218,7 +218,7 @@ const loadCourses = async () => {
 
     const params: SearchCourseParams = {
       page: pagination.currentPage,
-      page_size: pagination.pageSize,
+      pageSize: pagination.pageSize,
       teacher_id: teacherId.value as number
     }
 

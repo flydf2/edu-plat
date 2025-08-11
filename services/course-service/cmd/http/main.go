@@ -14,7 +14,6 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/middleware"
 	courseRepo "github.com/edt-platform/service-edt-plat/services/course-service/internal/repository"
 	courseService "github.com/edt-platform/service-edt-plat/services/course-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/course-service/migrations"
 	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/database"
 	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
 
@@ -24,7 +23,8 @@ import (
 
 func main() {
 	// 加载配置
-	conf, err := config.LoadConfig()
+	conf, err := config.LoadConfig("./configs/config.yaml")
+
 	if err != nil {
 		log.Fatalf("Failed to load config: %v", err)
 	}
@@ -39,10 +39,10 @@ func main() {
 	}
 
 	// 运行数据库迁移
-	if err := migrations.RunMigrations(db); err != nil {
-		logger.Fatal("Failed to run database migrations", zap.Error(err))
-	}
-	logger.Info("Database migrations completed successfully")
+	// if err := migrations.RunMigrations(db); err != nil {
+	// 	logger.Fatal("Failed to run database migrations", zap.Error(err))
+	// }
+	// logger.Info("Database migrations completed successfully")
 
 	// 初始化Redis
 	redisClient, err := database.NewRedisClient(conf.Redis)
@@ -55,14 +55,17 @@ func main() {
 	// 初始化存储层
 	courseRepository := courseRepo.NewCourseRepository(db)
 	categoryRepository := courseRepo.NewCategoryRepository(db)
+	commentRepository := courseRepo.NewCommentRepository(db)
 
 	// 初始化服务层
 	courseServiceInstance := courseService.NewCourseService(courseRepository)
 	categoryServiceInstance := courseService.NewCategoryService(categoryRepository)
+	commentServiceInstance := courseService.NewCommentService(commentRepository)
 
 	// 初始化处理器
 	courseHandler := handler.NewCourseHandler(courseServiceInstance)
 	categoryHandler := handler.NewCategoryHandler(categoryServiceInstance)
+	commentHandler := handler.NewCommentHandler(commentServiceInstance)
 	healthHandler := handler.NewHealthHandler()
 
 	// 设置路由
@@ -71,20 +74,23 @@ func main() {
 	router.Use(middleware.CorsMiddleware())
 	router.Use(middleware.LoggingMiddleware(logger))
 
+	// JWT认证中间件
+	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
 	// 注册路由
-	courseHandler.RegisterRoutes(router.Group("/api/v1"))
-	categoryHandler.RegisterRoutes(router.Group("/api/v1"))
+	courseHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
+	categoryHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
+	commentHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
 	healthHandler.RegisterRoutes(router.Group("/api/v1"))
 
 	// 启动服务器
 	srv := &http.Server{
-		Addr:    ":" + conf.Server.HTTPPort,
+		Addr:    ":" + conf.Server.Port,
 		Handler: router,
 	}
 
 	// 优雅关闭
 	go func() {
-		logger.Info("Starting HTTP server", zap.String("port", conf.Server.HTTPPort))
+		logger.Info("Starting HTTP server", zap.String("port", conf.Server.Port))
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			logger.Fatal("Failed to start server", zap.Error(err))
 		}

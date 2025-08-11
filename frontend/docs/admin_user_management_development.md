@@ -55,7 +55,7 @@ const getUsers = async () => {
   try {
     const params = {
       page: currentPage.value,
-      page_size: pageSize.value,
+      pageSize: pageSize.value,
       keyword: searchKeyword.value,
       role: roleFilter.value !== 'all' ? roleFilter.value : undefined,
       status: statusFilter.value !== 'all' ? statusFilter.value : undefined

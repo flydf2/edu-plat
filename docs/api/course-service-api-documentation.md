@@ -209,7 +209,7 @@ Authorization: Bearer {token}
 ### 课时管理
 
 #### 获取章节课时
-- **路径**: `/chapters/{id}/lessons`
+- **路径**: `/api/v1/courses/{id}/chapters/{id}/lessons`
 - **方法**: `GET`
 - **认证**: 不需要
 - **参数**:
@@ -238,7 +238,7 @@ Authorization: Bearer {token}
 ### 学员报名
 
 #### 报名课程
-- **路径**: `/courses/{id}/enroll`
+- **路径**: `/api/v1/courses/{id}/enroll`
 - **方法**: `POST`
 - **认证**: 需要
 - **参数**:
@@ -267,7 +267,7 @@ Authorization: Bearer {token}
 ```
 
 #### 获取学员已报名课程
-- **路径**: `/user/enrollments`
+- **路径**: `/api/v1/courses/user/enrollments`
 - **方法**: `GET`
 - **认证**: 需要
 - **参数**:

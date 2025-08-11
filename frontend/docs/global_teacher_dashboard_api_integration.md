@@ -33,14 +33,14 @@ const loadDashboardData = async () => {
     const courseResponse = await courseAPI.getCourseList({
       teacher_id: teacherId,
       page: 1,
-      page_size: 10
+      pageSize: 10
     })
     const courses = courseResponse.list
 
     // 获取学生列表
     const studentResponse = await userAPI.getStudentList({
       page: 1,
-      page_size: 10
+      pageSize: 10
     })
     const students = studentResponse.list
 

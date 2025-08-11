@@ -48,7 +48,7 @@ message UpdateUserResponse {
 // 获取用户列表请求
 message ListUsersRequest {
   int32 page = 1;
-  int32 page_size = 2;
+  int32 pageSize = 2;
   int32 role = 3; // 可选，筛选特定角色的用户
   string keyword = 4; // 可选，根据用户名或昵称搜索
 }

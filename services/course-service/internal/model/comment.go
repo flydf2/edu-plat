@@ -1,0 +1,43 @@
+package model
+
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
+
+// Comment 评论模型
+type Comment struct {
+	ID        int64          `gorm:"primaryKey;autoIncrement" json:"id"`
+	CourseID  int64          `gorm:"index:idx_course_id" json:"course_id"`
+	UserID    int64          `gorm:"index:idx_user_id" json:"user_id"`
+	Content   string         `gorm:"type:text;not null" json:"content"`
+	Rating    float64        `gorm:"type:decimal(3,2);not null;check:rating >= 0 AND rating <= 5" json:"rating"` // 0-5分
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
+	DeletedAt gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
+}
+
+// RatingSummary 评分汇总模型
+type RatingSummary struct {
+	ID          int64     `gorm:"primaryKey;autoIncrement" json:"id"`
+	CourseID    int64     `gorm:"uniqueIndex:idx_course_id" json:"course_id"`
+	Average     float64   `gorm:"type:decimal(3,2)" json:"average"` // 平均评分
+	Count       int       `json:"count"`                            // 评分总数
+	FiveStar    int       `json:"five_star"`                       // 5星数量
+	FourStar    int       `json:"four_star"`                       // 4星数量
+	ThreeStar   int       `json:"three_star"`                      // 3星数量
+	TwoStar     int       `json:"two_star"`                        // 2星数量
+	OneStar     int       `json:"one_star"`                        // 1星数量
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// TableName 设置表名
+func (Comment) TableName() string {
+	return "comments"
+}
+
+// TableName 设置表名
+func (RatingSummary) TableName() string {
+	return "rating_summaries"
+}

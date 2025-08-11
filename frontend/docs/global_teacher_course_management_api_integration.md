@@ -40,7 +40,7 @@ const loadCourses = async () => {
   try {
     const params: SearchCourseParams = {
       page: pagination.currentPage,
-      page_size: pagination.pageSize,
+      pageSize: pagination.pageSize,
       teacher_id: 1 // 临时硬编码教师ID，实际应从用户信息获取
     }
 

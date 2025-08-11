@@ -82,7 +82,7 @@ export interface Message {
 // 获取消息列表参数
 export interface GetMessageListParams {
   page: number
-  page_size: number
+  pageSize: number
   type?: 'system' | 'course' | 'order' | 'warning' | 'info'
   is_read?: boolean
 }

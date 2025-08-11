@@ -978,7 +978,7 @@
               }
             ],
             "url": {
-              "raw": "{{user_base_url}}/api/v1/users?page=1&page_size=10&role={{role}}&status={{status}}",
+              "raw": "{{user_base_url}}/api/v1/users?page=1&pageSize=10&role={{role}}&status={{status}}",
               "host": ["{{user_base_url}}"] ,
               "path": ["api", "v1", "users"],
               "query": [
@@ -987,7 +987,7 @@
                   "value": "1"
                 },
                 {
-                  "key": "page_size",
+                  "key": "pageSize",
                   "value": "10"
                 },
                 {
@@ -1083,7 +1083,7 @@
               }
             ],
             "url": {
-              "raw": "{{user_base_url}}/api/v1/students?page=1&page_size=10&name={{name}}&age={{age}}&grade={{grade}}&subject={{subject}}",
+              "raw": "{{user_base_url}}/api/v1/students?page=1&pageSize=10&name={{name}}&age={{age}}&grade={{grade}}&subject={{subject}}",
               "host": ["{{user_base_url}}"] ,
               "path": ["api", "v1", "students"],
               "query": [
@@ -1092,7 +1092,7 @@
                   "value": "1"
                 },
                 {
-                  "key": "page_size",
+                  "key": "pageSize",
                   "value": "10"
                 },
                 {
@@ -1254,7 +1254,7 @@
               }
             ],
             "url": {
-              "raw": "{{user_base_url}}/api/v1/teachers?page=1&page_size=10&subjects={{subjects}}&location={{location}}&min_rating={{min_rating}}&max_hourly_rate={{max_hourly_rate}}",
+              "raw": "{{user_base_url}}/api/v1/teachers?page=1&pageSize=10&subjects={{subjects}}&location={{location}}&min_rating={{min_rating}}&max_hourly_rate={{max_hourly_rate}}",
               "host": ["{{user_base_url}}"] ,
               "path": ["api", "v1", "teachers"],
               "query": [
@@ -1263,7 +1263,7 @@
                   "value": "1"
                 },
                 {
-                  "key": "page_size",
+                  "key": "pageSize",
                   "value": "10"
                 },
                 {

@@ -140,6 +140,19 @@ func (s *courseService) GetLessonsByChapterID(ctx context.Context, chapterID int
 	return lessons, nil
 }
 
+// UnEnrollCourse 取消报名课程
+func (s *courseService) UnEnrollCourse(ctx context.Context, userID, courseID int64) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.UnEnrollCourse(ctx, userID, courseID); err != nil {
+		log.Error("Failed to unenroll course", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID))
+		return err
+	}
+
+	log.Info("User unenrolled from course successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID))
+	return nil
+}
+
 // EnrollCourse 学员报名课程
 func (s *courseService) EnrollCourse(ctx context.Context, enrollment *model.Enrollment) error {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)

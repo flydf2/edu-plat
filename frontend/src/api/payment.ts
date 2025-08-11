@@ -198,7 +198,7 @@ export const paymentAPI = {
   },
 
   // 获取用户的支付记录
-  getUserPaymentRecords: (params: { page: number, page_size: number, status?: PaymentStatus }) => {
+  getUserPaymentRecords: (params: { page: number, pageSize: number, status?: PaymentStatus }) => {
     return paymentRequest<any[]>({
       url: '/api/v1/payments/user',
       method: 'get',

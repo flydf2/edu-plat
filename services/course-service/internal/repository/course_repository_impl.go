@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
@@ -46,8 +47,11 @@ func (r *courseRepository) GetCourseList(ctx context.Context, page, pageSize int
 		return nil, 0, err
 	}
 
+	// 统一分页处理
+	page = int(math.Max(1, float64(page-1)))
+	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
-	offset := (page - 1) * pageSize
+	offset := page * pageSize
 	if err := query.Offset(offset).Limit(pageSize).Find(&courses).Error; err != nil {
 		log.Error("Failed to get course list", zap.Error(err))
 		return nil, 0, err
@@ -107,7 +111,7 @@ func (r *courseRepository) GetChapters(ctx context.Context, courseID int64) ([]*
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 
 	var chapters []*model.Chapter
-	if err := r.db.WithContext(ctx).Where("course_id = ?", courseID).Order("sort_order").Find(&chapters).Error; err != nil {
+	if err := r.db.WithContext(ctx).Preload("Lessons").Where("course_id = ?", courseID).Order("sort_order").Find(&chapters).Error; err != nil {
 		log.Error("Failed to get chapters by course ID", zap.Error(err), zap.Int64("courseID", courseID))
 		return nil, err
 	}
@@ -128,6 +132,19 @@ func (r *courseRepository) GetLessonsByChapterID(ctx context.Context, chapterID 
 
 	log.Info("Get lessons by chapter ID successfully", zap.Int64("chapterID", chapterID), zap.Int("lessonCount", len(lessons)))
 	return lessons, nil
+}
+
+// UnEnrollCourse 取消报名课程
+func (r *courseRepository) UnEnrollCourse(ctx context.Context, userID, courseID int64) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := r.db.WithContext(ctx).Where("user_id = ? AND course_id = ?", userID, courseID).Delete(&model.Enrollment{}).Error; err != nil {
+		log.Error("Failed to unenroll course", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID))
+		return err
+	}
+
+	log.Info("User unenrolled from course successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID))
+	return nil
 }
 
 // EnrollCourse 学员报名课程
@@ -224,9 +241,12 @@ func (r *courseRepository) GetRecommendedCourses(ctx context.Context, userID int
 		return nil, 0, err
 	}
 
+	// 统一分页处理
+	page = int(math.Max(1, float64(page-1)))
+	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
 	if err := query.
-		Offset((page - 1) * pageSize).
+		Offset(page * pageSize).
 		Limit(pageSize).
 		Find(&courses).Error; err != nil {
 		log.Error("Failed to get recommended courses", zap.Error(err), zap.Int64("user_id", userID))
@@ -294,8 +314,11 @@ func (r *courseRepository) SearchCourses(ctx context.Context, keyword string, pa
 		return nil, 0, err
 	}
 
+	// 统一分页处理
+	page = int(math.Max(1, float64(page-1)))
+	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
-	offset := (page - 1) * pageSize
+	offset := page * pageSize
 	if err := query.Offset(offset).Limit(pageSize).Find(&courses).Error; err != nil {
 		log.Error("Failed to search courses", zap.Error(err), zap.String("keyword", keyword))
 		return nil, 0, err

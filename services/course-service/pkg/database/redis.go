@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/config"
 	"github.com/go-redis/redis/v8"
@@ -10,7 +11,9 @@ import (
 
 func NewRedisClient(conf config.RedisConfig) (*redis.Client, error) {
 	// 构建Redis地址 - 将 %d 改为 %s 以匹配字符串类型的端口
-	addr := fmt.Sprintf("%s:%s", conf.Host, conf.Port)
+	var port string
+	port = strconv.Itoa(conf.Port)
+	addr := fmt.Sprintf("%s:%s", conf.Host, port)
 
 	client := redis.NewClient(&redis.Options{
 		Addr:     addr,

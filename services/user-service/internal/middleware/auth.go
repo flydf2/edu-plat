@@ -69,7 +69,7 @@ func Auth(cfg *config.Config) gin.HandlerFunc {
 
 		// 提取用户信息
 		if claims, ok := token.Claims.(jwt.MapClaims); ok {
-			c.Set("userID", claims["user_id"].(string))
+			c.Set("user_id", claims["user_id"].(string))
 			c.Set("username", claims["username"].(string))
 			c.Set("role", claims["user_data"].(map[string]interface{})["role"].(string))
 		}

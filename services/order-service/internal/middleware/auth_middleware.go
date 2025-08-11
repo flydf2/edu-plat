@@ -27,7 +27,7 @@ func AuthMiddleware() gin.HandlerFunc {
 		userID := int64(1) // 模拟用户ID
 
 		// 将用户ID存入上下文
-		c.Set("userID", userID)
+		c.Set("user_id", userID)
 
 		c.Next()
 	}

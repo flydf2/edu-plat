@@ -159,7 +159,7 @@ export default {
       try {
         const params = {
           page: currentPage.value,
-          page_size: pageSize.value,
+          pageSize: pageSize.value,
           type: activeTab.value !== 'all' ? activeTab.value : undefined
         }
         const res = await messageAPI.getMessageList(params)

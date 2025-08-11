@@ -52,7 +52,7 @@ const getOrderList = async () => {
   try {
     const params = {
       page: currentPage.value,
-      page_size: pageSize.value
+      pageSize: pageSize.value
     }
 
     // 添加状态筛选

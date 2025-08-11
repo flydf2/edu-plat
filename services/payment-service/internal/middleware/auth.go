@@ -1,18 +1,19 @@
 package middleware
 
 import (
-	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v4"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger"
-	"go.uber.org/zap"
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/config"
+	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger"
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v4"
+	"go.uber.org/zap"
 )
 
 var (
-	log  logger.Logger
+	log logger.Logger
 	cfg *config.Config
 )
 
@@ -75,7 +76,7 @@ func AuthMiddleware() gin.HandlerFunc {
 		}
 
 		// 将用户ID存储在上下文中
-		c.Set("userID", userID)
+		c.Set("user_id", userID)
 
 		// 继续处理请求
 		c.Next()

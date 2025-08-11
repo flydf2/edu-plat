@@ -97,6 +97,14 @@ func (g *Gateway) ProxyHandler() gin.HandlerFunc {
 				targetService = service
 				break
 			}
+			// 使用,配置多个
+			prefixes := strings.Split(service.Config.Prefix, ",")
+			for _, prefix := range prefixes {
+				if strings.HasPrefix(path, prefix) {
+					targetService = service
+					break
+				}
+			}
 		}
 
 		if targetService == nil {

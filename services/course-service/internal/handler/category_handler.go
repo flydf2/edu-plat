@@ -3,11 +3,13 @@ package handler
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/middleware"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
+	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 // CategoryHandler 课程分类处理器
@@ -18,15 +20,16 @@ type CategoryHandler struct {
 // NewCategoryHandler 创建课程分类处理器实例
 func NewCategoryHandler(service service.CategoryService) *CategoryHandler {
 	return &CategoryHandler{
-	service: service,
+		service: service,
 	}
 }
 
 // RegisterRoutes 注册课程分类路由
-func (h *CategoryHandler) RegisterRoutes(router *gin.RouterGroup) {
+func (h *CategoryHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *middleware.AuthMiddleware) {
 	// 公开路由
-	category := router.Group("/categories")
+	category := router.Group("/courses/categories")
 	{
+		category.GET("", h.GetCategoryList)
 		category.GET("/", h.GetCategoryList)
 		category.GET("/:id", h.GetCategoryByID)
 		category.GET("/all", h.GetAllCategories)
@@ -34,7 +37,7 @@ func (h *CategoryHandler) RegisterRoutes(router *gin.RouterGroup) {
 
 	// 受保护路由
 	adminCategory := router.Group("/categories")
-	adminCategory.Use(AuthMiddleware())
+	adminCategory.Use(authMiddleware.JWTAuth())
 	{
 		adminCategory.POST("/", h.CreateCategory)
 		adminCategory.PUT("/:id", h.UpdateCategory)
@@ -49,17 +52,25 @@ func (h *CategoryHandler) CreateCategory(c *gin.Context) {
 	var category model.Category
 	if err := c.ShouldBindJSON(&category); err != nil {
 		log.Error("Failed to bind category data", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid category data"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid category data",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
 	if err := h.service.CreateCategory(c, &category); err != nil {
 		log.Error("Failed to create category", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create category"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to create category",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
-	c.JSON(http.StatusCreated, category)
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(category))
 }
 
 // GetCategoryList 获取分类列表
@@ -72,8 +83,8 @@ func (h *CategoryHandler) GetCategoryList(c *gin.Context) {
 
 	// 获取分页参数
 	var query struct {
-		Page     int  `form:"page"`
-		PageSize int  `form:"pageSize"`
+		Page     int   `form:"page"`
+		PageSize int   `form:"pageSize"`
 		ParentID int64 `form:"parentID"`
 	}
 	if err := c.ShouldBindQuery(&query); err != nil {
@@ -87,16 +98,20 @@ func (h *CategoryHandler) GetCategoryList(c *gin.Context) {
 	categories, total, err := h.service.GetCategoryList(c, page, pageSize, parentID)
 	if err != nil {
 		log.Error("Failed to get category list", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get category list"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get category list",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"data":  categories,
-		"total": total,
-		"page":  page,
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":     categories,
+		"total":    total,
+		"page":     page,
 		"pageSize": pageSize,
-	})
+	}))
 }
 
 // GetCategoryByID 获取分类详情

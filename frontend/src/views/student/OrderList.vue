@@ -142,6 +142,7 @@ import { useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
 import { ElMessage, ElLoading, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
+import { orderAPI, OrderStatus } from '@/api/order'
 
 declare interface SearchForm {
   orderNo: string
@@ -228,84 +229,61 @@ const formatDate = (row: Order) => {
   return date.toLocaleString()
 }
 
-// 模拟数据加载
+// 加载订单数据
 const loadOrders = () => {
   loading.value = true
-  // 实际应用中，这里应该调用API获取数据
-  setTimeout(() => {
-    orders.value = [
-      {
-        id: 1,
-        orderNo: 'ORD20230615001',
-        courseId: 1,
-        courseTitle: '高等数学基础',
-        courseImage: 'https://picsum.photos/id/1/100/100',
-        teacherName: '李老师',
-        price: 299,
-        status: 'paid',
-        createdAt: '2023-06-15T10:30:00Z',
-        isRefunded: false
-      },
-      {
-        id: 2,
-        orderNo: 'ORD20230616002',
-        courseId: 3,
-        courseTitle: 'Python编程入门',
-        courseImage: 'https://picsum.photos/id/48/100/100',
-        teacherName: '张老师',
-        price: 499,
-        status: 'pending',
-        createdAt: '2023-06-16T14:15:00Z',
-        isRefunded: false
-      },
-      {
-        id: 3,
-        orderNo: 'ORD20230617003',
-        courseId: 2,
-        courseTitle: '英语口语提升',
-        courseImage: 'https://picsum.photos/id/20/100/100',
-        teacherName: '王老师',
-        price: 399,
-        status: 'completed',
-        createdAt: '2023-06-17T09:45:00Z',
-        isRefunded: false
-      },
-      {
-        id: 4,
-        orderNo: 'ORD20230618004',
-        courseId: 4,
-        courseTitle: '大学物理',
-        courseImage: 'https://picsum.photos/id/96/100/100',
-        teacherName: '赵老师',
-        price: 349,
-        status: 'refunded',
-        createdAt: '2023-06-18T16:20:00Z',
-        isRefunded: true
-      },
-      {
-        id: 5,
-        orderNo: 'ORD20230619005',
-        courseId: 5,
-        courseTitle: '有机化学',
-        courseImage: 'https://picsum.photos/id/225/100/100',
-        teacherName: '陈老师',
-        price: 399,
-        status: 'cancelled',
-        createdAt: '2023-06-19T11:05:00Z',
-        isRefunded: false
-      }
-    ]
-    pagination.total = 12 // 模拟总数据量
-    loading.value = false
-  }, 500)
+  // 准备请求参数
+  const params: Record<string, any> = {
+    page: pagination.currentPage,
+    pageSize: pagination.pageSize
+  }
+
+  // 如果有状态筛选，添加到参数中
+  if (searchForm.status) {
+    params.status = searchForm.status as OrderStatus
+  }
+
+  // 添加日期范围筛选
+  if (searchForm.dateRange && searchForm.dateRange[0] && searchForm.dateRange[1]) {
+    params.start_date = searchForm.dateRange[0].toISOString()
+    params.end_date = searchForm.dateRange[1].toISOString()
+  }
+
+  // 添加订单号搜索
+  if (searchForm.orderNo) {
+    params.order_no = searchForm.orderNo
+  }
+
+  // 调用API获取订单数据
+  orderAPI.getOrderList(params)
+    .then(response => {
+      // 转换API返回的数据结构以匹配我们的Order接口
+      orders.value = response.data.list.map((item: any) => ({
+        id: item.id,
+        orderNo: item.order_no,
+        courseId: item.items?.[0]?.course_id || 0,
+        courseTitle: item.items?.[0]?.course_title || '未知课程',
+        courseImage: item.items?.[0]?.course_cover || '',
+        teacherName: item.teacher_name || '未知教师',
+        price: item.total_amount,
+        status: item.status,
+        createdAt: item.created_at,
+        isRefunded: item.status === OrderStatus.REFUNDED
+      }))
+      pagination.total = response.data.total
+      loading.value = false
+    })
+    .catch(error => {
+      console.error('获取订单数据失败:', error)
+      loading.value = false
+      ElMessage.error('获取订单数据失败')
+    })
 }
 
 // 搜索订单
 const searchOrders = () => {
-  ElMessage.info('搜索订单: ' + JSON.stringify(searchForm))
-  // 实际应用中，这里应该调用API搜索订单
   pagination.currentPage = 1
-  loadOrders() // 模拟重新加载数据
+  loadOrders() // 调用加载数据函数，它会处理搜索参数
 }
 
 // 当搜索结果加载完成后更新图表
@@ -336,8 +314,25 @@ const resetSearch = () => {
 
 // 支付订单
 const payOrder = (orderId: number) => {
-  ElMessage.info('跳转到支付页面，订单ID: ' + orderId)
-  // 实际应用中，这里应该跳转到支付页面
+  // 查找订单信息
+  const order = orders.value.find(o => o.id === orderId)
+  if (!order) {
+    ElMessage.error('未找到该订单')
+    return
+  }
+
+  // 实际应用中，这里应该调用支付API或跳转到支付页面
+  orderAPI.getOrderDetail(orderId)
+    .then(orderDetail => {
+      // 这里模拟跳转到支付页面
+      ElMessage.info(`跳转到支付页面，订单号: ${orderDetail.data.order_no}，金额: ￥${orderDetail.data.total_amount}`)
+      // 实际项目中，这里可以使用window.location.href跳转到支付页面
+      // window.location.href = `/payment?orderNo=${orderDetail.data.order_no}&amount=${orderDetail.data.total_amount}`
+    })
+    .catch(error => {
+        console.error('获取订单详情失败:', error)
+        ElMessage.error('获取订单详情失败')
+      })
 }
 
 // 取消订单
@@ -347,9 +342,15 @@ const cancelOrder = (orderId: number) => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    // 实际应用中，这里应该调用API取消订单
-    ElMessage.success('订单已取消')
-    loadOrders() // 重新加载订单数据
+    orderAPI.cancelOrder(orderId)
+      .then(() => {
+        ElMessage.success('订单已取消')
+        loadOrders() // 重新加载订单数据
+      })
+      .catch(error => {
+        console.error('取消订单失败:', error)
+        ElMessage.error('取消订单失败')
+      })
   }).catch(() => {
     // 取消操作
   })
@@ -357,8 +358,36 @@ const cancelOrder = (orderId: number) => {
 
 // 申请退款
 const applyRefund = (orderId: number) => {
-  ElMessage.info('跳转到退款申请页面，订单ID: ' + orderId)
-  // 实际应用中，这里应该跳转到退款申请页面
+  // 查找订单信息以获取订单金额
+  const order = orders.value.find(o => o.id === orderId)
+  if (!order) {
+    ElMessage.error('未找到该订单')
+    return
+  }
+
+  ElMessageBox.prompt('请输入退款原因', '申请退款', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    inputPlaceholder: '请输入退款原因'
+  }).then(({ value }) => {
+    const refundParams = {
+      order_id: orderId,
+      refund_amount: order.price,
+      reason: value
+    }
+
+    orderAPI.applyRefund(refundParams)
+      .then(() => {
+        ElMessage.success('退款申请已提交')
+        loadOrders() // 重新加载订单数据
+      })
+      .catch(error => {
+        console.error('申请退款失败:', error)
+        ElMessage.error('申请退款失败')
+      })
+  }).catch(() => {
+    // 取消操作
+  })
 }
 
 // 查看课程

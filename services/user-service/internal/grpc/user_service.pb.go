@@ -378,7 +378,7 @@ func (x *UpdateUserResponse) GetData() *User {
 type ListUsersRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
-	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageSize      int32                  `protobuf:"varint,2,opt,name=pageSize,json=pageSize,proto3" json:"pageSize,omitempty"`
 	Role          int32                  `protobuf:"varint,3,opt,name=role,proto3" json:"role,omitempty"`      // 可选，筛选特定角色的用户
 	Keyword       string                 `protobuf:"bytes,4,opt,name=keyword,proto3" json:"keyword,omitempty"` // 可选，根据用户名或昵称搜索
 	unknownFields protoimpl.UnknownFields

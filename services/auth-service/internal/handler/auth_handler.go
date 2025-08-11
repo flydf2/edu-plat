@@ -6,6 +6,7 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
+	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/utils"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -140,7 +141,7 @@ func (h *AuthHandler) ValidateToken(c *gin.Context) {
 	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
 
 	// 从上下文中获取用户ID（由中间件设置）
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		log.Warn("User ID not found in context")
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "Unauthorized", nil))
@@ -234,7 +235,7 @@ func AuthMiddleware(authService service.AuthService) gin.HandlerFunc {
 		}
 
 		// 将用户信息存储在上下文中
-		c.Set("userID", userID)
+		c.Set("user_id", userID)
 		c.Set("username", username)
 		c.Set("userInfo", userData)
 

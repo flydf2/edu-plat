@@ -91,7 +91,7 @@ export const matchingAPI = {
   },
 
   // 获取推荐教师
-  getRecommendedTeachers: (params: { page: number, page_size: number }) => {
+  getRecommendedTeachers: (params: { page: number, pageSize: number }) => {
     return request<{ list: TeacherMatchItem[], total: number }>({
       url: '/api/v1/matching/teachers',
       method: 'get',
@@ -100,7 +100,7 @@ export const matchingAPI = {
   },
 
   // 获取推荐学生
-  getRecommendedStudents: (params: { page: number, page_size: number }) => {
+  getRecommendedStudents: (params: { page: number, pageSize: number }) => {
     return request<{ list: StudentMatchItem[], total: number }>({
       url: '/api/v1/matching/students',
       method: 'get',
@@ -127,7 +127,7 @@ export const matchingAPI = {
   },
 
   // 获取匹配历史
-  getMatchingHistory: (params: { page: number, page_size: number, status?: MatchingStatus }) => {
+  getMatchingHistory: (params: { page: number, pageSize: number, status?: MatchingStatus }) => {
     return request<{ list: MatchingHistory[], total: number }>({
       url: '/api/v1/matching/history',
       method: 'get',

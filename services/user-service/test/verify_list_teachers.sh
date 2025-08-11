@@ -33,7 +33,7 @@ login() {
 
     # 带分页参数
     echo "\n2. 带分页参数获取教师列表 (第1页，每页5条)"
-    curl -s -X GET "$BASE_URL/teachers?page=1&page_size=5" \
+    curl -s -X GET "$BASE_URL/teachers?page=1&pageSize=5" \
         -H "Authorization: Bearer $TOKEN" \
         | jq .
 

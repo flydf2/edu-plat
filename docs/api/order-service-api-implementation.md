@@ -105,7 +105,7 @@ createOrder: (data: CreateOrderParams) => {
 
 ### 2. 获取订单列表
 ```typescript
-getOrderList: (params: { page: number, page_size: number, status?: OrderStatus }) => {
+getOrderList: (params: { page: number, pageSize: number, status?: OrderStatus }) => {
   return orderRequest<{ list: Order[], total: number }>({
     url: '/api/v1/orders',
     method: 'get',
@@ -167,7 +167,7 @@ applyRefund: (data: ApplyRefundParams) => {
 
 ### 8. 获取退款列表
 ```typescript
-getRefundList: (params: { page: number, page_size: number }) => {
+getRefundList: (params: { page: number, pageSize: number }) => {
   return orderRequest<{ list: any[], total: number }>({
     url: '/api/v1/orders/refunds',
     method: 'get',

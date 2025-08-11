@@ -80,7 +80,7 @@ const fetchCourses = async () => {
     const params: SearchCourseParams = {
       keyword: searchKeyword.value,
       page: currentPage.value,
-      page_size: pageSize.value
+      pageSize: pageSize.value
     }
 
     const response = await courseAPI.getCourseList(params)

@@ -35,7 +35,7 @@ const fetchTeacherCourses = async () => {
     const coursesResponse = await courseAPI.getCourseList({
       teacher_id: teacherId,
       page: 1,
-      page_size: 100
+      pageSize: 100
     })
     return coursesResponse.list
   } catch (error) {
@@ -69,7 +69,7 @@ const fetchStudents = async () => {
     // 获取学生列表
     const response = await userAPI.getStudentList({
       page: pagination.currentPage,
-      page_size: pagination.pageSize
+      pageSize: pagination.pageSize
     })
 
     // 关联学生和课程数据

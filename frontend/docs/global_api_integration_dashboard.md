@@ -33,7 +33,7 @@ import type { StudentCourseInfo } from '@/api/enrollment'
 // 获取教师的学生报名信息
 const enrollmentResponse = await enrollmentAPI.getTeacherStudentEnrollments(teacherId, {
   page: 1,
-  page_size: 4
+  pageSize: 4
 })
 const enrollments = enrollmentResponse.data.list
 

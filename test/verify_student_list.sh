@@ -46,7 +46,7 @@ login() {
 # 测试学生列表API - 分页参数
  test_student_list_pagination() {
     echo -e "\n${BLUE}测试2: 使用分页参数获取学生列表${NC}"
-    response=$(curl -s -X GET "${student_list_endpoint}?page=1&page_size=5" -H "Authorization: Bearer ${token}")
+    response=$(curl -s -X GET "${student_list_endpoint}?page=1&pageSize=5" -H "Authorization: Bearer ${token}")
     status_code=$(echo $response | jq -r '.code')
     if [ "$status_code" -ne 200 ]; then
         echo -e "${RED}测试失败: 期望状态码200，实际为${status_code}${NC}"
@@ -83,7 +83,7 @@ login() {
 # 测试学生列表API - 多条件组合
  test_student_list_combination() {
     echo -e "\n${BLUE}测试4: 多条件组合筛选学生列表${NC}"
-    response=$(curl -s -X GET "${student_list_endpoint}?grade=高一&subject=数学&page=1&page_size=5" -H "Authorization: Bearer ${token}")
+    response=$(curl -s -X GET "${student_list_endpoint}?grade=高一&subject=数学&page=1&pageSize=5" -H "Authorization: Bearer ${token}")
     status_code=$(echo $response | jq -r '.code')
     if [ "$status_code" -ne 200 ]; then
         echo -e "${RED}测试失败: 期望状态码200，实际为${status_code}${NC}"

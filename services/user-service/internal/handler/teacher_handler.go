@@ -1,15 +1,14 @@
 package handler
 
 import (
+	"net/http"
+	"strconv"
+
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
 	"github.com/gin-gonic/gin"
-	"net/http"
-	"strconv"
 )
-
-
 
 // TeacherHandler 教师处理器
 type TeacherHandler struct {
@@ -152,7 +151,7 @@ func (h *TeacherHandler) UpdateTeacherProfile(c *gin.Context) {
 // ListTeachers 教师列表
 func (h *TeacherHandler) ListTeachers(c *gin.Context) {
 	page, _ := strconv.Atoi(c.Query("page"))
-	pageSize, _ := strconv.Atoi(c.Query("page_size"))
+	pageSize, _ := strconv.Atoi(c.Query("pageSize"))
 	subjects := c.QueryArray("subjects")
 	location := c.Query("location")
 	minRating, _ := strconv.ParseFloat(c.Query("min_rating"), 64)

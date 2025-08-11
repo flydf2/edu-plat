@@ -156,7 +156,7 @@ export const orderAPI = {
   },
 
   // 获取订单列表
-  getOrderList: (params: { page: number, page_size: number, status?: OrderStatus }) => {
+  getOrderList: (params: { page: number, pageSize: number, status?: OrderStatus }) => {
     return orderRequest<{ list: Order[], total: number }>({
       url: '/api/v1/orders',
       method: 'get',
@@ -206,7 +206,7 @@ export const orderAPI = {
   },
 
   // 获取退款列表
-  getRefundList: (params: { page: number, page_size: number }) => {
+  getRefundList: (params: { page: number, pageSize: number }) => {
     return orderRequest<{ list: any[], total: number }>({
       url: '/api/v1/orders/refunds',
       method: 'get',

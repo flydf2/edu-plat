@@ -140,7 +140,7 @@ const fetchStudents = async () => {
     // 获取教师的学生报名信息
     const enrollmentsResponse = await enrollmentAPI.getTeacherStudentEnrollments(teacherId, {
       page: pagination.currentPage,
-      page_size: pagination.pageSize
+      pageSize: pagination.pageSize
     })
 
     // 处理学生报名数据
@@ -180,7 +180,7 @@ const fetchTeacherCourses = async () => {
     const coursesResponse = await courseAPI.getCourseList({
       teacher_id: teacherId,
       page: 1,
-      page_size: 100
+      pageSize: 100
     })
     return coursesResponse.data.list
   } catch (error) {

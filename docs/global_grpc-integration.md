@@ -192,7 +192,7 @@ message DeleteUserRequest {
 
 message ListUsersRequest {
   int32 page = 1;
-  int32 page_size = 2;
+  int32 pageSize = 2;
   UserRole role = 3;
   UserStatus status = 4;
 }
@@ -201,7 +201,7 @@ message ListUsersResponse {
   repeated User users = 1;
   int64 total = 2;
   int32 page = 3;
-  int32 page_size = 4;
+  int32 pageSize = 4;
 }
 
 message VerifyUserRequest {
@@ -251,7 +251,7 @@ message CertifyTeacherResponse {
 
 message ListTeachersRequest {
   int32 page = 1;
-  int32 page_size = 2;
+  int32 pageSize = 2;
   repeated string subjects = 3;
   string location = 4;
   double min_rating = 5;
@@ -262,7 +262,7 @@ message ListTeachersResponse {
   repeated TeacherInfo teachers = 1;
   int64 total = 2;
   int32 page = 3;
-  int32 page_size = 4;
+  int32 pageSize = 4;
 }
 
 message TeacherInfo {

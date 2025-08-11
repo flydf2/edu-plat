@@ -218,7 +218,7 @@ const fetchRecommendedTeachers = async () => {
   try {
     const res = await matchingAPI.getRecommendedTeachers({
       page: currentPage.value,
-      page_size: pageSize.value
+      pageSize: pageSize.value
     })
     teacherList.value = res.data.list
     total.value = res.data.total
@@ -331,7 +331,7 @@ export const matchingAPI = {
   },
 
   // 获取推荐教师
-  getRecommendedTeachers: (params: { page: number, page_size: number }) => {
+  getRecommendedTeachers: (params: { page: number, pageSize: number }) => {
     return Request<{ list: TeacherMatchItem[], total: number }>({
       url: '/api/v1/matching/teachers',
       method: 'get',
@@ -340,7 +340,7 @@ export const matchingAPI = {
   },
 
   // 获取推荐学生
-  getRecommendedStudents: (params: { page: number, page_size: number }) => {
+  getRecommendedStudents: (params: { page: number, pageSize: number }) => {
     return Request<{ list: StudentMatchItem[], total: number }>({
       url: '/api/v1/matching/students',
       method: 'get',
@@ -367,7 +367,7 @@ export const matchingAPI = {
   },
 
   // 获取匹配历史
-  getMatchingHistory: (params: { page: number, page_size: number, status?: MatchingStatus }) => {
+  getMatchingHistory: (params: { page: number, pageSize: number, status?: MatchingStatus }) => {
     return Request<{ list: MatchingHistory[], total: number }>({
       url: '/api/v1/matching/history',
       method: 'get',
@@ -414,7 +414,7 @@ export const useMatchingStore = defineStore('matching', {
     },
 
     // 获取推荐教师
-    async fetchRecommendedTeachers(params: { page: number, page_size: number }) {
+    async fetchRecommendedTeachers(params: { page: number, pageSize: number }) {
       this.loading = true
       try {
         const res = await matchingAPI.getRecommendedTeachers(params)
@@ -428,7 +428,7 @@ export const useMatchingStore = defineStore('matching', {
     },
 
     // 获取推荐学生
-    async fetchRecommendedStudents(params: { page: number, page_size: number }) {
+    async fetchRecommendedStudents(params: { page: number, pageSize: number }) {
       this.loading = true
       try {
         const res = await matchingAPI.getRecommendedStudents(params)
@@ -457,7 +457,7 @@ export const useMatchingStore = defineStore('matching', {
       try {
         await matchingAPI.respondToMatchingRequest(id, data)
         // 更新匹配历史
-        await this.fetchMatchingHistory({ page: 1, page_size: 10 })
+        await this.fetchMatchingHistory({ page: 1, pageSize: 10 })
         return true
       } catch (error) {
         console.error('响应匹配请求失败:', error)
@@ -466,7 +466,7 @@ export const useMatchingStore = defineStore('matching', {
     },
 
     // 获取匹配历史
-    async fetchMatchingHistory(params: { page: number, page_size: number, status?: MatchingStatus }) {
+    async fetchMatchingHistory(params: { page: number, pageSize: number, status?: MatchingStatus }) {
       this.loading = true
       try {
         const res = await matchingAPI.getMatchingHistory(params)

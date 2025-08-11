@@ -214,6 +214,7 @@ import { useRouter } from 'vue-router'
 // import { User, Lock, Book, Upload } from '@element-plus/icons-vue'
 import { ElMessage, ElForm } from 'element-plus'
 import * as echarts from 'echarts'
+import { userAPI } from '@/api/user'
 
 declare interface LearningTrendData {
   date: string
@@ -232,7 +233,7 @@ declare interface UserInfo {
   gender?: string
   birthDate?: string
   phone?: string
-  bio?: string
+  bio: string
 }
 
 declare interface ProfileForm {
@@ -353,14 +354,19 @@ const handleMenuSelect = (key: string) => {
 const handleAvatarUpload = (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (file) {
-    // 实际应用中，这里应该上传文件到服务器
-    // 模拟上传成功
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      userInfo.avatar = e.target?.result as string
-      ElMessage.success('头像上传成功')
-    }
-    reader.readAsDataURL(file)
+    const formData = new FormData()
+    formData.append('avatar', file)
+
+    // 调用API上传头像
+    userAPI.uploadAvatar(formData)
+      .then(response => {
+        userInfo.avatar = response.data.avatar_url
+        ElMessage.success('头像上传成功')
+      })
+      .catch(error => {
+        console.error('头像上传失败:', error)
+        ElMessage.error('头像上传失败')
+      })
   }
 }
 
@@ -368,15 +374,32 @@ const handleAvatarUpload = (event: Event) => {
 const submitProfileForm = () => {
   profileFormRef.value?.validate((valid) => {
     if (valid) {
-      // 实际应用中，这里应该调用API提交表单
-      ElMessage.success('个人资料更新成功')
-      // 更新用户信息
-      userInfo.name = profileForm.name
-      userInfo.nickname = profileForm.nickname
-      userInfo.gender = profileForm.gender
-      userInfo.birthDate = profileForm.birthDate
-      userInfo.phone = profileForm.phone
-      userInfo.bio = profileForm.bio
+      // 准备提交数据
+      const updateData = {
+        real_name: profileForm.name,
+        avatar_url: userInfo.avatar,
+        gender: profileForm.gender === 'male' ? 1 : profileForm.gender === 'female' ? 2 : 0,
+        birth_date: profileForm.birthDate,
+        phone: profileForm.phone,
+        bio: profileForm.bio
+      }
+
+      // 调用API更新用户信息
+      userAPI.updateUserInfo(updateData)
+        .then(response => {
+          ElMessage.success('个人资料更新成功')
+          // 更新用户信息
+          userInfo.name = profileForm.name
+          userInfo.nickname = profileForm.nickname
+          userInfo.gender = profileForm.gender
+          userInfo.birthDate = profileForm.birthDate
+          userInfo.phone = profileForm.phone
+          userInfo.bio = profileForm.bio
+        })
+        .catch(error => {
+          console.error('更新个人资料失败:', error)
+          ElMessage.error('更新个人资料失败')
+        })
     }
   })
 }
@@ -412,67 +435,87 @@ const continueLearning = (courseId: number) => {
 
 // 加载用户信息
 const loadUserInfo = () => {
-  // 实际应用中，这里应该调用API获取用户信息
-  // 模拟数据
-  userInfo.id = 1001
-  userInfo.name = '张三'
-  userInfo.email = 'zhangsan@example.com'
-  userInfo.avatar = 'https://picsum.photos/id/1027/200/200'
-  userInfo.role = '学生'
-  userInfo.nickname = '小张'
-  userInfo.gender = 'male'
-  userInfo.birthDate = '2000-01-15'
-  userInfo.phone = '13800138000'
-  userInfo.bio = '我是一名大学生，喜欢学习编程和数学。'
+  // 使用API获取用户信息
+  userAPI.getUserProfile()
+    .then(response => {
+      const data = response.data
+      userInfo.id = data.id
+      userInfo.name = data.real_name || data.username
+      userInfo.email = data.email
+      userInfo.avatar = data.avatar_url || 'https://picsum.photos/id/1027/200/200'
+      userInfo.role = data.role
+      userInfo.nickname = data.username
+      userInfo.gender = data.gender === 1 ? 'male' : data.gender === 2 ? 'female' : 'other'
+      userInfo.birthDate = data.birth_date
+      userInfo.phone = data.phone
+      userInfo.bio = data.bio || ''
 
-  // 初始化表单数据
-  profileForm.name = userInfo.name
-  profileForm.nickname = userInfo.nickname || ''
-  profileForm.gender = userInfo.gender || 'male'
-  profileForm.birthDate = userInfo.birthDate || ''
-  profileForm.phone = userInfo.phone || ''
-  profileForm.email = userInfo.email
-  profileForm.bio = userInfo.bio || ''
+      // 初始化表单数据
+      profileForm.name = userInfo.name
+      profileForm.nickname = userInfo.nickname || ''
+      profileForm.gender = userInfo.gender || 'male'
+      profileForm.birthDate = userInfo.birthDate || ''
+      profileForm.phone = userInfo.phone || ''
+      profileForm.email = userInfo.email
+      profileForm.bio = userInfo.bio || ''
+    })
+    .catch(error => {
+      console.error('获取用户信息失败:', error)
+      ElMessage.error('获取用户信息失败')
+    })
 }
 
 // 加载学习统计
 const loadLearningStats = () => {
-  // 实际应用中，这里应该调用API获取学习统计
-  // 模拟数据
-  learningStats.value = [
-    { label: '已完成课程', value: 3, suffix: '门' },
-    { label: '学习时长', value: 45.5, suffix: '小时', precision: 1 },
-    { label: '获得证书', value: 2, suffix: '个' },
-    { label: '学习进度', value: 68, suffix: '%' }
-  ]
+  if (!userInfo.id) {
+    return
+  }
 
-  courseProgress.value = [
-    { name: '高等数学基础', progress: 85 },
-    { name: 'Python编程入门', progress: 60 },
-    { name: '英语口语提升', progress: 100 },
-    { name: '大学物理', progress: 40 }
-  ]
+  // 使用API获取学习统计
+  userAPI.getLearningStats(userInfo.id)
+    .then(response => {
+      const statsData = response.data
+      learningStats.value = [
+        { label: '已完成课程', value: statsData.completed_courses, suffix: '门' },
+        { label: '学习时长', value: statsData.learning_hours, suffix: '小时', precision: 1 },
+        { label: '已报名课程', value: statsData.enrolled_courses, suffix: '门' },
+        { label: '待完成作业', value: statsData.pending_assignments, suffix: '个' }
+      ]
 
-  recentLearning.value = [
-    {
-      courseId: 1,
-      courseName: '高等数学基础',
-      lastLearnTime: '2023-06-20 14:30',
-      progress: 85
-    },
-    {
-      courseId: 3,
-      courseName: 'Python编程入门',
-      lastLearnTime: '2023-06-19 16:45',
-      progress: 60
-    },
-    {
-      courseId: 2,
-      courseName: '英语口语提升',
-      lastLearnTime: '2023-06-18 10:15',
-      progress: 100
-    }
-  ]
+      // 这里课程进度和最近学习记录暂时使用模拟数据
+      // 实际应用中，应该调用相应的API获取
+      courseProgress.value = [
+        { name: '高等数学基础', progress: 85 },
+        { name: 'Python编程入门', progress: 60 },
+        { name: '英语口语提升', progress: 100 },
+        { name: '大学物理', progress: 40 }
+      ]
+
+      recentLearning.value = [
+        {
+          courseId: 1,
+          courseName: '高等数学基础',
+          lastLearnTime: '2023-06-20 14:30',
+          progress: 85
+        },
+        {
+          courseId: 3,
+          courseName: 'Python编程入门',
+          lastLearnTime: '2023-06-19 16:45',
+          progress: 60
+        },
+        {
+          courseId: 2,
+          courseName: '英语口语提升',
+          lastLearnTime: '2023-06-18 10:15',
+          progress: 100
+        }
+      ]
+    })
+    .catch(error => {
+      console.error('获取学习统计失败:', error)
+      ElMessage.error('获取学习统计失败')
+    })
 }
 
 // 初始化学习趋势图表

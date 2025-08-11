@@ -421,7 +421,7 @@ const loadCourses = async () => {
       status: statusFilter.value || undefined,
       keyword: searchQuery.value || undefined,
       page: currentPage.value,
-      page_size: pageSize.value
+      pageSize: pageSize.value
     }
 
     const response = await courseAPI.searchCourses(params)

@@ -274,7 +274,7 @@ export const paymentAPI = {
   },
 
   // 获取支付记录
-  getPaymentRecords: (params: { page: number, page_size: number, status?: PaymentStatus }) => {
+  getPaymentRecords: (params: { page: number, pageSize: number, status?: PaymentStatus }) => {
     return Request<{ list: PaymentRecord[], total: number }>({
       url: '/api/v1/payments/records',
       method: 'get',
