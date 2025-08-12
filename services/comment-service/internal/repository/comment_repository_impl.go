@@ -80,7 +80,54 @@ func (r *CommentRepositoryImpl) Update(ctx context.Context, comment *model.Comme
 
 // Delete 删除评论
 func (r *CommentRepositoryImpl) Delete(ctx context.Context, id int64) error {
+	// 先删除子评论
+	if err := r.db.WithContext(ctx).Where("parent_id = ?", id).Delete(&model.Comment{}).Error; err != nil {
+		return err
+	}
+	// 再删除主评论
 	return r.db.WithContext(ctx).Delete(&model.Comment{}, id).Error
+}
+
+// GetRepliesByCommentID 根据评论ID获取子评论
+func (r *CommentRepositoryImpl) GetRepliesByCommentID(ctx context.Context, commentID int64, page, pageSize int) ([]*model.Comment, int64, error) {
+	var replies []*model.Comment
+	var total int64
+
+	// 计算偏移量
+	offset := max(0, (page-1)*pageSize)
+
+	// 查询总数
+	if err := r.db.WithContext(ctx).Model(&model.Comment{}).Where("parent_id = ?", commentID).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	// 查询列表
+	if err := r.db.WithContext(ctx).Where("parent_id = ?", commentID).Offset(offset).Limit(pageSize).Order("created_at DESC").Find(&replies).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return replies, total, nil
+}
+
+// GetCommentsWithRepliesByCourseID 根据课程ID获取带回复的评论列表
+func (r *CommentRepositoryImpl) GetCommentsWithRepliesByCourseID(ctx context.Context, courseID int64, page, pageSize int) ([]*model.Comment, int64, error) {
+	var comments []*model.Comment
+	var total int64
+
+	// 计算偏移量
+	offset := max(0, (page-1)*pageSize)
+
+	// 查询主评论总数
+	if err := r.db.WithContext(ctx).Model(&model.Comment{}).Where("course_id = ? AND parent_id = 0", courseID).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	// 查询主评论列表，并预加载子评论
+	if err := r.db.WithContext(ctx).Where("course_id = ? AND parent_id = 0", courseID).Offset(offset).Limit(pageSize).Order("created_at DESC").Preload("Replies").Find(&comments).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return comments, total, nil
 }
 
 // GetRatingSummaryByCourseID 获取课程评分汇总

@@ -39,6 +39,15 @@ type PaymentConfig struct {
 	} `mapstructure:"refund"`
 }
 
+// GRPCConfig GRPC服务配置
+type GRPCConfig struct {
+	UserService struct {
+		Host    string `yaml:"host" mapstructure:"host"`
+		Port    int    `yaml:"port" mapstructure:"port"`
+		Timeout string `yaml:"timeout" mapstructure:"timeout"`
+	} `yaml:"user_service" mapstructure:"user_service"`
+}
+
 // Config 总配置
 type Config struct {
 	Database     DatabaseConfig     `yaml:"database" mapstructure:"database"`
@@ -53,6 +62,7 @@ type Config struct {
 	HealthCheck  HealthCheckConfig  `yaml:"health_check" mapstructure:"health_check"`
 	Monitoring   MonitoringConfig   `yaml:"monitoring" mapstructure:"monitoring"`
 	Payment      PaymentConfig      `yaml:"payment" mapstructure:"payment"`
+	GRPC         GRPCConfig         `yaml:"grpc" mapstructure:"grpc"`
 }
 
 type ServerConfig struct {

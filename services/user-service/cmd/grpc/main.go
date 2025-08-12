@@ -19,10 +19,10 @@ func main() {
 	server := grpc.NewServer()
 
 	// 启动服务器
-grpcAddr := fmt.Sprintf(":%d", cfg.Server.GRPCPort)
-if grpcAddr == ":0" {
-	grpcAddr = ":50051"
-}
+	grpcAddr := fmt.Sprintf(":%d", cfg.Server.GRPCPort)
+	if grpcAddr == ":0" {
+		grpcAddr = ":50051"
+	}
 
 	log.Printf("Starting gRPC server on %s", grpcAddr)
 	if err := grpc.StartServer(server, grpcAddr); err != nil {

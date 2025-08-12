@@ -42,3 +42,10 @@ payment:
     notify_url: http://localhost:8081/api/v1/payments/callback
   refund:
     notify_url: http://localhost:8081/api/v1/payments/refund/callback
+
+# 用户服务GRPC配置
+grpc:
+  user_service:
+    host: localhost
+    port: 50051
+    timeout: 5s

@@ -1,10 +1,13 @@
 module github.com/edt-platform/service-edt-plat/services/order-service
 
-go 1.18
+go 1.21
+
+toolchain go1.21.4
 
 require (
 	github.com/gin-gonic/gin v1.9.1
 	github.com/go-redis/redis/v8 v8.11.5
+	github.com/golang-jwt/jwt/v5 v5.3.0
 	github.com/spf13/viper v1.16.0
 	go.uber.org/zap v1.24.0
 	gorm.io/driver/mysql v1.6.0

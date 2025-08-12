@@ -16,6 +16,12 @@ type CommentService interface {
 	GetCommentsByCourseID(ctx context.Context, courseID int64, page, pageSize int) ([]*model.Comment, int64, error)
 	// GetCommentsByUserID 根据用户ID获取评论列表
 	GetCommentsByUserID(ctx context.Context, userID int64, page, pageSize int) ([]*model.Comment, int64, error)
+	// GetRepliesByCommentID 根据评论ID获取子评论
+	GetRepliesByCommentID(ctx context.Context, commentID int64, page, pageSize int) ([]*model.Comment, int64, error)
+	// GetCommentsWithRepliesByCourseID 根据课程ID获取带回复的评论列表
+	GetCommentsWithRepliesByCourseID(ctx context.Context, courseID int64, page, pageSize int) ([]*model.Comment, int64, error)
+	// CreateReply 创建回复
+	CreateReply(ctx context.Context, reply *model.Comment) error
 	// UpdateComment 更新评论
 	UpdateComment(ctx context.Context, comment *model.Comment) error
 	// DeleteComment 删除评论

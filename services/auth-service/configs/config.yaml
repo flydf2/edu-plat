@@ -22,7 +22,7 @@ redis:
 
 jwt:
   secret: your-secret-key
-  access_token_ttl: 1h
+  access_token_ttl: 100h
   refresh_token_ttl: 720h
 
 logging:

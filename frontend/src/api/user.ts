@@ -179,8 +179,29 @@ export const userAPI = {
   },
 
   // 用户列表
-  getUserList: (params: { page: number, pageSize: number, role?: string, status?: string,ids?:number[] }) => {
-    params.ids = params.ids?.filter(id => id !== undefined)
+  getUserList: (params: { 
+    page: number,
+    pageSize: number,
+    role?: string,
+    status?: string,
+    ids?: number[],
+    keyword?: string,
+    username?: string,
+    email?: string,
+    phone?: string,
+    start_date?: string,
+    end_date?: string,
+    certification_status?: string
+  }) => {
+    // 过滤掉undefined的ids
+    if (params.ids) {
+      params.ids = params.ids.filter(id => id !== undefined);
+      // 如果ids数组为空，则删除该参数
+      if (params.ids.length === 0) {
+        delete params.ids;
+      }
+    }
+    
     return userRequest<{ list: UserInfo[], total: number, page: number, size: number }>({
       url: '/api/v1/users',
       method: 'get',

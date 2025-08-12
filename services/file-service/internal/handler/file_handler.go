@@ -47,6 +47,12 @@ func (h *FileHandler) UploadFile(c *gin.Context) {
 		return
 	}
 
+	// 获取配置的最大文件大小
+	maxFileSize, exists := c.Get("maxFileSize")
+	if !exists {
+		maxFileSize = int64(52428800) // 默认50MB
+	}
+
 	// 解析表单文件
 	file, header, err := c.Request.FormFile("file")
 	if err != nil {
@@ -54,6 +60,12 @@ func (h *FileHandler) UploadFile(c *gin.Context) {
 		return
 	}
 	defer file.Close()
+
+	// 检查文件大小
+	if header.Size > maxFileSize.(int64) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "File size exceeds maximum limit"})
+		return
+	}
 
 	// 调用服务层上传文件
 	fileModel, err := h.fileService.UploadFile(
@@ -82,8 +94,14 @@ func (h *FileHandler) BatchUploadFiles(c *gin.Context) {
 		return
 	}
 
-	// 解析多部分表单
-	if err := c.Request.ParseMultipartForm(10 << 20); err != nil { // 10MB
+	// 获取配置的最大文件大小
+	maxFileSize, exists := c.Get("maxFileSize")
+	if !exists {
+		maxFileSize = int64(52428800) // 默认50MB
+	}
+
+	// 解析多部分表单，设置最大内存为配置的最大文件大小
+	if err := c.Request.ParseMultipartForm(maxFileSize.(int64)); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse form: " + err.Error()})
 		return
 	}
@@ -96,22 +114,28 @@ func (h *FileHandler) BatchUploadFiles(c *gin.Context) {
 	}
 
 	// 准备上传请求
-	var uploadRequests []service.FileUploadRequest
-	for _, fileHeader := range files {
-		file, err := fileHeader.Open()
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to open file: " + err.Error()})
-			return
-		}
-		defer file.Close()
-
-		uploadRequests = append(uploadRequests, service.FileUploadRequest{
-			FileName:    fileHeader.Filename,
-			FileSize:    fileHeader.Size,
-			FileType:    fileHeader.Header.Get("Content-Type"),
-			FileContent: file,
-		})
+var uploadRequests []service.FileUploadRequest
+for _, fileHeader := range files {
+	// 检查单个文件大小
+	if fileHeader.Size > maxFileSize.(int64) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "File size exceeds maximum limit: " + fileHeader.Filename})
+		return
 	}
+
+	file, err := fileHeader.Open()
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to open file: " + err.Error()})
+		return
+	}
+	defer file.Close()
+
+	uploadRequests = append(uploadRequests, service.FileUploadRequest{
+		FileName:    fileHeader.Filename,
+		FileSize:    fileHeader.Size,
+		FileType:    fileHeader.Header.Get("Content-Type"),
+		FileContent: file,
+	})
+}
 
 	// 调用服务层批量上传文件
 	result, err := h.fileService.BatchUploadFiles(c.Request.Context(), userID.(uint), uploadRequests)

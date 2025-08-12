@@ -1,6 +1,8 @@
 package config
 
 import (
+	"time"
+
 	"github.com/spf13/viper"
 )
 
@@ -50,8 +52,9 @@ type RedisConfig struct {
 // JWTConfig JWT配置
 
 type JWTConfig struct {
-	Secret    string `mapstructure:"secret"`
-	ExpiresIn string `mapstructure:"expires_in"`
+	Secret    string        `yaml:"secret" mapstructure:"secret"`
+	ExpiresIn time.Duration `yaml:"expires_in" mapstructure:"expires_in"`
+	SkipPaths []string      `yaml:"skip_paths" mapstructure:"skip_paths"`
 }
 
 // LogConfig 日志配置
@@ -66,14 +69,14 @@ type LogConfig struct {
 
 type PaymentConfig struct {
 	ServiceURL string `mapstructure:"service_url"` // 支付服务地址
-	Wechat struct {
+	Wechat     struct {
 		AppID     string `mapstructure:"app_id"`
 		MchID     string `mapstructure:"mch_id"`
 		APIKey    string `mapstructure:"api_key"`
 		NotifyURL string `mapstructure:"notify_url"`
 	} `mapstructure:"wechat"`
 	Alipay struct {
-		AppID     string `mapstructure:"app_id"`
+		AppID      string `mapstructure:"app_id"`
 		PrivateKey string `mapstructure:"private_key"`
 		PublicKey  string `mapstructure:"public_key"`
 		NotifyURL  string `mapstructure:"notify_url"`

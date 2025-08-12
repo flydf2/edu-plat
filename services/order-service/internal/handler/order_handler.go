@@ -5,63 +5,14 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/edt-platform/service-edt-plat/services/order-service/internal/dto/request"
+	"github.com/edt-platform/service-edt-plat/services/order-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/order-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/order-service/pkg/logger"
 	"github.com/edt-platform/service-edt-plat/services/order-service/pkg/utils"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
-
-// CreateOrderRequest 创建订单请求结构体
-type CreateOrderRequest struct {
-	CourseID    int64   `json:"course_id" binding:"required"`
-	TeacherID   int64   `json:"teacher_id" binding:"required"`
-	CourseName  string  `json:"course_name" binding:"required"`
-	TeacherName string  `json:"teacher_name" binding:"required"`
-	Price       float64 `json:"price" binding:"required,gt=0"`
-	Quantity    int     `json:"quantity" binding:"required,gt=0"`
-	StartTime   string  `json:"start_time" binding:"required"`
-	EndTime     string  `json:"end_time" binding:"required"`
-}
-
-// OrderItemResponse 订单项目响应结构体
-type OrderItemResponse struct {
-	ID          int64   `json:"id"`
-	CourseID    int64   `json:"course_id"`
-	CourseName  string  `json:"course_name"`
-	TeacherID   int64   `json:"teacher_id"`
-	TeacherName string  `json:"teacher_name"`
-	Price       float64 `json:"price"`
-	Quantity    int     `json:"quantity"`
-	TotalPrice  float64 `json:"total_price"`
-}
-
-// OrderResponse 订单响应结构体
-type OrderResponse struct {
-	ID            int64                `json:"id"`
-	UserID        int64                `json:"user_id"`
-	TotalAmount   float64              `json:"total_amount"`
-	Status        string               `json:"status"`
-	PaymentStatus string               `json:"payment_status"`
-	PaymentMethod string               `json:"payment_method"`
-	TransactionID string               `json:"transaction_id"`
-	StartTime     time.Time            `json:"start_time"`
-	EndTime       time.Time            `json:"end_time"`
-	CreatedAt     time.Time            `json:"created_at"`
-	UpdatedAt     time.Time            `json:"updated_at"`
-	OrderItems    []*OrderItemResponse `json:"order_items"`
-}
-
-// PaymentCallbackRequest 支付回调请求结构体
-type PaymentCallbackRequest struct {
-	OrderID       int64   `json:"order_id" binding:"required"`
-	PaymentMethod string  `json:"payment_method" binding:"required"`
-	TransactionID string  `json:"transaction_id" binding:"required"`
-	Success       bool    `json:"success" binding:"required"`
-	Amount        float64 `json:"amount" binding:"required,gt=0"`
-	Timestamp     int64   `json:"timestamp" binding:"required"`
-	Signature     string  `json:"signature" binding:"required"`
-}
 
 // OrderHandler 订单处理器
 type OrderHandler struct {
@@ -107,10 +58,14 @@ func (h *OrderHandler) RegisterRoutes(router *gin.Engine) {
 func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	log := h.logger.WithContext(c.Request.Context())
 
-	var req CreateOrderRequest
+	var req request.CreateOrderRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Error("Invalid create order request", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			nil,
+		))
 		return
 	}
 
@@ -118,24 +73,17 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		log.Error("User ID not found in context")
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			nil,
+		))
 		return
 	}
 
 	// 解析时间
-	startTime, err := time.Parse(time.RFC3339, req.StartTime)
-	if err != nil {
-		log.Error("Invalid start time format", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid start time format"})
-		return
-	}
-
-	endTime, err := time.Parse(time.RFC3339, req.EndTime)
-	if err != nil {
-		log.Error("Invalid end time format", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid end time format"})
-		return
-	}
+	startTime := time.Now()
+	endTime := startTime.AddDate(0, 0, 7)
 
 	// 计算总金额
 	totalAmount := req.Price * float64(req.Quantity)
@@ -144,7 +92,11 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	order, err := h.service.CreateOrder(c.Request.Context(), userID, req.CourseID, totalAmount, startTime, endTime)
 	if err != nil {
 		log.Error("Failed to create order", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create order"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to create order",
+			nil,
+		))
 		return
 	}
 
@@ -163,12 +115,16 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 		log.Error("Failed to create order item", zap.Error(err))
 		// 回滚订单
 		// TODO: 实现订单回滚逻辑
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create order item"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to create order item",
+			nil,
+		))
 		return
 	}
 
 	// 构建响应
-	orderItems := []*OrderItemResponse{
+	orderItems := []*response.OrderItemResponse{
 		{
 			ID:          orderItem.ID,
 			CourseID:    orderItem.CourseID,
@@ -181,7 +137,7 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 		},
 	}
 
-	response := &OrderResponse{
+	responseBody := &response.OrderResponse{
 		ID:            order.ID,
 		UserID:        order.UserID,
 		TotalAmount:   order.TotalAmount,
@@ -196,7 +152,7 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 		OrderItems:    orderItems,
 	}
 
-	c.JSON(http.StatusCreated, response)
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(responseBody))
 }
 
 // GetOrder 获取订单详情
@@ -208,7 +164,11 @@ func (h *OrderHandler) GetOrder(c *gin.Context) {
 	orderID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
 		log.Error("Invalid order ID", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid order ID"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid order ID",
+			nil,
+		))
 		return
 	}
 
@@ -224,14 +184,22 @@ func (h *OrderHandler) GetOrder(c *gin.Context) {
 	order, err := h.service.GetOrder(c.Request.Context(), orderID)
 	if err != nil {
 		log.Error("Failed to get order", zap.Error(err))
-		c.JSON(http.StatusNotFound, gin.H{"error": "Order not found"})
+		c.JSON(http.StatusNotFound, response.NewStandardErrorResponse(
+			http.StatusNotFound,
+			"Order not found",
+			nil,
+		))
 		return
 	}
 
 	// 检查权限
 	if order.UserID != userID {
 		log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID))
-		c.JSON(http.StatusForbidden, gin.H{"error": "Unauthorized access"})
+		c.JSON(http.StatusForbidden, response.NewStandardErrorResponse(
+			http.StatusForbidden,
+			"Unauthorized access",
+			nil,
+		))
 		return
 	}
 
@@ -243,9 +211,9 @@ func (h *OrderHandler) GetOrder(c *gin.Context) {
 	}
 
 	// 构建响应
-	responseItems := make([]*OrderItemResponse, 0, len(orderItems))
+	responseItems := make([]*response.OrderItemResponse, 0, len(orderItems))
 	for _, item := range orderItems {
-		responseItems = append(responseItems, &OrderItemResponse{
+		responseItems = append(responseItems, &response.OrderItemResponse{
 			ID:          item.ID,
 			CourseID:    item.CourseID,
 			CourseName:  item.CourseName,
@@ -257,22 +225,22 @@ func (h *OrderHandler) GetOrder(c *gin.Context) {
 		})
 	}
 
-	response := &OrderResponse{
-		ID:            order.ID,
-		UserID:        order.UserID,
-		TotalAmount:   order.TotalAmount,
-		Status:        order.Status,
-		PaymentStatus: order.PaymentStatus,
-		PaymentMethod: order.PaymentMethod,
-		TransactionID: order.TransactionID,
-		StartTime:     order.StartTime,
-		EndTime:       order.EndTime,
-		CreatedAt:     order.CreatedAt,
-		UpdatedAt:     order.UpdatedAt,
-		OrderItems:    responseItems,
-	}
-
-	c.JSON(http.StatusOK, response)
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(
+		&response.OrderResponse{
+			ID:            order.ID,
+			UserID:        order.UserID,
+			TotalAmount:   order.TotalAmount,
+			Status:        order.Status,
+			PaymentStatus: order.PaymentStatus,
+			PaymentMethod: order.PaymentMethod,
+			TransactionID: order.TransactionID,
+			StartTime:     order.StartTime,
+			EndTime:       order.EndTime,
+			CreatedAt:     order.CreatedAt,
+			UpdatedAt:     order.UpdatedAt,
+			OrderItems:    responseItems,
+		},
+	))
 }
 
 // GetUserOrders 获取用户订单列表
@@ -296,16 +264,21 @@ func (h *OrderHandler) GetUserOrders(c *gin.Context) {
 	orders, total, err := h.service.GetUserOrders(c.Request.Context(), userID, page, pageSize)
 	if err != nil {
 		log.Error("Failed to get user orders", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get orders"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get orders",
+			nil,
+		))
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	responseData := gin.H{
 		"orders":   orders,
 		"total":    total,
 		"page":     page,
 		"pageSize": pageSize,
-	})
+	}
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(responseData))
 }
 
 // CancelOrder 取消订单
@@ -346,11 +319,15 @@ func (h *OrderHandler) CancelOrder(c *gin.Context) {
 	// 调用服务层取消订单
 	if err := h.service.CancelOrder(c.Request.Context(), orderID); err != nil {
 		log.Error("Failed to cancel order", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			err.Error(),
+			nil,
+		))
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Order cancelled successfully"})
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"message": "Order cancelled successfully"}))
 }
 
 // ConfirmOrder 确认订单
@@ -388,14 +365,21 @@ func (h *OrderHandler) ConfirmOrder(c *gin.Context) {
 		return
 	}
 
-	// 调用服务层确认订单
-	if err := h.service.ConfirmOrder(c.Request.Context(), orderID); err != nil {
-		log.Error("Failed to confirm order", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{"message": "Order confirmed successfully"})
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(
+		&response.OrderResponse{
+			ID:            order.ID,
+			UserID:        order.UserID,
+			TotalAmount:   order.TotalAmount,
+			Status:        order.Status,
+			PaymentStatus: order.PaymentStatus,
+			PaymentMethod: order.PaymentMethod,
+			TransactionID: order.TransactionID,
+			StartTime:     order.StartTime,
+			EndTime:       order.EndTime,
+			CreatedAt:     order.CreatedAt,
+			UpdatedAt:     order.UpdatedAt,
+		},
+	))
 }
 
 // CompleteOrder 完成订单
@@ -440,7 +424,7 @@ func (h *OrderHandler) CompleteOrder(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Order completed successfully"})
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"message": "Order completed successfully"}))
 }
 
 // ApplyRefundRequest 申请退款请求结构体
@@ -487,16 +471,21 @@ func (h *OrderHandler) ApplyRefund(c *gin.Context) {
 	refund, err := h.service.ApplyRefund(c.Request.Context(), userID, req.OrderID, req.RefundAmount, req.RefundReason)
 	if err != nil {
 		log.Error("Failed to apply refund", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			err.Error(),
+			nil,
+		))
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	responseData := gin.H{
 		"message":       "Refund request processed successfully",
 		"refund_id":     refund.ID,
 		"refund_amount": refund.Amount,
 		"status":        refund.Status,
-	})
+	}
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(responseData))
 }
 
 // HandlePaymentCallback 处理支付回调
@@ -504,7 +493,7 @@ func (h *OrderHandler) ApplyRefund(c *gin.Context) {
 func (h *OrderHandler) HandlePaymentCallback(c *gin.Context) {
 	log := h.logger.WithContext(c.Request.Context())
 
-	var req PaymentCallbackRequest
+	var req request.PaymentCallbackRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Error("Invalid payment callback request", zap.Error(err))
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
@@ -514,11 +503,15 @@ func (h *OrderHandler) HandlePaymentCallback(c *gin.Context) {
 	// 调用服务层处理支付结果
 	if err := h.service.HandlePaymentResult(c.Request.Context(), req.OrderID, req.PaymentMethod, req.TransactionID, req.Success); err != nil {
 		log.Error("Failed to handle payment result", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to handle payment"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to handle payment",
+			nil,
+		))
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Payment processed successfully"})
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"message": "Payment processed successfully"}))
 }
 
 // AuthMiddleware 认证中间件
@@ -528,7 +521,11 @@ func AuthMiddleware() gin.HandlerFunc {
 		// 从请求头获取令牌
 		token := c.GetHeader("Authorization")
 		if token == "" {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Authorization token is required"})
+			c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+				http.StatusUnauthorized,
+				"Authorization token is required",
+				nil,
+			))
 			c.Abort()
 			return
 		}

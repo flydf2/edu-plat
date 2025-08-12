@@ -47,6 +47,11 @@
           <div class="course-actions">
             <el-button type="primary" size="large" @click="enrollCourse" v-if="!isEnrolled">立即报名</el-button>
             <el-button type="success" size="large" disabled v-else>已报名</el-button>
+             <!-- 新增支付按钮 -->
+            <el-button :type="paymentStatus === 'paid' ? 'success' : 'primary'" size="large"
+              @click="handlePayment" :loading="paymentStatus === 'pending'" :disabled="paymentStatus === 'paid'">
+              {{ paymentStatus === 'paid' ? '已支付' : '支付订单' }}
+            </el-button>
             <el-button plain size="large" @click="addToFavorite"><el-icon><Star /></el-icon> 收藏</el-button>
           </div>
         </div>
@@ -134,6 +139,7 @@
   </div>
 </template>
 
+
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
@@ -143,6 +149,9 @@ import { courseAPI } from '@/api/course'
 import { userAPI } from '@/api/user'
 // 确保userAPI类型正确
 import { enrollmentAPI } from '@/api/enrollment'
+import { orderAPI } from '@/api/order'
+import { paymentAPI } from '@/api/payment'
+import type { OrderStatus } from '@/api/order' // 导入OrderStatus类型
 
 // 常量定义
 const DEFAULT_STUDENT_AVATAR = 'https://picsum.photos/id/1005/100/100' // 默认头像（临时解决方案，建议替换为项目内的图片资源）
@@ -154,6 +163,7 @@ declare interface Course {
   image: string
   price: number
   originalPrice?: number
+  teacherId: number
   teacherName: string
   teacherAvatar: string
   teacherTitle: string
@@ -208,6 +218,7 @@ const course = ref<Course>({
   category: '',
   image: '',
   price: 0,
+  teacherId: 0,
   teacherName: '',
   teacherAvatar: '',
   teacherTitle: '',
@@ -229,6 +240,8 @@ const reviewPagination = reactive<Pagination>({
   pageSize: 10
 })
 const isEnrolled = ref(false)
+const paymentStatus = ref<OrderStatus>() // 更新支付状态类型为OrderStatus
+const orderId = ref<number | null>(null) // 新增订单ID变量
 
 // 分类名称映射
 const categoryMap: Record<string, string> = {
@@ -259,13 +272,40 @@ const goBack = () => {
 const enrollCourse = async () => {
   try {
     const courseId = Number(route.params.id)
-    await enrollmentAPI.enrollCourse(courseId)
-    ElMessage.success('报名成功！')
-    isEnrolled.value = true
-    // 更新学生数量
-    course.value.studentCount += 1
+
+    // 1. 创建订单
+    ElMessage.info('正在创建订单...')
+    const orderResponse = await orderAPI.createOrder({
+      payment_method: 'wechat',
+      course_id: courseId,
+      price: course.value.price,
+      quantity: 1,
+      course_name: course.value.title,
+      teacher_name: course.value.teacherName ?? "--nn--",
+      teacher_id: course.value.teacherId
+    })
+    orderId.value = orderResponse.data.id
+    paymentStatus.value = 'pending' as OrderStatus // 使用字符串字面量并断言为 OrderStatus 类型
+
+    // 模拟支付成功回调，实际项目中应该由支付系统回调
+    // 这里使用定时器模拟支付过程
+    setTimeout(async () => {
+      // 3. 支付成功后，确认订单并报名
+      try {
+        const orderConfirmOrderResponse = await orderAPI.confirmOrder(orderId.value!)
+        paymentStatus.value = 'paid' as OrderStatus // 使用字符串字面量并断言为 OrderStatus 类型
+        await enrollmentAPI.enrollCourse(courseId, orderId.value!)
+        ElMessage.success('报名成功！')
+        isEnrolled.value = true
+        // 更新学生数量
+        course.value.studentCount += 1
+      } catch (error) {
+        console.error('确认订单或报名失败:', error)
+        ElMessage.error('报名课程失败，请重试')
+      }
+    }, 3000)
   } catch (error) {
-    console.error('报名课程失败:', error)
+    console.error('创建订单或支付失败:', error)
     ElMessage.error('报名课程失败，请重试')
   }
 }
@@ -307,6 +347,7 @@ const loadCourseDetail = async () => {
       image: response.data.cover_image,
       price: response.data.price,
       originalPrice: response.data.original_price,
+      teacherId: Number(response.data.teacher_id),
       teacherName: '', // 将在后面获取
       teacherAvatar: '', // 将在后面获取
       teacherTitle: '', // 将在后面获取
@@ -390,16 +431,78 @@ const checkEnrollmentStatus = async (courseId: number) => {
   try {
     const enrollmentResponse = await enrollmentAPI.checkEnrollment(courseId)
     isEnrolled.value = enrollmentResponse.data.enrolled
+
+    // 如果已经报名，尝试获取订单ID和支付状态
+    if (isEnrolled.value && enrollmentResponse.data.orderId) {
+      orderId.value = enrollmentResponse.data.orderId
+      await fetchPaymentStatus()
+    }
   } catch (error) {
     console.error('检查报名状态失败:', error)
     isEnrolled.value = false
   }
 }
 
+
+// 新增获取支付状态函数
+const fetchPaymentStatus = async () => {
+  if (!orderId.value) return
+  try {
+    const response = await orderAPI.getOrderDetail(orderId.value)
+    paymentStatus.value = response.data.status
+  } catch (error) {
+    console.error('获取支付状态失败:', error)
+    ElMessage.error('获取支付状态失败')
+  }
+}
+
+
+// 新增支付按钮点击事件
+const handlePayment = async () => {
+  if (!orderId.value) {
+    ElMessage.warning('请先创建订单')
+    return
+  }
+
+  if (paymentStatus.value === 'paid') {
+    ElMessage.info('订单已支付')
+    return
+  }
+
+  try {
+    paymentStatus.value = 'pending' // 使用OrderStatus中的'pending'状态
+    ElMessage.info('跳转到支付页面...')
+    const paymentResult = await paymentAPI.initiatePayment({
+      orderId: orderId.value,
+      amount: course.value.price
+    })
+
+    // 模拟支付成功回调
+    setTimeout(async () => {
+      try {
+        await orderAPI.confirmOrder(orderId.value!)
+        paymentStatus.value = 'paid'
+        ElMessage.success('支付成功！')
+      } catch (error) {
+        console.error('确认支付失败:', error)
+        paymentStatus.value = 'pending'
+        ElMessage.error('支付失败，请重试')
+      }
+    }, 3000)
+  } catch (error) {
+    console.error('发起支付失败:', error)
+    paymentStatus.value = 'pending'
+    ElMessage.error('支付失败，请重试')
+  }
+}
+
+
+
 // 初始加载
 onMounted(() => {
   loadCourseDetail()
 })
+
 </script>
 
 <style lang="scss" scoped>

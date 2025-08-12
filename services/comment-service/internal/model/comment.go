@@ -11,11 +11,15 @@ type Comment struct {
 	ID        int64          `gorm:"primaryKey;autoIncrement" json:"id"`
 	CourseID  int64          `gorm:"index:idx_course_id" json:"course_id"`
 	UserID    int64          `gorm:"index:idx_user_id" json:"user_id"`
+	ParentID  int64          `gorm:"index:idx_parent_id" json:"parent_id"` // 父评论ID，0表示主评论
 	Content   string         `gorm:"type:text;not null" json:"content"`
 	Rating    float64        `gorm:"type:decimal(3,2);not null;check:rating >= 0 AND rating <= 5" json:"rating"` // 0-5分
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
+
+	// 子评论
+	Replies []*Comment `gorm:"foreignKey:ParentID" json:"replies,omitempty"`
 }
 
 // RatingSummary 评分汇总模型

@@ -81,8 +81,39 @@ func (s *CommentServiceImpl) DeleteComment(ctx context.Context, id int64) error 
 		return err
 	}
 
-	// 3. 更新评分汇总
-	return s.updateRatingSummaryAfterDelete(ctx, comment.CourseID, comment.Rating)
+	// 3. 如果是主评论（parent_id=0），更新评分汇总
+	if comment.ParentID == 0 {
+		return s.updateRatingSummaryAfterDelete(ctx, comment.CourseID, comment.Rating)
+	}
+
+	return nil
+}
+
+// GetRepliesByCommentID 根据评论ID获取子评论
+func (s *CommentServiceImpl) GetRepliesByCommentID(ctx context.Context, commentID int64, page, pageSize int) ([]*model.Comment, int64, error) {
+	return s.commentRepo.GetRepliesByCommentID(ctx, commentID, page, pageSize)
+}
+
+// GetCommentsWithRepliesByCourseID 根据课程ID获取带回复的评论列表
+func (s *CommentServiceImpl) GetCommentsWithRepliesByCourseID(ctx context.Context, courseID int64, page, pageSize int) ([]*model.Comment, int64, error) {
+	return s.commentRepo.GetCommentsWithRepliesByCourseID(ctx, courseID, page, pageSize)
+}
+
+// CreateReply 创建回复
+func (s *CommentServiceImpl) CreateReply(ctx context.Context, reply *model.Comment) error {
+	// 1. 验证父评论是否存在
+	parentComment, err := s.commentRepo.GetByID(ctx, reply.ParentID)
+	if err != nil {
+		return err
+	}
+
+	// 2. 设置回复的课程ID与父评论相同
+	reply.CourseID = parentComment.CourseID
+	// 回复不需要评分
+	reply.Rating = 0
+
+	// 3. 创建回复
+	return s.commentRepo.Create(ctx, reply)
 }
 
 // GetCourseRating 获取课程评分

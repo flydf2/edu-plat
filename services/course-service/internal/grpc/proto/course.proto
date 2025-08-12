@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package proto;
 
+option go_package = "github.com/edt-platform/service-edt-plat/services/course-service/internal/grpc/server";
+
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/empty.proto";
 

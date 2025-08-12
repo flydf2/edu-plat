@@ -58,16 +58,22 @@ func main() {
 	fileRepo := repository.NewFileRepository(db)
 
 	// 创建文件服务
-	fileService := service.NewFileService(fileRepo, "/uploads")
+fileService := service.NewFileService(fileRepo, conf.FileStorage.Directory)
 
 	// 创建文件处理器
 	fileHandler := handler.NewFileHandler(fileService)
 
 	// 设置路由
-	router := gin.Default()
-	router.Use(gin.Recovery())
-	router.Use(middleware.CorsMiddleware())
-	router.Use(middleware.LoggingMiddleware(logger))
+router := gin.Default()
+router.Use(gin.Recovery())
+router.Use(middleware.CorsMiddleware())
+router.Use(middleware.LoggingMiddleware(logger))
+
+// 添加文件存储配置到上下文
+router.Use(func(c *gin.Context) {
+	c.Set("maxFileSize", conf.FileStorage.MaxFileSize)
+	c.Next()
+})
 
 	// JWT认证中间件已在文件处理器中使用
 	// authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)

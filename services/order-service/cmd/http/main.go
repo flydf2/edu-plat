@@ -48,15 +48,18 @@ func main() {
 	}
 
 	// 初始化存储层
-orderRepository := orderRepo.NewOrderRepository(db)
-orderItemRepository := orderRepo.NewOrderItemRepository(db)
-refundRepository := orderRepo.NewSQLRefundRepository(db)
+	orderRepository := orderRepo.NewOrderRepository(db)
+	orderItemRepository := orderRepo.NewOrderItemRepository(db)
+	refundRepository := orderRepo.NewSQLRefundRepository(db)
 
-// 初始化服务层
-orderServiceInstance := orderService.NewOrderService(orderRepository, orderItemRepository, refundRepository, redisClient, conf, logger)
+	// 初始化服务层
+	orderServiceInstance := orderService.NewOrderService(orderRepository, orderItemRepository, refundRepository, redisClient, conf, logger)
 
 	// 初始化处理器
 	orderHandler := handler.NewOrderHandler(orderServiceInstance, logger)
+
+	// JWT认证中间件
+	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
 
 	// 设置路由
 	router := gin.Default()
@@ -78,7 +81,7 @@ orderServiceInstance := orderService.NewOrderService(orderRepository, orderItemR
 
 	// 受保护路由
 	protected := router.Group("/api/v1/orders")
-	protected.Use(middleware.AuthMiddleware())
+	protected.Use(authMiddleware.JWTAuth())
 	{
 		protected.POST("", orderHandler.CreateOrder)
 		protected.GET("", orderHandler.GetUserOrders)

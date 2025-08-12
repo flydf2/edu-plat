@@ -660,7 +660,7 @@ func (x *CreateCourseRequest) GetEndDate() *timestamppb.Timestamp {
 type GetCourseListRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
-	PageSize      int32                  `protobuf:"varint,2,opt,name=pageSize,json=pageSize,proto3" json:"pageSize,omitempty"`
+	PageSize      int32                  `protobuf:"varint,2,opt,name=pageSize,proto3" json:"pageSize,omitempty"`
 	Filters       map[string]string      `protobuf:"bytes,3,rep,name=filters,proto3" json:"filters,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1102,10 +1102,10 @@ const file_course_proto_rawDesc = "" +
 	" \x01(\tR\x06status\x129\n" +
 	"\n" +
 	"start_date\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tstartDate\x125\n" +
-	"\bend_date\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\aendDate\"\xc7\x01\n" +
+	"\bend_date\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\aendDate\"\xc6\x01\n" +
 	"\x14GetCourseListRequest\x12\x12\n" +
-	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpageSize\x18\x02 \x01(\x05R\bpageSize\x12B\n" +
+	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x1a\n" +
+	"\bpageSize\x18\x02 \x01(\x05R\bpageSize\x12B\n" +
 	"\afilters\x18\x03 \x03(\v2(.proto.GetCourseListRequest.FiltersEntryR\afilters\x1a:\n" +
 	"\fFiltersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -1143,8 +1143,7 @@ const file_course_proto_rawDesc = "" +
 	"\rGetCourseByID\x12\x1b.proto.GetCourseByIDRequest\x1a\r.proto.Course\x12E\n" +
 	"\x12UpdateCourseStatus\x12 .proto.UpdateCourseStatusRequest\x1a\r.proto.Course\x129\n" +
 	"\fUpdateCourse\x12\x1a.proto.UpdateCourseRequest\x1a\r.proto.Course\x12C\n" +
-	"\fDeleteCourse\x12\x1b.proto.GetCourseByIDRequest\x1a\x16.google.protobuf.EmptyB\n" +
-	"Z\b./serverb\x06proto3"
+	"\fDeleteCourse\x12\x1b.proto.GetCourseByIDRequest\x1a\x16.google.protobuf.EmptyBWZUgithub.com/edt-platform/service-edt-plat/services/course-service/internal/grpc/serverb\x06proto3"
 
 var (
 	file_course_proto_rawDescOnce sync.Once

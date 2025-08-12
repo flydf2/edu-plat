@@ -39,6 +39,12 @@ type PaymentConfig struct {
 	} `mapstructure:"refund"`
 }
 
+// FileStorageConfig 文件存储配置
+type FileStorageConfig struct {
+	Directory    string `yaml:"directory" mapstructure:"directory"`
+	MaxFileSize  int64  `yaml:"max_file_size" mapstructure:"max_file_size"`
+}
+
 // Config 总配置
 type Config struct {
 	Database     DatabaseConfig     `yaml:"database" mapstructure:"database"`
@@ -53,6 +59,7 @@ type Config struct {
 	HealthCheck  HealthCheckConfig  `yaml:"health_check" mapstructure:"health_check"`
 	Monitoring   MonitoringConfig   `yaml:"monitoring" mapstructure:"monitoring"`
 	Payment      PaymentConfig      `yaml:"payment" mapstructure:"payment"`
+	FileStorage  FileStorageConfig  `yaml:"file_storage" mapstructure:"file_storage"`
 }
 
 type ServerConfig struct {

@@ -107,7 +107,12 @@ export interface Order {
 // 创建订单参数接口
 export interface CreateOrderParams {
   course_id: number
+  price: number
+  quantity: number
+  course_name: string
+  teacher_name: string
   payment_method: string
+  teacher_id: number
 }
 
 // 退款申请参数接口
@@ -182,7 +187,7 @@ export const orderAPI = {
 
   // 确认订单
   confirmOrder: (id: number) => {
-    return orderRequest({
+    return orderRequest<Order>({
       url: `/api/v1/orders/${id}/confirm`,
       method: 'put'
     })
@@ -190,7 +195,7 @@ export const orderAPI = {
 
   // 完成订单
   completeOrder: (id: number) => {
-    return orderRequest({
+    return orderRequest<Order>({
       url: `/api/v1/orders/${id}/complete`,
       method: 'put'
     })

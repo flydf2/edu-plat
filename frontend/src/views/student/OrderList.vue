@@ -143,6 +143,7 @@ import { Search } from '@element-plus/icons-vue'
 import { ElMessage, ElLoading, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
 import { orderAPI, OrderStatus } from '@/api/order'
+import { enrollmentAPI } from '@/api/enrollment'
 
 declare interface SearchForm {
   orderNo: string
@@ -328,6 +329,30 @@ const payOrder = (orderId: number) => {
       ElMessage.info(`跳转到支付页面，订单号: ${orderDetail.data.order_no}，金额: ￥${orderDetail.data.total_amount}`)
       // 实际项目中，这里可以使用window.location.href跳转到支付页面
       // window.location.href = `/payment?orderNo=${orderDetail.data.order_no}&amount=${orderDetail.data.total_amount}`
+
+      // 模拟支付成功后的回调处理
+      setTimeout(() => {
+        // 调用支付成功API
+        orderAPI.confirmOrder(orderId)
+          .then(() => {
+            ElMessage.success('订单支付成功')
+            // 支付成功后，自动报名课程
+            const courseId = orderDetail.data.items[0].course_id
+            enrollmentAPI.enrollCourse(courseId)
+              .then(() => {
+                ElMessage.success('已成功加入课程，现在可以开始学习了')
+                loadOrders() // 重新加载订单数据
+              })
+              .catch(error => {
+                console.error('报名课程失败:', error)
+                ElMessage.error('报名课程失败，请联系客服')
+              })
+          })
+          .catch(error => {
+            console.error('确认订单支付失败:', error)
+            ElMessage.error('支付失败，请重试')
+          })
+      }, 3000) // 模拟3秒后支付成功
     })
     .catch(error => {
         console.error('获取订单详情失败:', error)

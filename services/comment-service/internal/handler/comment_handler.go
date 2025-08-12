@@ -31,6 +31,8 @@ func (h *CommentHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware 
 	comments := router.Group("/comments")
 	{
 		comments.GET("/course/:course_id", h.GetCommentsByCourseID)
+		comments.GET("/course-with-replies/:course_id", h.GetCommentsWithRepliesByCourseID)
+		comments.GET("/:id/replies", h.GetRepliesByCommentID)
 		comments.GET("/rating/:course_id", h.GetCourseRating)
 	}
 
@@ -39,6 +41,7 @@ func (h *CommentHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware 
 	protected.Use(authMiddleware.JWTAuth())
 	{
 		protected.POST("", h.CreateComment)
+		protected.POST("/replies", h.CreateReply)
 		protected.PUT("/:id", h.UpdateComment)
 		protected.DELETE("/:id", h.DeleteComment)
 		protected.GET("/user", h.GetCommentsByUserID)
@@ -359,4 +362,118 @@ func (h *CommentHandler) GetCourseRating(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(rating))
+}
+
+// GetRepliesByCommentID 根据评论ID获取子评论
+func (h *CommentHandler) GetRepliesByCommentID(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	commentID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid comment ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid comment ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	replies, total, err := h.service.GetRepliesByCommentID(c.Request.Context(), commentID, page, pageSize)
+	if err != nil {
+		log.Error("Failed to get replies", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get replies",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":  replies,
+		"total": total,
+	}))
+}
+
+// GetCommentsWithRepliesByCourseID 根据课程ID获取带回复的评论列表
+func (h *CommentHandler) GetCommentsWithRepliesByCourseID(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("course_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	comments, total, err := h.service.GetCommentsWithRepliesByCourseID(c.Request.Context(), courseID, page, pageSize)
+	if err != nil {
+		log.Error("Failed to get comments with replies", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get comments with replies",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":  comments,
+		"total": total,
+	}))
+}
+
+// CreateReply 创建回复
+func (h *CommentHandler) CreateReply(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	var reply *model.Comment
+	if err := c.ShouldBindJSON(&reply); err != nil {
+		log.Error("Invalid reply creation request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取用户ID (从JWT中)
+	userID, exists := c.Get("user_id")
+	if !exists {
+		log.Error("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "User ID not found"},
+		))
+		return
+	}
+
+	reply.UserID = userID.(int64)
+
+	if err := h.service.CreateReply(c.Request.Context(), reply); err != nil {
+		log.Error("Failed to create reply", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to create reply",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(reply))
 }

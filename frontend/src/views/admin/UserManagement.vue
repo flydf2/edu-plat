@@ -249,31 +249,20 @@ const getStatusTagType = (status: string) => {
 const getUsers = async () => {
   loading.value = true
   try {
-    // 使用Record类型允许动态添加属性
-    const params: Record<string, any> = {
+    // 构建请求参数
+    const params = {
       page: currentPage.value,
       pageSize: pageSize.value,
       keyword: searchKeyword.value,
       role: roleFilter.value !== 'all' ? roleFilter.value : undefined,
-      status: statusFilter.value !== 'all' ? statusFilter.value : undefined
-    }
-
-    // 添加高级搜索参数
-    if (advancedSearchForm.value.username) {
-      params['username'] = advancedSearchForm.value.username
-    }
-    if (advancedSearchForm.value.email) {
-      params['email'] = advancedSearchForm.value.email
-    }
-    if (advancedSearchForm.value.phone) {
-      params['phone'] = advancedSearchForm.value.phone
-    }
-    if (advancedSearchForm.value.registerDate) {
-      params['start_date'] = advancedSearchForm.value.registerDate[0]
-      params['end_date'] = advancedSearchForm.value.registerDate[1]
-    }
-    if (advancedSearchForm.value.certificationStatus !== 'all') {
-      params['certification_status'] = advancedSearchForm.value.certificationStatus
+      status: statusFilter.value !== 'all' ? statusFilter.value : undefined,
+      // 高级搜索参数
+      username: advancedSearchForm.value.username || undefined,
+      email: advancedSearchForm.value.email || undefined,
+      phone: advancedSearchForm.value.phone || undefined,
+      start_date: advancedSearchForm.value.registerDate?.[0] || undefined,
+      end_date: advancedSearchForm.value.registerDate?.[1] || undefined,
+      certification_status: advancedSearchForm.value.certificationStatus !== 'all' ? advancedSearchForm.value.certificationStatus : undefined
     }
 
     const response = await userAPI.getUserList(params)
@@ -327,9 +316,15 @@ const viewUser = (user: UserInfo) => {
 const toggleUserStatus = async (user: UserInfo) => {
   try {
     const newStatus = user.status === 'active' ? 'inactive' : 'active'
-    // 注意：根据诊断信息，userAPI中没有updateUserStatus方法
-    // 这里假设使用updateUser方法并调整参数，实际应根据后端API调整
-    await userAPI.updateUser(user.id, { status: newStatus })
+    // 根据用户角色选择合适的更新方法
+    if (user.role === 'teacher') {
+      await userAPI.updateTeacherInfo(user.id, { status: newStatus })
+    } else if (user.role === 'student') {
+      await userAPI.updateStudentInfo(user.id, { status: newStatus })
+    } else {
+      // 对于其他角色，这里可以添加相应的处理逻辑
+      throw new Error('Unsupported user role for status update')
+    }
     user.status = newStatus
     ElMessage.success(`用户已${newStatus === 'active' ? '启用' : '禁用'}`)
   } catch (error) {
@@ -341,8 +336,7 @@ const toggleUserStatus = async (user: UserInfo) => {
 // 重置教师认证
 const resetTeacherVerification = async (user: UserInfo) => {
   try {
-    // 注意：根据诊断信息，userAPI中没有updateTeacherVerificationStatus方法
-    // 这里假设使用updateTeacherInfo方法并调整参数，实际应根据后端API调整
+    // 重置教师认证状态
     await userAPI.updateTeacherInfo(user.id, { certification_status: 'pending' })
     ElMessage.success('教师认证状态已重置为待审核')
     // 刷新列表
@@ -358,14 +352,23 @@ const handleSelectionChange = (selection: UserInfo[]) => {
   selectedUsers.value = selection
 }
 
+// 更新用户状态的辅助函数
+const updateUserStatusById = async (userId: number, newStatus: string, userRole: string) => {
+  if (userRole === 'teacher') {
+    await userAPI.updateTeacherInfo(userId, { status: newStatus })
+  } else if (userRole === 'student') {
+    await userAPI.updateStudentInfo(userId, { status: newStatus })
+  } else {
+    throw new Error('Unsupported user role for status update')
+  }
+}
+
 // 批量禁用用户
 const batchDisableUsers = async () => {
   try {
-    const ids = selectedUsers.value.map(user => user.id)
-    // 注意：根据诊断信息，userAPI中没有batchUpdateUserStatus方法
-    // 这里使用循环调用updateUser方法模拟批量操作，实际应根据后端API调整
-    for (const id of ids) {
-      await userAPI.updateUser(id, { status: 'inactive' })
+    // 遍历选中的用户并更新状态
+    for (const user of selectedUsers.value) {
+      await updateUserStatusById(user.id, 'inactive', user.role)
     }
     ElMessage.success(`已成功禁用 ${selectedUsers.value.length} 个用户`)
     selectedUsers.value = []
@@ -379,11 +382,9 @@ const batchDisableUsers = async () => {
 // 批量启用用户
 const batchEnableUsers = async () => {
   try {
-    const ids = selectedUsers.value.map(user => user.id)
-    // 注意：根据诊断信息，userAPI中没有batchUpdateUserStatus方法
-    // 这里使用循环调用updateUser方法模拟批量操作，实际应根据后端API调整
-    for (const id of ids) {
-      await userAPI.updateUser(id, { status: 'active' })
+    // 遍历选中的用户并更新状态
+    for (const user of selectedUsers.value) {
+      await updateUserStatusById(user.id, 'active', user.role)
     }
     ElMessage.success(`已成功启用 ${selectedUsers.value.length} 个用户`)
     selectedUsers.value = []

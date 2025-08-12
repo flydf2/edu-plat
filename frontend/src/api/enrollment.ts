@@ -113,10 +113,13 @@ export const enrollmentAPI = {
   },
 
   // 报名课程
-  enrollCourse: (courseId: number) => {
+  enrollCourse: (courseId: number, orderId: number) => {
     return enrollmentRequest<null>({
       url: `/api/v1/courses/${courseId}/enroll`,
-      method: 'post'
+      method: 'post',
+      data:{
+        order_id: orderId
+      }
     });
   },
 

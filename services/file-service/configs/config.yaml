@@ -29,6 +29,11 @@ log:
   level: info
   output: stdout
 
+# 文件存储配置
+file_storage:
+  directory: /uploads
+  max_file_size: 52428800  # 50MB
+
 # 评论服务不需要支付配置
 # payment:
   wechat:
