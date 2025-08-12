@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
@@ -37,7 +38,6 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		courses.GET("/:id", h.GetCourseByID)
 		courses.GET("/:id/chapters", h.GetChaptersByCourseID)
 		courses.GET("/chapters/:id/lessons", h.GetLessonsByChapterID)
-		courses.GET("/search", h.SearchCourses)
 		courses.GET("/date-range", h.GetCoursesByDateRange)
 		courses.GET("/recommended", h.GetRecommendedCourses)
 	}
@@ -46,14 +46,16 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 	protected := router.Group("/courses")
 	protected.Use(authMiddleware.JWTAuth())
 	{
+		protected.POST("", h.CreateCourse)
 		protected.POST("/", h.CreateCourse)
 		protected.PUT("/:id", h.UpdateCourse)
 		protected.DELETE("/:id", h.DeleteCourse)
 		protected.DELETE("/:id/unenroll", h.UnEnrollCourse)
 		protected.POST("/:id/enroll", h.EnrollCourse)
 		protected.GET("/user/enrollments", h.GetUserEnrollments)
-		protected.PATCH("/:id/status", h.UpdateCourseStatus)
+		protected.POST("/:id/status", h.UpdateCourseStatus)
 		protected.GET("/:id/check-enrollment", h.CheckEnrollmentStatus)
+		protected.GET("/user/teacher", h.GetTeacherCourses)
 	}
 }
 
@@ -70,6 +72,10 @@ func (h *CourseHandler) CreateCourse(c *gin.Context) {
 			map[string]interface{}{"error": err.Error()},
 		))
 		return
+	}
+	if course.TeacherID == 0 {
+		teacherID, _ := utils.GetUserIDFromContext(c)
+		course.TeacherID = teacherID
 	}
 
 	if err := h.service.CreateCourse(c.Request.Context(), &course); err != nil {
@@ -432,41 +438,6 @@ func (h *CourseHandler) GetCoursesByDateRange(c *gin.Context) {
 	})
 }
 
-// SearchCourses 搜索课程
-func (h *CourseHandler) SearchCourses(c *gin.Context) {
-	log := logger.NewLogger("info", "stdout").WithContext(c)
-
-	keyword := c.Query("keyword")
-	page := 1
-	pageSize := 10
-
-	// 获取分页参数
-	var query struct {
-		Page     int `form:"page"`
-		PageSize int `form:"pageSize"`
-	}
-	if err := c.ShouldBindQuery(&query); err != nil {
-		log.Warn("Invalid query parameters", zap.Error(err))
-	} else {
-		page = query.Page
-		pageSize = query.PageSize
-	}
-
-	courses, total, err := h.service.SearchCourses(c, keyword, page, pageSize)
-	if err != nil {
-		log.Error("Failed to search courses", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to search courses"})
-		return
-	}
-
-	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-		"list":     courses,
-		"total":    total,
-		"page":     page,
-		"pageSize": pageSize,
-	}))
-}
-
 // GetRecommendedCourses 获取推荐课程
 func (h *CourseHandler) GetRecommendedCourses(c *gin.Context) {
 	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
@@ -600,6 +571,69 @@ func (h *CourseHandler) GetUserEnrollments(c *gin.Context) {
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"list":     enrollments,
+		"total":    total,
+		"page":     page,
+		"pageSize": pageSize,
+	}))
+}
+
+// GetTeacherCourses 获取当前登录用户创建的课程列表
+func (h *CourseHandler) GetTeacherCourses(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	// 获取查询参数
+	keyword := c.Query("keyword")
+	status := c.Query("status")
+
+	// 从上下文中获取用户ID
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		log.Error("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "User ID not found in context"},
+		))
+		return
+	}
+
+	// 准备过滤参数
+	filters := make(map[string]interface{})
+	filters["teacher_id"] = userID
+	if status != "" {
+		filters["status"] = status
+	}
+
+	// 先使用GetCourseList获取用户创建的课程
+	courses, total, err := h.service.GetCourseList(c.Request.Context(), page, pageSize, filters)
+	if err != nil {
+		log.Error("Failed to get user created courses", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get user created courses",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 如果有关键字，进行内存过滤
+	if keyword != "" {
+		var filteredCourses []*model.Course
+		for _, course := range courses {
+			if strings.Contains(course.Title, keyword) || strings.Contains(course.Description, keyword) {
+				filteredCourses = append(filteredCourses, course)
+			}
+		}
+		courses = filteredCourses
+		total = int64(len(filteredCourses))
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":     courses,
 		"total":    total,
 		"page":     page,
 		"pageSize": pageSize,

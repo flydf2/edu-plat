@@ -5,6 +5,7 @@ server:
 # 上游服务配置
 upstream:
   services:
+
     auth-service:
       url: http://localhost:8082
       prefix: /api/v1/auth
@@ -37,6 +38,14 @@ upstream:
       url: http://localhost:8086
       prefix: /api/v1/payments
       health_check: /api/v1/payments/health
+      timeout: 30s
+      retry_count: 3
+
+    
+    comment-service:
+      url: http://localhost:8087
+      prefix: /api/v1/comments
+      health_check: /api/v1/comments/health
       timeout: 30s
       retry_count: 3
 

@@ -242,27 +242,25 @@ export const courseAPI = {
   // 发布课程
   publishCourse: (id: number) => {
     return courseRequest({
-      url: `/api/v1/courses/${id}/publish`,
-      method: 'post'
+      url: `/api/v1/courses/${id}/status`,
+      method: 'post',
+      data: {
+        status: 'published'
+      }
     })
   },
 
   // 下架课程
   unpublishCourse: (id: number) => {
     return courseRequest({
-      url: `/api/v1/courses/${id}/unpublish`,
-      method: 'post'
+      url: `/api/v1/courses/${id}/status`,
+      method: 'post',
+      data: {
+        status: 'unpublished'
+      }
     })
   },
 
-  // 搜索课程
-  searchCourses: (params: SearchCourseParams) => {
-    return courseRequest<{ list: Course[], total: number }>({
-      url: '/api/v1/courses/search',
-      method: 'get',
-      params
-    })
-  },
 
   // 获取推荐课程
   getRecommendedCourses: (params: { page: number, pageSize: number }) => {

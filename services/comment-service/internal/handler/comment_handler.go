@@ -49,7 +49,7 @@ func (h *CommentHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware 
 func (h *CommentHandler) CreateComment(c *gin.Context) {
 	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
 
-	var comment model.Comment
+	var comment *model.Comment
 	if err := c.ShouldBindJSON(&comment); err != nil {
 		log.Error("Invalid comment creation request", zap.Error(err))
 		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
@@ -147,9 +147,9 @@ func (h *CommentHandler) GetCommentsByCourseID(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-			"list": comments,
-			"total": total,
-		}))
+		"list":  comments,
+		"total": total,
+	}))
 }
 
 // GetCommentsByUserID 根据用户ID获取评论列表
@@ -184,9 +184,9 @@ func (h *CommentHandler) GetCommentsByUserID(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-			"list": comments,
-			"total": total,
-		}))
+		"list":  comments,
+		"total": total,
+	}))
 }
 
 // UpdateComment 更新评论
@@ -347,13 +347,13 @@ func (h *CommentHandler) GetCourseRating(c *gin.Context) {
 		log.Error("Failed to get course rating", zap.Error(err))
 		// 如果不存在评分，返回空数据而不是错误
 		c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-			"average": 0,
-			"count":   0,
-			"five_star": 0,
-			"four_star": 0,
+			"average":    0,
+			"count":      0,
+			"five_star":  0,
+			"four_star":  0,
 			"three_star": 0,
-			"two_star": 0,
-			"one_star": 0,
+			"two_star":   0,
+			"one_star":   0,
 		}))
 		return
 	}

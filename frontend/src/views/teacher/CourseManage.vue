@@ -45,8 +45,12 @@
             </template>
           </el-table-column>
           <el-table-column prop="title" label="课程名称" width="300" />
-          <el-table-column prop="student_count" label="学生数" width="100" />
-          <el-table-column prop="price" label="价格" width="100" formatter="formatPrice" />
+          <el-table-column prop="student_count" label="学生数" width="100">
+            <template #default="scope">
+              {{ scope.row.student_count || 0 }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="price" label="价格" width="100" :formatter="formatPrice" />
           <el-table-column prop="status" label="状态" width="100">
             <template #default="scope">
               <el-tag
@@ -167,9 +171,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElForm, ElPagination, ElUpload } from 'element-plus'
+import { ElMessage, ElForm, ElPagination, ElUpload, ElMessageBox } from 'element-plus'
 import { useAuthStore } from '@/store/modules/auth'
 import { courseAPI } from '@/api/course'
+import { useRouter } from 'vue-router'
 
 declare interface Category {
   id: number
@@ -183,6 +188,45 @@ declare interface UploadFile {
   file: File
 }
 
+declare interface Course {
+  id: number
+  title: string
+  description: string
+  price: number
+  original_price?: number
+  category_id: number
+  tags?: string[]
+  cover_image: string
+  status: 'draft' | 'published' | 'unpublished'
+  student_count: number
+  updated_at: string
+  teacher_id: number
+}
+
+declare interface CreateCourseParams {
+  title: string
+  description: string
+  price: number
+  original_price?: number
+  category_id: number
+  tags?: string[]
+  cover_image: string
+  teacher_id: number
+}
+
+declare interface UpdateCourseParams extends CreateCourseParams {
+  id: number
+}
+
+declare interface SearchCourseParams {
+  teacher_id: number
+  status?: string
+  keyword?: string
+  page: number
+  pageSize: number
+}
+
+const router = useRouter()
 const authStore = useAuthStore()
 const courses = ref<Course[]>([])
 const currentPage = ref(1)
@@ -190,7 +234,6 @@ const pageSize = ref(10)
 const total = ref(0)
 const searchQuery = ref('')
 const statusFilter = ref('')
-const showCreateDialog = ref(false)
 const showCourseDialog = ref(false)
 const isEditMode = ref(false)
 const currentCourseId = ref<number | null>(null)
@@ -198,16 +241,15 @@ const categories = ref<Category[]>([])
 const availableTags = ref<string[]>(['入门', '进阶', '高级', '实战', '理论', '编程', '设计', '语言'])
 const coverImageFileList = ref<UploadFile[]>([])
 
+// 添加创建新课程的方法
+const showCreateDialog = () => {
+  resetCourseForm()
+  isEditMode.value = false
+  showCourseDialog.value = true
+}
+
 // 课程表单数据
-const courseForm = reactive<Partial<CreateCourseParams>>({
-  title: '',
-  description: '',
-  price: 0,
-  original_price: 0,
-  category_id: 0,
-  tags: [],
-  cover_image: ''
-})
+const courseForm = reactive<Partial<CreateCourseParams>>({})
 
 // 表单引用
 const courseFormRef = ref<InstanceType<typeof ElForm>>()
@@ -220,8 +262,21 @@ const courseRules = {
     { required: true, message: '请输入课程价格', trigger: 'blur' },
     { type: 'number', min: 0, message: '价格不能为负数', trigger: 'blur' }
   ],
+  original_price: [
+    { type: 'number', min: 0, message: '原价不能为负数', trigger: 'blur' },
+    {
+      validator: (rule: any, value: number, callback: any) => {
+        if (value && value < courseForm.price) {
+          callback(new Error('原价不能小于售价'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur'
+    }
+  ],
   category_id: [{ required: true, message: '请选择课程分类', trigger: 'change' }],
-  cover_image: [{ required: true, message: '请上传封面图片', trigger: 'blur' }]
+  cover_image: [{ required: false, message: '请上传封面图片', trigger: 'blur' }]
 }
 
 // 格式化状态
@@ -236,7 +291,8 @@ const formatStatus = (status: string) => {
 
 // 格式化价格
 const formatPrice = (row: Course) => {
-  return '¥' + row.price.toFixed(2)
+  const price = row.price ?? 0
+  return '¥' + price.toFixed(2)
 }
 
 // 搜索课程
@@ -259,8 +315,8 @@ const handleCurrentChange = (current: number) => {
 
 // 查看课程详情
 const viewCourseDetail = (courseId: number) => {
-  // 导航到课程详情页
-  window.location.href = `/teacher/courses/${courseId}`
+  // 使用Vue Router进行导航
+  router.push(`/teacher/courses/${courseId}`)
 }
 
 // 编辑课程
@@ -322,7 +378,7 @@ const deleteCourse = async (courseId: number) => {
 }
 
 // 处理封面图片上传
-const handleCoverImageChange = (uploadFile: UploadFile) => {
+const handleCoverImageChange = async (uploadFile: UploadFile) => {
   // 检查文件类型
   const fileType = uploadFile.file.type
   if (!['image/jpeg', 'image/png'].includes(fileType)) {
@@ -339,13 +395,22 @@ const handleCoverImageChange = (uploadFile: UploadFile) => {
   // 清空之前的文件列表
   coverImageFileList.value = [uploadFile]
 
-  // 上传图片到服务器并获取URL
-  // 这里简化处理，实际应用中应该上传文件
-  const reader = new FileReader()
-  reader.onload = (e) => {
-    courseForm.cover_image = e.target?.result as string
+  try {
+    // 上传图片到服务器
+    const formData = new FormData()
+    formData.append('file', uploadFile.file)
+    const response = await courseAPI.uploadImage(formData)
+    courseForm.cover_image = response.data.url
+  } catch (error) {
+    ElMessage.error('图片上传失败，请稍后重试')
+    console.error('Upload image error:', error)
+    // 回退到本地预览
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      courseForm.cover_image = e.target?.result as string
+    }
+    reader.readAsDataURL(uploadFile.file)
   }
-  reader.readAsDataURL(uploadFile.file)
 }
 
 // 处理封面图片超出限制
@@ -404,7 +469,7 @@ const resetCourseForm = () => {
 const loadCategories = async () => {
   try {
     const response = await courseAPI.getCourseCategories()
-    categories.value = response.data
+    categories.value = response.data.list
   } catch (error) {
     ElMessage.error('获取课程分类失败')
     console.error('Load categories error:', error)
@@ -423,7 +488,7 @@ const loadCourses = async () => {
       pageSize: pageSize.value
     }
 
-    const response = await courseAPI.searchCourses(params)
+    const response = await courseAPI.getCourseList(params)
     courses.value = response.data.list
     total.value = response.data.total
   } catch (error) {

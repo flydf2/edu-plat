@@ -56,9 +56,10 @@ func (s *courseService) UpdateCourseStatus(ctx context.Context, courseID int64, 
 
 	// 验证状态值
 	validStatus := map[string]bool{
-		"draft":     true,
-		"published": true,
-		"archived":  true,
+		"draft":       true,
+		"published":   true,
+		"unpublished": true,
+		"archived":    true,
 	}
 
 	if !validStatus[status] {

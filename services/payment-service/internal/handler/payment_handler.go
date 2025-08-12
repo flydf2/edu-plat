@@ -97,30 +97,11 @@ func (h *PaymentHandler) CreatePayment(c *gin.Context) {
 		return
 	}
 
-	// 转换用户ID类型
-	userIDInt, ok := userID
-	if !ok {
-		// 尝试从string类型转换
-		userIdStr, ok := userID.(string)
-		if !ok {
-			h.logger.Error("Invalid user ID type")
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
-			return
-		}
-		parsedID, err := strconv.ParseInt(userIdStr, 10, 64)
-		if err != nil {
-			h.logger.Error("Failed to parse user ID", zap.Error(err))
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
-			return
-		}
-		userIDInt = parsedID
-	}
-
 	// 转换支付渠道
 	channel := model.PaymentChannel(req.Channel)
 
 	// 创建支付
-	payment, err := h.service.CreatePayment(context.Background(), req.OrderID, userIDInt, req.Amount, channel)
+	payment, err := h.service.CreatePayment(context.Background(), req.OrderID, userID, req.Amount, channel)
 	if err != nil {
 		h.logger.Error("Failed to create payment", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "创建支付失败"})
@@ -235,26 +216,7 @@ func (h *PaymentHandler) GetUserPayments(c *gin.Context) {
 		return
 	}
 
-	// 转换用户ID类型
-	userIDInt, ok := userID
-	if !ok {
-		// 尝试从string类型转换
-		userIdStr, ok := userID.(string)
-		if !ok {
-			h.logger.Error("Invalid user ID type")
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
-			return
-		}
-		parsedID, err := strconv.ParseInt(userIdStr, 10, 64)
-		if err != nil {
-			h.logger.Error("Failed to parse user ID", zap.Error(err))
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
-			return
-		}
-		userIDInt = parsedID
-	}
-
-	payments, err := h.service.GetPaymentsByUserID(context.Background(), userIDInt)
+	payments, err := h.service.GetPaymentsByUserID(context.Background(), userID)
 	if err != nil {
 		h.logger.Error("Failed to get user payments", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取支付记录失败"})
@@ -313,25 +275,6 @@ func (h *PaymentHandler) InitiateRefund(c *gin.Context) {
 		return
 	}
 
-	// 转换用户ID类型
-	userIDInt, ok := userID
-	if !ok {
-		// 尝试从string类型转换
-		userIdStr, ok := userID.(string)
-		if !ok {
-			h.logger.Error("Invalid user ID type")
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
-			return
-		}
-		parsedID, err := strconv.ParseInt(userIdStr, 10, 64)
-		if err != nil {
-			h.logger.Error("Failed to parse user ID", zap.Error(err))
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器内部错误"})
-			return
-		}
-		userIDInt = parsedID
-	}
-
 	// 验证支付所属用户
 	payment, err := h.service.GetPayment(context.Background(), id)
 	if err != nil {
@@ -345,8 +288,8 @@ func (h *PaymentHandler) InitiateRefund(c *gin.Context) {
 		return
 	}
 
-	if payment.UserID != userIDInt {
-		h.logger.Error("Unauthorized refund request", zap.Int64("paymentID", id), zap.Int64("userID", userIDInt))
+	if payment.UserID != userID {
+		h.logger.Error("Unauthorized refund request", zap.Int64("paymentID", id), zap.Int64("userID", userID))
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "无权发起退款"})
 		return
 	}

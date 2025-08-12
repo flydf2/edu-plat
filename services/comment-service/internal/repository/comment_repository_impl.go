@@ -3,14 +3,14 @@ package repository
 import (
 	"context"
 
-	"gorm.io/gorm"
 	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/model"
+	"gorm.io/gorm"
 )
 
 // CommentRepositoryImpl 评论仓库实现
- type CommentRepositoryImpl struct {
-	 db *gorm.DB
- }
+type CommentRepositoryImpl struct {
+	db *gorm.DB
+}
 
 // NewCommentRepository 创建评论仓库实例
 func NewCommentRepository(db *gorm.DB) CommentRepository {
@@ -37,7 +37,7 @@ func (r *CommentRepositoryImpl) GetListByCourseID(ctx context.Context, courseID 
 	var total int64
 
 	// 计算偏移量
-	offset := (page - 1) * pageSize
+	offset := page * pageSize
 
 	// 查询总数
 	if err := r.db.WithContext(ctx).Model(&model.Comment{}).Where("course_id = ?", courseID).Count(&total).Error; err != nil {
@@ -58,7 +58,7 @@ func (r *CommentRepositoryImpl) GetListByUserID(ctx context.Context, userID int6
 	var total int64
 
 	// 计算偏移量
-	offset := (page - 1) * pageSize
+	offset := page * pageSize
 
 	// 查询总数
 	if err := r.db.WithContext(ctx).Model(&model.Comment{}).Where("user_id = ?", userID).Count(&total).Error; err != nil {

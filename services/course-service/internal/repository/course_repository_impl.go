@@ -48,10 +48,10 @@ func (r *courseRepository) GetCourseList(ctx context.Context, page, pageSize int
 	}
 
 	// 统一分页处理
-	page = int(math.Max(1, float64(page-1)))
+	page = int(math.Max(0, float64(page-1)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
-	offset := page * pageSize
+	offset := page  * pageSize
 	if err := query.Offset(offset).Limit(pageSize).Find(&courses).Error; err != nil {
 		log.Error("Failed to get course list", zap.Error(err))
 		return nil, 0, err
@@ -83,7 +83,6 @@ func (r *courseRepository) GetCourseByID(ctx context.Context, id int64) (*model.
 // UpdateCourse 更新课程
 func (r *courseRepository) UpdateCourse(ctx context.Context, course *model.Course) error {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
-
 	if err := r.db.WithContext(ctx).Clauses(clause.Returning{}).Save(course).Error; err != nil {
 		log.Error("Failed to update course", zap.Error(err), zap.Int64("courseID", course.ID))
 		return err
@@ -242,7 +241,7 @@ func (r *courseRepository) GetRecommendedCourses(ctx context.Context, userID int
 	}
 
 	// 统一分页处理
-	page = int(math.Max(1, float64(page-1)))
+	page = int(math.Max(0, float64(page-1)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
 	if err := query.
@@ -315,10 +314,11 @@ func (r *courseRepository) SearchCourses(ctx context.Context, keyword string, pa
 	}
 
 	// 统一分页处理
-	page = int(math.Max(1, float64(page-1)))
+	page = int(math.Max(0, float64(page-1)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
-	offset := page * pageSize
+	offset := page  * pageSize
+
 	if err := query.Offset(offset).Limit(pageSize).Find(&courses).Error; err != nil {
 		log.Error("Failed to search courses", zap.Error(err), zap.String("keyword", keyword))
 		return nil, 0, err
@@ -345,7 +345,7 @@ func (r *courseRepository) GetUserEnrollments(ctx context.Context, userID int64,
 	}
 
 	// 分页查询
-	offset := (page - 1) * pageSize
+	offset := page  * pageSize
 	if err := query.Offset(offset).Limit(pageSize).Preload("Course").Find(&enrollments).Error; err != nil {
 		log.Error("Failed to get user enrollments", zap.Error(err), zap.Int64("userID", userID))
 		return nil, 0, err

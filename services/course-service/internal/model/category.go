@@ -8,6 +8,7 @@ import (
 
 // Category 课程分类模型
 type Category struct {
+	base
 	ID          int64          `gorm:"primaryKey;autoIncrement" json:"id"`
 	Name        string         `gorm:"size:100;not null;unique" json:"name"`
 	Description string         `gorm:"type:text" json:"description"`
@@ -16,7 +17,6 @@ type Category struct {
 	CreatedAt   time.Time      `json:"created_at"`
 	UpdatedAt   time.Time      `json:"updated_at"`
 	DeletedAt   gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
-
 	// 子分类
 	Children []*Category `gorm:"foreignKey:ParentID" json:"children,omitempty"`
 }

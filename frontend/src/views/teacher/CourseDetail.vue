@@ -220,213 +220,244 @@
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, User, Money, Star, View, Search } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import * as courseAPI from '@/api/course'
 
-export default {
-  name: 'TeacherCourseDetail',
-  components: {
-    ArrowLeft,
-    User,
-    Money,
-    Star,
-    View,
-    Search
-  },
-  setup() {
-    const route = useRoute()
-    const router = useRouter()
-    const activeTab = ref('chapters')
-    const studentSearchKeyword = ref('')
-    
-    // 模拟课程数据
-    const course = ref({
-      id: route.params.id,
-      title: '高中数学进阶课程',
-      description: '这是一门针对高中生的数学进阶课程，涵盖微积分、线性代数等重要内容。',
-      cover: '/images/course-math.jpg',
-      price: 299,
-      studentCount: 156,
-      rating: 4.8,
-      status: 'published',
-      totalEarnings: 46644,
-      viewCount: 2341,
-      chapters: [
-        {
-          id: 1,
-          title: '函数基础',
-          lessons: [
-            { id: 1, title: '函数的定义', duration: 45 },
-            { id: 2, title: '函数的性质', duration: 50 },
-            { id: 3, title: '复合函数', duration: 40 }
-          ]
-        },
-        {
-          id: 2,
-          title: '导数与微分',
-          lessons: [
-            { id: 4, title: '导数的概念', duration: 55 },
-            { id: 5, title: '求导法则', duration: 60 }
-          ]
-        }
-      ]
-    })
-    
-    // 模拟学生数据
-    const enrolledStudents = ref([
-      {
-        id: 1,
-        name: '张小明',
-        email: 'zhangxm@example.com',
-        enrolledAt: '2024-01-10',
-        progress: 75,
-        lastActive: '2024-01-15'
-      },
-      {
-        id: 2,
-        name: '李小红',
-        email: 'lixh@example.com',
-        enrolledAt: '2024-01-12',
-        progress: 60,
-        lastActive: '2024-01-14'
-      }
-    ])
-    
-    // 模拟评价数据
-    const reviews = ref([
-      {
-        id: 1,
-        student: {
-          name: '张小明',
-          avatar: '/images/avatar1.jpg'
-        },
-        rating: 5,
-        content: '老师讲解得很清楚，课程内容丰富，受益匪浅！',
-        createdAt: '2024-01-14'
-      }
-    ])
-    
-    // 计算属性
-    const filteredStudents = computed(() => {
-      if (!studentSearchKeyword.value) return enrolledStudents.value
-      return enrolledStudents.value.filter(student =>
-        student.name.includes(studentSearchKeyword.value) ||
-        student.email.includes(studentSearchKeyword.value)
-      )
-    })
-    
-    // 方法
-    const goBack = () => {
-      router.push('/teacher/courses')
-    }
-    
-    const getStatusTagType = (status) => {
-      const typeMap = {
-        draft: 'info',
-        published: 'success',
-        offline: 'warning'
-      }
-      return typeMap[status] || 'info'
-    }
-    
-    const getStatusText = (status) => {
-      const textMap = {
-        draft: '草稿',
-        published: '已发布',
-        offline: '已下架'
-      }
-      return textMap[status] || '未知'
-    }
-    
-    const editCourse = () => {
-      router.push(`/teacher/courses/${course.value.id}/edit`)
-    }
-    
-    const previewCourse = () => {
-      window.open(`/courses/${course.value.id}`, '_blank')
-    }
-    
-    const toggleCourseStatus = async () => {
-      try {
-        await ElMessageBox.confirm(
-          course.value.status === 'published' ? '确定要下架此课程吗？' : '确定要发布此课程吗？',
-          '确认操作',
-          {
-            confirmButtonText: '确定',
-            cancelButtonText: '取消',
-            type: 'warning'
-          }
-        )
-        
-        course.value.status = course.value.status === 'published' ? 'offline' : 'published'
-        ElMessage.success(course.value.status === 'published' ? '课程已发布' : '课程已下架')
-      } catch {
-        // 用户取消
-      }
-    }
-    
-    const addChapter = () => {
-      // 添加章节逻辑
-      ElMessage.info('添加章节功能开发中')
-    }
-    
-    const editChapter = (chapter) => {
-      // 编辑章节逻辑
-      ElMessage.info('编辑章节功能开发中')
-    }
-    
-    const deleteChapter = async (chapterId) => {
-      try {
-        await ElMessageBox.confirm('确定要删除此章节吗？', '确认删除', {
-          confirmButtonText: '删除',
-          cancelButtonText: '取消',
-          type: 'warning'
-        })
-        
-        // 删除章节逻辑
-        ElMessage.success('章节已删除')
-      } catch {
-        // 用户取消
-      }
-    }
-    
-    const viewStudentProgress = (student) => {
-      router.push(`/teacher/students/${student.id}`)
-    }
-    
-    const formatDate = (dateStr) => {
-      return new Date(dateStr).toLocaleDateString()
-    }
-    
-    onMounted(() => {
-      // 初始化图表
-      console.log('初始化课程详情页面')
-    })
-    
-    return {
-      course,
-      activeTab,
-      studentSearchKeyword,
-      enrolledStudents,
-      reviews,
-      filteredStudents,
-      goBack,
-      getStatusTagType,
-      getStatusText,
-      editCourse,
-      previewCourse,
-      toggleCourseStatus,
-      addChapter,
-      editChapter,
-      deleteChapter,
-      viewStudentProgress,
-      formatDate
-    }
+// 定义类型
+interface Course {
+  id: number
+  title: string
+  description: string
+  cover: string
+  price: number
+  studentCount: number
+  rating: number | null
+  status: string
+  totalEarnings: number | null
+  viewCount: number | null
+  chapters: Array<{
+    id: number
+    title: string
+    lessons: Array<{
+      id: number
+      title: string
+      duration: number
+    }>
+  }>
+}
+
+interface Student {
+  id: number
+  name: string
+  email: string
+  enrolledAt: string
+  progress: number
+  lastActive: string
+}
+
+interface Review {
+  id: number
+  student: {
+    name: string
+    avatar: string
+  }
+  rating: number
+  content: string
+  createdAt: string
+}
+
+// 初始化变量
+const route = useRoute()
+const router = useRouter()
+const activeTab = ref('chapters')
+const studentSearchKeyword = ref('')
+const course = ref<Course | null>(null)
+const enrolledStudents = ref<Student[]>([])
+const reviews = ref<Review[]>([])
+const loading = ref(true)
+const error = ref<string | null>(null)
+
+// 计算属性
+const filteredStudents = computed(() => {
+  if (!studentSearchKeyword.value) return enrolledStudents.value
+  return enrolledStudents.value.filter(student =>
+    student.name.includes(studentSearchKeyword.value) ||
+    student.email.includes(studentSearchKeyword.value)
+  )
+})
+
+// 方法
+const goBack = () => {
+  router.push('/teacher/courses')
+}
+
+const getStatusTagType = (status: string) => {
+  const typeMap = {
+    draft: 'info',
+    published: 'success',
+    offline: 'warning'
+  }
+  return typeMap[status] || 'info'
+}
+
+const getStatusText = (status: string) => {
+  const textMap = {
+    draft: '草稿',
+    published: '已发布',
+    offline: '已下架'
+  }
+  return textMap[status] || '未知'
+}
+
+const editCourse = () => {
+  if (course.value) {
+    router.push(`/teacher/courses/${course.value.id}/edit`)
   }
 }
+
+const previewCourse = () => {
+  if (course.value) {
+    window.open(`/courses/${course.value.id}`, '_blank')
+  }
+}
+
+const toggleCourseStatus = async () => {
+  if (!course.value) return
+
+  try {
+    await ElMessageBox.confirm(
+      course.value.status === 'published' ? '确定要下架此课程吗？' : '确定要发布此课程吗？',
+      '确认操作',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+
+    // 调用API切换课程状态
+    const newStatus = course.value.status === 'published' ? 'offline' : 'published'
+    await courseAPI.updateCourseStatus(course.value.id, newStatus)
+    course.value.status = newStatus
+    ElMessage.success(course.value.status === 'published' ? '课程已发布' : '课程已下架')
+  } catch {
+    // 用户取消
+  }
+}
+
+const addChapter = () => {
+  // 添加章节逻辑
+  ElMessage.info('添加章节功能开发中')
+}
+
+const editChapter = (chapter: any) => {
+  // 编辑章节逻辑
+  ElMessage.info('编辑章节功能开发中')
+}
+
+const deleteChapter = async (chapterId: number) => {
+  try {
+    await ElMessageBox.confirm('确定要删除此章节吗？', '确认删除', {
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+
+    // 调用API删除章节
+    await courseAPI.deleteChapter(chapterId)
+    // 更新本地数据
+    if (course.value) {
+      course.value.chapters = course.value.chapters.filter(chapter => chapter.id !== chapterId)
+    }
+    ElMessage.success('章节已删除')
+  } catch {
+    // 用户取消
+  }
+}
+
+const viewStudentProgress = (student: Student) => {
+  router.push(`/teacher/students/${student.id}`)
+}
+
+const formatDate = (dateStr: string) => {
+  return new Date(dateStr).toLocaleDateString()
+}
+
+// 加载数据
+const loadCourseData = async () => {
+  loading.value = true
+  error.value = null
+  try {
+    const courseId = Number(route.params.id)
+    if (isNaN(courseId)) {
+      throw new Error('无效的课程ID')
+    }
+
+    // 并行加载数据
+    const [courseRes, studentsRes, reviewsRes] = await Promise.all([
+      courseAPI.getCourseDetail(courseId),
+      courseAPI.getCourseStudents(courseId),
+      courseAPI.getCourseReviews(courseId)
+    ])
+
+    // 处理课程数据
+    course.value = {
+      id: courseRes.data.id,
+      title: courseRes.data.title,
+      description: courseRes.data.description,
+      cover: courseRes.data.cover_image,
+      price: courseRes.data.price,
+      studentCount: courseRes.data.student_count || 0,
+      rating: courseRes.data.rating || null,
+      status: courseRes.data.status,
+      totalEarnings: courseRes.data.total_earnings || null,
+      viewCount: courseRes.data.view_count || null,
+      chapters: courseRes.data.chapters || []
+    }
+
+    // 处理学生数据
+    enrolledStudents.value = studentsRes.data || []
+
+    // 处理评价数据
+    reviews.value = reviewsRes.data || []
+
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : '加载课程数据失败'
+    ElMessage.error(error.value)
+  } finally {
+    loading.value = false
+  }
+}
+
+// 初始化
+onMounted(() => {
+  loadCourseData()
+})
+
+// 导出变量
+defineExpose({
+  course,
+  activeTab,
+  studentSearchKeyword,
+  enrolledStudents,
+  reviews,
+  filteredStudents,
+  goBack,
+  getStatusTagType,
+  getStatusText,
+  editCourse,
+  previewCourse,
+  toggleCourseStatus,
+  addChapter,
+  editChapter,
+  deleteChapter,
+  viewStudentProgress,
+  formatDate
+})
 </script>
 
 <style scoped>
@@ -701,4 +732,4 @@ export default {
     flex-wrap: wrap;
   }
 }
-</style> 
+</style>
