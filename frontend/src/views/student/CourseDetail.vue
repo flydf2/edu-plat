@@ -1,4 +1,49 @@
 <template>
+
+  <el-dialog
+  v-model="showPaymentDialog"
+  title="选择支付方式"
+  width="500px"
+  @close="handlePaymentCancel"
+>
+  <div v-if="paymentMethods.length > 0">
+    <div class="payment-methods">
+      <div
+        v-for="method in paymentMethods"
+        :key="method.id"
+        class="payment-method-item"
+        :class="{ 'selected': selectedPaymentMethod === method.code }"
+        @click="handlePaymentMethodSelect(method.code)"
+      >
+        <div class="method-icon">{{ method.name }}</div>
+        <div class="method-name">{{ method.name }}</div>
+      </div>
+    </div>
+
+    <div v-if="selectedPaymentMethod === PaymentMethod.WECHAT" class="payment-content">
+      <h3>微信支付</h3>
+      <div v-if="qrCodeUrl" class="qr-code-container">
+        <img :src="qrCodeUrl" alt="微信支付二维码" class="qr-code" />
+        <p>请使用微信扫描二维码支付</p>
+      </div>
+      <div v-else>加载二维码中...</div>
+    </div>
+
+    <div v-else-if="selectedPaymentMethod === PaymentMethod.OFFLINE" class="payment-content">
+      <h3>线下支付</h3>
+      <p>请联系客服完成支付，或等待系统自动确认。</p>
+      <div v-if="isCountdownVisible" class="countdown-container">
+        <p>系统将在 <el-countdown :seconds="offlinePaymentCountdown" @finish="handleCountdownFinish" /></p>
+      </div>
+      <el-button @click="handleOfflinePaymentConfirm" v-else>
+        确认已支付
+      </el-button>
+    </div>
+  </div>
+  <div v-else>加载支付方式中...</div>
+    <el-button @click="handlePaymentCancel">取消</el-button>
+</el-dialog>
+
   <div class="course-detail-page">
     <div class="container">
       <div class="back-button">
@@ -144,13 +189,13 @@
 import { ref, onMounted, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ArrowLeft, User, Star, School, Clock } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElDialog, ElButton } from 'element-plus'
 import { courseAPI } from '@/api/course'
 import { userAPI } from '@/api/user'
 // 确保userAPI类型正确
 import { enrollmentAPI } from '@/api/enrollment'
 import { orderAPI } from '@/api/order'
-import { paymentAPI } from '@/api/payment'
+import { paymentAPI, type PaymentMethod } from '@/api/payment'
 import type { OrderStatus } from '@/api/order' // 导入OrderStatus类型
 
 // 常量定义
@@ -242,6 +287,12 @@ const reviewPagination = reactive<Pagination>({
 const isEnrolled = ref(false)
 const paymentStatus = ref<OrderStatus>() // 更新支付状态类型为OrderStatus
 const orderId = ref<number | null>(null) // 新增订单ID变量
+const paymentMethods = ref<{id: number, name: string, code: PaymentMethod, icon: string}[]>([])
+const selectedPaymentMethod = ref<PaymentMethod>('wechat' as PaymentMethod)
+const showPaymentDialog = ref(false)
+const qrCodeUrl = ref('')
+const offlinePaymentCountdown = ref(5)
+const isCountdownVisible = ref(false)
 
 // 分类名称映射
 const categoryMap: Record<string, string> = {
@@ -457,43 +508,93 @@ const fetchPaymentStatus = async () => {
 }
 
 
-// 新增支付按钮点击事件
+// 修改支付按钮点击事件
 const handlePayment = async () => {
   if (!orderId.value) {
     ElMessage.warning('请先创建订单')
     return
   }
-
+  
   if (paymentStatus.value === 'paid') {
     ElMessage.info('订单已支付')
     return
   }
-
+  
   try {
-    paymentStatus.value = 'pending' // 使用OrderStatus中的'pending'状态
-    ElMessage.info('跳转到支付页面...')
-    const paymentResult = await paymentAPI.initiatePayment({
-      orderId: orderId.value,
-      amount: course.value.price
-    })
-
-    // 模拟支付成功回调
-    setTimeout(async () => {
-      try {
-        await orderAPI.confirmOrder(orderId.value!)
-        paymentStatus.value = 'paid'
-        ElMessage.success('支付成功！')
-      } catch (error) {
-        console.error('确认支付失败:', error)
-        paymentStatus.value = 'pending'
-        ElMessage.error('支付失败，请重试')
-      }
-    }, 3000)
+    // 获取支付渠道信息
+    ElMessage.info('获取支付渠道信息...')
+    const methodsResponse = await paymentAPI.getPaymentMethods()
+    // 只筛选微信支付和线下支付
+    paymentMethods.value = methodsResponse.data.filter(method => 
+      method.code === PaymentMethod.WECHAT || method.code === PaymentMethod.OFFLINE
+    )
+    
+    // 默认选择微信支付
+    selectedPaymentMethod.value = PaymentMethod.WECHAT
+    
+    // 显示支付渠道选择弹窗
+    showPaymentDialog.value = true
   } catch (error) {
-    console.error('发起支付失败:', error)
-    paymentStatus.value = 'pending'
-    ElMessage.error('支付失败，请重试')
+    console.error('获取支付渠道失败:', error)
+    ElMessage.error('获取支付渠道失败，请重试')
   }
+}
+
+// 处理支付方式选择
+const handlePaymentMethodSelect = async (method: PaymentMethod) => {
+  selectedPaymentMethod.value = method
+  
+  if (!orderId.value) return
+  
+  try {
+    // 获取支付渠道凭证
+    const credentialsResponse = await paymentAPI.getPaymentCredentials(orderId.value, method)
+    
+    if (method === PaymentMethod.WECHAT) {
+      // 微信支付展示二维码
+      qrCodeUrl.value = credentialsResponse.data.qr_code || ''
+    } else if (method === PaymentMethod.OFFLINE) {
+      // 线下支付显示倒计时
+      isCountdownVisible.value = true
+      offlinePaymentCountdown.value = 5
+    }
+  } catch (error) {
+    console.error('获取支付凭证失败:', error)
+    ElMessage.error('获取支付凭证失败，请重试')
+  }
+}
+
+// 处理线下支付确认
+const handleOfflinePaymentConfirm = async () => {
+  if (!orderId.value) return
+  
+  try {
+    // 调用线下支付确认接口
+    await paymentAPI.confirmOfflinePayment(orderId.value)
+    
+    // 确认订单
+    await orderAPI.confirmOrder(orderId.value)
+    paymentStatus.value = 'paid' as OrderStatus
+    ElMessage.success('支付成功！')
+    
+    // 关闭弹窗
+    showPaymentDialog.value = false
+    isCountdownVisible.value = false
+  } catch (error) {
+    console.error('确认线下支付失败:', error)
+    ElMessage.error('确认支付失败，请重试')
+  }
+}
+
+// 倒计时结束处理
+const handleCountdownFinish = () => {
+  handleOfflinePaymentConfirm()
+}
+
+// 取消支付
+const handlePaymentCancel = () => {
+  showPaymentDialog.value = false
+  isCountdownVisible.value = false
 }
 
 
@@ -504,6 +605,7 @@ onMounted(() => {
 })
 
 </script>
+
 
 <style lang="scss" scoped>
 .course-detail-page {
@@ -660,6 +762,68 @@ onMounted(() => {
 .course-actions {
   display: flex;
   gap: 10px;
+}
+
+/* 添加支付弹窗样式 */
+.payment-methods {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.payment-method-item {
+  padding: 10px 15px;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.payment-method-item.selected {
+  border-color: #409eff;
+  background-color: #f0f9ff;
+  color: #409eff;
+}
+
+.method-icon {
+  font-size: 20px;
+}
+
+.payment-content {
+  padding: 15px;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  background-color: #f9f9f9;
+}
+
+.qr-code-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 0;
+}
+
+.qr-code {
+  width: 200px;
+  height: 200px;
+  margin-bottom: 10px;
+}
+
+.countdown-container {
+  margin: 15px 0;
+  padding: 10px;
+  background-color: #fff3cd;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.countdown-container p {
+  margin: 0;
+  color: #856404;
 }
 
 .course-tabs {

@@ -71,7 +71,8 @@ export enum PaymentMethod {
   WECHAT = 'wechat',
   ALIPAY = 'alipay',
   CREDIT_CARD = 'credit_card',
-  PAYPAL = 'paypal'
+  PAYPAL = 'paypal',
+  OFFLINE = 'offline' // 添加线下支付方式
 }
 
 // 支付状态枚举
@@ -211,6 +212,31 @@ export const paymentAPI = {
     return paymentRequest<any[]>({
       url: `/api/v1/payments/order/${orderId}`,
       method: 'get'
+    })
+  },
+
+  // 添加获取支付渠道凭证接口
+  // 获取支付渠道凭证
+  getPaymentCredentials: (orderId: number, paymentMethod: PaymentMethod) => {
+    return paymentRequest<{
+      credentials: string,
+      qr_code?: string,
+      expires_at: string
+    }>({
+      url: `/api/v1/payments/${orderId}/credentials`,
+      method: 'get',
+      params: {
+        payment_method: paymentMethod
+      }
+    })
+  },
+
+  // 添加线下支付确认接口
+  // 确认线下支付
+  confirmOfflinePayment: (orderId: number) => {
+    return paymentRequest({
+      url: `/api/v1/payments/${orderId}/confirm-offline`,
+      method: 'post'
     })
   }
 }
