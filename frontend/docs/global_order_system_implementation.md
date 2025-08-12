@@ -86,8 +86,8 @@ src/
         <el-form-item label="备注信息" prop="notes">
           <el-input v-model="orderForm.notes" type="textarea" placeholder="请输入备注信息" />
         </el-form-item>
-        <el-form-item label="支付方式" prop="paymentMethod">
-          <el-radio-group v-model="orderForm.paymentMethod">
+        <el-form-item label="支付方式" prop="PaymentChannel">
+          <el-radio-group v-model="orderForm.PaymentChannel">
             <el-radio label="alipay">支付宝</el-radio>
             <el-radio label="wechat">微信支付</el-radio>
             <el-radio label="offline">线下支付</el-radio>
@@ -139,7 +139,7 @@ const orderForm = reactive({
   address: '',
   preferredTime: '',
   notes: '',
-  paymentMethod: 'alipay',
+  PaymentChannel: 'alipay',
   quantity: 1
 })
 
@@ -151,7 +151,7 @@ const orderRules = reactive({
   ],
   address: [{ required: true, message: '请输入上课地址', trigger: 'blur' }],
   preferredTime: [{ required: true, message: '请选择预约时间', trigger: 'change' }],
-  paymentMethod: [{ required: true, message: '请选择支付方式', trigger: 'change' }]
+  PaymentChannel: [{ required: true, message: '请选择支付方式', trigger: 'change' }]
 })
 
 const totalAmount = computed(() => {
@@ -196,7 +196,7 @@ const submitOrder = async () => {
     // 创建订单
     const createParams = {
       course_id: courseId,
-      payment_method: orderForm.paymentMethod,
+      payment_method: orderForm.PaymentChannel,
       quantity: orderForm.quantity,
       contact_name: orderForm.contactName,
       contact_phone: orderForm.contactPhone,
@@ -213,7 +213,7 @@ const submitOrder = async () => {
       orderStore.setCurrentOrder(order)
 
       // 根据支付方式进行不同处理
-      if (orderForm.paymentMethod === 'alipay' || orderForm.paymentMethod === 'wechat') {
+      if (orderForm.PaymentChannel === 'alipay' || orderForm.PaymentChannel === 'wechat') {
         // 跳转到支付页面
         window.location.href = `/student/order/${order.id}/payment`
       } else {
@@ -600,7 +600,7 @@ const applyRefund = (orderId: number) => {
       </div>
       <div class="info-item">
         <span class="info-label">支付方式:</span>
-        <span class="info-value">{{ getPaymentMethodText(order?.payment_method) }}</span>
+        <span class="info-value">{{ getPaymentChannelText(order?.payment_method) }}</span>
       </div>
       <div class="info-item" v-if="order?.payment_method !== 'offline'">
         <span class="info-label">交易编号:</span>
@@ -770,7 +770,7 @@ const getStatusDesc = (status?: string) => {
   }
 }
 
-const getPaymentMethodText = (method?: string) => {
+const getPaymentChannelText = (method?: string) => {
   if (!method) return ''
   switch (method) {
     case 'alipay': return '支付宝'

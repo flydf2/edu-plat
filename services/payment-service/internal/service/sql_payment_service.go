@@ -8,6 +8,7 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/repository"
+	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/utils"
 )
 
 // sqlPaymentService 实现PaymentService接口
@@ -33,13 +34,14 @@ func (s *sqlPaymentService) CreatePayment(ctx context.Context, orderID, userID i
 
 	// 创建支付记录
 	payment := &model.Payment{
-		OrderID:    orderID,
-		UserID:     userID,
-		Amount:     amount,
-		Status:     model.PaymentStatusUnpaid,
-		Channel:    channel,
-		CreatedAt:  time.Now(),
-		UpdatedAt:  time.Now(),
+		OrderID:       orderID,
+		UserID:        userID,
+		Amount:        amount,
+		Status:        model.PaymentStatusUnpaid,
+		Channel:       channel,
+		TransactionID: utils.GenerateTransactionID(),
+		CreatedAt:     time.Now(),
+		UpdatedAt:     time.Now(),
 	}
 
 	err := s.paymentRepo.Create(ctx, payment)
@@ -223,4 +225,57 @@ func (s *sqlPaymentService) GetPaymentStatus(ctx context.Context, paymentID int6
 		return "", errors.New("支付记录不存在")
 	}
 	return payment.Status, nil
+}
+
+// ConfirmOfflinePayment 确认线下支付
+func (s *sqlPaymentService) ConfirmOfflinePayment(ctx context.Context, orderID, userID int64) error {
+	// 验证参数
+	if orderID <= 0 || userID <= 0 {
+		return errors.New("无效的订单ID或用户ID")
+	}
+
+	// 查找订单的未支付线下支付记录
+	payments, err := s.paymentRepo.GetByOrderID(ctx, orderID)
+	if err != nil {
+		// TODO: Add logging
+		return errors.New("获取支付记录失败")
+	}
+
+	if len(payments) == 0 {
+		return errors.New("未找到对应的支付记录")
+	}
+
+	// 查找用户对应的线下支付未支付记录
+	var targetPayment *model.Payment
+	for _, p := range payments {
+		if p.UserID == userID && p.Channel == model.PaymentChannelOffline && p.Status == model.PaymentStatusUnpaid {
+			targetPayment = p
+			break
+		}
+		if p.UserID == userID && p.Channel == model.PaymentChannelOffline && p.Status == model.PaymentStatusPaid {
+			return nil
+		}
+	}
+
+	if targetPayment == nil {
+		return errors.New("未找到对应的未支付线下支付记录")
+	}
+
+	// 更新支付状态为已支付
+	targetPayment.Status = model.PaymentStatusPaid
+	targetPayment.TransactionID = utils.GenerateTransactionID()
+	targetPayment.ChannelTradeNo = "OFFLINE_" + utils.GenerateTransactionID()
+	now := time.Now()
+	targetPayment.PaymentTime = &now
+	targetPayment.UpdatedAt = now
+
+	// 保存更新
+	err = s.paymentRepo.Update(ctx, targetPayment)
+	if err != nil {
+		// TODO: Add logging
+		return errors.New("更新支付记录失败")
+	}
+
+	// TODO: 通知订单服务支付结果
+	return nil
 }

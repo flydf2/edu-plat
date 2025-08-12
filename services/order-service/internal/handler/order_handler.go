@@ -365,21 +365,14 @@ func (h *OrderHandler) ConfirmOrder(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(
-		&response.OrderResponse{
-			ID:            order.ID,
-			UserID:        order.UserID,
-			TotalAmount:   order.TotalAmount,
-			Status:        order.Status,
-			PaymentStatus: order.PaymentStatus,
-			PaymentMethod: order.PaymentMethod,
-			TransactionID: order.TransactionID,
-			StartTime:     order.StartTime,
-			EndTime:       order.EndTime,
-			CreatedAt:     order.CreatedAt,
-			UpdatedAt:     order.UpdatedAt,
-		},
-	))
+	// 调用服务层确认订单
+	if err := h.service.ConfirmOrder(c.Request.Context(), orderID); err != nil {
+		log.Error("Failed to confirm order", zap.Error(err))
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"message": "Order confirmed successfully"}))
 }
 
 // CompleteOrder 完成订单

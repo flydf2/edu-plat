@@ -17,6 +17,7 @@ import (
 	paymentService "github.com/edt-platform/service-edt-plat/services/payment-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/database"
 	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger"
+	"github.com/edt-platform/service-edt-plat/services/payment-service/remote/orderservice"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -36,9 +37,6 @@ func main() {
 	// 使用空的defer函数避免未使用的变量警告
 	_ = loggerInstance
 
-	// 初始化中间件
-	middleware.Init(loggerInstance, conf)
-
 	// 初始化数据库
 	db, err := database.NewMySQLDB(conf.Database)
 	if err != nil {
@@ -55,12 +53,16 @@ func main() {
 
 	// 初始化存储层
 	paymentRepository := paymentRepo.NewSQLPaymentRepository(db)
-
+	// 初始化三方服务
+	orderservice.InitOrderServiceClient(conf.OrderServiceURL)
 	// 初始化服务层
 	paymentServiceInstance := paymentService.NewSQLPaymentService(paymentRepository, conf)
 
 	// 初始化处理器
 	paymentHandler := handler.NewPaymentHandler(paymentServiceInstance, loggerInstance)
+
+	// JWT认证中间件
+	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
 
 	// 设置路由
 	router := gin.Default()
@@ -69,7 +71,7 @@ func main() {
 	router.Use(middleware.LoggingMiddleware(loggerInstance))
 
 	// 注册路由
-	paymentHandler.RegisterRoutes(router)
+	paymentHandler.RegisterRoutes(router, authMiddleware)
 
 	// 启动服务器
 	srv := &http.Server{

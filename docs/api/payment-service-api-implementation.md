@@ -143,8 +143,8 @@ applyRefund: (data: RefundParams) => {
 ### 5. 获取支付方式列表
 ```typescript
 // 获取支付方式列表
-getPaymentMethods: () => {
-  return paymentRequest<PaymentMethodItem[]>({
+getPaymentChannels: () => {
+  return paymentRequest<PaymentChannelItem[]>({
     url: '/api/v1/payments/methods',
     method: 'get'
   })

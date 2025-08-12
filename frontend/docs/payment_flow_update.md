@@ -13,7 +13,7 @@
 
 ### 1. 支付服务API扩展
 在`@/api/payment.ts`中添加：
-- 在`PaymentMethod`枚举中添加`OFFLINE`支付方式
+- 在`PaymentChannel`枚举中添加`OFFLINE`支付方式
 - 新增`getPaymentCredentials`接口用于获取支付渠道凭证
 - 新增`confirmOfflinePayment`接口用于确认线下支付
 
@@ -38,7 +38,7 @@
 
 2. **状态管理**：
    - 使用`paymentStatus`跟踪支付状态
-   - 使用`selectedPaymentMethod`管理选中的支付方式
+   - 使用`selectedPaymentChannel`管理选中的支付方式
    - 使用`countdown`变量管理倒计时时间
 
 3. **UI交互**：
@@ -54,27 +54,27 @@
 
 ### 支付渠道选择弹窗
 ```vue
-<el-dialog title="选择支付方式" v-model="showPaymentMethods">
+<el-dialog title="选择支付方式" v-model="showPaymentChannels">
   <div class="payment-methods">
     <div
-      v-for="method in paymentMethods"
+      v-for="method in PaymentChannels"
       :key="method.value"
-      :class="['payment-method-item', { selected: selectedPaymentMethod === method.value }]"
-      @click="handlePaymentMethodSelect(method.value)"
+      :class="['payment-method-item', { selected: selectedPaymentChannel === method.value }]"
+      @click="handlePaymentChannelSelect(method.value)"
     >
       <span class="method-icon">{{ method.icon }}</span>
       <span>{{ method.label }}</span>
     </div>
   </div>
 
-  <div class="payment-content" v-if="selectedPaymentMethod">
-    <div v-if="selectedPaymentMethod === PaymentMethod.WECHAT">
+  <div class="payment-content" v-if="selectedPaymentChannel">
+    <div v-if="selectedPaymentChannel === PaymentChannel.WECHAT">
       <div class="qr-code-container">
         <img :src="paymentCredentials.qr_code" alt="微信支付二维码" class="qr-code" />
         <p>请使用微信扫描二维码支付</p>
       </div>
     </div>
-    <div v-else-if="selectedPaymentMethod === PaymentMethod.OFFLINE">
+    <div v-else-if="selectedPaymentChannel === PaymentChannel.OFFLINE">
       <p>确认线下支付后，系统将在5秒后自动完成支付流程</p>
       <div class="countdown-container" v-if="showCountdown">
         <p>倒计时: {{ countdown }} 秒</p>
@@ -83,8 +83,8 @@
   </div>
 
   <template #footer>
-    <el-button @click="showPaymentMethods = false">关闭</el-button>
-    <el-button type="primary" @click="confirmPaymentMethod"
+    <el-button @click="showPaymentChannels = false">关闭</el-button>
+    <el-button type="primary" @click="confirmPaymentChannel"
       >确认支付方式</el-button
     >
   </template>
@@ -113,7 +113,7 @@ const confirmOfflinePayment = async () => {
     await paymentAPI.confirmOfflinePayment(orderId.value);
     await fetchPaymentStatus();
     ElMessage.success('线下支付已确认');
-    showPaymentMethods.value = false;
+    showPaymentChannels.value = false;
   } catch (error) {
     console.error('确认线下支付失败:', error);
     ElMessage.error('确认支付失败，请重试');

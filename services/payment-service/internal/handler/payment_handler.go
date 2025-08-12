@@ -6,11 +6,13 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/middleware"
 	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger"
 	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/utils"
+	"github.com/edt-platform/service-edt-plat/services/payment-service/remote/orderservice"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -19,7 +21,7 @@ import (
 type CreatePaymentRequest struct {
 	OrderID int64   `json:"order_id" binding:"required"`
 	Amount  float64 `json:"amount" binding:"required,gt=0"`
-	Channel string  `json:"channel" binding:"required,oneof=wechat alipay card"`
+	Channel string  `json:"channel" binding:"required,oneof=wechat alipay card offline"`
 }
 
 // PaymentResponse 支付响应结构体
@@ -60,25 +62,41 @@ func NewPaymentHandler(service service.PaymentService, logger logger.Logger) *Pa
 }
 
 // RegisterRoutes 注册支付相关路由
-func (h *PaymentHandler) RegisterRoutes(router *gin.Engine) {
+func (h *PaymentHandler) RegisterRoutes(router *gin.Engine, authMiddleware *middleware.AuthMiddleware) {
 	// 公开路由
 	payment := router.Group("/api/v1/payments")
 	{
 		// 支付回调路由
 		payment.POST("/callback", h.HandlePaymentCallback)
 		payment.POST("/refund/callback", h.HandleRefundCallback)
+		payment.GET("/methods", h.GetPaymentMethods)
 	}
 
 	// 受保护路由
 	protected := router.Group("/api/v1/payments")
-	protected.Use(middleware.AuthMiddleware())
+	protected.Use(authMiddleware.JWTAuth())
 	{
 		protected.POST("", h.CreatePayment)
 		protected.GET("/:id", h.GetPayment)
 		protected.GET("/order/:order_id", h.GetPaymentsByOrderID)
 		protected.GET("/user", h.GetUserPayments)
 		protected.POST("/:id/refund", h.InitiateRefund)
+		protected.POST("/:id/confirm-offline", h.ConfirmOfflinePayment)
 	}
+}
+
+func (h *PaymentHandler) GetPaymentMethods(c *gin.Context) {
+	type PaymentMethod struct {
+		ID   int64  `json:"id"`
+		Name string `json:"name"`
+		Code string `json:"code"`
+	}
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"list": []PaymentMethod{
+		{ID: 1, Name: "微信支付", Code: "wechat"},
+		{ID: 2, Name: "支付宝支付", Code: "alipay"},
+		{ID: 3, Name: "银行卡支付", Code: "card"},
+		{ID: 4, Name: "线下支付", Code: "offline"},
+	}}))
 }
 
 // CreatePayment 创建支付
@@ -86,14 +104,22 @@ func (h *PaymentHandler) CreatePayment(c *gin.Context) {
 	var req CreatePaymentRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		h.logger.Error("Invalid create payment request", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid create payment request",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
 	// 获取用户ID（从token中）
 	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未授权访问"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"未授权访问",
+			nil,
+		))
 		return
 	}
 
@@ -104,7 +130,11 @@ func (h *PaymentHandler) CreatePayment(c *gin.Context) {
 	payment, err := h.service.CreatePayment(context.Background(), req.OrderID, userID, req.Amount, channel)
 	if err != nil {
 		h.logger.Error("Failed to create payment", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "创建支付失败"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"创建支付失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
@@ -124,7 +154,7 @@ func (h *PaymentHandler) CreatePayment(c *gin.Context) {
 		UpdatedAt:      payment.UpdatedAt,
 	}
 
-	c.JSON(http.StatusCreated, resp)
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(resp))
 }
 
 // GetPayment 获取支付详情
@@ -133,19 +163,31 @@ func (h *PaymentHandler) GetPayment(c *gin.Context) {
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
 		h.logger.Error("Invalid payment ID", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的支付ID"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"无效的支付ID",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
 	payment, err := h.service.GetPayment(context.Background(), id)
 	if err != nil {
 		h.logger.Error("Failed to get payment", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取支付详情失败"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"获取支付详情失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
 	if payment == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "支付不存在"})
+		c.JSON(http.StatusNotFound, response.NewStandardErrorResponse(
+			http.StatusNotFound,
+			"支付不存在",
+			nil,
+		))
 		return
 	}
 
@@ -165,7 +207,7 @@ func (h *PaymentHandler) GetPayment(c *gin.Context) {
 		UpdatedAt:      payment.UpdatedAt,
 	}
 
-	c.JSON(http.StatusOK, resp)
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(resp))
 }
 
 // GetPaymentsByOrderID 获取订单的支付记录
@@ -174,14 +216,22 @@ func (h *PaymentHandler) GetPaymentsByOrderID(c *gin.Context) {
 	orderID, err := strconv.ParseInt(orderIDStr, 10, 64)
 	if err != nil {
 		h.logger.Error("Invalid order ID", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的订单ID"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"无效的订单ID",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
 	payments, err := h.service.GetPaymentsByOrderID(context.Background(), orderID)
 	if err != nil {
 		h.logger.Error("Failed to get payments by order ID", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取支付记录失败"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"获取支付记录失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
@@ -204,7 +254,7 @@ func (h *PaymentHandler) GetPaymentsByOrderID(c *gin.Context) {
 		})
 	}
 
-	c.JSON(http.StatusOK, resp)
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(resp))
 }
 
 // GetUserPayments 获取用户的支付记录
@@ -212,7 +262,11 @@ func (h *PaymentHandler) GetUserPayments(c *gin.Context) {
 	// 获取用户ID（从token中）
 	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "未授权访问"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"未授权访问",
+			nil,
+		))
 		return
 	}
 
@@ -242,7 +296,7 @@ func (h *PaymentHandler) GetUserPayments(c *gin.Context) {
 		})
 	}
 
-	c.JSON(http.StatusOK, resp)
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(resp))
 }
 
 // InitiateRefund 发起退款
@@ -251,20 +305,32 @@ func (h *PaymentHandler) InitiateRefund(c *gin.Context) {
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
 		h.logger.Error("Invalid payment ID", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的支付ID"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"无效的支付ID",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
 	var req RefundRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		h.logger.Error("Invalid refund request", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			err.Error(),
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
 	if req.PaymentID != id {
 		h.logger.Error("Payment ID mismatch")
-		c.JSON(http.StatusBadRequest, gin.H{"error": "支付ID不匹配"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"支付ID不匹配",
+			nil,
+		))
 		return
 	}
 
@@ -279,18 +345,30 @@ func (h *PaymentHandler) InitiateRefund(c *gin.Context) {
 	payment, err := h.service.GetPayment(context.Background(), id)
 	if err != nil {
 		h.logger.Error("Failed to get payment", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "获取支付详情失败"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"获取支付详情失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
 	if payment == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "支付不存在"})
+		c.JSON(http.StatusNotFound, response.NewStandardErrorResponse(
+			http.StatusNotFound,
+			"支付不存在",
+			nil,
+		))
 		return
 	}
 
 	if payment.UserID != userID {
 		h.logger.Error("Unauthorized refund request", zap.Int64("paymentID", id), zap.Int64("userID", userID))
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "无权发起退款"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"无权发起退款",
+			nil,
+		))
 		return
 	}
 
@@ -298,11 +376,15 @@ func (h *PaymentHandler) InitiateRefund(c *gin.Context) {
 	err = h.service.InitiateRefund(context.Background(), id, req.RefundAmount, req.Reason)
 	if err != nil {
 		h.logger.Error("Failed to initiate refund", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "发起退款失败"})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"发起退款失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"success": true})
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"success": true}))
 }
 
 // HandlePaymentCallback 处理支付回调
@@ -312,7 +394,11 @@ func (h *PaymentHandler) HandlePaymentCallback(c *gin.Context) {
 	_, err := c.GetRawData()
 	if err != nil {
 		h.logger.Error("Failed to get raw data", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "获取数据失败"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"获取数据失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
@@ -334,15 +420,23 @@ func (h *PaymentHandler) HandlePaymentCallback(c *gin.Context) {
 	if err != nil {
 		h.logger.Error("Failed to handle payment callback", zap.Error(err))
 		// 不同渠道可能需要不同的失败响应格式
-		c.JSON(http.StatusOK, gin.H{"code": "FAIL", "message": "处理失败"})
+		c.JSON(http.StatusOK, response.NewStandardErrorResponse(
+			http.StatusOK,
+			"处理失败",
+			map[string]interface{}{"code": "FAIL"},
+		))
 		return
 	}
 
 	// 不同渠道可能需要不同的成功响应格式
 	if success {
-		c.JSON(http.StatusOK, gin.H{"code": "SUCCESS", "message": "处理成功"})
+		c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"code": "SUCCESS", "message": "处理成功"}))
 	} else {
-		c.JSON(http.StatusOK, gin.H{"code": "FAIL", "message": "处理失败"})
+		c.JSON(http.StatusOK, response.NewStandardErrorResponse(
+			http.StatusOK,
+			"处理失败",
+			map[string]interface{}{"code": "FAIL"},
+		))
 	}
 }
 
@@ -353,7 +447,11 @@ func (h *PaymentHandler) HandleRefundCallback(c *gin.Context) {
 	_, err := c.GetRawData()
 	if err != nil {
 		h.logger.Error("Failed to get raw data", zap.Error(err))
-		c.JSON(http.StatusBadRequest, gin.H{"error": "获取数据失败"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"获取数据失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
@@ -373,14 +471,103 @@ func (h *PaymentHandler) HandleRefundCallback(c *gin.Context) {
 	if err != nil {
 		h.logger.Error("Failed to handle refund callback", zap.Error(err))
 		// 不同渠道可能需要不同的失败响应格式
-		c.JSON(http.StatusOK, gin.H{"code": "FAIL", "message": "处理失败"})
+		c.JSON(http.StatusOK, response.NewStandardErrorResponse(
+			http.StatusOK,
+			"处理失败",
+			map[string]interface{}{"code": "FAIL"},
+		))
 		return
 	}
 
 	// 不同渠道可能需要不同的成功响应格式
 	if success {
-		c.JSON(http.StatusOK, gin.H{"code": "SUCCESS", "message": "处理成功"})
+		c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"code": "SUCCESS", "message": "处理成功"}))
 	} else {
-		c.JSON(http.StatusOK, gin.H{"code": "FAIL", "message": "处理失败"})
+		c.JSON(http.StatusOK, response.NewStandardErrorResponse(
+			http.StatusOK,
+			"处理失败",
+			map[string]interface{}{"code": "FAIL"},
+		))
 	}
+}
+
+// ConfirmOfflinePayment 确认线下支付
+func (h *PaymentHandler) ConfirmOfflinePayment(c *gin.Context) {
+	type ConfirmOfflinePaymentRequest struct {
+		OrderID int64 `json:"order_id" binding:"required"`
+	}
+	var params ConfirmOfflinePaymentRequest
+	if err := c.ShouldBindJSON(&params); err != nil {
+		h.logger.Error("Invalid order ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"无效的订单ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+	orderID := params.OrderID
+	// 获取用户ID（从token中）
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"未授权访问",
+			nil,
+		))
+		return
+	}
+
+	// 确认线下支付
+	err := h.service.ConfirmOfflinePayment(context.Background(), orderID, userID)
+	if err != nil {
+		h.logger.Error("Failed to confirm offline payment", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"确认线下支付失败",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+	// 回调order服务
+	// 获取订单信息
+
+	// 验证支付所属用户
+	payments, err := h.service.GetPaymentsByOrderID(context.Background(), orderID)
+	if err != nil {
+		h.logger.Error("Failed to get payment", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"获取支付详情失败",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+	var payment *model.Payment
+	for _, p := range payments {
+		if p.Status == model.PaymentStatusPaid {
+			payment = p
+			break
+		}
+	}
+	_, err = orderservice.NewOrderServiceClient().OrderCallback(context.Background(), orderservice.PaymentCallbackRequest{
+		OrderID:       orderID,
+		PaymentMethod: string(payment.Channel),
+		TransactionID: payment.ChannelTradeNo,
+		Success:       true,
+		Amount:        payment.Amount,
+		Timestamp:     time.Now().Unix(),
+		Signature:     "_",
+	})
+	if err != nil {
+		h.logger.Error("Failed to callback order service", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"回调订单服务失败",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"success": true, "message": "线下支付确认成功"}))
 }

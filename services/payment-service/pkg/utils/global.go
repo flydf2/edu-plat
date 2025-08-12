@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"math/rand"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -18,4 +19,12 @@ func GetUserIDFromContext(c *gin.Context) (int64, bool) {
 		return 0, false
 	}
 	return userIDInt, true
+}
+
+func GenerateTransactionID() string {
+	return strconv.FormatInt(GetRandomInt64(), 10)
+}
+
+func GetRandomInt64() int64 {
+	return int64(rand.Intn(1000000000000000000))
 }

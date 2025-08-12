@@ -25,7 +25,7 @@ frontend/
 │   │       └── payment.ts  # 支付状态管理
 │   ├── components/
 │   │   └── Payment/
-│   │       ├── PaymentMethodSelector.vue  # 支付方式选择组件
+│   │       ├── PaymentChannelSelector.vue  # 支付方式选择组件
 │   │       ├── PaymentQRCode.vue         # 二维码支付组件
 │   │       └── PaymentResult.vue         # 支付结果展示组件
 │   └── views/
@@ -53,7 +53,7 @@ frontend/
 
 ```typescript
 // 支付方式枚举
-export enum PaymentMethod {
+export enum PaymentChannel {
   WECHAT = 'wechat',
   ALIPAY = 'alipay',
   CREDIT_CARD = 'credit_card',
@@ -82,7 +82,7 @@ export enum PaymentStatus {
   <el-dialog title="选择支付方式" v-model="dialogVisible" width="400px">
     <div class="payment-methods">
       <div
-        v-for="method in paymentMethods"
+        v-for="method in PaymentChannels"
         :key="method.code"
         class="payment-method-item"
         :class="{ active: selectedMethod === method.code }"
@@ -103,12 +103,12 @@ export enum PaymentStatus {
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { paymentAPI } from '@/api/payment'
-import { PaymentMethod } from '@/api/payment'
+import { PaymentChannel } from '@/api/payment'
 
-type PaymentMethodItem = {
+type PaymentChannelItem = {
   id: number
   name: string
-  code: PaymentMethod
+  code: PaymentChannel
   icon: string
   description: string
   is_active: boolean
@@ -117,17 +117,17 @@ type PaymentMethodItem = {
 }
 
 const dialogVisible = ref(false)
-const selectedMethod = ref<PaymentMethod>(PaymentMethod.WECHAT)
-const paymentMethods = ref<PaymentMethodItem[]>([])
+const selectedMethod = ref<PaymentChannel>(PaymentChannel.WECHAT)
+const PaymentChannels = ref<PaymentChannelItem[]>([])
 const orderId = ref(0)
 const amount = ref(0)
 const loading = ref(false)
 
 // 获取支付方式列表
-const fetchPaymentMethods = async () => {
+const fetchPaymentChannels = async () => {
   try {
-    const res = await paymentAPI.getPaymentMethods()
-    paymentMethods.value = res.data.filter(method => method.is_active)
+    const res = await paymentAPI.getPaymentChannels()
+    PaymentChannels.value = res.data.filter(method => method.is_active)
   } catch (error) {
     console.error('获取支付方式失败:', error)
     ElMessage.error('获取支付方式失败，请重试')
@@ -135,7 +135,7 @@ const fetchPaymentMethods = async () => {
 }
 
 // 选择支付方式
-const selectMethod = (code: PaymentMethod) => {
+const selectMethod = (code: PaymentChannel) => {
   selectedMethod.value = code
 }
 
@@ -154,7 +154,7 @@ const handlePayment = async () => {
     dialogVisible.value = false
 
     // 根据不同支付方式处理
-    if (selectedMethod.value === PaymentMethod.WECHAT || selectedMethod.value === PaymentMethod.ALIPAY) {
+    if (selectedMethod.value === PaymentChannel.WECHAT || selectedMethod.value === PaymentChannel.ALIPAY) {
       // 显示二维码支付组件
       emit('showQrCode', paymentResult.qr_code, paymentResult.pay_url)
     } else {
@@ -177,7 +177,7 @@ const openPaymentDialog = (id: number, payAmount: number) => {
 }
 
 onMounted(() => {
-  fetchPaymentMethods()
+  fetchPaymentChannels()
 })
 
 defineExpose({
@@ -266,8 +266,8 @@ export const paymentAPI = {
   },
 
   // 获取支付方式列表
-  getPaymentMethods: () => {
-    return Request<PaymentMethodItem[]>({
+  getPaymentChannels: () => {
+    return Request<PaymentChannelItem[]>({
       url: '/api/v1/payments/methods',
       method: 'get'
     })

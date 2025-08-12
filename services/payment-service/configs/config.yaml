@@ -41,3 +41,6 @@ payment:
     notify_url: http://localhost:8081/api/v1/payments/callback
   refund:
     notify_url: http://localhost:8081/api/v1/payments/refund/callback
+
+
+order_service_url: http://localhost:8085

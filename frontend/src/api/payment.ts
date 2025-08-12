@@ -67,7 +67,7 @@ paymentRequest.interceptors.response.use(
 )
 
 // 支付方式枚举
-export enum PaymentMethod {
+export enum PaymentChannel {
   WECHAT = 'wechat',
   ALIPAY = 'alipay',
   CREDIT_CARD = 'credit_card',
@@ -86,10 +86,10 @@ export enum PaymentStatus {
 }
 
 // 支付方式接口
-export interface PaymentMethodItem {
+export interface PaymentChannelItem {
   id: number
   name: string
-  code: PaymentMethod
+  code: PaymentChannel
   icon: string
   description: string
   is_active: boolean
@@ -100,7 +100,7 @@ export interface PaymentMethodItem {
 // 创建支付参数接口
 export interface CreatePaymentParams {
   order_id: number
-  payment_method: PaymentMethod
+  channel: PaymentChannel
   amount: number
   description?: string
 }
@@ -110,7 +110,7 @@ export interface PaymentResult {
   id: number
   order_id: number
   transaction_id: string
-  payment_method: PaymentMethod
+  payment_method: PaymentChannel
   amount: number
   status: PaymentStatus
   created_at: string
@@ -144,7 +144,7 @@ export interface PaymentRecord {
   order_id: number
   order_no: string
   transaction_id: string
-  payment_method: PaymentMethod
+  payment_method: PaymentChannel
   amount: number
   status: PaymentStatus
   created_at: string
@@ -191,8 +191,8 @@ export const paymentAPI = {
   },
 
   // 获取支付方式列表
-  getPaymentMethods: () => {
-    return paymentRequest<PaymentMethodItem[]>({
+  getPaymentChannels: () => {
+    return paymentRequest<{list: PaymentChannelItem[]}>({
       url: '/api/v1/payments/methods',
       method: 'get'
     })
@@ -216,27 +216,17 @@ export const paymentAPI = {
   },
 
   // 添加获取支付渠道凭证接口
-  // 获取支付渠道凭证
-  getPaymentCredentials: (orderId: number, paymentMethod: PaymentMethod) => {
-    return paymentRequest<{
-      credentials: string,
-      qr_code?: string,
-      expires_at: string
-    }>({
-      url: `/api/v1/payments/${orderId}/credentials`,
-      method: 'get',
-      params: {
-        payment_method: paymentMethod
-      }
-    })
-  },
+  
 
   // 添加线下支付确认接口
   // 确认线下支付
   confirmOfflinePayment: (orderId: number) => {
     return paymentRequest({
       url: `/api/v1/payments/${orderId}/confirm-offline`,
-      method: 'post'
+      method: 'post',
+      data: {
+        order_id: orderId
+      }
     })
   }
 }

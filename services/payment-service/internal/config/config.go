@@ -12,6 +12,8 @@ type Config struct {
 	JWT      JWTConfig      `mapstructure:"jwt"`
 	Log      LogConfig      `mapstructure:"log"`
 	Payment  PaymentConfig  `mapstructure:"payment"`
+
+	OrderServiceURL string `mapstructure:"order_service_url"`
 }
 
 // ServerConfig 服务器配置
@@ -48,8 +50,9 @@ type RedisConfig struct {
 
 // JWTConfig JWT配置
 type JWTConfig struct {
-	Secret    string `mapstructure:"secret"`
-	ExpiresIn string `mapstructure:"expires_in"`
+	Secret    string   `mapstructure:"secret"`
+	ExpiresIn string   `mapstructure:"expires_in"`
+	SkipPaths []string `mapstructure:"skip_paths"`
 }
 
 // LogConfig 日志配置

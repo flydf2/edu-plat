@@ -6,21 +6,21 @@
   width="500px"
   @close="handlePaymentCancel"
 >
-  <div v-if="paymentMethods.length > 0">
+  <div v-if="PaymentChannels.length > 0">
     <div class="payment-methods">
       <div
-        v-for="method in paymentMethods"
+        v-for="method in PaymentChannels"
         :key="method.id"
         class="payment-method-item"
-        :class="{ 'selected': selectedPaymentMethod === method.code }"
-        @click="handlePaymentMethodSelect(method.code)"
+        :class="{ 'selected': selectedPaymentChannel === method.code }"
+        @click="handlePaymentChannelSelect(method.code)"
       >
         <div class="method-icon">{{ method.name }}</div>
         <div class="method-name">{{ method.name }}</div>
       </div>
     </div>
 
-    <div v-if="selectedPaymentMethod === PaymentMethod.WECHAT" class="payment-content">
+    <div v-if="selectedPaymentChannel === PaymentChannel.WECHAT" class="payment-content">
       <h3>微信支付</h3>
       <div v-if="qrCodeUrl" class="qr-code-container">
         <img :src="qrCodeUrl" alt="微信支付二维码" class="qr-code" />
@@ -29,7 +29,7 @@
       <div v-else>加载二维码中...</div>
     </div>
 
-    <div v-else-if="selectedPaymentMethod === PaymentMethod.OFFLINE" class="payment-content">
+    <div v-else-if="selectedPaymentChannel === PaymentChannel.OFFLINE" class="payment-content">
       <h3>线下支付</h3>
       <p>请联系客服完成支付，或等待系统自动确认。</p>
       <div v-if="isCountdownVisible" class="countdown-container">
@@ -209,7 +209,7 @@ import { userAPI } from '@/api/user'
 // 确保userAPI类型正确
 import { enrollmentAPI } from '@/api/enrollment'
 import { orderAPI } from '@/api/order'
-import { paymentAPI, type PaymentMethod } from '@/api/payment'
+import { paymentAPI, type PaymentChannel } from '@/api/payment'
 import type { OrderStatus } from '@/api/order' // 导入OrderStatus类型
 
 // 常量定义
@@ -301,8 +301,8 @@ const reviewPagination = reactive<Pagination>({
 const isEnrolled = ref(false)
 const paymentStatus = ref<OrderStatus>() // 更新支付状态类型为OrderStatus
 const orderId = ref<number | null>(null) // 新增订单ID变量
-const paymentMethods = ref<{id: number, name: string, code: PaymentMethod, icon: string}[]>([])
-const selectedPaymentMethod = ref<PaymentMethod>('wechat' as PaymentMethod)
+const PaymentChannels = ref<{id: number, name: string, code: PaymentChannel, icon: string}[]>([])
+const selectedPaymentChannel = ref<PaymentChannel>('wechat' as PaymentChannel)
 const showPaymentDialog = ref(false)
 const qrCodeUrl = ref('')
 const offlinePaymentCountdown = ref(5)
@@ -537,14 +537,14 @@ const handlePayment = async () => {
   try {
     // 获取支付渠道信息
     ElMessage.info('获取支付渠道信息...')
-    const methodsResponse = await paymentAPI.getPaymentMethods()
+    const methodsResponse = await paymentAPI.getPaymentChannels()
     // 只筛选微信支付和线下支付
-    paymentMethods.value = methodsResponse.data.filter(method => 
-      method.code === PaymentMethod.WECHAT || method.code === PaymentMethod.OFFLINE
+    PaymentChannels.value = methodsResponse.data.filter(method => 
+      method.code === PaymentChannel.WECHAT || method.code === PaymentChannel.OFFLINE
     )
     
     // 默认选择微信支付
-    selectedPaymentMethod.value = PaymentMethod.WECHAT
+    selectedPaymentChannel.value = PaymentChannel.WECHAT
     
     // 显示支付渠道选择弹窗
     showPaymentDialog.value = true
@@ -555,8 +555,8 @@ const handlePayment = async () => {
 }
 
 // 处理支付方式选择
-const handlePaymentMethodSelect = async (method: PaymentMethod) => {
-  selectedPaymentMethod.value = method
+const handlePaymentChannelSelect = async (method: PaymentChannel) => {
+  selectedPaymentChannel.value = method
   
   if (!orderId.value) return
   
@@ -564,10 +564,10 @@ const handlePaymentMethodSelect = async (method: PaymentMethod) => {
     // 获取支付渠道凭证
     const credentialsResponse = await paymentAPI.getPaymentCredentials(orderId.value, method)
     
-    if (method === PaymentMethod.WECHAT) {
+    if (method === PaymentChannel.WECHAT) {
       // 微信支付展示二维码
       qrCodeUrl.value = credentialsResponse.data.qr_code || ''
-    } else if (method === PaymentMethod.OFFLINE) {
+    } else if (method === PaymentChannel.OFFLINE) {
       // 线下支付显示倒计时
       isCountdownVisible.value = true
       offlinePaymentCountdown.value = 5

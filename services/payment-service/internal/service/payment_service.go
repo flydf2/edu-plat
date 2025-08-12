@@ -31,4 +31,7 @@ type PaymentService interface {
 
 	// 获取支付状态
 	GetPaymentStatus(ctx context.Context, paymentID int64) (model.PaymentStatus, error)
+
+	// 确认线下支付
+	ConfirmOfflinePayment(ctx context.Context, orderID, userID int64) error
 }

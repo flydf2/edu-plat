@@ -376,7 +376,7 @@ type OrderResponse struct {
     TotalAmount    float64            `json:"total_amount"`
     Status         string             `json:"status"`
     PaymentStatus  string             `json:"payment_status"`
-    PaymentMethod  string             `json:"payment_method"`
+    PaymentChannel  string             `json:"payment_method"`
     TransactionID  string             `json:"transaction_id"`
     StartTime      time.Time          `json:"start_time"`
     EndTime        time.Time          `json:"end_time"`
