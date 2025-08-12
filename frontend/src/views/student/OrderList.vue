@@ -84,7 +84,7 @@
                   v-if="scope.row.status === 'pending'"
                   type="primary"
                   size="small"
-                  @click="payOrder(scope.row.id)"
+                  @click="openPaymentDialog(scope.row.id)"
                 >
                   支付
                 </el-button>
@@ -134,16 +134,64 @@
       </div>
     </div>
   </div>
+
+  <!-- 支付方式选择弹窗 -->
+  <el-dialog
+    v-model="showPaymentDialog"
+    title="选择支付方式"
+    width="500px"
+    @close="showPaymentDialog = false"
+  >
+    <div v-if="paymentChannels.length > 0">
+      <div class="payment-methods">
+        <div
+          v-for="method in paymentChannels"
+          :key="method.id"
+          class="payment-method-item"
+          :class="{ 'selected': selectedPaymentChannel === method.code }"
+          @click="handlePaymentChannelSelect(method.code)"
+        >
+          <div class="method-name">{{ method.name }}</div>
+        </div>
+      </div>
+
+      <div v-if="selectedPaymentChannel === 'wechat'" class="payment-content">
+        <h3>微信支付</h3>
+        <div v-if="qrCodeUrl" class="qr-code-container">
+          <img :src="qrCodeUrl" alt="微信支付二维码" class="qr-code" />
+          <p>请使用微信扫描二维码支付</p>
+        </div>
+        <div v-else>加载二维码中...</div>
+      </div>
+
+      <div v-else-if="selectedPaymentChannel === 'offline'" class="payment-content">
+        <h3>线下支付</h3>
+        <p>请联系客服完成支付，或等待系统自动确认。</p>
+        <div v-if="isCountdownVisible" class="countdown-container">
+          <p>系统将在 <el-countdown :seconds="offlinePaymentCountdown" @finish="handleOfflinePaymentConfirm" /></p>
+        </div>
+        <el-button @click="handleOfflinePaymentConfirm" v-else>
+          确认已支付
+        </el-button>
+      </div>
+    </div>
+    <div v-else>加载支付方式中...</div>
+    <template #footer>
+      <el-button @click="showPaymentDialog = false">取消</el-button>
+      <el-button type="primary" @click="handlePaymentConfirm">确认支付</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, nextTick, watch } from 'vue'
+import { ref, reactive, onMounted, nextTick, watch, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
 import { ElMessage, ElLoading, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
 import { orderAPI, OrderStatus } from '@/api/order'
 import { enrollmentAPI } from '@/api/enrollment'
+import { paymentAPI, PaymentChannel } from '@/api/payment'
 
 declare interface SearchForm {
   orderNo: string
@@ -193,6 +241,13 @@ const pagination = reactive<Pagination>({
   total: 0
 })
 const loading = ref(false)
+const showPaymentDialog = ref(false)
+const selectedOrderId = ref<number | null>(null)
+const paymentChannels = ref<{id: number, name: string, code: PaymentChannel, icon: string}[]>([])
+const selectedPaymentChannel = ref<PaymentChannel>('wechat')
+const qrCodeUrl = ref('')
+const isCountdownVisible = ref(false)
+const offlinePaymentCountdown = ref(180)
 
 // 状态名称映射
 const statusMap: Record<string, string> = {
@@ -273,6 +328,8 @@ const loadOrders = () => {
       }))
       pagination.total = response.data.total
       loading.value = false
+      // 更新图表
+      updateStatsChart()
     })
     .catch(error => {
       console.error('获取订单数据失败:', error)
@@ -284,26 +341,8 @@ const loadOrders = () => {
 // 搜索订单
 const searchOrders = () => {
   pagination.currentPage = 1
-  loadOrders() // 调用加载数据函数，它会处理搜索参数
+  loadOrders()
 }
-
-// 当搜索结果加载完成后更新图表
-const originalLoadOrders = loadOrders
-const loadOrdersWithChartUpdate = () => {
-  originalLoadOrders()
-  // 使用setTimeout确保在orders数据更新后再更新图表
-  setTimeout(() => {
-    updateStatsChart()
-  }, 600)
-}
-
-// 替换原始的loadOrders函数
-Object.defineProperty(window, 'loadOrders', {
-  value: loadOrdersWithChartUpdate
-})
-
-// 初始加载数据使用带图表更新的版本
-loadOrdersWithChartUpdate()
 
 // 重置搜索
 const resetSearch = () => {
@@ -313,51 +352,89 @@ const resetSearch = () => {
   searchOrders()
 }
 
-// 支付订单
-const payOrder = (orderId: number) => {
-  // 查找订单信息
-  const order = orders.value.find(o => o.id === orderId)
-  if (!order) {
-    ElMessage.error('未找到该订单')
-    return
-  }
-
-  // 实际应用中，这里应该调用支付API或跳转到支付页面
-  orderAPI.getOrderDetail(orderId)
-    .then(orderDetail => {
-      // 这里模拟跳转到支付页面
-      ElMessage.info(`跳转到支付页面，订单号: ${orderDetail.data.order_no}，金额: ￥${orderDetail.data.total_amount}`)
-      // 实际项目中，这里可以使用window.location.href跳转到支付页面
-      // window.location.href = `/payment?orderNo=${orderDetail.data.order_no}&amount=${orderDetail.data.total_amount}`
-
-      // 模拟支付成功后的回调处理
-      setTimeout(() => {
-        // 调用支付成功API
-        orderAPI.confirmOrder(orderId)
-          .then(() => {
-            ElMessage.success('订单支付成功')
-            // 支付成功后，自动报名课程
-            const courseId = orderDetail.data.items[0].course_id
-            enrollmentAPI.enrollCourse(courseId)
-              .then(() => {
-                ElMessage.success('已成功加入课程，现在可以开始学习了')
-                loadOrders() // 重新加载订单数据
-              })
-              .catch(error => {
-                console.error('报名课程失败:', error)
-                ElMessage.error('报名课程失败，请联系客服')
-              })
-          })
-          .catch(error => {
-            console.error('确认订单支付失败:', error)
-            ElMessage.error('支付失败，请重试')
-          })
-      }, 3000) // 模拟3秒后支付成功
+// 打开支付对话框
+const openPaymentDialog = (orderId: number) => {
+  selectedOrderId.value = orderId
+  // 获取支付渠道
+  paymentAPI.getPaymentMethods()
+    .then(response => {
+      paymentChannels.value = response.data.list.filter((method: any) => 
+        method.code === 'wechat' || method.code === 'offline'
+      )
+      selectedPaymentChannel.value = 'wechat'
+      showPaymentDialog.value = true
     })
     .catch(error => {
-        console.error('获取订单详情失败:', error)
-        ElMessage.error('获取订单详情失败')
+      console.error('获取支付渠道失败:', error)
+      ElMessage.error('获取支付渠道失败')
+    })
+}
+
+// 处理支付方式选择
+const handlePaymentChannelSelect = (channel: PaymentChannel) => {
+  selectedPaymentChannel.value = channel
+}
+
+// 处理支付确认
+const handlePaymentConfirm = () => {
+  if (!selectedOrderId.value) return
+
+  try {
+    // 创建支付
+    paymentAPI.createPayment({
+      order_id: selectedOrderId.value,
+      channel: selectedPaymentChannel.value,
+      amount: orders.value.find(o => o.id === selectedOrderId.value)?.price || 0
+    })
+    .then(response => {
+      if (selectedPaymentChannel.value === 'wechat') {
+        qrCodeUrl.value = response.data.qr_code || ''
+      } else if (selectedPaymentChannel.value === 'offline') {
+        isCountdownVisible.value = true
+        offlinePaymentCountdown.value = 180
+      }
+    })
+  } catch (error) {
+    console.error('创建支付失败:', error)
+    ElMessage.error('创建支付失败')
+  }
+}
+
+// 处理线下支付确认
+const handleOfflinePaymentConfirm = () => {
+  if (!selectedOrderId.value) return
+
+  try {
+    // 调用线下支付确认接口
+    paymentAPI.confirmOfflinePayment(selectedOrderId.value)
+      .then(() => {
+        // 确认订单
+        orderAPI.confirmOrder(selectedOrderId.value)
+          .then(() => {
+            paymentStatus.value = 'paid'
+            ElMessage.success('支付成功！')
+            // 关闭弹窗
+            showPaymentDialog.value = false
+            isCountdownVisible.value = false
+            // 支付成功后，自动报名课程
+            const order = orders.value.find(o => o.id === selectedOrderId.value)
+            if (order) {
+              enrollmentAPI.enrollCourse(order.courseId)
+                .then(() => {
+                  ElMessage.success('已成功加入课程，现在可以开始学习了')
+                  loadOrders() // 重新加载订单数据
+                })
+                .catch(error => {
+                  console.error('报名课程失败:', error)
+                  ElMessage.error('报名课程失败，请联系客服')
+                })
+            }
+          })
       })
+  } catch (error) {
+    console.error('确认线下支付失败:', error)
+    ElMessage.error('确认支付失败，请重试')
+  }
 }
 
 // 取消订单
@@ -428,35 +505,44 @@ const viewOrderDetail = (orderId: number) => {
 // 分页大小变化
 const handleSizeChange = (size: number) => {
   pagination.pageSize = size
-  loadOrders() // 模拟重新加载数据
+  loadOrders()
 }
 
 // 当前页码变化
 const handleCurrentChange = (current: number) => {
   pagination.currentPage = current
-  loadOrders() // 模拟重新加载数据
+  loadOrders()
 }
 
 // 生成订单状态统计数据
 const generateOrderStats = (orders: Order[]): OrderStats[] => {
-  const statusCounts: Record<string, number> = {}
-  const total = orders.length
+  const statusCounts: Record<string, number> = {};
+  const total = orders.length;
+  
+  // 初始化所有可能的状态
+  Object.values(OrderStatus).forEach(status => {
+    statusCounts[status] = 0;
+  });
   
   // 计算各状态订单数量
   orders.forEach(order => {
-    statusCounts[order.status] = (statusCounts[order.status] || 0) + 1
-  })
+    if (statusCounts.hasOwnProperty(order.status)) {
+      statusCounts[order.status]++;
+    }
+  });
   
   // 转换为统计数据
-  return Object.entries(statusCounts).map(([status, count]) => ({
-    status,
-    count,
-    percentage: total > 0 ? Math.round((count / total) * 100) : 0
-  }))
+  return Object.entries(statusCounts)
+    .filter(([_, count]) => count > 0)
+    .map(([status, count]) => ({
+      status,
+      count,
+      percentage: total > 0 ? Math.round((count / total) * 100) : 0
+    }));
 }
 
 // 初始化统计图表
-const initStatsChart = (orders: Order[]) => {
+const initStatsChart = () => {
   if (!statsChartRef.value) return
   
   // 销毁已存在的图表实例
@@ -467,16 +553,17 @@ const initStatsChart = (orders: Order[]) => {
   // 创建新的图表实例
   statsChartInstance.value = echarts.init(statsChartRef.value)
   
+  // 更新图表数据
+  updateStatsChart()
+}
+
+// 更新图表数据
+const updateStatsChart = () => {
+  if (!statsChartInstance.value || orders.value.length === 0) return
+  
   // 准备图表数据
-  const statsData = generateOrderStats(orders)
-  const statusMap: Record<string, string> = {
-    'pending': '待支付',
-    'paid': '已支付',
-    'cancelled': '已取消',
-    'completed': '已完成',
-    'refunded': '已退款'
-  }
-  const colors = ['#E6A23C', '#67C23A', '#F56C6C', '#409EFF', '#909399']
+  const statsData = generateOrderStats(orders.value)
+  const colors = ['#E6A23C', '#67C23A', '#F56C6C', '#409EFF', '#909399', '#722ED1', '#13C2C2']
   
   // 配置图表选项
   const option = {
@@ -537,22 +624,14 @@ const handleResize = () => {
   }
 }
 
-// 监听窗口大小变化
-watch(
-  () => window.innerWidth,
-  () => {
-    handleResize()
-  }
-)
-
 // 页面加载时初始化图表
 onMounted(() => {
   nextTick(() => {
-    if (orders.value.length > 0) {
-      initStatsChart(orders.value)
-    }
+    initStatsChart()
     window.addEventListener('resize', handleResize)
   })
+  // 初始加载数据
+  loadOrders()
 })
 
 // 组件卸载时清理
@@ -564,25 +643,12 @@ onUnmounted(() => {
   }
 })
 
-// 更新图表数据
-const updateStatsChart = () => {
-  if (orders.value.length > 0) {
-    initStatsChart(orders.value)
-  }
-}
-
-// 初始加载数据
-loadOrders()
-
 // 监听订单数据变化，更新图表
 watch(orders, (newOrders) => {
   if (newOrders.length > 0) {
     updateStatsChart()
   }
 })
-
-// 导入onUnmounted以支持组件卸载时的清理
-import { onUnmounted } from 'vue'
 </script>
 
 <style lang="scss" scoped>

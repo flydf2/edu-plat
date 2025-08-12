@@ -273,7 +273,7 @@ func (h *OrderHandler) GetUserOrders(c *gin.Context) {
 	}
 
 	responseData := gin.H{
-		"orders":   orders,
+		"list":     orders,
 		"total":    total,
 		"page":     page,
 		"pageSize": pageSize,
