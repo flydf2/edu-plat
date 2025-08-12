@@ -77,6 +77,25 @@ export interface Course {
   rating?: number
 }
 
+export interface Student {
+  id: number
+  name: string
+  email: string
+  enrolledAt: string
+  progress: number
+  lastActive: string
+}
+
+export interface Review {
+  id: number
+  student: {
+    name: string
+    avatar: string
+  }
+  rating: number
+  content: string
+  createdAt: string
+}
 // 创建课程参数接口
 export interface CreateCourseParams {
   title: string
@@ -141,6 +160,31 @@ export interface CreateLessonParams {
   sort_order: number
 }
 
+export interface CreateCourseParamsExt {
+  chapter_id: number
+  title: string
+  description?: string
+  duration: number
+  video_url?: string
+  sort_order: number
+
+  detail: string
+  price: number
+  cover_image: string
+  category_id: number
+  status: string
+  outline: {
+      title: string
+      sort_order: number
+      lessons: {
+        title: string
+        sort_order: number
+        duration: number
+      }[]
+    }
+}
+
+
 // 更新课时参数接口
 export interface UpdateLessonParams extends Partial<CreateLessonParams> {
   id: number
@@ -196,6 +240,13 @@ export interface SearchCourseParams {
 }
 
 export const courseAPI = {
+  createCourseExt: (data: any) => {
+    return courseRequest<Course>({
+      url: '/api/v1/courses/ext',
+      method: 'post',
+      data
+    })
+  },
   // 创建课程
   createCourse: (data: CreateCourseParams) => {
     return courseRequest<Course>({
@@ -410,5 +461,21 @@ export const courseAPI = {
         method: 'delete'
       }
     )
+  },
+
+  // getCourseStudents  
+  getCourseStudents: (courseId: number) => {
+    return courseRequest<Student[]>({
+      url: `/api/v1/courses/${courseId}/students`,
+      method: 'get'
+    })
+  },
+  // getCourseStudents  
+  getCourseReviews: (courseId: number) => {
+    return courseRequest<Review[]>({
+      url: `/api/v1/courses/${courseId}/reviews`,
+      method: 'get'
+    })
   }
+  
 }

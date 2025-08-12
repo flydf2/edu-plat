@@ -21,6 +21,8 @@ type CourseHandler struct {
 	service service.CourseService
 }
 
+// GetCourseStudents 获取课程
+
 // NewCourseHandler 创建课程处理器实例
 func NewCourseHandler(service service.CourseService) *CourseHandler {
 	return &CourseHandler{
@@ -46,7 +48,7 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 	protected := router.Group("/courses")
 	protected.Use(authMiddleware.JWTAuth())
 	{
-		protected.POST("", h.CreateCourse)
+		protected.POST("/ext", h.CreateCourseExt)
 		protected.POST("/", h.CreateCourse)
 		protected.PUT("/:id", h.UpdateCourse)
 		protected.DELETE("/:id", h.DeleteCourse)
@@ -56,7 +58,41 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		protected.POST("/:id/status", h.UpdateCourseStatus)
 		protected.GET("/:id/check-enrollment", h.CheckEnrollmentStatus)
 		protected.GET("/user/teacher", h.GetTeacherCourses)
+		protected.GET("/:id/reviews", h.GetCourseReviews)
+		protected.GET("/:id/students", h.GetCourseStudents)
 	}
+}
+
+// CreateCourseExt
+func (h *CourseHandler) CreateCourseExt(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	var course model.Course
+	if err := c.ShouldBindJSON(&course); err != nil {
+		log.Error("Invalid course creation request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+	if course.TeacherID == 0 {
+		teacherID, _ := utils.GetUserIDFromContext(c)
+		course.TeacherID = teacherID
+	}
+
+	if err := h.service.CreateCourse(c.Request.Context(), &course); err != nil {
+		log.Error("Failed to create course", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to create course",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(course))
 }
 
 // CreateCourse 创建课程
@@ -638,4 +674,99 @@ func (h *CourseHandler) GetTeacherCourses(c *gin.Context) {
 		"page":     page,
 		"pageSize": pageSize,
 	}))
+}
+
+// GetCourseStudents 获取课程报名的学生用户信息
+func (h *CourseHandler) GetCourseStudents(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取课程ID
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	// 获取过滤参数
+	status := c.Query("status")
+	filters := make(map[string]interface{})
+	if status != "" {
+		filters["status"] = status
+	}
+
+	// 调用service层获取学生信息
+	students, total, err := h.service.GetCourseStudents(c.Request.Context(), courseID, page, pageSize, filters)
+	if err != nil {
+		log.Error("Failed to get course students", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get course students",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 返回响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":     students,
+		"total":    total,
+		"page":     page,
+		"pageSize": pageSize,
+	}))
+}
+
+func (h *CourseHandler) GetCourseReviews(c *gin.Context) {
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":     []map[string]interface{}{},
+		"total":    0,
+		"page":     1,
+		"pageSize": 10,
+	}))
+	return
+	// log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// // 获取课程ID
+	// courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	// if err != nil {
+	// 	log.Error("Invalid course ID", zap.Error(err))
+	// 	c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+	// 		http.StatusBadRequest,
+	// 		"Invalid course ID",
+	// 		map[string]interface{}{"error": err.Error()},
+	// 	))
+	// 	return
+	// }
+
+	// // 获取分页参数
+	// page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	// pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	// // 调用service层获取评论
+	// // reviews, total, err := h.service.GetCourseReviews(c.Request.Context(), courseID, page, pageSize)
+	// // if err != nil {
+	// // 	log.Error("Failed to get course reviews", zap.Error(err))
+	// // 	c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+	// // 		http.StatusInternalServerError,
+	// // 		"Failed to get course reviews",
+	// // 		map[string]interface{}{"error": err.Error()},
+	// // 	))
+	// // 	return
+	// // }
+
+	// // 返回响应
+	// c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+	// 	"list":     reviews,
+	// 	"total":    total,
+	// 	"page":     page,
+	// 	"pageSize": pageSize,
+	// }))
 }

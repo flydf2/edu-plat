@@ -38,6 +38,8 @@ type CourseRepository interface {
 	CheckEnrollment(ctx context.Context, userID, courseID int64) (bool, error)
 	// 获取课程下的章节
 	GetChapters(ctx context.Context, courseID int64) ([]*model.Chapter, error)
+	// GetCourseStudents 获取课程报名的学生用户信息
+	GetCourseStudents(ctx context.Context, courseID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error)
 }
 
 // courseRepository 课程仓库实现

@@ -23,9 +23,6 @@ type Course struct {
 	StartDate     time.Time `gorm:"index:idx_start_date" json:"start_date"` // 课程开始时间
 	EndDate       time.Time `gorm:"index:idx_end_date" json:"end_date"`     // 课程结束时间
 
-	CreatedAt time.Time      `json:"created_at"`
-	UpdatedAt time.Time      `json:"updated_at"`
-	DeletedAt gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
 }
 
 // Chapter 章节模型

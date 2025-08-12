@@ -2,11 +2,21 @@
   <div class="create-course-page">
     <div class="container">
       <div class="page-header">
-        <h1>创建新课程</h1>
-        <p>填写课程信息并发布</p>
+        <h1>{{ courseId ? '编辑课程' : '创建新课程' }}</h1>
+        <p>{{ courseId ? '修改课程信息' : '填写课程信息并发布' }}</p>
       </div>
 
       <div class="course-form-container">
+        <!-- 加载状态 -->
+        <div v-if="loading" class="loading-container">
+          <el-loading :fullscreen="false" /> Loading...
+        </div>
+
+        <!-- 错误提示 -->
+        <div v-if="errorMessage" class="error-message">
+          <el-alert :message="errorMessage" type="error" show-icon closable @close="errorMessage = ''" /> 
+        </div>
+
         <el-card title="课程基本信息" class="course-card">
           <el-form
             :model="courseForm"
@@ -14,17 +24,14 @@
             :rules="courseRules"
             label-width="120px"
             class="course-form"
+            :disabled="loading"
           >
             <el-form-item label="课程名称" prop="title">
               <el-input v-model="courseForm.title" placeholder="请输入课程名称" />
             </el-form-item>
             <el-form-item label="课程分类" prop="category">
               <el-select v-model="courseForm.category" placeholder="请选择课程分类">
-                <el-option label="数学" value="math"></el-option>
-                <el-option label="英语" value="english"></el-option>
-                <el-option label="编程" value="programming"></el-option>
-                <el-option label="物理" value="physics"></el-option>
-                <el-option label="化学" value="chemistry"></el-option>
+                <el-option v-for="category in categories" :key="category.id" :label="category.name" :value="category.id.toString()"></el-option>
               </el-select>
             </el-form-item>
             <el-form-item label="课程难度" prop="level">
@@ -50,6 +57,7 @@
                   :auto-upload="false"
                   :on-change="handleImageChange"
                   :show-file-list="false"
+                  :disabled="loading"
                 >
                   <img
                     v-if="courseForm.image"
@@ -75,12 +83,12 @@
             </el-form-item>
             <el-form-item label="课程详情" prop="detail">
               <div class="editor-container">
-                <!-- 这里是富文本编辑器的占位，实际应用中可以使用TinyMCE、Quill等 -->
-                <el-input
-                  v-model="courseForm.detail"
-                  type="textarea"
-                  placeholder="请输入课程详情"
-                  rows="8"
+                <!-- 富文本编辑器 -->
+                <QuillEditor
+                  v-model:content="courseForm.detail"
+                  :options="editorOptions"
+                  class="quill-editor"
+                  :disabled="loading"
                 />
               </div>
             </el-form-item>
@@ -91,8 +99,8 @@
               </el-radio-group>
             </el-form-item>
             <el-form-item>
-              <el-button type="primary" @click="submitCourseForm">提交</el-button>
-              <el-button @click="resetCourseForm">取消</el-button>
+              <el-button type="primary" @click="submitCourseForm" :loading="loading">提交</el-button>
+              <el-button @click="resetCourseForm" :disabled="loading">取消</el-button>
             </el-form-item>
           </el-form>
         </el-card>
@@ -105,6 +113,7 @@
                   v-model="section.title"
                   placeholder="输入章节标题"
                   class="section-title-input"
+                  :disabled="loading"
                 />
                 <div class="section-actions">
                   <el-button
@@ -112,6 +121,7 @@
                     type="text"
                     size="small"
                     @click="moveSectionUp(sectionIndex)"
+                    :disabled="loading"
                   >
                     <el-icon><ArrowUp /></el-icon> 上移
                   </el-button>
@@ -120,6 +130,7 @@
                     type="text"
                     size="small"
                     @click="moveSectionDown(sectionIndex)"
+                    :disabled="loading"
                   >
                     <el-icon><ArrowDown /></el-icon> 下移
                   </el-button>
@@ -127,6 +138,7 @@
                     type="text"
                     size="small"
                     @click="removeSection(sectionIndex)"
+                    :disabled="loading"
                   >
                     <el-icon><Delete /></el-icon> 删除
                   </el-button>
@@ -142,6 +154,7 @@
                     v-model="lesson.title"
                     placeholder="输入课时标题"
                     class="lesson-title-input"
+                    :disabled="loading"
                   />
                   <div class="lesson-actions">
                     <el-button
@@ -149,6 +162,7 @@
                       type="text"
                       size="small"
                       @click="moveLessonUp(sectionIndex, lessonIndex)"
+                      :disabled="loading"
                     >
                       <el-icon><ArrowUp /></el-icon> 上移
                     </el-button>
@@ -157,6 +171,7 @@
                       type="text"
                       size="small"
                       @click="moveLessonDown(sectionIndex, lessonIndex)"
+                      :disabled="loading"
                     >
                       <el-icon><ArrowDown /></el-icon> 下移
                     </el-button>
@@ -164,6 +179,7 @@
                       type="text"
                       size="small"
                       @click="removeLesson(sectionIndex, lessonIndex)"
+                      :disabled="loading"
                     >
                       <el-icon><Delete /></el-icon> 删除
                     </el-button>
@@ -174,6 +190,7 @@
                   size="small"
                   @click="addLesson(sectionIndex)"
                   class="add-lesson-btn"
+                  :disabled="loading"
                 >
                   <el-icon><Plus /></el-icon> 添加课时
                 </el-button>
@@ -184,6 +201,7 @@
               size="small"
               @click="addSection"
               class="add-section-btn"
+              :disabled="loading"
             >
               <el-icon><Plus /></el-icon> 添加章节
             </el-button>
@@ -195,10 +213,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, reactive, onMounted, computed } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { Upload, ArrowUp, ArrowDown, Delete, Plus } from '@element-plus/icons-vue'
-import { ElMessage, ElForm } from 'element-plus'
+import { ElMessage, ElForm, ElLoading } from 'element-plus'
+import { QuillEditor } from '@vueup/vue-quill'
+import '@vueup/vue-quill/dist/vue-quill.snow.css'
+import { courseAPI } from '@/api/course'
+import { fileAPI } from '@/api/file'
+
 
 declare interface CourseForm {
   title: string
@@ -225,9 +248,17 @@ declare interface UploadFile {
   uid: string
   name: string
   url?: string
+  raw?: File
+}
+
+declare interface Category {
+  id: number
+  name: string
 }
 
 const router = useRouter()
+const route = useRoute()
+const courseId = computed(() => route.params.id as string | undefined)
 const courseForm = reactive<CourseForm>({
   title: '',
   category: '',
@@ -248,42 +279,118 @@ const courseForm = reactive<CourseForm>({
 })
 const fileList = ref<UploadFile[]>([])
 const courseFormRef = ref<InstanceType<typeof ElForm>>()
+const loading = ref(false)
+const errorMessage = ref('')
+const categories = ref<Category[]>([])
+const editorOptions = {
+  theme: 'snow',
+  modules: {
+    toolbar: [
+      ['bold', 'italic', 'underline', 'strike'],
+      [{ color: [] }, { background: [] }],
+      [{ font: [] }],
+      [{ align: [] }],
+      ['link', 'image'],
+      ['clean']
+    ]
+  }
+}
 
 // 验证规则
 const courseRules = {
   title: [{ required: true, message: '请输入课程名称', trigger: 'blur' }],
   category: [{ required: true, message: '请选择课程分类', trigger: 'change' }],
   level: [{ required: true, message: '请选择课程难度', trigger: 'change' }],
-  price: [
-    { required: true, message: '请输入课程价格', trigger: 'blur' },
-    { type: 'number', message: '请输入有效的数字', trigger: 'blur' },
-    { min: 0, message: '价格不能为负数', trigger: 'blur' }
-  ],
+  // price: [
+  //   { required: true, message: '请输入课程价格', trigger: 'blur' },
+  //   { type: 'number', message: '请输入有效的数字', trigger: 'blur' },
+  //   { min: 0, message: '价格不能为负数', trigger: 'blur' }
+  // ],
   description: [{ required: true, message: '请输入课程简介', trigger: 'blur' }],
   detail: [{ required: true, message: '请输入课程详情', trigger: 'blur' }]
 }
 
-// 处理图片上传
-const handleImageChange = (file: UploadFile) => {
-  // 实际应用中，这里应该上传文件到服务器
-  // 模拟上传成功
-  const reader = new FileReader()
-  reader.onload = (e) => {
-    courseForm.image = e.target?.result as string
-    fileList.value = [file]
+// 上传文件到服务器
+const uploadFile = async (file: File): Promise<string> => {
+  loading.value = true
+  try {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('type', 'course_cover')
+
+    const response = await fileAPI.upload(formData)
+
+    loading.value = false
+    return response.data.url
+  } catch (error) {
+    loading.value = false
+    errorMessage.value = '文件上传失败，请重试'
+    throw error
   }
-  reader.readAsDataURL(file.raw as Blob)
+}
+
+// 处理图片上传
+const handleImageChange = async (file: UploadFile) => {
+  try {
+    if (file.raw) {
+      // 上传文件到服务器
+      const imageUrl = await uploadFile(file.raw)
+      courseForm.image = imageUrl
+      fileList.value = [file]
+    }
+  } catch (error) {
+    console.error('图片上传失败:', error)
+  }
 }
 
 // 提交课程表单
-const submitCourseForm = () => {
-  courseFormRef.value?.validate((valid) => {
-    if (valid) {
-      // 实际应用中，这里应该调用API提交表单
-      ElMessage.success('课程创建成功')
-      router.push('/teacher/courses')
+const submitCourseForm = async () => {
+  loading.value = true
+  try {
+    await courseFormRef.value?.validate()
+
+    // 处理课程大纲格式
+    const formattedOutline = courseForm.outline.map((section, index) => ({
+      title: section.title,
+      sort_order: index + 1,
+      lessons: section.lessons.map((lesson, lessonIndex) => ({
+        title: lesson.title,
+        sort_order: lessonIndex + 1,
+        duration: 0 // 默认时长
+      }))
+    }))
+
+    // 准备提交数据
+    const submitData = {
+      title: courseForm.title,
+      description: courseForm.description,
+      detail: courseForm.detail,
+      price: courseForm.price,
+      cover_image: courseForm.image,
+      category_id: parseInt(courseForm.category),
+      status: courseForm.status,
+      outline: formattedOutline
     }
-  })
+
+    // 调用API提交或更新课程
+    if (courseId.value) {
+      await courseAPI.updateCourse({
+        id: Number(courseId.value),
+        ...submitData
+      })
+      ElMessage.success('课程更新成功')
+    } else {
+      await courseAPI.createCourseExt(submitData)
+      ElMessage.success('课程创建成功')
+    }
+
+    router.push('/teacher/courses')
+  } catch (error) {
+    console.error('提交课程失败:', error)
+    errorMessage.value = courseId.value ? '更新课程失败，请检查表单数据并重试' : '提交课程失败，请检查表单数据并重试'
+  } finally {
+    loading.value = false
+  }
 }
 
 // 重置课程表单
@@ -297,7 +404,28 @@ const resetCourseForm = () => {
       ]
     }
   ]
+  fileList.value = []
+  errorMessage.value = ''
 }
+
+// 获取课程分类
+const fetchCategories = async () => {
+  try {
+    const response = await courseAPI.getCourseCategories()
+    categories.value = response.data.list
+  } catch (error) {
+    console.error('获取课程分类失败:', error)
+    errorMessage.value = '获取课程分类失败，请刷新页面重试'
+  }
+}
+
+// 组件挂载时获取课程分类和课程数据
+onMounted(() => {
+  fetchCategories()
+  if (courseId.value) {
+    fetchCourseData()
+  }
+})
 
 // 添加章节
 const addSection = () => {
@@ -373,6 +501,51 @@ const moveLessonDown = (sectionIndex: number, lessonIndex: number) => {
     section.lessons[lessonIndex + 1] = temp
   }
 }
+
+// 加载课程数据
+const fetchCourseData = async () => {
+  if (!courseId.value) return
+
+  loading.value = true
+  try {
+    const response = await courseAPI.getCourseDetail(Number(courseId.value))
+    const course = response.data
+
+    // 填充课程基本信息
+    courseForm.title = course.title
+    courseForm.category = course.category_id.toString()
+    courseForm.level = course.level
+    courseForm.price = course.price
+    courseForm.image = course.cover_image
+    courseForm.description = course.description
+    courseForm.detail = course.detail
+    courseForm.status = course.status
+
+    // 处理课程大纲
+    if (course.outline && Array.isArray(course.outline)) {
+      courseForm.outline = course.outline.map(section => ({
+        title: section.title,
+        lessons: section.lessons.map(lesson => ({
+          title: lesson.title
+        }))
+      }))
+    }
+
+    // 设置文件列表
+    if (courseForm.image) {
+      fileList.value = [{
+        uid: Date.now().toString(),
+        name: 'cover.jpg',
+        url: courseForm.image
+      }]
+    }
+  } catch (error) {
+    console.error('获取课程数据失败:', error)
+    errorMessage.value = '获取课程数据失败，请刷新页面重试'
+  } finally {
+    loading.value = false
+  }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -408,6 +581,27 @@ const moveLessonDown = (sectionIndex: number, lessonIndex: number) => {
   border-radius: 8px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
   padding: 20px;
+  position: relative;
+}
+
+/* 加载状态样式 */
+.loading-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(255, 255, 255, 0.8);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+  border-radius: 8px;
+}
+
+/* 错误提示样式 */
+.error-message {
+  margin-bottom: 20px;
 }
 
 .course-card,
@@ -466,10 +660,15 @@ const moveLessonDown = (sectionIndex: number, lessonIndex: number) => {
 
 .editor-container {
   width: 100%;
-  min-height: 300px;
+  min-height: 400px;
   border: 1px solid #dcdcdc;
   border-radius: 4px;
   overflow: hidden;
+}
+
+.quill-editor {
+  height: 100%;
+  min-height: 400px;
 }
 
 .outline-editor {

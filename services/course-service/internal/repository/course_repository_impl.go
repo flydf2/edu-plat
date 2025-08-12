@@ -51,7 +51,7 @@ func (r *courseRepository) GetCourseList(ctx context.Context, page, pageSize int
 	page = int(math.Max(0, float64(page-1)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
-	offset := page  * pageSize
+	offset := page * pageSize
 	if err := query.Offset(offset).Limit(pageSize).Find(&courses).Error; err != nil {
 		log.Error("Failed to get course list", zap.Error(err))
 		return nil, 0, err
@@ -317,7 +317,7 @@ func (r *courseRepository) SearchCourses(ctx context.Context, keyword string, pa
 	page = int(math.Max(0, float64(page-1)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
-	offset := page  * pageSize
+	offset := page * pageSize
 
 	if err := query.Offset(offset).Limit(pageSize).Find(&courses).Error; err != nil {
 		log.Error("Failed to search courses", zap.Error(err), zap.String("keyword", keyword))
@@ -345,12 +345,44 @@ func (r *courseRepository) GetUserEnrollments(ctx context.Context, userID int64,
 	}
 
 	// 分页查询
-	offset := page  * pageSize
+	offset := page * pageSize
 	if err := query.Offset(offset).Limit(pageSize).Preload("Course").Find(&enrollments).Error; err != nil {
 		log.Error("Failed to get user enrollments", zap.Error(err), zap.Int64("userID", userID))
 		return nil, 0, err
 	}
 
 	log.Info("Get user enrollments successfully", zap.Int64("userID", userID), zap.Int("page", page), zap.Int("pageSize", pageSize))
+	return enrollments, total, nil
+}
+
+// GetCourseStudents 获取课程报名的学生用户信息
+func (r *courseRepository) GetCourseStudents(ctx context.Context, courseID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	var enrollments []*model.Enrollment
+	var total int64
+
+	// 构建查询
+	query := r.db.WithContext(ctx).Model(&model.Enrollment{}).Where("course_id = ?", courseID)
+	// 应用筛选条件
+	for key, value := range filters {
+		query = query.Where(key, value)
+	}
+
+	// 获取总数
+	if err := query.Count(&total).Error; err != nil {
+		log.Error("Failed to count course students", zap.Error(err), zap.Int64("courseID", courseID))
+		return nil, 0, err
+	}
+	page = int(math.Max(0, float64(page-1)))
+	pageSize = int(math.Max(1, float64(pageSize)))
+	// 分页查询
+	offset := page * pageSize
+	if err := query.Offset(offset).Limit(pageSize).Find(&enrollments).Error; err != nil {
+		log.Error("Failed to get course students", zap.Error(err), zap.Int64("courseID", courseID))
+		return nil, 0, err
+	}
+
+	log.Info("Get course students successfully", zap.Int64("courseID", courseID), zap.Int("page", page), zap.Int("pageSize", pageSize))
 	return enrollments, total, nil
 }

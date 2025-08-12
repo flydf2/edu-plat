@@ -39,6 +39,8 @@ type CourseService interface {
 	GetUserEnrollments(ctx context.Context, userID int64, page, pageSize int) ([]*model.Enrollment, int64, error)
 	// 获取推荐课程
 	GetRecommendedCourses(ctx context.Context, userID int64, page, pageSize int) ([]*model.Course, int64, error)
+	// GetCourseStudents 获取课程报名的学生用户信息
+	GetCourseStudents(ctx context.Context, courseID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error)
 }
 
 // courseService 课程服务实现

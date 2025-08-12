@@ -5,13 +5,17 @@
       <el-button @click="goBack" icon="ArrowLeft">返回课程列表</el-button>
     </div>
 
-    <div v-if="course" class="course-content">
+    <!-- 错误提示 -->
+    <div v-if="error" class="error-message">
+      <el-alert :message="error" type="error" show-icon closable />
+    </div>
+
+    <div v-if="!loading && course" class="course-content">
       <!-- 课程基本信息 -->
       <el-card class="course-info-card">
         <div class="course-header">
           <div class="course-image">
-            <img :src="course.cover" :alt="course.title" />
-          </div>
+            <img :src="course.cover" :alt="course.title" />          </div>
           <div class="course-basic-info">
             <h1>{{ course.title }}</h1>
             <div class="course-meta">
@@ -99,7 +103,7 @@
                 <el-button type="primary" @click="addChapter">添加章节</el-button>
               </div>
               
-              <div class="chapters-list">
+              <div class="chapters-list" v-if="course.chapters.length > 0">
                 <div 
                   v-for="(chapter, index) in course.chapters" 
                   :key="chapter.id"
@@ -123,6 +127,9 @@
                     </div>
                   </div>
                 </div>
+              </div>
+              <div v-else class="empty-state">
+                <p>暂无章节，请点击添加章节按钮创建</p>
               </div>
             </div>
           </el-tab-pane>
@@ -175,7 +182,7 @@
                 </div>
               </div>
               
-              <div class="reviews-list">
+              <div class="reviews-list" v-if="reviews.length > 0">
                 <div v-for="review in reviews" :key="review.id" class="review-item">
                   <div class="review-header">
                     <div class="student-info">
@@ -189,6 +196,9 @@
                   </div>
                   <p class="review-content">{{ review.content }}</p>
                 </div>
+              </div>
+              <div v-else class="empty-state">
+                <p>暂无学生评价</p>
               </div>
             </div>
           </el-tab-pane>
@@ -214,7 +224,7 @@
     </div>
 
     <!-- 加载状态 -->
-    <div v-else class="loading-container">
+    <div v-if="loading" class="loading-container">
       <el-skeleton :rows="10" animated />
     </div>
   </div>
@@ -225,7 +235,9 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, User, Money, Star, View, Search } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import * as courseAPI from '@/api/course'
+import { courseAPI } from '@/api/course'
+import { enrollmentAPI } from '@/api/enrollment'
+
 
 // 定义类型
 interface Course {
@@ -341,9 +353,14 @@ const toggleCourseStatus = async () => {
 
     // 调用API切换课程状态
     const newStatus = course.value.status === 'published' ? 'offline' : 'published'
-    await courseAPI.updateCourseStatus(course.value.id, newStatus)
+    if (course.value.status === 'published') {
+      await courseAPI.unpublishCourse(course.value.id)
+      ElMessage.success('课程已下架') 
+    } else {
+      await courseAPI.publishCourse(course.value.id)
+      ElMessage.success('课程已发布')
+    }
     course.value.status = newStatus
-    ElMessage.success(course.value.status === 'published' ? '课程已发布' : '课程已下架')
   } catch {
     // 用户取消
   }
@@ -367,10 +384,10 @@ const deleteChapter = async (chapterId: number) => {
       type: 'warning'
     })
 
-    // 调用API删除章节
-    await courseAPI.deleteChapter(chapterId)
     // 更新本地数据
     if (course.value) {
+      // 调用API删除章节
+      await courseAPI.deleteChapter(course.value.id, chapterId)
       course.value.chapters = course.value.chapters.filter(chapter => chapter.id !== chapterId)
     }
     ElMessage.success('章节已删除')
@@ -469,6 +486,10 @@ defineExpose({
   margin-bottom: 20px;
 }
 
+.error-message {
+  margin-bottom: 20px;
+}
+
 .course-info-card {
   margin-bottom: 20px;
 }
@@ -504,6 +525,7 @@ defineExpose({
   align-items: center;
   gap: 15px;
   margin-bottom: 15px;
+  flex-wrap: wrap;
 }
 
 .meta-item {
@@ -520,6 +542,7 @@ defineExpose({
 .course-actions {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .stats-cards {
@@ -704,6 +727,14 @@ defineExpose({
   align-items: center;
   justify-content: center;
   color: #909399;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 0;
+  color: #909399;
+  background-color: #F5F7FA;
+  border-radius: 8px;
 }
 
 .loading-container {
