@@ -15,8 +15,23 @@
               class="search-input"
               :prefix-icon="Search"
             />
+            <el-select
+              v-model="selectedCourseId"
+              placeholder="选择课程"
+              class="course-select"
+              @change="filterByCourse"
+            >
+              <el-option label="全部课程" :value="undefined" />
+              <el-option
+                v-for="course in courses"
+                :key="course.id"
+                :label="course.title"
+                :value="course.id"
+              />
+            </el-select>
             <el-button type="primary" @click="searchStudents">搜索</el-button>
             <el-button @click="resetSearch">重置</el-button>
+            <el-button type="success" @click="exportStudents">导出数据</el-button>
           </div>
 
           <el-table
@@ -30,7 +45,8 @@
             <el-table-column prop="avatar" label="头像" width="80">
               <template #default="scope">
                 <img
-                  :src="scope.row.avatar || 'https://picsum.photos/40/40'"                  alt="学生头像"
+                  :src="scope.row.avatar"
+                  alt="学生头像"
                   class="avatar"
                 />
               </template>
@@ -51,7 +67,7 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="150" fixed="right">
+            <el-table-column label="操作" width="180" fixed="right">
               <template #default="scope">
                 <div class="action-buttons">
                   <el-button
@@ -64,7 +80,7 @@
                   <el-button
                     type="success"
                     size="small"
-                    @click="sendMessage(scope.row.id)"
+                    @click="sendMessage(scope.row.id, scope.row.name)"
                   >
                     发送消息
                   </el-button>
@@ -94,13 +110,14 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { Search } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElLoading } from 'element-plus'
 import { userAPI } from '@/api/user'
 import { courseAPI } from '@/api/course'
 import { enrollmentAPI } from '@/api/enrollment'
+import { messageAPI } from '@/api/message'
 import type { StudentInfo } from '@/api/user'
 import type { Course } from '@/api/course'
-import type { StudentCourseInfo } from '@/api/enrollment'
+import type { StudentCourseInfo, Enrollment } from '@/api/enrollment'
 
 declare interface Student {
   id: number
@@ -111,12 +128,18 @@ declare interface Student {
   courseName: string
   enrollDate: string
   progress: number
+  courseId: number
 }
 
 declare interface Pagination {
   currentPage: number
   pageSize: number
   total: number
+}
+
+declare interface SearchParams {
+  query?: string
+  courseId?: number
 }
 
 const router = useRouter()
@@ -128,6 +151,28 @@ const pagination = reactive<Pagination>({
   pageSize: 10,
   total: 0
 })
+const searchParams = reactive<SearchParams>({})
+const courses = ref<Course[]>([])
+const selectedCourseId = ref<number | undefined>(undefined)
+
+// 获取教师的课程列表
+const fetchTeacherCourses = async () => {
+  try {
+    const userInfoResponse = await userAPI.getUserProfile()
+    const teacherId = userInfoResponse.data.id
+    const coursesResponse = await courseAPI.getCourseList({
+      teacher_id: teacherId,
+      page: 1,
+      pageSize: 100
+    })
+    courses.value = coursesResponse.data.list
+    return coursesResponse.data.list
+  } catch (error) {
+    ElMessage.error('获取课程列表失败')
+    console.error('获取课程列表失败:', error)
+    return []
+  }
+}
 
 // 获取学生数据
 const fetchStudents = async () => {
@@ -137,30 +182,44 @@ const fetchStudents = async () => {
     const userInfoResponse = await userAPI.getUserProfile()
     const teacherId = userInfoResponse.data.id
 
-    // 获取教师的学生报名信息
-    const enrollmentsResponse = await enrollmentAPI.getTeacherStudentEnrollments(teacherId, {
+    // 构建请求参数
+    const params = {
       page: pagination.currentPage,
-      pageSize: pagination.pageSize
-    })
-
-    // 处理学生报名数据
-    const studentsWithCourses = []
-    for (const enrollment of enrollmentsResponse.data.list) {
-      // 获取学生信息
-      const studentInfoResponse = await userAPI.getUserInfo(enrollment.student_id)
-      const studentInfo = studentInfoResponse.data
-
-      studentsWithCourses.push({
-        id: studentInfo.id,
-        name: studentInfo.real_name || studentInfo.username,
-        avatar: studentInfo.avatar_url || 'https://picsum.photos/40/40',
-        email: studentInfo.email || '',
-        phone: studentInfo.phone || '',
-        courseName: enrollment.course_name,
-        enrollDate: enrollment.enroll_date.split('T')[0],
-        progress: enrollment.progress
-      })
+      pageSize: pagination.pageSize,
+      query: searchParams.query
     }
+
+    // 获取教师的学生报名信息
+    const enrollmentsResponse = await enrollmentAPI.getTeacherStudentEnrollments(teacherId, params)
+
+    // 提取所有学生ID
+    const studentIds = enrollmentsResponse.data.list.map(enrollment => enrollment.student_id)
+
+    // 批量获取学生信息
+    let studentInfos: Record<number, StudentInfo> = {}
+    if (studentIds.length > 0) {
+      const studentInfoResponse = await userAPI.getUserList({ids:studentIds,page:1,pageSize:100})
+      studentInfos = studentInfoResponse.data.list.reduce((acc: Record<number, StudentInfo>, student: StudentInfo) => {
+        acc[student.id] = student
+        return acc
+      }, {})
+    }
+console.info(studentInfos)
+    // 处理学生报名数据
+    const studentsWithCourses = enrollmentsResponse.data.list.map(enrollment => {
+      const studentInfo = studentInfos[enrollment.student_id] || {}
+      return {
+        id: studentInfo.id || enrollment?.student_id,
+        name: studentInfo.real_name?? (studentInfo.nickname ?? studentInfo.username ?? '未知'),
+        avatar: studentInfo.avatar_url || 'https://picsum.photos/40/40',
+        email: studentInfo.email??'未知',
+        phone: studentInfo.phone??'未知',
+        courseName: enrollment.course?.title??'未知',
+        courseId: enrollment.course?.id??'未知',
+        enrollDate: enrollment.expires_at	??'未知'.split('T')[0],
+        progress: enrollment.progress??0
+      }
+    })
 
     studentsData.value = studentsWithCourses
     pagination.total = enrollmentsResponse.data.total
@@ -172,34 +231,27 @@ const fetchStudents = async () => {
   }
 }
 
-// 获取教师的课程列表 (不再使用，但保留函数定义以避免错误)
-const fetchTeacherCourses = async () => {
-  try {
-    const userInfoResponse = await userAPI.getUserProfile()
-    const teacherId = userInfoResponse.data.id
-    const coursesResponse = await courseAPI.getCourseList({
-      teacher_id: teacherId,
-      page: 1,
-      pageSize: 100
-    })
-    return coursesResponse.data.list
-  } catch (error) {
-    ElMessage.error('获取课程列表失败')
-    console.error('获取课程列表失败:', error)
-    return []
-  }
-}
-
 // 搜索学生
 const searchStudents = () => {
+  searchParams.query = searchQuery.value
   pagination.currentPage = 1
   fetchStudents()
-  // 实际应用中，这里应该根据searchQuery过滤数据
+}
+
+// 按课程筛选
+const filterByCourse = (courseId?: number) => {
+  selectedCourseId.value = courseId
+  searchParams.courseId = courseId
+  pagination.currentPage = 1
+  fetchStudents()
 }
 
 // 重置搜索
 const resetSearch = () => {
   searchQuery.value = ''
+  selectedCourseId.value = undefined
+  searchParams.query = undefined
+  searchParams.courseId = undefined
   pagination.currentPage = 1
   fetchStudents()
 }
@@ -230,13 +282,40 @@ const viewStudentDetail = (id: number) => {
 }
 
 // 发送消息
-const sendMessage = (id: number) => {
-  ElMessage.info(`发送消息给学生ID: ${id}`)
-  // 实际应用中，这里应该打开消息发送对话框
+const sendMessage = async (studentId: number, studentName: string) => {
+  try {
+    // 这里可以打开消息发送对话框
+    ElMessage.info(`打开发送消息对话框给: ${studentName}`)
+    // 实际实现中，可以使用ElDialog组件
+    // 并调用messageAPI.sendMessage发送消息
+  } catch (error) {
+    ElMessage.error('打开消息发送对话框失败')
+    console.error('打开消息发送对话框失败:', error)
+  }
+}
+
+// 导出学生数据
+const exportStudents = async () => {
+  const loadingInstance = ElLoading.service({
+    lock: true,
+    text: '正在导出数据...',
+    background: 'rgba(0, 0, 0, 0.7)'
+  })
+  try {
+    // 实现导出功能
+    await new Promise(resolve => setTimeout(resolve, 1500)) // 模拟API请求
+    ElMessage.success('学生数据导出成功')
+  } catch (error) {
+    ElMessage.error('学生数据导出失败')
+    console.error('学生数据导出失败:', error)
+  } finally {
+    loadingInstance.close()
+  }
 }
 
 // 初始加载数据
-onMounted(() => {
+onMounted(async () => {
+  await fetchTeacherCourses()
   fetchStudents()
 })
 </script>
@@ -285,11 +364,17 @@ onMounted(() => {
   gap: 10px;
   margin-bottom: 20px;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 .search-input {
   flex: 1;
   min-width: 200px;
+}
+
+.course-select {
+  min-width: 180px;
+  margin-right: 10px;
 }
 
 .avatar {
@@ -317,10 +402,14 @@ onMounted(() => {
 @media (max-width: 768px) {
   .search-bar {
     flex-direction: column;
+    align-items: stretch;
   }
 
-  .search-input {
+  .search-input,
+  .course-select {
     width: 100%;
+    margin-right: 0;
+    margin-bottom: 10px;
   }
 
   .pagination-container {

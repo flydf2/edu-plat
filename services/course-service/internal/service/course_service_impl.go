@@ -255,3 +255,17 @@ func (s *courseService) GetCourseStudents(ctx context.Context, courseID int64, p
 	log.Info("Get course students successfully", zap.Int64("courseID", courseID), zap.Int("page", page), zap.Int("pageSize", pageSize), zap.Int64("total", total))
 	return enrollments, total, nil
 }
+
+// GetTeacherCourseStudents 获取指定老师所有课程的学生信息
+func (s *courseService) GetTeacherCourseStudents(ctx context.Context, teacherID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	enrollments, total, err := s.repo.GetTeacherCourseStudents(ctx, teacherID, page, pageSize, filters)
+	if err != nil {
+		log.Error("Failed to get teacher course students", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, 0, err
+	}
+
+	log.Info("Get teacher course students successfully", zap.Int64("teacherID", teacherID), zap.Int("page", page), zap.Int("pageSize", pageSize), zap.Int64("total", total))
+	return enrollments, total, nil
+}

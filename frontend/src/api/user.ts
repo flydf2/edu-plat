@@ -135,6 +135,11 @@ export interface StudentInfo {
   learning_goals: string
   created_at: string
   updated_at: string
+  email?: string
+  phone?: string
+  name?: string
+  nickname?: string
+  username?: string
 }
 
 // 更新学生信息参数接口
@@ -174,7 +179,8 @@ export const userAPI = {
   },
 
   // 用户列表
-  getUserList: (params: { page: number, pageSize: number, role?: string, status?: string }) => {
+  getUserList: (params: { page: number, pageSize: number, role?: string, status?: string,ids?:number[] }) => {
+    params.ids = params.ids?.filter(id => id !== undefined)
     return userRequest<{ list: UserInfo[], total: number, page: number, size: number }>({
       url: '/api/v1/users',
       method: 'get',
@@ -240,7 +246,7 @@ export const userAPI = {
   // 获取教师信息
   getTeacherInfo: (userId: number) => {
     return userRequest<TeacherInfo>({
-      url: `/api/v1/teachers/${userId}`,
+      url: `/api/v1/teachers/${userId}/profile`,
       method: 'get'
     });
   },
@@ -257,7 +263,7 @@ export const userAPI = {
   // 更新教师信息
   updateTeacherInfo: (userId: number, data: Partial<TeacherInfo>) => {
     return userRequest<TeacherInfo>({
-      url: `/api/v1/teachers/${userId}`,
+      url: `/api/v1/teachers/${userId}/profile`,
       method: 'put',
       data
     });
@@ -266,7 +272,7 @@ export const userAPI = {
   // 获取学生信息
   getStudentInfo: (userId: number) => {
     return userRequest<StudentInfo>({
-      url: `/api/v1/students/${userId}`,
+      url: `/api/v1/students/${userId}/profile`,
       method: 'get'
     });
   },
@@ -297,7 +303,7 @@ export const userAPI = {
       completed_courses: number,
       pending_assignments: number
     }>({
-      url: `/api/v1/students/${studentId}/learning-stats`,
+      url: `/api/v1/courses/students/${studentId}/learning-stats`,
       method: 'get'
     })
   },
@@ -307,7 +313,7 @@ export const userAPI = {
     return userRequest<{
       average_score: number
     }>({
-      url: `/api/v1/students/${studentId}/average-score`,
+      url: `/api/v1/courses/students/${studentId}/average-score`,
       method: 'get'
     })
   },

@@ -39,8 +39,16 @@ type CourseService interface {
 	GetUserEnrollments(ctx context.Context, userID int64, page, pageSize int) ([]*model.Enrollment, int64, error)
 	// 获取推荐课程
 	GetRecommendedCourses(ctx context.Context, userID int64, page, pageSize int) ([]*model.Course, int64, error)
-	// GetCourseStudents 获取课程报名的学生用户信息
+	// 获取课程报名的学生用户信息
 	GetCourseStudents(ctx context.Context, courseID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error)
+	// 获取指定老师所有课程的学生信息
+	GetTeacherCourseStudents(ctx context.Context, teacherID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error)
+	// 获取指定学生的所有报课信息
+	GetStudentEnrollments(ctx context.Context, studentID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error)
+	// 获取学生学习统计
+	GetLearningStats(ctx context.Context, studentID int64) (map[string]interface{}, error)
+	// 获取学生平均成绩
+	GetStudentAverageScore(ctx context.Context, studentID int64) (float64, error)
 }
 
 // courseService 课程服务实现
@@ -53,4 +61,19 @@ func NewCourseService(repo repository.CourseRepository) CourseService {
 	return &courseService{
 		repo: repo,
 	}
+}
+
+// GetStudentEnrollments 获取指定学生的所有报课信息
+func (s *courseService) GetStudentEnrollments(ctx context.Context, studentID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error) {
+	return s.repo.GetStudentEnrollments(ctx, studentID, page, pageSize, filters)
+}
+
+// GetLearningStats 获取学生学习统计
+func (s *courseService) GetLearningStats(ctx context.Context, studentID int64) (map[string]interface{}, error) {
+	return s.repo.GetLearningStats(ctx, studentID)
+}
+
+// GetStudentAverageScore 获取学生平均成绩
+func (s *courseService) GetStudentAverageScore(ctx context.Context, studentID int64) (float64, error) {
+	return s.repo.GetStudentAverageScore(ctx, studentID)
 }

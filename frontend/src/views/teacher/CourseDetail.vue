@@ -10,9 +10,17 @@
       <el-alert :message="error" type="error" show-icon closable />
     </div>
 
-    <div v-if="!loading && course" class="course-content">
+    <div v-if="!loading" class="course-content">
+      <!-- 添加调试信息展示 -->
+      <div v-if="debugInfo" class="debug-info">
+        <el-card>
+          <h3>调试信息</h3>
+          <pre>{{ debugInfo }}</pre>
+        </el-card>
+      </div>
+
       <!-- 课程基本信息 -->
-      <el-card class="course-info-card">
+      <el-card v-if="course" class="course-info-card">
         <div class="course-header">
           <div class="course-image">
             <img :src="course.cover" :alt="course.title" />          </div>
@@ -42,7 +50,7 @@
       </el-card>
 
       <!-- 统计数据 -->
-      <div class="stats-cards">
+      <div v-if="course" class="stats-cards">
         <el-card class="stat-card">
           <div class="stat-content">
             <div class="stat-icon">
@@ -93,7 +101,7 @@
       </div>
 
       <!-- 详细信息标签页 -->
-      <el-card class="detail-tabs">
+      <el-card v-if="course" class="detail-tabs">
         <el-tabs v-model="activeTab" type="border-card">
           <!-- 课程章节 -->
           <el-tab-pane label="课程章节" name="chapters">
@@ -103,7 +111,7 @@
                 <el-button type="primary" @click="addChapter">添加章节</el-button>
               </div>
               
-              <div class="chapters-list" v-if="course.chapters.length > 0">
+              <div class="chapters-list" v-if="course.chapters && course.chapters.length > 0">
                 <div 
                   v-for="(chapter, index) in course.chapters" 
                   :key="chapter.id"
@@ -210,11 +218,11 @@
               <div class="charts-container">
                 <div class="chart-item">
                   <h4>学习进度分布</h4>
-                  <div class="chart" id="progressChart"></div>
+                  <div ref="progressChartRef" class="chart"></div>
                 </div>
                 <div class="chart-item">
                   <h4>收入趋势</h4>
-                  <div class="chart" id="earningsChart"></div>
+                  <div ref="earningsChartRef" class="chart"></div>
                 </div>
               </div>
             </div>
@@ -227,16 +235,17 @@
     <div v-if="loading" class="loading-container">
       <el-skeleton :rows="10" animated />
     </div>
-  </div>
+    </div>  
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, User, Money, Star, View, Search } from '@element-plus/icons-vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, ElAlert } from 'element-plus'
 import { courseAPI } from '@/api/course'
 import { enrollmentAPI } from '@/api/enrollment'
+import * as echarts from 'echarts'
 
 
 // 定义类型
@@ -292,6 +301,7 @@ const enrolledStudents = ref<Student[]>([])
 const reviews = ref<Review[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
+const debugInfo = ref<string | null>(null)
 
 // 计算属性
 const filteredStudents = computed(() => {
@@ -366,15 +376,8 @@ const toggleCourseStatus = async () => {
   }
 }
 
-const addChapter = () => {
-  // 添加章节逻辑
-  ElMessage.info('添加章节功能开发中')
-}
 
-const editChapter = (chapter: any) => {
-  // 编辑章节逻辑
-  ElMessage.info('编辑章节功能开发中')
-}
+
 
 const deleteChapter = async (chapterId: number) => {
   try {
@@ -404,15 +407,133 @@ const formatDate = (dateStr: string) => {
   return new Date(dateStr).toLocaleDateString()
 }
 
+// 图表相关变量
+const progressChartRef = ref<HTMLDivElement | null>(null)
+const earningsChartRef = ref<HTMLDivElement | null>(null)
+const progressChart = ref<echarts.ECharts | null>(null)
+const earningsChart = ref<echarts.ECharts | null>(null)
+
+// 模拟数据 - 实际项目中应从API获取
+const progressData = [
+  { name: '0-20%', value: 15 },
+  { name: '20-40%', value: 25 },
+  { name: '40-60%', value: 30 },
+  { name: '60-80%', value: 20 },
+  { name: '80-100%', value: 10 }
+]
+
+const earningsData = [
+  { month: '1月', revenue: 12000 },
+  { month: '2月', revenue: 15000 },
+  { month: '3月', revenue: 18000 },
+  { month: '4月', revenue: 16000 },
+  { month: '5月', revenue: 22000 },
+  { month: '6月', revenue: 25000 }
+]
+
+// 初始化图表
+const initCharts = () => {
+  // 学习进度分布图表
+  if (progressChartRef.value) {
+    progressChart.value = echarts.init(progressChartRef.value)
+    progressChart.value.setOption({
+      tooltip: {
+        trigger: 'item'
+      },
+      legend: {
+        top: '5%',
+        left: 'center'
+      },
+      series: [
+        {
+          name: '学习进度',
+          type: 'pie',
+          radius: ['40%', '70%'],
+          avoidLabelOverlap: false,
+          itemStyle: {
+            borderRadius: 10,
+            borderColor: '#fff',
+            borderWidth: 2
+          },
+          label: {
+            show: false,
+            position: 'center'
+          },
+          emphasis: {
+            label: {
+              show: true,
+              fontSize: '18',
+              fontWeight: 'bold'
+            }
+          },
+          labelLine: {
+            show: false
+          },
+          data: progressData
+        }
+      ]
+    })
+  }
+
+  // 收入趋势图表
+  if (earningsChartRef.value) {
+    earningsChart.value = echarts.init(earningsChartRef.value)
+    earningsChart.value.setOption({
+      tooltip: {
+        trigger: 'axis'
+      },
+      grid: {
+        left: '3%',
+        right: '4%',
+        bottom: '3%',
+        containLabel: true
+      },
+      xAxis: [
+        {
+          type: 'category',
+          data: earningsData.map(item => item.month),
+          axisTick: {
+            alignWithLabel: true
+          }
+        }
+      ],
+      yAxis: [
+        {
+          type: 'value'
+        }
+      ],
+      series: [
+        {
+          name: '收入',
+          type: 'bar',
+          barWidth: '60%',
+          data: earningsData.map(item => item.revenue)
+        }
+      ]
+    })
+  }
+}
+
+// 窗口大小改变时重绘图表
+const handleResize = () => {
+  if (progressChart.value) progressChart.value.resize()
+  if (earningsChart.value) earningsChart.value.resize()
+}
+
 // 加载数据
 const loadCourseData = async () => {
   loading.value = true
   error.value = null
+  debugInfo.value = null
   try {
     const courseId = Number(route.params.id)
     if (isNaN(courseId)) {
       throw new Error('无效的课程ID')
     }
+
+    // 添加调试日志
+    console.log('加载课程数据，课程ID:', courseId)
+    debugInfo.value = `加载课程数据，课程ID: ${courseId}`
 
     // 并行加载数据
     const [courseRes, studentsRes, reviewsRes] = await Promise.all([
@@ -420,6 +541,12 @@ const loadCourseData = async () => {
       courseAPI.getCourseStudents(courseId),
       courseAPI.getCourseReviews(courseId)
     ])
+
+    // 添加调试日志查看API响应
+    console.log('课程详情API响应:', courseRes)
+    console.log('学生列表API响应:', studentsRes)
+    console.log('章节数据:', courseRes.data.chapters)
+    debugInfo.value += `\n课程详情API响应: ${JSON.stringify(courseRes.data)}\n学生列表API响应: ${JSON.stringify(studentsRes.data)}\n章节数据: ${JSON.stringify(courseRes.data.chapters)}`
 
     // 处理课程数据
     course.value = {
@@ -437,18 +564,93 @@ const loadCourseData = async () => {
     }
 
     // 处理学生数据
-    enrolledStudents.value = studentsRes.data || []
+    // 修正：API返回的是包含list的对象，需要正确提取
+    enrolledStudents.value = studentsRes.data?.list || []
+    // 转换学生数据结构以匹配模板需求
+    enrolledStudents.value = enrolledStudents.value.map(student => ({
+      id: student.user_id,
+      name: student.user?.name || '未知',
+      email: student.user?.email || '未知',
+      enrolledAt: student.created_at || '',
+      progress: student.progress || 0,
+      lastActive: student.updated_at || ''
+    }))
+
+    console.log('处理后的学生数据:', enrolledStudents.value)
+    console.log('处理后的章节数据:', course.value.chapters)
+    debugInfo.value += `\n处理后的学生数据: ${JSON.stringify(enrolledStudents.value)}\n处理后的章节数据: ${JSON.stringify(course.value.chapters)}`
 
     // 处理评价数据
     reviews.value = reviewsRes.data || []
 
+    // 延迟初始化图表，确保DOM已经渲染
+    nextTick(() => {
+      initCharts()
+      window.addEventListener('resize', handleResize)
+    })
+
   } catch (err) {
     error.value = err instanceof Error ? err.message : '加载课程数据失败'
     ElMessage.error(error.value)
+    console.error('加载课程数据失败:', err)
+    debugInfo.value += `\n加载课程数据失败: ${err instanceof Error ? err.message : '未知错误'}`
   } finally {
     loading.value = false
+    console.log('加载完成，loading:', loading.value)
+    debugInfo.value += `\n加载完成，loading: ${loading.value}`
   }
 }
+
+// 章节管理功能
+const addChapter = async () => {
+  if (!course.value) return
+
+  try {
+    const result = await ElMessageBox.prompt('请输入章节标题', '添加章节', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消'
+    })
+
+    const newChapter = await courseAPI.createChapter({
+      course_id: course.value.id,
+      title: result.value,
+      sort_order: course.value.chapters.length + 1
+    })
+
+    if (course.value.chapters) {
+      course.value.chapters.push({
+        id: newChapter.data.id,
+        title: newChapter.data.title,
+        lessons: []
+      })
+    }
+    ElMessage.success('章节添加成功')
+  } catch (error) {
+    // 用户取消或添加失败
+  }
+}
+
+const editChapter = async (chapter: any) => {
+  try {
+    const result = await ElMessageBox.prompt('编辑章节标题', '编辑章节', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      inputValue: chapter.title
+    })
+
+    await courseAPI.updateChapter({
+      id: chapter.id,
+      course_id: course.value?.id || 0,
+      title: result.value
+    })
+
+    chapter.title = result.value
+    ElMessage.success('章节编辑成功')
+  } catch (error) {
+    // 用户取消或编辑失败
+  }
+}
+
 
 // 初始化
 onMounted(() => {

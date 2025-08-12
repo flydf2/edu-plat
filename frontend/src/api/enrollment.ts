@@ -82,6 +82,16 @@ export interface StudentCourseInfo {
   course_name: string
   enroll_date: string
   progress: number
+  course?: {
+    id: number
+    title: string
+    description: string
+    cover: string
+    price: number
+    teacher_id: number
+    teacher_name: string
+  }
+  expires_at: string
 }
 
 export const enrollmentAPI = {
@@ -112,7 +122,7 @@ export const enrollmentAPI = {
 
   updateEnrollmentStatus: (enrollmentId: number, data: { status: string }) => {
     return enrollmentRequest<Enrollment>({
-      url: `/api/v1/enrollments/${enrollmentId}/status`,
+      url: `/api/v1/courses/enrollments/${enrollmentId}/status`,
       method: 'put',
       data
     })
@@ -134,7 +144,7 @@ export const enrollmentAPI = {
       list: Enrollment[],
       total: number
     }>({
-      url: `/api/v1/enrollments/students/${studentId}`,
+      url: `/api/v1/courses/students/${studentId}`,
       method: 'get'
     })
   },
@@ -145,7 +155,7 @@ export const enrollmentAPI = {
       list: StudentCourseInfo[],
       total: number
     }>({
-      url: `/api/v1/enrollments/teachers/${teacherId}/students`,
+      url: `/api/v1/courses/teachers/${teacherId}/students`,
       method: 'get',
       params
     })
@@ -154,7 +164,7 @@ export const enrollmentAPI = {
   // 更新学生课程进度
   updateProgress: (enrollmentId: number, data: { progress: number }) => {
     return enrollmentRequest<Enrollment>({
-      url: `/api/v1/enrollments/${enrollmentId}/progress`,
+      url: `/api/v1/courses/${enrollmentId}/progress`,
       method: 'put',
       data
     })

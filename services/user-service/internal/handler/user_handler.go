@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request"
@@ -154,6 +155,19 @@ func (h *UserHandler) ListUsers(c *gin.Context) {
 	pageSize, _ := strconv.Atoi(c.Query("pageSize"))
 	role := c.Query("role")
 	status := c.Query("status")
+	idsStr := c.Query("ids")
+
+	// 解析ids参数
+	var ids []int64
+	if idsStr != "" {
+		idStrs := strings.Split(idsStr, ",")
+		for _, idStr := range idStrs {
+			id, err := strconv.ParseInt(idStr, 10, 64)
+			if err == nil {
+				ids = append(ids, id)
+			}
+		}
+	}
 
 	// 默认值
 	if page <= 0 {
@@ -163,7 +177,7 @@ func (h *UserHandler) ListUsers(c *gin.Context) {
 		pageSize = 10
 	}
 
-	users, total, err := h.userService.ListUsers(c.Request.Context(), page, pageSize, role, status)
+	users, total, err := h.userService.ListUsers(c.Request.Context(), page, pageSize, role, status, ids)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "获取失败", err))
 		return

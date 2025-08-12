@@ -26,7 +26,8 @@ type UserService interface {
 	// 上传头像
 	UploadAvatar(ctx context.Context, userID int64, avatarURL string) (*model.User, error)
 	// 用户列表
-	ListUsers(ctx context.Context, page, pageSize int, role, status string) ([]*model.User, int64, error)
+// 支持通过ids参数获取指定用户信息
+ListUsers(ctx context.Context, page, pageSize int, role, status string, ids []int64) ([]*model.User, int64, error)
 	// 删除用户
 	DeleteUser(ctx context.Context, userID int64) error
 }
@@ -162,8 +163,8 @@ func (s *userService) UploadAvatar(ctx context.Context, userID int64, avatarURL 
 }
 
 // ListUsers 用户列表
-func (s *userService) ListUsers(ctx context.Context, page, pageSize int, role, status string) ([]*model.User, int64, error) {
-	return s.userRepo.List(ctx, page, pageSize, role, status)
+func (s *userService) ListUsers(ctx context.Context, page, pageSize int, role, status string, ids []int64) ([]*model.User, int64, error) {
+	return s.userRepo.List(ctx, page, pageSize, role, status, ids)
 }
 
 // DeleteUser 删除用户

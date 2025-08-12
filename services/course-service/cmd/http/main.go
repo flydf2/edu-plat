@@ -42,6 +42,9 @@ func main() {
 	// if err := migrations.RunMigrations(db); err != nil {
 	// 	logger.Fatal("Failed to run database migrations", zap.Error(err))
 	// }
+	// if err := migrations.RunMigrationsScoreRecords(db); err != nil {
+	// 	logger.Fatal("Failed to run score records migrations", zap.Error(err))
+	// }
 	// logger.Info("Database migrations completed successfully")
 
 	// 初始化Redis

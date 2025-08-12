@@ -328,6 +328,57 @@ func (r *courseRepository) SearchCourses(ctx context.Context, keyword string, pa
 	return courses, total, nil
 }
 
+// GetTeacherCourseStudents 获取指定老师所有课程的学生
+func (r *courseRepository) GetTeacherCourseStudents(ctx context.Context, teacherID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	var enrollments []*model.Enrollment
+	var total int64
+
+	// 首先获取老师的所有课程ID
+	var courseIDs []int64
+	if err := r.db.WithContext(ctx).Model(&model.Course{}).
+		Where("teacher_id = ?", teacherID).
+		Pluck("id", &courseIDs).Error; err != nil {
+		log.Error("Failed to get course IDs by teacher ID", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, 0, err
+	}
+
+	if len(courseIDs) == 0 {
+		log.Info("No courses found for teacher", zap.Int64("teacherID", teacherID))
+		return []*model.Enrollment{}, 0, nil
+	}
+
+	// 构建查询
+	query := r.db.WithContext(ctx).Model(&model.Enrollment{}).
+		Where("course_id IN ?", courseIDs).
+		Preload("Course")
+
+	// 应用过滤条件
+	for key, value := range filters {
+		query = query.Where(fmt.Sprintf("%s = ?", key), value)
+	}
+
+	// 获取总数
+	if err := query.Count(&total).Error; err != nil {
+		log.Error("Failed to count enrollments", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, 0, err
+	}
+
+	// 统一分页处理
+	page = int(math.Max(0, float64(page-1)))
+	pageSize = int(math.Max(1, float64(pageSize)))
+	// 分页查询
+	offset := page * pageSize
+	if err := query.Offset(offset).Limit(pageSize).Find(&enrollments).Error; err != nil {
+		log.Error("Failed to get enrollments", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, 0, err
+	}
+
+	log.Info("Get teacher course students successfully", zap.Int64("teacherID", teacherID), zap.Int("page", page), zap.Int("pageSize", pageSize), zap.Int64("total", total))
+	return enrollments, total, nil
+}
+
 // GetUserEnrollments 获取学员已报名课程
 func (r *courseRepository) GetUserEnrollments(ctx context.Context, userID int64, page, pageSize int) ([]*model.Enrollment, int64, error) {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)

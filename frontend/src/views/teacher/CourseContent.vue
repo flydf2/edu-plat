@@ -191,6 +191,7 @@ const chapters = ref<Chapter[]>([])
 
 // 弹窗状态
 const chapterDialogVisible = ref(false)
+
 const lessonDialogVisible = ref(false)
 const chapterDialogTitle = ref('添加章节')
 const lessonDialogTitle = ref('添加课时')
@@ -243,7 +244,7 @@ const loadCourseInfo = async () => {
 // 加载章节列表
 const loadChapters = async () => {
   try {
-    const response = await courseAPI.getChapters(courseId.value)
+    const response = await courseAPI.getCourseChapters(Number(courseId.value))
     // 初始化展开状态
     const chaptersWithExpanded = response.data.map(chapter => ({
       ...chapter,
@@ -299,4 +300,228 @@ const deleteChapter = async (index: number) => {
   const chapter = chapters.value[index]
   try {
     await ElMessageBox.confirm(
-      `确定要删除章节
+      `确定要删除章节《${chapter.title}》吗？删除后将无法恢复。`,
+      '确认删除',
+      { type: 'warning' }
+    )
+    await courseAPI.deleteChapter(Number(courseId.value),chapter.id)
+    chapters.value.splice(index, 1)
+    ElMessage.success('章节删除成功')
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('章节删除失败')
+      console.error('Failed to delete chapter:', error)
+    }
+  }
+}
+
+// 保存章节
+const saveChapter = async () => {
+  try {
+    await chapterFormRef.value.validate()
+    if (editingChapterIndex.value === -1) {
+      // 添加新章节
+      const response = await courseAPI.createChapter({
+        courseId: courseId.value,
+        title: chapterForm.title,
+        description: chapterForm.description
+      })
+      chapters.value.push({
+        ...response.data,
+        expanded: true,
+        lessons: []
+      })
+      ElMessage.success('章节添加成功')
+    } else {
+      // 编辑现有章节
+      const chapter = chapters.value[editingChapterIndex.value]
+      const response = await courseAPI.updateChapter({
+        id: chapter.id,
+        title: chapterForm.title,
+        description: chapterForm.description
+      })
+      chapters.value[editingChapterIndex.value] = {
+        ...chapter,
+        ...response.data
+      }
+      ElMessage.success('章节更新成功')
+    }
+    chapterDialogVisible.value = false
+  } catch (error) {
+    if (typeof error === 'string') {
+      ElMessage.error(error)
+    } else {
+      ElMessage.error('保存章节失败')
+      console.error('Failed to save chapter:', error)
+    }
+  }
+}
+
+// 添加课时
+const addLesson = (chapterIndex: number) => {
+  lessonDialogTitle.value = '添加课时'
+  lessonForm.title = ''
+  lessonForm.type = 'video'
+  lessonForm.content = ''
+  lessonForm.duration = 0
+  lessonForm.isFree = false
+  editingLessonChapterIndex.value = chapterIndex
+  editingLessonIndex.value = -1
+  videoFileList.value = []
+  documentFileList.value = []
+  lessonDialogVisible.value = true
+}
+
+// 编辑课时
+const editLesson = (chapterIndex: number, lessonIndex: number) => {
+  lessonDialogTitle.value = '编辑课时'
+  const lesson = chapters.value[chapterIndex].lessons[lessonIndex]
+  lessonForm.title = lesson.title
+  lessonForm.type = lesson.type
+  lessonForm.content = lesson.content
+  lessonForm.duration = lesson.duration
+  lessonForm.isFree = lesson.isFree
+  editingLessonChapterIndex.value = chapterIndex
+  editingLessonIndex.value = lessonIndex
+  // 初始化文件列表
+  videoFileList.value = lesson.type === 'video' ? [{ name: lesson.title, url: lesson.content }] : []
+  documentFileList.value = lesson.type === 'document' ? [{ name: lesson.title, url: lesson.content }] : []
+  lessonDialogVisible.value = true
+}
+
+// 删除课时
+const deleteLesson = async (chapterIndex: number, lessonIndex: number) => {
+  const lesson = chapters.value[chapterIndex].lessons[lessonIndex]
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除课时《${lesson.title}》吗？删除后将无法恢复。`,
+      '确认删除',
+      { type: 'warning' }
+    )
+    await courseAPI.deleteLesson(lesson.id)
+    chapters.value[chapterIndex].lessons.splice(lessonIndex, 1)
+    ElMessage.success('课时删除成功')
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('课时删除失败')
+      console.error('Failed to delete lesson:', error)
+    }
+  }
+}
+
+// 保存课时
+const saveLesson = async () => {
+  try {
+    await lessonFormRef.value.validate()
+    const chapter = chapters.value[editingLessonChapterIndex.value]
+    if (editingLessonIndex.value === -1) {
+      // 添加新课时
+      const response = await courseAPI.createLesson({
+        chapterId: chapter.id,
+        title: lessonForm.title,
+        type: lessonForm.type,
+        content: lessonForm.content,
+        duration: lessonForm.duration,
+        isFree: lessonForm.isFree
+      })
+      chapter.lessons.push(response.data)
+      ElMessage.success('课时添加成功')
+    } else {
+      // 编辑现有课时
+      const lesson = chapter.lessons[editingLessonIndex.value]
+      const response = await courseAPI.updateLesson({
+        id: lesson.id,
+        title: lessonForm.title,
+        type: lessonForm.type,
+        content: lessonForm.content,
+        duration: lessonForm.duration,
+        isFree: lessonForm.isFree
+      })
+      chapter.lessons[editingLessonIndex.value] = {
+        ...lesson,
+        ...response.data
+      }
+      ElMessage.success('课时更新成功')
+    }
+    lessonDialogVisible.value = false
+  } catch (error) {
+    if (typeof error === 'string') {
+      ElMessage.error(error)
+    } else {
+      ElMessage.error('保存课时失败')
+      console.error('Failed to save lesson:', error)
+    }
+  }
+}
+
+// 视频上传前检查
+const beforeVideoUpload = (file: File) => {
+  const isVideo = /\.(mp4|avi|mov|wmv)$/i.test(file.name)
+  const isLt200M = file.size / 1024 / 1024 < 200
+
+  if (!isVideo) {
+    ElMessage.error('请上传mp4、avi、mov或wmv格式的视频')
+    return false
+  }
+  if (!isLt200M) {
+    ElMessage.error('视频大小不能超过200MB')
+    return false
+  }
+  return true
+}
+
+// 视频上传成功处理
+const handleVideoUploadSuccess = (response: any) => {
+  lessonForm.content = response.data.url
+  videoFileList.value = [{ name: response.data.name, url: response.data.url }]
+  ElMessage.success('视频上传成功')
+}
+
+// 文档上传前检查
+const beforeDocumentUpload = (file: File) => {
+  const isDocument = /\.(pdf|doc|docx|ppt|pptx|xls|xlsx)$/i.test(file.name)
+  const isLt50M = file.size / 1024 / 1024 < 50
+
+  if (!isDocument) {
+    ElMessage.error('请上传pdf、doc、docx、ppt、pptx、xls或xlsx格式的文档')
+    return false
+  }
+  if (!isLt50M) {
+    ElMessage.error('文档大小不能超过50MB')
+    return false
+  }
+  return true
+}
+
+// 文档上传成功处理
+const handleDocumentUploadSuccess = (response: any) => {
+  lessonForm.content = response.data.url
+  documentFileList.value = [{ name: response.data.name, url: response.data.url }]
+  ElMessage.success('文档上传成功')
+}
+
+// 格式化时长（秒转分:秒）
+const formatDuration = (seconds: number) => {
+  const mins = Math.floor(seconds / 60)
+  const secs = Math.floor(seconds % 60)
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`
+}
+
+// 返回上一页
+const navigateBack = () => {
+  router.go(-1)
+}
+
+// 章节拖拽排序相关函数
+const startDrag = (index: number) => {
+  // 这里只是示例，实际拖拽功能需要额外实现
+  console.log('开始拖拽章节:', index)
+  // 可以使用HTML5 Drag and Drop API或第三方库实现完整拖拽功能
+}
+
+// 课时拖拽排序相关函数
+const startLessonDrag = (chapterIndex: number, lessonIndex: number) => {
+  // 这里只是示例，实际拖拽功能需要额外实现
+  console.log('开始拖拽课时:', chapterIndex, lessonIndex)
+  // 可以使用HTML5 Drag and Drop API或第三方库实现完整拖拽功能
+}

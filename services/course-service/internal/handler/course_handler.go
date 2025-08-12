@@ -42,6 +42,7 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		courses.GET("/chapters/:id/lessons", h.GetLessonsByChapterID)
 		courses.GET("/date-range", h.GetCoursesByDateRange)
 		courses.GET("/recommended", h.GetRecommendedCourses)
+		courses.GET("/teachers/:teacher_id/students", h.GetTeacherCourseStudents)
 	}
 
 	// 受保护路由
@@ -60,6 +61,9 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		protected.GET("/user/teacher", h.GetTeacherCourses)
 		protected.GET("/:id/reviews", h.GetCourseReviews)
 		protected.GET("/:id/students", h.GetCourseStudents)
+		protected.GET("/students/:student_id", h.GetStudentEnrollments)
+		protected.GET("/students/:student_id/learning-stats", h.GetLearningStats)
+		protected.GET("/students/:student_id/average-score", h.GetStudentAverageScore)
 	}
 }
 
@@ -724,6 +728,60 @@ func (h *CourseHandler) GetCourseStudents(c *gin.Context) {
 	}))
 }
 
+// GetTeacherCourseStudents 获取指定老师所有课程的学生信息
+func (h *CourseHandler) GetTeacherCourseStudents(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取老师ID
+	teacherID, err := strconv.ParseInt(c.Param("teacher_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid teacher ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid teacher ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	// 获取过滤参数
+	status := c.Query("status")
+	courseID := c.Query("course_id")
+	filters := make(map[string]interface{})
+	if status != "" {
+		filters["status"] = status
+	}
+	if courseID != "" {
+		if id, err := strconv.ParseInt(courseID, 10, 64); err == nil {
+			filters["course_id"] = id
+		}
+	}
+
+	// 调用service层获取学生信息
+	students, total, err := h.service.GetTeacherCourseStudents(c.Request.Context(), teacherID, page, pageSize, filters)
+	if err != nil {
+		log.Error("Failed to get teacher course students", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get teacher course students",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 返回响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":     students,
+		"total":    total,
+		"page":     page,
+		"pageSize": pageSize,
+	}))
+}
+
 func (h *CourseHandler) GetCourseReviews(c *gin.Context) {
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"list":     []map[string]interface{}{},
@@ -769,4 +827,124 @@ func (h *CourseHandler) GetCourseReviews(c *gin.Context) {
 	// 	"page":     page,
 	// 	"pageSize": pageSize,
 	// }))
+}
+
+// GetStudentEnrollments 获取指定学生的所有报课信息
+func (h *CourseHandler) GetStudentEnrollments(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取学生ID
+	studentID, err := strconv.ParseInt(c.Param("student_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid student ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid student ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	// 获取过滤参数
+	status := c.Query("status")
+	courseID := c.Query("course_id")
+	filters := make(map[string]interface{})
+	if status != "" {
+		filters["status"] = status
+	}
+	if courseID != "" {
+		if id, err := strconv.ParseInt(courseID, 10, 64); err == nil {
+			filters["course_id"] = id
+		}
+	}
+
+	// 调用service层获取报课信息
+	enrollments, total, err := h.service.GetStudentEnrollments(c.Request.Context(), studentID, page, pageSize, filters)
+	if err != nil {
+		log.Error("Failed to get student enrollments", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get student enrollments",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 返回响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":     enrollments,
+		"total":    total,
+		"page":     page,
+		"pageSize": pageSize,
+	}))
+}
+
+// GetLearningStats 获取学生学习统计
+func (h *CourseHandler) GetLearningStats(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取学生ID
+	studentID, err := strconv.ParseInt(c.Param("student_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid student ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid student ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 调用服务层获取学习统计数据
+	stats, err := h.service.GetLearningStats(c.Request.Context(), studentID)
+	if err != nil {
+		log.Error("Failed to get learning stats", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get learning stats",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 返回响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(stats))
+}
+
+// GetStudentAverageScore 获取学生平均成绩
+func (h *CourseHandler) GetStudentAverageScore(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取学生ID
+	studentID, err := strconv.ParseInt(c.Param("student_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid student ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid student ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 调用服务层获取平均成绩
+	averageScore, err := h.service.GetStudentAverageScore(c.Request.Context(), studentID)
+	if err != nil {
+		log.Error("Failed to get student average score", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get student average score",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 返回响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"average_score": averageScore,
+	}))
 }
