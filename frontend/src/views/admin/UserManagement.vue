@@ -276,9 +276,7 @@ const getUsers = async () => {
       params['certification_status'] = advancedSearchForm.value.certificationStatus
     }
 
-    // 注意：根据诊断信息，userAPI中没有getUsers方法
-    // 这里假设使用getUserInfo方法并调整参数，实际应根据后端API调整
-    const response = await userAPI.getUserInfo(params)
+    const response = await userAPI.getUserList(params)
     usersData.value = response.data?.list || []
     total.value = response.data?.total || 0
   } catch (error) {

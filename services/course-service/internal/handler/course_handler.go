@@ -64,6 +64,8 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		protected.GET("/students/:student_id", h.GetStudentEnrollments)
 		protected.GET("/students/:student_id/learning-stats", h.GetLearningStats)
 		protected.GET("/students/:student_id/average-score", h.GetStudentAverageScore)
+		protected.GET("/students/:student_id/upcoming-classes", h.GetUpcomingClasses)
+		protected.GET("/students/:student_id/course-progress", h.GetCourseProgress)
 	}
 }
 
@@ -946,5 +948,87 @@ func (h *CourseHandler) GetStudentAverageScore(c *gin.Context) {
 	// 返回响应
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"average_score": averageScore,
+	}))
+}
+
+// GetUpcomingClasses 获取学生近期课程
+func (h *CourseHandler) GetUpcomingClasses(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取学生ID
+	studentID, err := strconv.ParseInt(c.Param("student_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid student ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid student ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	// 调用服务层获取近期课程
+	classes, total, err := h.service.GetUpcomingClasses(c.Request.Context(), studentID, page, pageSize)
+	if err != nil {
+		log.Error("Failed to get upcoming classes", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get upcoming classes",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 返回响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":     classes,
+		"total":    total,
+		"page":     page,
+		"pageSize": pageSize,
+	}))
+}
+
+// GetCourseProgress 获取学生课程进度
+func (h *CourseHandler) GetCourseProgress(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取学生ID
+	studentID, err := strconv.ParseInt(c.Param("student_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid student ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid student ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	// 调用服务层获取课程进度
+	progressList, total, err := h.service.GetCourseProgress(c.Request.Context(), studentID, page, pageSize)
+	if err != nil {
+		log.Error("Failed to get course progress", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get course progress",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 返回响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":     progressList,
+		"total":    total,
+		"page":     page,
+		"pageSize": pageSize,
 	}))
 }

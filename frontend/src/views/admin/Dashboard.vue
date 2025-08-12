@@ -117,9 +117,7 @@ import * as echarts from 'echarts'
 import { User, Notebook, ShoppingCart, Money } from '@element-plus/icons-vue'
 import { userAPI } from '@/api/user'
 import { courseAPI } from '@/api/course'
-import { orderAPI, Order as ApiOrder, OrderItem } from '@/api/order'
-import { UserInfo, TeacherInfo } from '@/api/user'
-import { Course } from '@/api/course'
+import { orderAPI } from '@/api/order'
 
 declare interface Order {
   id: string
@@ -273,11 +271,11 @@ const fetchRecentOrders = async () => {
 
       // 获取学生信息
       const studentResponse = await userAPI.getUserInfo(order.user_id)
-      const student = studentResponse.data as UserInfo
+      const student = studentResponse.data
 
       // 获取教师信息
       const teacherResponse = await userAPI.getTeacherInfo(course.teacher_id)
-      const teacher = teacherResponse.data as TeacherInfo
+      const teacher = teacherResponse.data
 
       return {
         id: order.order_no,

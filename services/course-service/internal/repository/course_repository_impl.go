@@ -51,7 +51,7 @@ func (r *courseRepository) GetCourseList(ctx context.Context, page, pageSize int
 	page = int(math.Max(0, float64(page-1)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
-	offset := page * pageSize
+	offset := max(0, (page-1)*pageSize)
 	if err := query.Offset(offset).Limit(pageSize).Find(&courses).Error; err != nil {
 		log.Error("Failed to get course list", zap.Error(err))
 		return nil, 0, err
@@ -317,7 +317,7 @@ func (r *courseRepository) SearchCourses(ctx context.Context, keyword string, pa
 	page = int(math.Max(0, float64(page-1)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
-	offset := page * pageSize
+	offset := max(0, (page-1)*pageSize)
 
 	if err := query.Offset(offset).Limit(pageSize).Find(&courses).Error; err != nil {
 		log.Error("Failed to search courses", zap.Error(err), zap.String("keyword", keyword))
@@ -369,7 +369,7 @@ func (r *courseRepository) GetTeacherCourseStudents(ctx context.Context, teacher
 	page = int(math.Max(0, float64(page-1)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
-	offset := page * pageSize
+	offset := max(0, (page-1)*pageSize)
 	if err := query.Offset(offset).Limit(pageSize).Find(&enrollments).Error; err != nil {
 		log.Error("Failed to get enrollments", zap.Error(err), zap.Int64("teacherID", teacherID))
 		return nil, 0, err
@@ -396,7 +396,7 @@ func (r *courseRepository) GetUserEnrollments(ctx context.Context, userID int64,
 	}
 
 	// 分页查询
-	offset := page * pageSize
+	offset := max(0, (page-1)*pageSize)
 	if err := query.Offset(offset).Limit(pageSize).Preload("Course").Find(&enrollments).Error; err != nil {
 		log.Error("Failed to get user enrollments", zap.Error(err), zap.Int64("userID", userID))
 		return nil, 0, err
@@ -428,7 +428,7 @@ func (r *courseRepository) GetCourseStudents(ctx context.Context, courseID int64
 	page = int(math.Max(0, float64(page-1)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
-	offset := page * pageSize
+	offset := max(0, (page-1)*pageSize)
 	if err := query.Offset(offset).Limit(pageSize).Find(&enrollments).Error; err != nil {
 		log.Error("Failed to get course students", zap.Error(err), zap.Int64("courseID", courseID))
 		return nil, 0, err

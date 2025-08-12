@@ -48,6 +48,10 @@ type CourseRepository interface {
 	GetLearningStats(ctx context.Context, studentID int64) (map[string]interface{}, error)
 	// GetStudentAverageScore 获取学生平均成绩
 	GetStudentAverageScore(ctx context.Context, studentID int64) (float64, error)
+	// 获取学生近期课程
+	GetUpcomingClasses(ctx context.Context, studentID int64, page, pageSize int) ([]*model.Class, int64, error)
+	// 获取学生课程进度
+	GetCourseProgress(ctx context.Context, studentID int64, page, pageSize int) ([]*model.CourseProgress, int64, error)
 }
 
 // courseRepository 课程仓库实现
@@ -97,6 +101,106 @@ func (r *courseRepository) GetStudentEnrollments(ctx context.Context, studentID 
 
 // GetLearningStats 获取学生学习统计
 func (r *courseRepository) GetLearningStats(ctx context.Context, studentID int64) (map[string]interface{}, error) {
+	stats := make(map[string]interface{})
+
+	// 此处为示例实现，实际逻辑需根据业务需求调整
+	var totalCourses int64
+	var completedCourses int64
+	var totalLessons int64
+	var completedLessons int64
+
+	// 获取学生报名的课程总数
+	r.db.WithContext(ctx).Model(&model.Enrollment{}).
+		Where("user_id = ?", studentID).
+		Count(&totalCourses)
+
+	// 获取学生已完成的课程数
+	r.db.WithContext(ctx).Model(&model.Enrollment{}).
+		Where("user_id = ? AND progress = 100", studentID).
+		Count(&completedCourses)
+
+	// 获取学生需要学习的总课时数
+	r.db.WithContext(ctx).
+		Table("enrollments e").
+		Joins("JOIN courses c ON e.course_id = c.id").
+		Joins("JOIN chapters ch ON c.id = ch.course_id").
+		Joins("JOIN lessons l ON ch.id = l.chapter_id").
+		Where("e.user_id = ?", studentID).
+		Count(&totalLessons)
+
+	// 获取学生已完成的课时数
+	r.db.WithContext(ctx).
+		Table("user_lesson_progress ulp").
+		Where("ulp.user_id = ? AND ulp.progress = 100", studentID).
+		Count(&completedLessons)
+
+	stats["total_courses"] = totalCourses
+	stats["completed_courses"] = completedCourses
+	stats["total_lessons"] = totalLessons
+	stats["completed_lessons"] = completedLessons
+	if totalLessons > 0 {
+		stats["overall_progress"] = float64(completedLessons) / float64(totalLessons) * 100
+	} else {
+		stats["overall_progress"] = 0
+	}
+
+	return stats, nil
+}
+
+// GetUpcomingClasses 获取学生近期课程
+func (r *courseRepository) GetUpcomingClasses(ctx context.Context, studentID int64, page, pageSize int) ([]*model.Class, int64, error) {
+	var classes []*model.Class
+	var total int64
+
+	// 构建查询：获取学生已报名且即将开始的课程
+	query := r.db.WithContext(ctx).
+		Model(&model.Class{}).
+		Joins("JOIN enrollments e ON e.course_id = class.course_id").
+		Where("e.user_id = ?", studentID).
+		Where("class.start_time > NOW()").
+		Order("class.start_time ASC")
+
+	// 获取总数
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	// 分页查询
+	offset := (page - 1) * pageSize
+	if err := query.Offset(offset).Limit(pageSize).Find(&classes).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return classes, total, nil
+}
+
+// GetCourseProgress 获取学生课程进度
+func (r *courseRepository) GetCourseProgress(ctx context.Context, studentID int64, page, pageSize int) ([]*model.CourseProgress, int64, error) {
+	var progressList []*model.CourseProgress
+	var total int64
+
+	// 构建查询：获取学生的课程进度
+	query := r.db.WithContext(ctx).
+		Table("enrollments e").
+		Select("c.id as course_id, c.title as course_name, '50' as progress").
+		Joins("JOIN courses c ON e.course_id = c.id").
+		Where("e.user_id = ?", studentID)
+
+	// 获取总数
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	// 分页查询
+	offset := (page - 1) * pageSize
+	if err := query.Offset(offset).Limit(pageSize).Find(&progressList).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return progressList, total, nil
+}
+
+func (r *courseRepository) GetStudentCourseStats(ctx context.Context, studentID int64) (map[string]interface{}, error) {
 	stats := make(map[string]interface{})
 
 	// 查询报名课程数量

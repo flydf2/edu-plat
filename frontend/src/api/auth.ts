@@ -1,8 +1,7 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/store/modules/auth'
-import type { UserInfo } from '@/api/user'
-import { userAPI } from './user'
+// 从相对路径导入UserInfo类型
 
 // 创建认证服务专用axios实例
 const authRequest = axios.create({

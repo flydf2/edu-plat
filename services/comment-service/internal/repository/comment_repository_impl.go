@@ -37,7 +37,7 @@ func (r *CommentRepositoryImpl) GetListByCourseID(ctx context.Context, courseID 
 	var total int64
 
 	// 计算偏移量
-	offset := page * pageSize
+	offset := max(0, (page-1)*pageSize)
 
 	// 查询总数
 	if err := r.db.WithContext(ctx).Model(&model.Comment{}).Where("course_id = ?", courseID).Count(&total).Error; err != nil {
@@ -58,7 +58,7 @@ func (r *CommentRepositoryImpl) GetListByUserID(ctx context.Context, userID int6
 	var total int64
 
 	// 计算偏移量
-	offset := page * pageSize
+	offset := max(0, (page-1)*pageSize)
 
 	// 查询总数
 	if err := r.db.WithContext(ctx).Model(&model.Comment{}).Where("user_id = ?", userID).Count(&total).Error; err != nil {

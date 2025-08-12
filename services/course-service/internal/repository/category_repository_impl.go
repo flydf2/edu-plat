@@ -49,7 +49,7 @@ func (r *categoryRepository) GetCategoryList(ctx context.Context, page, pageSize
 	}
 
 	// 分页查询
-	offset := page * pageSize
+	offset := max(0, (page-1)*pageSize)
 	if err := query.Offset(offset).Limit(pageSize).Order("sort_order").Find(&categories).Error; err != nil {
 		log.Error("Failed to get category list", zap.Error(err))
 		return nil, 0, err

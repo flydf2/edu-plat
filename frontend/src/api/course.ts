@@ -435,7 +435,7 @@ export const courseAPI = {
       end_time: string,
       date: string
     }[]>({
-      url: `/api/v1/students/${studentId}/upcoming-classes`,
+      url: `/api/v1/courses/students/${studentId}/upcoming-classes`,
       method: 'get'
     })
   },
@@ -448,7 +448,7 @@ export const courseAPI = {
       teacher_name: string,
       progress: number
     }[]>({
-      url: `/api/v1/students/${studentId}/course-progress`,
+      url: `/api/v1/courses/students/${studentId}/course-progress`,
       method: 'get'
     })
   },

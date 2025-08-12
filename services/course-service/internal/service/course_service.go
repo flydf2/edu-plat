@@ -49,6 +49,10 @@ type CourseService interface {
 	GetLearningStats(ctx context.Context, studentID int64) (map[string]interface{}, error)
 	// 获取学生平均成绩
 	GetStudentAverageScore(ctx context.Context, studentID int64) (float64, error)
+	// 获取学生近期课程
+	GetUpcomingClasses(ctx context.Context, studentID int64, page, pageSize int) ([]*model.Class, int64, error)
+	// 获取学生课程进度
+	GetCourseProgress(ctx context.Context, studentID int64, page, pageSize int) ([]*model.CourseProgress, int64, error)
 }
 
 // courseService 课程服务实现
@@ -76,4 +80,14 @@ func (s *courseService) GetLearningStats(ctx context.Context, studentID int64) (
 // GetStudentAverageScore 获取学生平均成绩
 func (s *courseService) GetStudentAverageScore(ctx context.Context, studentID int64) (float64, error) {
 	return s.repo.GetStudentAverageScore(ctx, studentID)
+}
+
+// GetUpcomingClasses 获取学生近期课程
+func (s *courseService) GetUpcomingClasses(ctx context.Context, studentID int64, page, pageSize int) ([]*model.Class, int64, error) {
+	return s.repo.GetUpcomingClasses(ctx, studentID, page, pageSize)
+}
+
+// GetCourseProgress 获取学生课程进度
+func (s *courseService) GetCourseProgress(ctx context.Context, studentID int64, page, pageSize int) ([]*model.CourseProgress, int64, error) {
+	return s.repo.GetCourseProgress(ctx, studentID, page, pageSize)
 }

@@ -81,6 +81,7 @@ import { Reading, Clock, Check, Star } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { userAPI } from '@/api/user'
 import { courseAPI } from '@/api/course'
+import { enrollmentAPI } from '@/api/enrollment'
 
 declare interface DashboardStats {
   enrolledCourses: number
@@ -140,19 +141,19 @@ const loadDashboardData = async () => {
     }
 
     // 获取近期课程数据
-    const upcomingResponse = await courseAPI.getUpcomingClasses(userId)
-    const upcomingData = upcomingResponse.data
+    const upcomingResponse = await enrollmentAPI.getStudentEnrollments(userId)
+    const upcomingData = upcomingResponse.data.list
     upcomingClasses.value = upcomingData.map((item: any) => ({
       id: item.id,
-      courseName: item.course_name,
-      teacherName: item.teacher_name,
-      date: item.date,
-      time: `${item.start_time}-${item.end_time}`
+      courseName: item.course.title,
+      teacherName: item.course.teacher_id,
+      date: item.expires_at	,
+      time: `${item.course.start_date	}-${item.course.end_date}`
     }))
 
     // 获取课程进度数据
     const progressResponse = await courseAPI.getCourseProgress(userId)
-    const progressData = progressResponse.data
+    const progressData = progressResponse.data.list
     progressCourses.value = progressData.map((item: any) => ({
       id: item.course_id,
       name: item.course_name,

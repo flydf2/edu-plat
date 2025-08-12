@@ -62,6 +62,11 @@ const toggleDropdown = () => {
 const logout = () => {
   // 实际应用中，这里应该清除token和用户信息
   ElMessage.success('退出登录成功')
+  localStorage.removeItem('token')
+  localStorage.removeItem('userInfo')
+  sessionStorage.remove('auth')
+  userInfo.avatar = ''
+  userInfo.name = '管理员'
   router.push('/admin/login')
 }
 
