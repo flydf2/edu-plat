@@ -21,7 +21,7 @@
         <el-form :model="searchForm" class="search-form">
           <el-form-item>
             <el-input
-              v-model="searchForm.orderNo"
+              v-model="searchForm.transactionId	"
               placeholder="搜索订单号"
               :prefix-icon="Search"
               class="order-no-input"
@@ -66,7 +66,7 @@
           style="width: 100%"
           class="order-table"
         >
-          <el-table-column prop="orderNo" label="订单号" width="180" />
+          <el-table-column prop="transactionId" label="订单号" width="180" />
           <el-table-column prop="courseTitle" label="课程名称" width="200" />
           <el-table-column label="课程图片" width="100">
             <template #default="scope">
@@ -74,30 +74,38 @@
             </template>
           </el-table-column>
           <el-table-column prop="teacherName" label="教师" width="120" />
-          <el-table-column prop="price" label="金额" width="100" formatter="formatPrice" />
-          <el-table-column prop="status" label="状态" width="100" formatter="formatStatus" />
-          <el-table-column prop="createdAt" label="创建时间" width="180" formatter="formatDate" />
+          <el-table-column prop="price" label="金额" width="100" :formatter="formatPrice" />
+          <el-table-column prop="status" label="状态" width="100">
+            <template #default="scope">
+              <span class="el-tag" :class="getStatusStyle(scope.row.status)">
+                {{ getStatusName(scope.row.status) }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createdAt" label="创建时间" width="180" :formatter="formatDate" />
           <el-table-column label="操作" width="150" fixed="right">
             <template #default="scope">
               <div class="order-actions">
                 <el-button
-                  v-if="scope.row.status === 'pending'"
-                  type="primary"
-                  size="small"
-                  @click="openPaymentDialog(scope.row.id)"
-                >
-                  支付
-                </el-button>
-                <el-button
-                  v-else-if="scope.row.status === 'paid' || scope.row.status === 'completed'"
                   type="primary"
                   size="small"
                   @click="viewCourse(scope.row.courseId)"
                 >
                   学习
                 </el-button>
+
+
                 <el-button
-                  v-if="scope.row.status === 'pending'"
+                  v-if="scope.row.status === 'pending' || scope.row.status === 'unpaid'"
+                  type="primary"
+                  size="small"
+                  @click="openPaymentDialog(scope.row.id)"
+                >
+                  支付
+                </el-button>
+                
+                <el-button
+                  v-if="scope.row.status === 'pending' || scope.row.status === 'unpaid'"
                   type="danger"
                   size="small"
                   @click="cancelOrder(scope.row.id)"
@@ -194,14 +202,14 @@ import { enrollmentAPI } from '@/api/enrollment'
 import { paymentAPI, PaymentChannel } from '@/api/payment'
 
 declare interface SearchForm {
-  orderNo: string
+  transactionId	: string
   status: string
   dateRange: [Date | null, Date | null]
 }
 
 declare interface Order {
   id: number
-  orderNo: string
+  transactionId	: string
   courseId: number
   courseTitle: string
   courseImage: string
@@ -230,7 +238,7 @@ const statsChartInstance = ref<echarts.ECharts | null>(null)
 
 const router = useRouter()
 const searchForm = reactive<SearchForm>({
-  orderNo: '',
+  transactionId	: '',
   status: '',
   dateRange: [null, null]
 })
@@ -243,16 +251,18 @@ const pagination = reactive<Pagination>({
 const loading = ref(false)
 const showPaymentDialog = ref(false)
 const selectedOrderId = ref<number | null>(null)
-const paymentChannels = ref<{id: number, name: string, code: PaymentChannel, icon: string}[]>([])
-const selectedPaymentChannel = ref<PaymentChannel>('wechat')
+const paymentChannels = ref<{id: number, name: string, code: string, icon: string}[]>([])
+const selectedPaymentChannel = ref<string>('wechat')
 const qrCodeUrl = ref('')
 const isCountdownVisible = ref(false)
 const offlinePaymentCountdown = ref(180)
+const paymentStatus = ref<string>('')
 
 // 状态名称映射
 const statusMap: Record<string, string> = {
   'pending': '待支付',
   'paid': '已支付',
+  'unpaid': '未支付',
   'cancelled': '已取消',
   'completed': '已完成',
   'refunded': '已退款'
@@ -264,7 +274,8 @@ const statusStyleMap: Record<string, string> = {
   'paid': 'el-tag--success',
   'cancelled': 'el-tag--danger',
   'completed': 'el-tag--primary',
-  'refunded': 'el-tag--info'
+  'refunded': 'el-tag--info',
+  'unpaid': 'el-tag--danger'
 }
 
 // 格式化价格
@@ -278,6 +289,12 @@ const formatStatus = (row: Order) => {
   const statusStyle = statusStyleMap[row.status] || 'el-tag--default'
   return `<span class="el-tag ${statusStyle}">${statusName}</span>`
 }
+const getStatusName = (status: string) => {
+  return statusMap[status] || status
+}
+const getStatusStyle = (status: string) => {
+  return statusStyleMap[status] || 'el-tag--default'
+}
 
 // 格式化日期
 const formatDate = (row: Order) => {
@@ -289,25 +306,15 @@ const formatDate = (row: Order) => {
 const loadOrders = () => {
   loading.value = true
   // 准备请求参数
-  const params: Record<string, any> = {
+  const params = {
     page: pagination.currentPage,
-    pageSize: pagination.pageSize
-  }
-
-  // 如果有状态筛选，添加到参数中
-  if (searchForm.status) {
-    params.status = searchForm.status as OrderStatus
-  }
-
-  // 添加日期范围筛选
-  if (searchForm.dateRange && searchForm.dateRange[0] && searchForm.dateRange[1]) {
-    params.start_date = searchForm.dateRange[0].toISOString()
-    params.end_date = searchForm.dateRange[1].toISOString()
-  }
-
-  // 添加订单号搜索
-  if (searchForm.orderNo) {
-    params.order_no = searchForm.orderNo
+    pageSize: pagination.pageSize,
+    ...(searchForm.status && { status: searchForm.status as OrderStatus }),
+    ...(searchForm.dateRange && searchForm.dateRange[0] && searchForm.dateRange[1] && {
+      start_date: searchForm.dateRange[0].toISOString(),
+      end_date: searchForm.dateRange[1].toISOString()
+    }),
+    ...(searchForm.transactionId && { order_no: searchForm.transactionId })
   }
 
   // 调用API获取订单数据
@@ -316,15 +323,15 @@ const loadOrders = () => {
       // 转换API返回的数据结构以匹配我们的Order接口
       orders.value = response.data.list.map((item: any) => ({
         id: item.id,
-        orderNo: item.order_no,
-        courseId: item.items?.[0]?.course_id || 0,
-        courseTitle: item.items?.[0]?.course_title || '未知课程',
-        courseImage: item.items?.[0]?.course_cover || '',
+        transactionId	: item.transaction_id,
+        courseId: item.items?.course_id || 0,
+        courseTitle: item.items?.course_title || '未知课程',
+        courseImage: item.items?.course_cover || '',
         teacherName: item.teacher_name || '未知教师',
         price: item.total_amount,
-        status: item.status,
+        status: item.payment_status	,
         createdAt: item.created_at,
-        isRefunded: item.status === OrderStatus.REFUNDED
+        isRefunded: item.payment_status	 === OrderStatus.REFUNDED
       }))
       pagination.total = response.data.total
       loading.value = false
@@ -346,7 +353,7 @@ const searchOrders = () => {
 
 // 重置搜索
 const resetSearch = () => {
-  searchForm.orderNo = ''
+  searchForm.transactionId	 = ''
   searchForm.status = ''
   searchForm.dateRange = [null, null]
   searchOrders()
@@ -356,15 +363,15 @@ const resetSearch = () => {
 const openPaymentDialog = (orderId: number) => {
   selectedOrderId.value = orderId
   // 获取支付渠道
-  paymentAPI.getPaymentMethods()
-    .then(response => {
+  paymentAPI.getPaymentChannels()
+    .then((response: any) => {
       paymentChannels.value = response.data.list.filter((method: any) => 
         method.code === 'wechat' || method.code === 'offline'
       )
       selectedPaymentChannel.value = 'wechat'
       showPaymentDialog.value = true
     })
-    .catch(error => {
+    .catch((error: any) => {
       console.error('获取支付渠道失败:', error)
       ElMessage.error('获取支付渠道失败')
     })
@@ -386,7 +393,7 @@ const handlePaymentConfirm = () => {
       channel: selectedPaymentChannel.value,
       amount: orders.value.find(o => o.id === selectedOrderId.value)?.price || 0
     })
-    .then(response => {
+    .then((response: any) => {
       if (selectedPaymentChannel.value === 'wechat') {
         qrCodeUrl.value = response.data.qr_code || ''
       } else if (selectedPaymentChannel.value === 'offline') {
@@ -406,7 +413,7 @@ const handleOfflinePaymentConfirm = () => {
 
   try {
     // 调用线下支付确认接口
-    paymentAPI.confirmOfflinePayment(selectedOrderId.value)
+    paymentAPI.confirmOfflinePayment(selectedOrderId.value,1)
       .then(() => {
         // 确认订单
         orderAPI.confirmOrder(selectedOrderId.value)
@@ -424,7 +431,7 @@ const handleOfflinePaymentConfirm = () => {
                   ElMessage.success('已成功加入课程，现在可以开始学习了')
                   loadOrders() // 重新加载订单数据
                 })
-                .catch(error => {
+                .catch((error: any) => {
                   console.error('报名课程失败:', error)
                   ElMessage.error('报名课程失败，请联系客服')
                 })
@@ -483,7 +490,7 @@ const applyRefund = (orderId: number) => {
         ElMessage.success('退款申请已提交')
         loadOrders() // 重新加载订单数据
       })
-      .catch(error => {
+      .catch((error: any) => {
         console.error('申请退款失败:', error)
         ElMessage.error('申请退款失败')
       })

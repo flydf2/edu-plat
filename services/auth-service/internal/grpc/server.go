@@ -32,6 +32,17 @@ func (s *AuthServiceServerImpl) Login(ctx context.Context, req *LoginRequest) (*
 	ipAddress := "127.0.0.1"
 	userAgent := "grpc-client"
 
+	// 验证码验证
+	// 注意：HTTP实现中暂时注释了验证码验证
+	// verify := s.authService.VerifyCaptcha(ctx, req.CaptchaId, req.CaptchaCode)
+	// if !verify {
+	// 	return &LoginResponse{
+	// 			Code:    401,
+	// 			Message: "Invalid captcha",
+	// 		},
+	// 		errors.New("invalid captcha")
+	// }
+
 	// 调用服务层登录方法
 	accessToken, refreshToken, err := s.authService.Login(
 		ctx,
@@ -43,8 +54,8 @@ func (s *AuthServiceServerImpl) Login(ctx context.Context, req *LoginRequest) (*
 
 	if err != nil {
 		return &LoginResponse{
-				Code:    400,
-				Message: err.Error(),
+				Code:    401,
+				Message: "Invalid username or password",
 			},
 			err
 	}
@@ -109,25 +120,30 @@ func (s *AuthServiceServerImpl) ValidateToken(ctx context.Context, req *Validate
 	log.Printf("Received ValidateToken request: %v", req)
 
 	// 调用服务层验证令牌方法
-	userID, username, err := s.authService.ValidateToken(ctx, req.Token)
+	userID, username, userData, err := s.authService.ValidateToken(ctx, req.Token)
 
 	if err != nil {
 		return &ValidateTokenResponse{
 				Valid:   false,
-				Code:    400,
-				Message: err.Error(),
+				Code:    401,
+				Message: "Invalid token",
 			},
 			err
+	}
+
+	// 从用户数据中提取角色信息
+	role, ok := userData["role"].(string)
+	if !ok {
+		role = "user" // 默认角色
 	}
 
 	return &ValidateTokenResponse{
 			Valid:    true,
 			UserId:   userID,
 			Username: username,
-			// 注意：这里简化处理，实际应用中应该从用户信息中获取角色
-			Role:    "user",
-			Code:    200,
-			Message: "Token is valid",
+			Role:     role,
+			Code:     200,
+			Message:  "Token is valid",
 		},
 		nil
 }

@@ -80,7 +80,7 @@
   </div>
 </template>
 
-<script>
+<script lang="jsx">
 import { Document, Search, Refresh, InfoFilled, AlertFilled, ErrorFilled, FatalErrorFilled, DebugFilled } from '@element-plus/icons-vue'
 import { ref, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'

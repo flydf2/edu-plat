@@ -1,5 +1,6 @@
 server:
   http_port: 8086
+  grpc_port: 9086
   mode: debug
 
 database:

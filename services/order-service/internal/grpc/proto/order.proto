@@ -1,0 +1,204 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "github.com/edt-platform/service-edt-plat/services/order-service/internal/grpc/server";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// 订单状态枚举
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ORDER_STATUS_PENDING = 1;     // 待处理
+  ORDER_STATUS_PAID = 2;        // 已支付
+  ORDER_STATUS_CANCELLED = 3;   // 已取消
+  ORDER_STATUS_COMPLETED = 4;   // 已完成
+  ORDER_STATUS_REFUNDED = 5;    // 已退款
+}
+
+// 支付状态枚举
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_UNPAID = 1;     // 未支付
+  PAYMENT_STATUS_PAID = 2;       // 已支付
+  PAYMENT_STATUS_REFUNDING = 3;  // 退款中
+  PAYMENT_STATUS_REFUNDED = 4;   // 已退款
+}
+
+// 退款状态枚举
+enum RefundStatus {
+  REFUND_STATUS_UNSPECIFIED = 0;
+  REFUND_STATUS_PENDING = 1;     // 待处理
+  REFUND_STATUS_PROCESSING = 2;  // 处理中
+  REFUND_STATUS_COMPLETED = 3;   // 已完成
+  REFUND_STATUS_FAILED = 4;      // 失败
+}
+
+// 订单消息
+message Order {
+  int64 id = 1;                  // 订单ID
+  int64 user_id = 2;             // 用户ID
+  int64 course_id = 3;           // 课程ID
+  double total_amount = 4;       // 总金额
+  OrderStatus status = 5;        // 订单状态
+  string payment_method = 6;     // 支付方式
+  PaymentStatus payment_status = 7; // 支付状态
+  string transaction_id = 8;     // 交易ID
+  google.protobuf.Timestamp start_time = 9; // 开始时间
+  google.protobuf.Timestamp end_time = 10;   // 结束时间
+  google.protobuf.Timestamp created_at = 11; // 创建时间
+  google.protobuf.Timestamp updated_at = 12; // 更新时间
+}
+
+// 订单项消息
+message OrderItem {
+  int64 id = 1;                  // 订单项ID
+  int64 order_id = 2;            // 订单ID
+  int64 course_id = 3;           // 课程ID
+  string course_name = 4;        // 课程名称
+  int64 teacher_id = 5;          // 教师ID
+  string teacher_name = 6;       // 教师名称
+  double price = 7;              // 单价
+  int32 quantity = 8;            // 数量
+  google.protobuf.Timestamp created_at = 9; // 创建时间
+  google.protobuf.Timestamp updated_at = 10; // 更新时间
+}
+
+// 退款消息
+message Refund {
+  int64 id = 1;                  // 退款ID
+  int64 order_id = 2;            // 订单ID
+  int64 user_id = 3;             // 用户ID
+  double amount = 4;             // 退款金额
+  string reason = 5;             // 退款原因
+  RefundStatus status = 6;       // 退款状态
+  string payment_method = 7;     // 支付方式
+  string transaction_id = 8;     // 交易ID
+  google.protobuf.Timestamp created_at = 9; // 创建时间
+  google.protobuf.Timestamp updated_at = 10; // 更新时间
+  google.protobuf.Timestamp completed_at = 11; // 完成时间
+}
+
+// 创建订单请求
+message CreateOrderRequest {
+  int64 user_id = 1;             // 用户ID
+  int64 course_id = 2;           // 课程ID
+  double total_amount = 3;       // 总金额
+  google.protobuf.Timestamp start_time = 4; // 开始时间
+  google.protobuf.Timestamp end_time = 5;   // 结束时间
+}
+
+// 创建订单响应
+message CreateOrderResponse {
+  Order order = 1;               // 订单信息
+}
+
+// 获取订单请求
+message GetOrderRequest {
+  int64 order_id = 1;            // 订单ID
+}
+
+// 获取订单响应
+message GetOrderResponse {
+  Order order = 1;               // 订单信息
+}
+
+// 获取用户订单请求
+message GetUserOrdersRequest {
+  int64 user_id = 1;             // 用户ID
+  int32 page = 2;                // 页码
+  int32 page_size = 3;           // 每页数量
+}
+
+// 获取用户订单响应
+message GetUserOrdersResponse {
+  repeated Order orders = 1;     // 订单列表
+  int64 total = 2;               // 总数量
+}
+
+// 取消订单请求
+message CancelOrderRequest {
+  int64 order_id = 1;            // 订单ID
+}
+
+// 确认订单请求
+message ConfirmOrderRequest {
+  int64 order_id = 1;            // 订单ID
+}
+
+// 完成订单请求
+message CompleteOrderRequest {
+  int64 order_id = 1;            // 订单ID
+}
+
+// 申请退款请求
+message ApplyRefundRequest {
+  int64 user_id = 1;             // 用户ID
+  int64 order_id = 2;            // 订单ID
+  double refund_amount = 3;      // 退款金额
+  string refund_reason = 4;      // 退款原因
+}
+
+// 申请退款响应
+message ApplyRefundResponse {
+  Refund refund = 1;             // 退款信息
+}
+
+// 处理支付结果请求
+message HandlePaymentResultRequest {
+  int64 order_id = 1;            // 订单ID
+  string payment_method = 2;     // 支付方式
+  string transaction_id = 3;     // 交易ID
+  bool success = 4;              // 是否成功
+}
+
+// 创建订单项请求
+message CreateOrderItemRequest {
+  int64 order_id = 1;            // 订单ID
+  int64 course_id = 2;           // 课程ID
+  int64 teacher_id = 3;          // 教师ID
+  string course_name = 4;        // 课程名称
+  string teacher_name = 5;       // 教师名称
+  double price = 6;              // 单价
+  int32 quantity = 7;            // 数量
+}
+
+// 创建订单项响应
+message CreateOrderItemResponse {
+  OrderItem order_item = 1;      // 订单项信息
+}
+
+// 获取订单项目请求
+message GetOrderItemsRequest {
+  int64 order_id = 1;            // 订单ID
+}
+
+// 获取订单项目响应
+message GetOrderItemsResponse {
+  repeated OrderItem order_items = 1; // 订单项列表
+}
+
+// 订单服务
+service OrderService {
+  // 创建订单
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+  // 获取订单详情
+  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+  // 获取用户订单列表
+  rpc GetUserOrders(GetUserOrdersRequest) returns (GetUserOrdersResponse);
+  // 取消订单
+  rpc CancelOrder(CancelOrderRequest) returns (google.protobuf.Empty);
+  // 确认订单
+  rpc ConfirmOrder(ConfirmOrderRequest) returns (google.protobuf.Empty);
+  // 完成订单
+  rpc CompleteOrder(CompleteOrderRequest) returns (google.protobuf.Empty);
+  // 申请退款
+  rpc ApplyRefund(ApplyRefundRequest) returns (ApplyRefundResponse);
+  // 处理支付结果
+  rpc HandlePaymentResult(HandlePaymentResultRequest) returns (google.protobuf.Empty);
+  // 创建订单项
+  rpc CreateOrderItem(CreateOrderItemRequest) returns (CreateOrderItemResponse);
+  // 获取订单项目
+  rpc GetOrderItems(GetOrderItemsRequest) returns (GetOrderItemsResponse);
+}
