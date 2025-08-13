@@ -9,6 +9,7 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/comment-service/pkg/logger"
+	"github.com/edt-platform/service-edt-plat/services/comment-service/pkg/utils"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -28,14 +29,14 @@ func NewCommentHandler(service service.CommentService) *CommentHandler {
 // RegisterRoutes 注册路由
 func (h *CommentHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *middleware.AuthMiddleware) {
 	// 公开路由
-comments := router.Group("/comments")
-{
-	comments.GET("/course/:course_id", h.GetCommentsByCourseID)
-	comments.GET("/course-with-replies/:course_id", h.GetCommentsWithRepliesByCourseID)
-	comments.GET("/:id", h.GetCommentByID)
-	comments.GET("/:id/replies", h.GetRepliesByCommentID)
-	comments.GET("/rating/:course_id", h.GetCourseRating)
-}
+	comments := router.Group("/comments")
+	{
+		comments.GET("/course/:course_id", h.GetCommentsByCourseID)
+		comments.GET("/course-with-replies/:course_id", h.GetCommentsWithRepliesByCourseID)
+		comments.GET("/:id", h.GetCommentByID)
+		comments.GET("/:id/replies", h.GetRepliesByCommentID)
+		comments.GET("/rating/:course_id", h.GetCourseRating)
+	}
 
 	// 受保护路由
 	protected := router.Group("/comments")
@@ -64,30 +65,15 @@ func (h *CommentHandler) CreateComment(c *gin.Context) {
 		return
 	}
 
-	// 获取用户ID (从JWT中)
-	userID, exists := c.Get("user_id")
+	// 从上下文中获取用户ID（由中间件设置）
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
-		log.Error("User ID not found in context")
-		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
-			http.StatusUnauthorized,
-			"Unauthorized",
-			map[string]interface{}{"error": "User ID not found"},
-		))
+		log.Warn("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "Unauthorized", nil))
 		return
 	}
 
-	// 将float64类型的userID转换为int64
-	userIDFloat, ok := userID.(float64)
-	if !ok {
-		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
-			http.StatusUnauthorized,
-			"Unauthorized",
-			map[string]interface{}{"error": "Invalid user ID type"},
-		))
-		return
-	}
-	comment.UserID = int64(userIDFloat)
-
+	comment.UserID = userID
 	if err := h.service.CreateComment(c.Request.Context(), comment); err != nil {
 		log.Error("Failed to create comment", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
@@ -160,9 +146,21 @@ func (h *CommentHandler) GetCommentsByCourseID(c *gin.Context) {
 		return
 	}
 
+	ratingSummary, err := h.service.GetCourseRating(c.Request.Context(), courseID)
+	if err != nil {
+		log.Error("Failed to get course rating", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get course rating",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-		"list":  comments,
-		"total": total,
+		"list":   comments,
+		"total":  total,
+		"stat":   ratingSummary,
+		"rating": int(ratingSummary.Average),
 	}))
 }
 
@@ -170,15 +168,11 @@ func (h *CommentHandler) GetCommentsByCourseID(c *gin.Context) {
 func (h *CommentHandler) GetCommentsByUserID(c *gin.Context) {
 	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
 
-	// 获取用户ID (从JWT中)
-	userID, exists := c.Get("user_id")
+	// 从上下文中获取用户ID（由中间件设置）
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
-		log.Error("User ID not found in context")
-		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
-			http.StatusUnauthorized,
-			"Unauthorized",
-			map[string]interface{}{"error": "User ID not found"},
-		))
+		log.Warn("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "Unauthorized", nil))
 		return
 	}
 
@@ -186,18 +180,7 @@ func (h *CommentHandler) GetCommentsByUserID(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
 
-	// 将float64类型的userID转换为int64
-	userIDFloat, ok := userID.(float64)
-	if !ok {
-		log.Error("Invalid user ID type")
-		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
-			http.StatusUnauthorized,
-			"Unauthorized",
-			map[string]interface{}{"error": "Invalid user ID type"},
-		))
-		return
-	}
-	comments, total, err := h.service.GetCommentsByUserID(c.Request.Context(), int64(userIDFloat), page, pageSize)
+	comments, total, err := h.service.GetCommentsByUserID(c.Request.Context(), userID, page, pageSize)
 	if err != nil {
 		log.Error("Failed to get comments", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
@@ -229,15 +212,11 @@ func (h *CommentHandler) UpdateComment(c *gin.Context) {
 		return
 	}
 
-	// 获取用户ID (从JWT中)
-	userID, exists := c.Get("user_id")
+	// 从上下文中获取用户ID（由中间件设置）
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
-		log.Error("User ID not found in context")
-		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
-			http.StatusUnauthorized,
-			"Unauthorized",
-			map[string]interface{}{"error": "User ID not found"},
-		))
+		log.Warn("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "Unauthorized", nil))
 		return
 	}
 
@@ -253,7 +232,7 @@ func (h *CommentHandler) UpdateComment(c *gin.Context) {
 		return
 	}
 
-	if comment.UserID != userID.(int64) {
+	if comment.UserID != userID {
 		log.Error("Unauthorized to update comment")
 		c.JSON(http.StatusForbidden, response.NewStandardErrorResponse(
 			http.StatusForbidden,
@@ -305,15 +284,11 @@ func (h *CommentHandler) DeleteComment(c *gin.Context) {
 		return
 	}
 
-	// 获取用户ID (从JWT中)
-	userID, exists := c.Get("user_id")
+	// 从上下文中获取用户ID（由中间件设置）
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
-		log.Error("User ID not found in context")
-		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
-			http.StatusUnauthorized,
-			"Unauthorized",
-			map[string]interface{}{"error": "User ID not found"},
-		))
+		log.Warn("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "Unauthorized", nil))
 		return
 	}
 
@@ -329,7 +304,7 @@ func (h *CommentHandler) DeleteComment(c *gin.Context) {
 		return
 	}
 
-	if comment.UserID != userID.(int64) {
+	if comment.UserID != userID {
 		log.Error("Unauthorized to delete comment")
 		c.JSON(http.StatusForbidden, response.NewStandardErrorResponse(
 			http.StatusForbidden,
@@ -473,30 +448,14 @@ func (h *CommentHandler) CreateReply(c *gin.Context) {
 		return
 	}
 
-	// 获取用户ID (从JWT中)
-	userID, exists := c.Get("user_id")
+	// 从上下文中获取用户ID（由中间件设置）
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
-		log.Error("User ID not found in context")
-		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
-			http.StatusUnauthorized,
-			"Unauthorized",
-			map[string]interface{}{"error": "User ID not found"},
-		))
+		log.Warn("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "Unauthorized", nil))
 		return
 	}
-
-	// 将float64类型的userID转换为int64
-	userIDFloat, ok := userID.(float64)
-	if !ok {
-		log.Error("Invalid user ID type")
-		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
-			http.StatusUnauthorized,
-			"Unauthorized",
-			map[string]interface{}{"error": "Invalid user ID type"},
-		))
-		return
-	}
-	reply.UserID = int64(userIDFloat)
+	reply.UserID = userID
 
 	if err := h.service.CreateReply(c.Request.Context(), reply); err != nil {
 		log.Error("Failed to create reply", zap.Error(err))

@@ -143,7 +143,7 @@ func (s *CommentServiceImpl) updateRatingSummary(ctx context.Context, courseID i
 	// 2. 更新评分汇总
 	summary.Count++
 	// 计算新的平均分（保留两位小数）
-	summary.Average = math.Round((summary.Average*float64(summary.Count-1)+rating)*100) / 100
+	summary.Average = math.Round((summary.Average*float64(summary.Count-1)+rating)*100) / 100 / float64(summary.Count)
 	// 根据评分更新对应的星级计数
 	s.setStarCount(summary, rating, 1)
 	summary.UpdatedAt = time.Now()

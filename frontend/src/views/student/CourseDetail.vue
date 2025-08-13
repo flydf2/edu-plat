@@ -1,50 +1,5 @@
 <template>
-
-  <el-dialog
-  v-model="showPaymentDialog"
-  title="选择支付方式"
-  width="500px"
-  @close="handlePaymentCancel"
->
-  <div v-if="PaymentChannels.length > 0">
-    <div class="payment-methods">
-      <div
-        v-for="method in PaymentChannels"
-        :key="method.id"
-        class="payment-method-item"
-        :class="{ 'selected': selectedPaymentChannel === method.code }"
-        @click="handlePaymentChannelSelect(method.code)"
-      >
-        <div class="method-icon">{{ method.name }}</div>
-        <div class="method-name">{{ method.name }}</div>
-      </div>
-    </div>
-
-    <div v-if="selectedPaymentChannel === 'wechat'" class="payment-content"> 
-      <h3>微信支付</h3>
-      <div v-if="qrCodeUrl" class="qr-code-container">
-        <img :src="qrCodeUrl" alt="微信支付二维码" class="qr-code" />
-        <p>请使用微信扫描二维码支付</p>
-      </div>
-      <div v-else>加载二维码中...</div>
-    </div>
-
-    <div v-else-if="selectedPaymentChannel === 'offline'" class="payment-content">
-      <h3>线下支付</h3>
-      <p>请联系客服完成支付，或等待系统自动确认。</p>
-      <div v-if="isCountdownVisible" class="countdown-container">
-        <p>系统将在 <el-countdown :seconds="offlinePaymentCountdown" @finish="handleCountdownFinish" /></p>
-      </div>
-      <el-button @click="handleOfflinePaymentConfirm" v-else>
-        确认已支付
-      </el-button>
-    </div>
-  </div>
-  <div v-else>加载支付方式中...</div>
-  <template #footer>
-    <el-button @click="handlePaymentCancel">取消</el-button>
-  </template>
-</el-dialog>
+  
 
   <div class="course-detail-page">
     <div class="container">
@@ -52,164 +7,113 @@
         <el-button @click="goBack" plain><el-icon><ArrowLeft /></el-icon> 返回列表</el-button>
       </div>
 
-      <div class="course-header">
-        <div class="course-cover">
-          <h1 class="course-title">{{ course.title }}</h1>
-          <img :src="course.image" alt="课程封面" class="cover-image" />
-        </div>
-        <div class="course-basic-info">
-          <div class="course-category">{{ getCategoryName(course.category) }}</div>
-          <div class="course-teacher">
-            <img :src="course.teacherAvatar" alt="教师头像" class="teacher-avatar" />
-            <div class="teacher-info">
-              <div class="teacher-name">{{ course.teacherName }}</div>
-              <div class="teacher-title">{{ course.teacherTitle }}</div>
-              <div class="teacher-education">学历：{{ course.teacherEducation }}</div>
-              <div class="teacher-university">毕业（在读）院校：{{ course.teacherUniversity }}</div>
-              <div class="teacher-major">专业：{{ course.teacherMajor }}</div>
-              <div class="teacher-experience">工作经验：{{ course.teacherExperience }}</div>
-              <div class="teacher-subjects">教授科目：{{ course.teacherSubjects.join('、') }}</div>
-              <div class="teacher-students">学生总数：{{ course.teacherStudents }}</div>
-              <div class="teacher-rating">教师评分：{{ course.teacherRating }}</div>
-            </div>
-          </div>
-          <div class="teacher-introduction" v-if="course.teacherIntroduction">
-            <h3>教师介绍</h3>
-            <p>{{ course.teacherIntroduction }}</p>
-          </div>
-          <div class="course-rating">
-            <el-rate
-              v-model="course.rating"
-              disabled
-              show-score
-              score-template="{{ course.rating }}"
-            ></el-rate>
-            <span class="review-count">({{ course.reviewCount }}条评价)</span>
-            <span class="student-count"><el-icon size="14"><User /></el-icon> {{ course.studentCount }}人已报名</span>
-          </div>
-          <div class="course-price">
-            {{ course.price === 0 ? '免费' : '￥' + course.price }}
-            <span v-if="course.originalPrice && course.originalPrice > course.price" class="original-price">￥{{ course.originalPrice }}</span>
-          </div>
-          <div class="course-actions">
-            <el-button type="primary" size="large" @click="enrollCourse" v-if="!isEnrolled">立即报名</el-button>
-            <el-button type="success" size="large" disabled v-else>已报名</el-button>
-             <!-- 新增支付按钮 -->
-            <el-button :type="paymentStatus === 'paid' ? 'success' : 'primary'" size="large"
-              @click="handlePayment" :loading="paymentStatus === 'pending'" :disabled="paymentStatus === 'paid'">
-              {{ paymentStatus === 'paid' ? '已支付' : '支付订单' }}
-            </el-button>
-          <!-- 新增加入课程按钮 --> 
-            <el-button :type="paymentStatus !== 'paid' || join ==='yes'? 'success' : 'primary'" size="large"
-              @click="enrollCourseJoin" :loading="paymentStatus === 'pending'" :disabled="paymentStatus !== 'paid' || join ==='yes'">
-              加入课程
-            </el-button>
+      <!-- 课程头部组件 -->
+      <CourseHeader
+        :course="course"
+        :enrollment="enrollment"
+        :payment-status="paymentStatus"
+        :join-status="join"
+        @enroll-course="enrollCourse"
+        @handle-payment="handlePayment"
+        @enroll-course-join="enrollCourseJoin"
+        @add-to-favorite="addToFavorite"
+      />
 
-            <el-button plain size="large" @click="addToFavorite"><el-icon><Star /></el-icon> 收藏</el-button>
-          </div>
-        </div>
-      </div>
-
-      <div class="course-tabs">
-        <el-tabs v-model="activeTab" type="border-card">
-          <el-tab-pane label="课程介绍">
-            <div class="course-description" v-html="course.description"></div>
-          </el-tab-pane>
-          <el-tab-pane label="课程大纲">
-            <div class="course-outline">
-              <el-collapse v-model="activeSection">
-                <el-collapse-item
-                  v-for="(section, index) in course.outline"
-                  :key="index"
-                  :title="section.title"
-                  :description="section.description"
-                >
-                  <div class="section-content">
-                    <div
-                      v-for="(lesson, lessonIndex) in section.lessons"
-                      :key="lessonIndex"
-                      class="lesson-item"
-                    >
-                      <div class="lesson-info">
-                        <span class="lesson-title">{{ lesson.title }}</span>
-                        <span class="lesson-description">{{ lesson.description }}</span>
-                        <span class="lesson-duration">{{ lesson.duration }}</span>
-                      </div>
-                    </div>
-                  </div>
-                </el-collapse-item>
-              </el-collapse>
-            </div>
-          </el-tab-pane>
-          <el-tab-pane label="课程评价">
-            <div class="course-reviews">
-              <div class="review-filter">
-                <el-select v-model="reviewFilter" placeholder="筛选评价">
-                  <el-option label="全部评价" value="all"></el-option>
-                  <el-option label="好评" value="positive"></el-option>
-                  <el-option label="中评" value="neutral"></el-option>
-                  <el-option label="差评" value="negative"></el-option>
-                </el-select>
-              </div>
-              <div class="review-list">
-                <div
-                  v-for="(review, index) in course.reviews"
-                  :key="index"
-                  class="review-item"
-                >
-                  <div class="reviewer-info">
-                    <img :src="review.userAvatar" alt="用户头像" class="reviewer-avatar" />
-                    <div class="reviewer-name">{{ review.userName }}</div>
-                  </div>
-                  <div class="review-rating">
-                    <el-rate
-                      v-model="review.rating"
-                      disabled
-                      show-score
-                      score-template="{{ review.rating }}"
-                    ></el-rate>
-                  </div>
-                  <div class="review-date">{{ formatDate(review.createdAt) }}</div>
-                  <div class="review-content">{{ review.content }}</div>
-                </div>
-              </div>
-              <div class="pagination-container">
-                <el-pagination
-                  v-model:current-page="reviewPagination.currentPage"
-                  v-model:page-size="reviewPagination.pageSize"
-                  :page-sizes="[5, 10, 20]"
-                  layout="total, sizes, prev, pager, next, jumper"
-                  :total="course.reviews.length"
-                  @size-change="handleReviewSizeChange"
-                  @current-change="handleReviewCurrentChange"
-                />
-              </div>
-            </div>
-          </el-tab-pane>
-        </el-tabs>
-      </div>
+      <!-- 课程标签页组件 -->
+      <CourseTabs
+        v-model:active-tab="activeTab"
+        :course="course"
+        :review-filter="reviewFilter"
+        :is-comment-visible="isCommentVisible"
+        :comment-form="commentForm"
+        :submit-loading="submitLoading"
+        :review-pagination="reviewPagination"
+        @toggle-comment-visibility="toggleCommentVisibility"
+        @submit-comment="submitComment"
+        @handle-review-size-change="handleReviewSizeChange"
+        @handle-review-current-change="handleReviewCurrentChange"
+      />
     </div>
   </div>
+
+  <!-- 支付对话框组件 -->
+  <PaymentDialog
+    :visible="showPaymentDialog"
+    @update:model-value="(value) => showPaymentDialog = value"
+    :order-id="orderId!"
+    :course-price="course.price"
+    :PaymentChannels="paymentChannels"
+    :selected-channel="selectedPaymentChannel"
+    :qr-code-url="qrCodeUrl"
+    :is-countdown-visible="isCountdownVisible"
+    :offline-payment-countdown="offlinePaymentCountdown"
+    @select-channel="handlePaymentChannelSelect"
+    @confirm-offline-payment="handleOfflinePaymentConfirm"
+    @close="handlePaymentCancel"
+  />
 </template>
 
 
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, onErrorCaptured, defineAsyncComponent } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ArrowLeft, User, Star, School, Clock } from '@element-plus/icons-vue'
-import { ElMessage, ElDialog, ElButton } from 'element-plus'
+console.log('CourseDetail script loaded')
+import { ArrowLeft } from '@element-plus/icons-vue'
+import { ElMessage, ElButton, ElForm } from 'element-plus'
 import { courseAPI } from '@/api/course'
 import { userAPI } from '@/api/user'
 // 确保userAPI类型正确
 import { enrollmentAPI } from '@/api/enrollment'
 import { orderAPI } from '@/api/order'
-import { paymentAPI, type PaymentChannel } from '@/api/payment'
+import { paymentAPI, PaymentChannel } from '@/api/payment'
 import type { OrderStatus } from '@/api/order' // 导入OrderStatus类型
+// 修复导入路径问题
+import { commentAPI } from '@/api/comment'
+import type { Comment } from '@/api/comment'
 
-// 常量定义
-const DEFAULT_STUDENT_AVATAR = 'https://picsum.photos/id/1005/100/100' // 默认头像（临时解决方案，建议替换为项目内的图片资源）
+// 导出类型供子组件使用
+export type { ExtendedCourse, ExtendedEnrollment, CourseSection, CourseReview };
 
-declare interface Course {
+export type { PaymentChannel } from '@/api/payment'
+
+// 动态导入组件，实现分块加载
+const CourseHeader = defineAsyncComponent(() => import('@/views/student/components/CourseHeader.vue'));
+const CourseTabs = defineAsyncComponent(() => import('@/views/student/components/CourseTabs.vue'));
+const PaymentDialog = defineAsyncComponent(() => import('@/views/student/components/PaymentDialog.vue'));
+
+// 定义课程相关接口
+interface CourseSection {
+  id?: number
+  title: string
+  description: string
+  lessons: CourseLesson[]
+}
+
+interface CourseLesson {
+  id?: number
+  title: string
+  description: string
+  duration: string
+  videoUrl?: string
+}
+
+interface CourseReview {
+  id: number
+  userId: number
+  userName: string
+  userAvatar: string
+  rating: number
+  content: string
+  createdAt: string
+}
+
+interface Pagination {
+  currentPage: number
+  pageSize: number
+}
+
+// 扩展Course接口
+interface ExtendedCourse {
   id: number
   title: string
   category: string
@@ -221,51 +125,45 @@ declare interface Course {
   teacherAvatar: string
   teacherTitle: string
   teacherEducation: string
-  teacherUniversity: string
-  teacherMajor: string
   teacherExperience: string
-  teacherSubjects: string[]
-  teacherStudents: number
-  teacherRating: number
-  teacherIntroduction: string
-  rating: number
-  reviewCount: number
-  studentCount: number
   description: string
   outline: CourseSection[]
-  reviews: CourseReview[]
-}
-
-declare interface CourseSection {
-  title: string
-  description: string
-  lessons: CourseLesson[]
-}
-
-declare interface CourseLesson {
-  title: string
-  description: string
-  duration: string
-}
-
-declare interface CourseReview {
-  id: number
-  userId: number
-  userName: string
-  userAvatar: string
+  targetStudents: string
+  requirements: string
+  duration: number
+  chapters: CourseSection[]
+  reviews: Comment[]
+  reviewCount: number
+  teacherUniversity?: string
+  teacherMajor?: string
+  teacherSubjects?: string[]
+  teacherStudents?: number
+  teacherRating?: number
+  teacherIntroduction?: string
   rating: number
-  content: string
-  createdAt: string
+  studentCount: number
 }
 
-declare interface Pagination {
-  currentPage: number
-  pageSize: number
+// 修复Enrollment接口，确保包含orderId属性
+interface ExtendedEnrollment {
+  enrolled: boolean
+  orderId?: number
+  course?: {id: number, title: string, price: number} // 最小课程信息结构
 }
+
+interface PaymentInfo {
+  orderId: number
+  amount: number
+  status: string
+  channel: PaymentChannel
+}
+
+// 常量定义
+const DEFAULT_STUDENT_AVATAR = 'https://picsum.photos/id/1005/100/100'
 
 const router = useRouter()
 const route = useRoute()
-const course = ref<Course>({
+const course = ref<ExtendedCourse>({
   id: 0,
   title: '',
   category: '',
@@ -277,13 +175,22 @@ const course = ref<Course>({
   teacherTitle: '',
   teacherEducation: '',
   teacherExperience: '',
-  teacherIntroduction: '',
-  rating: 0,
-  reviewCount: 0,
-  studentCount: 0,
   description: '',
   outline: [],
-  reviews: []
+  targetStudents: '',
+  requirements: '',
+  duration: 0,
+  chapters: [],
+  reviews: [],
+  reviewCount: 0,
+  teacherUniversity: '',
+  teacherMajor: '',
+  teacherSubjects: [],
+  teacherStudents: 0,
+  teacherRating: 0,
+  teacherIntroduction: '',
+  rating: 0,
+  studentCount: 0
 })
 const activeTab = ref('0')
 const activeSection = ref<string[]>([])
@@ -292,12 +199,19 @@ const reviewPagination = reactive<Pagination>({
   currentPage: 1,
   pageSize: 10
 })
-const isEnrolled = ref(false)
+const enrollment = ref<ExtendedEnrollment>({ enrolled: false })
 const join = ref('no')
-const paymentStatus = ref<OrderStatus>() // 更新支付状态类型为OrderStatus
-const orderId = ref<number | null>(null) // 新增订单ID变量
-const PaymentChannels = ref<{id: number, name: string, code: PaymentChannel, icon: string}[]>([])
-const selectedPaymentChannel = ref<PaymentChannel>('wechat' as PaymentChannel)
+const paymentStatus = ref<OrderStatus>() // 更新支付状态类型为OrderStatus","},{
+const paymentChannels = ref<{id: number, name: string, code: string, icon: string}[]>([])
+const selectedPaymentChannel = ref<PaymentChannel>(PaymentChannel.WECHAT)
+// 评论相关状态
+const commentForm = reactive({
+  content: '',
+  rating: 5
+})
+const commentFormRef = ref<InstanceType<typeof ElForm> | null>(null)
+const isCommentVisible = ref(false)
+const submitLoading = ref(false)
 const showPaymentDialog = ref(false)
 const qrCodeUrl = ref('')
 const offlinePaymentCountdown = ref(5)
@@ -345,7 +259,12 @@ const enrollCourse = async () => {
       teacher_id: course.value.teacherId
     })
     orderId.value = orderResponse.data.id
-    // paymentStatus.value = 'pending' as OrderStatus // 使用字符串字面量并断言为 OrderStatus 类型
+    // paymentStatus.value = 'pending' as OrderStatus
+    // 更新enrollment状态
+    enrollment.value = {
+      enrolled: false,
+      orderId: orderId.value
+    }
 
   } catch (error) {
     console.error('创建订单或支付失败:', error)
@@ -359,7 +278,7 @@ const enrollCourseJoin = async () => {
     const courseId = Number(route.params.id)
     await enrollmentAPI.enrollCourse(courseId, orderId.value!)
     ElMessage.success('报名成功！')
-    isEnrolled.value = true
+    enrollment.value.enrolled = true
     join.value = 'yes'
     // 更新学生数量
     course.value.studentCount += 1
@@ -392,22 +311,81 @@ const handleReviewCurrentChange = (current: number) => {
   reviewPagination.currentPage = current
 }
 
+// 加载评论列表
+const loadCourseReviews = async (courseId: number) => {
+  try {
+    const response = await commentAPI.getCourseComments(courseId, {
+      page: reviewPagination.currentPage,
+      pageSize: reviewPagination.pageSize
+    })
+    course.value.reviews = response.data.list
+    course.value.reviewCount = response.data.total
+    course.value.rating = response.data.rating
+  } catch (error) {
+    console.error('获取课程评论失败:', error)
+    ElMessage.error('获取课程评论失败')
+  }
+}
+
+// 控制评论对话框的显示/隐藏
+const toggleCommentVisibility = (visible: boolean) => {
+  isCommentVisible.value = visible;
+};
+
+// 提交评论
+const submitComment = async () => {
+  if (!commentFormRef.value) return
+
+  commentFormRef.value.validate(async (valid) => {
+    if (valid) {
+      submitLoading.value = true
+      try {
+        const courseId = Number(route.params.id)
+        await commentAPI.createComment({
+          course_id: courseId,
+          content: commentForm.content,
+          rating: commentForm.rating
+        })
+        ElMessage.success('评论成功！')
+        // 重置表单
+        commentForm.content = ''
+        commentForm.rating = 5
+        // 重新加载评论
+        await loadCourseReviews(courseId)
+        isCommentVisible.value = false
+      } catch (error) {
+        console.error('提交评论失败:', error)
+        ElMessage.error('提交评论失败，请重试')
+      } finally {
+        submitLoading.value = false
+      }
+    }
+  })
+}
+
 // 加载课程详情
 const loadCourseDetail = async () => {
   try {
+    console.log('route.params:', route.params)
     const courseId = Number(route.params.id)
+    if (isNaN(courseId)) {
+      ElMessage.error('无效的课程ID: ' + route.params.id)
+      router.push('/student/courses')
+      return
+    }
+    console.log('Loading course detail for ID:', courseId)
     // 调用API获取课程详情
     const response = await courseAPI.getCourseDetail(courseId)
 
     // 映射API数据到课程对象
     course.value = {
-      id: response.data.id,
-      title: response.data.title,
-      category: response.data.category_id.toString(), // 假设category需要字符串
-      image: response.data.cover_image,
-      price: response.data.price,
+      id: response.data.id || 0,
+      title: response.data.title || '未知课程',
+      category: response.data.category_id?.toString() || 'unknown', // 假设category需要字符串
+      image: response.data.cover_image || '',
+      price: response.data.price || 0,
       originalPrice: response.data.original_price,
-      teacherId: Number(response.data.teacher_id),
+      teacherId: Number(response.data.teacher_id) || 0,
       teacherName: '', // 将在后面获取
       teacherAvatar: '', // 将在后面获取
       teacherTitle: '', // 将在后面获取
@@ -417,8 +395,12 @@ const loadCourseDetail = async () => {
       rating: response.data.rating || 0,
       reviewCount: 0, // 暂时设为0，需要调用评价API
       studentCount: response.data.student_count || 0,
-      description: response.data.description,
+      description: response.data.description || '',
       outline: [], // 将在获取章节时填充
+      targetStudents: '', // 后续可以从其他接口获取
+      requirements: '', // 后续可以从其他接口获取
+      duration: 0, // 后续可以从章节计算得出
+      chapters: [], // 将在获取章节时填充
       reviews: [] // 暂时为空，需要调用评价API
     }
 
@@ -452,9 +434,45 @@ const loadCourseDetail = async () => {
 
     // 获取课程章节和课时
     await loadCourseChapters(courseId)
+    // 获取课程评论
+    await loadCourseReviews(courseId)
+
+    console.log('Loading course detail done for ID:', courseId)
+    console.log('Course detail:', course)
+
   } catch (error) {
-    ElMessage.error('获取课程详情失败')
-    console.error('加载课程详情失败:', error)
+    ElMessage.error('获取课程详情失败: ' + (error instanceof Error ? error.message : String(error)))
+      console.error('加载课程详情失败:', error)
+      // 显示错误信息在页面上
+      course.value = {
+        id: 0,
+        title: '课程加载失败',
+        category: 'unknown',
+        image: '',
+        price: 0,
+        teacherId: 0,
+        teacherName: '未知教师',
+        teacherAvatar: '',
+        teacherTitle: '教师',
+        teacherEducation: '未知',
+        teacherExperience: '未知',
+        description: '无法加载课程详情，请稍后重试。错误信息: ' + (error instanceof Error ? error.message : String(error)),
+        outline: [],
+        targetStudents: '',
+        requirements: '',
+        duration: 0,
+        chapters: [],
+        reviews: [],
+        reviewCount: 0,
+        teacherUniversity: '',
+        teacherMajor: '',
+        teacherSubjects: [],
+        teacherStudents: 0,
+        teacherRating: 0,
+        teacherIntroduction: '暂无介绍',
+        rating: 0,
+        studentCount: 0
+      }
   }
 }
 
@@ -486,20 +504,29 @@ const formatDuration = (seconds: number) => {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`
 }
 
+// 声明orderId变量
+const orderId = ref<number | undefined>(undefined)
+console.log('CourseDetail component initialized')
+
 // 检查报名状态
 const checkEnrollmentStatus = async (courseId: number) => {
   try {
     const enrollmentResponse = await enrollmentAPI.checkEnrollment(courseId)
-    isEnrolled.value = enrollmentResponse.data.enrolled
+    enrollment.value.enrolled = enrollmentResponse.data.enrolled
 
     // 如果已经报名，尝试获取订单ID和支付状态
-    if (isEnrolled.value && enrollmentResponse.data.orderId) {
-      orderId.value = enrollmentResponse.data.orderId
-      await fetchPaymentStatus()
+    if (enrollment.value.enrolled) {
+      // 假设报名状态API会返回订单信息，这里先设置为undefined
+      orderId.value = undefined
+      enrollment.value.orderId = orderId.value
+      // 只有当有订单ID时才获取支付状态
+      if (orderId.value) {
+        await fetchPaymentStatus()
+      }
     }
   } catch (error) {
     console.error('检查报名状态失败:', error)
-    isEnrolled.value = false
+    enrollment.value.enrolled = false
   }
 }
 
@@ -507,9 +534,9 @@ const checkEnrollmentStatus = async (courseId: number) => {
 // 新增获取支付状态函数
 const fetchPaymentStatus = async () => {
   if (!orderId.value) return
-  try {
-    const response = await orderAPI.getOrderDetail(orderId.value)
-    paymentStatus.value = response.data.status
+  try {// 调用API获取订单详情
+    const response = await orderAPI.getOrderDetail(orderId.value!)
+    paymentStatus.value = response.data.status as OrderStatus
   } catch (error) {
     console.error('获取支付状态失败:', error)
     ElMessage.error('获取支付状态失败')
@@ -534,12 +561,12 @@ const handlePayment = async () => {
     ElMessage.info('获取支付渠道信息...')
     const methodsResponse = await paymentAPI.getPaymentChannels()
     // 只筛选微信支付和线下支付
-    PaymentChannels.value = methodsResponse.data.list.filter(method => 
+    paymentChannels.value = methodsResponse.data.list.filter(method => 
       method.code === 'wechat' || method.code === 'offline'
     )
     
     // 默认选择微信支付
-    selectedPaymentChannel.value = 'wechat'
+    selectedPaymentChannel.value = PaymentChannel.WECHAT
     
     // 显示支付渠道选择弹窗
     showPaymentDialog.value = true
@@ -550,23 +577,23 @@ const handlePayment = async () => {
 }
 
 // 处理支付方式选择
-const handlePaymentChannelSelect = async (method: PaymentChannel) => {
-  selectedPaymentChannel.value = method
+const handlePaymentChannelSelect = async (method: string) => {
+  selectedPaymentChannel.value = method as PaymentChannel
   
   if (!orderId.value) return
   
   try {
     // 获取支付渠道凭证
     const credentialsResponse = await paymentAPI.createPayment({
-      order_id: orderId.value,
-      channel: selectedPaymentChannel.value as PaymentChannel,
+      order_id: orderId.value!,
+      channel: selectedPaymentChannel.value,
       amount: course.value.price
     })
     
-    if (selectedPaymentChannel.value === 'wechat') {
+    if (selectedPaymentChannel.value === PaymentChannel.WECHAT) {
       // 微信支付展示二维码
       qrCodeUrl.value = credentialsResponse.data.qr_code || ''
-    } else if (selectedPaymentChannel.value === 'offline') {
+    } else if (selectedPaymentChannel.value === PaymentChannel.OFFLINE) {
       // 线下支付显示倒计时
       isCountdownVisible.value = true
       offlinePaymentCountdown.value = 180
@@ -586,7 +613,7 @@ const handleOfflinePaymentConfirm = async () => {
     await paymentAPI.confirmOfflinePayment(orderId.value,1)
     
     // 确认订单
-    await orderAPI.confirmOrder(orderId.value)
+    await orderAPI.confirmOrder(orderId.value!)
     paymentStatus.value = 'paid' as OrderStatus
     ElMessage.success('支付成功！')
     
@@ -614,350 +641,50 @@ const handlePaymentCancel = () => {
 
 // 初始加载
 onMounted(() => {
+  console.log('CourseDetail mounted')
   loadCourseDetail()
+})
+
+// 捕获组件错误
+onErrorCaptured((error, instance, info) => {
+  console.error('CourseDetail component error:', error, info)
+  ElMessage.error('组件加载错误: ' + error.message)
+  // 返回true以阻止错误继续传播
+  return true
 })
 
 </script>
 
 
-<style lang="scss" scoped>
+<style scoped>
+/* 仅保留必要的全局样式 */
 .course-detail-page {
-  min-height: 100vh;
-  background-color: #f5f7fa;
+  background-color: #f5f5f5;
   padding: 20px 0;
 }
 
 .container {
-  max-width: 1200px;
+  width: 1200px;
   margin: 0 auto;
-  padding: 0 20px;
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
 }
 
 .back-button {
   margin-bottom: 20px;
 }
 
-.course-header {
-  background-color: white;
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 30px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-
-.course-cover {
-  flex: 0 0 400px;
-  max-width: 100%;
-
-  .cover-image {
-    width: 100%;
-    height: auto;
-    border-radius: 8px;
+@media (max-width: 1200px) {
+  .container {
+    width: 95%;
   }
-}
-
-.course-basic-info {
-  flex: 1;
-  min-width: 300px;
-}
-
-.course-category {
-  display: inline-block;
-  background-color: #f0f9ff;
-  color: #409eff;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 0.8rem;
-  margin-bottom: 10px;
-}
-
-.course-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #303133;
-  margin-bottom: 15px;
-}
-
-.course-teacher {
-  display: flex;
-  align-items: flex-start;
-  margin-bottom: 15px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid #f0f0f0;
-
-  .teacher-avatar {
-    width: 260px;
-    height: 260px;
-    border-radius: 50%;
-    margin-right: 15px;
-    margin-top: 5px;
-  }
-
-  .teacher-info {
-    flex: 1;
-
-    .teacher-name {
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: #303133;
-      margin-bottom: 5px;
-    }
-
-    .teacher-title {
-      font-size: 0.9rem;
-      color: #409eff;
-      margin-bottom: 5px;
-    }
-
-    .teacher-education,
-    .teacher-experience {
-      font-size: 0.85rem;
-      color: #606266;
-      margin-bottom: 3px;
-      display: flex;
-      align-items: center;
-    }
-  }
-}
-
-.teacher-introduction {
-  background-color: #f9f9f9;
-  padding: 15px;
-  border-radius: 8px;
-  margin-bottom: 20px;
-
-  h3 {
-    font-size: 1rem;
-    font-weight: 600;
-    color: #303133;
-    margin-bottom: 10px;
-  }
-
-  p {
-    font-size: 0.9rem;
-    color: #606266;
-    line-height: 1.6;
-  }
-}
-
-.course-rating {
-  display: flex;
-  align-items: center;
-  margin-bottom: 15px;
-
-  .review-count,
-  .student-count {
-    font-size: 0.8rem;
-    color: #909399;
-    margin-left: 10px;
-  }
-}
-
-.course-price {
-  font-size: 1.8rem;
-  font-weight: 600;
-  color: #f56c6c;
-  margin-bottom: 20px;
-  display: flex;
-  align-items: center;
-
-  .original-price {
-    font-size: 1rem;
-    color: #909399;
-    text-decoration: line-through;
-    margin-left: 10px;
-  }
-}
-
-.course-actions {
-  display: flex;
-  gap: 10px;
-}
-
-/* 添加支付弹窗样式 */
-.payment-methods {
-  display: flex;
-  gap: 15px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-.payment-method-item {
-  padding: 10px 15px;
-  border: 1px solid #e4e7ed;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.3s;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.payment-method-item.selected {
-  border-color: #409eff;
-  background-color: #f0f9ff;
-  color: #409eff;
-}
-
-.method-icon {
-  font-size: 20px;
-}
-
-.payment-content {
-  padding: 15px;
-  border: 1px solid #e4e7ed;
-  border-radius: 4px;
-  background-color: #f9f9f9;
-}
-
-.qr-code-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20px 0;
-}
-
-.qr-code {
-  width: 200px;
-  height: 200px;
-  margin-bottom: 10px;
-}
-
-.countdown-container {
-  margin: 15px 0;
-  padding: 10px;
-  background-color: #fff3cd;
-  border-radius: 4px;
-  text-align: center;
-}
-
-.countdown-container p {
-  margin: 0;
-  color: #856404;
-}
-
-.course-tabs {
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  margin-bottom: 30px;
-}
-
-.course-description {
-  padding: 20px;
-  line-height: 1.6;
-  color: #303133;
-
-  p {
-    margin-bottom: 15px;
-  }
-}
-
-.course-outline {
-  padding: 20px;
-}
-
-.section-content {
-  padding: 10px 0;
-}
-
-.lesson-item {
-  padding: 10px 0;
-  border-bottom: 1px dashed #ebeef5;
-
-  &:last-child {
-    border-bottom: none;
-  }
-
-  .lesson-info {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    .lesson-title {
-      color: #303133;
-    }
-
-    .lesson-duration {
-      font-size: 0.8rem;
-      color: #909399;
-    }
-  }
-}
-
-.course-reviews {
-  padding: 20px;
-}
-
-.review-filter {
-  margin-bottom: 20px;
-}
-
-.review-list {
-  margin-bottom: 20px;
-}
-
-.review-item {
-  padding: 15px 0;
-  border-bottom: 1px dashed #ebeef5;
-
-  &:last-child {
-    border-bottom: none;
-  }
-
-  .reviewer-info {
-    display: flex;
-    align-items: center;
-    margin-bottom: 10px;
-
-    .reviewer-avatar {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      margin-right: 10px;
-    }
-
-    .reviewer-name {
-      font-size: 0.9rem;
-      font-weight: 500;
-      color: #303133;
-    }
-  }
-
-  .review-rating {
-    margin-bottom: 10px;
-  }
-
-  .review-date {
-    font-size: 0.8rem;
-    color: #909399;
-    margin-bottom: 10px;
-  }
-
-  .review-content {
-    color: #303133;
-    line-height: 1.6;
-  }
-}
-
-.pagination-container {
-  text-align: center;
 }
 
 @media (max-width: 768px) {
-  .course-header {
-    flex-direction: column;
-  }
-
-  .course-cover {
-    flex: 0 0 auto;
-  }
-
-  .course-actions {
-    flex-direction: column;
+  .container {
+    padding: 15px;
   }
 }
 </style>

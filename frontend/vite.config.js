@@ -35,7 +35,9 @@ export default defineConfig({
       'element-plus/es/components/x-axis/style/css': 'element-plus/es/components/x-axis/style',
       'element-plus/es/components/y-axis/style/css': 'element-plus/es/components/y-axis/style',
       'element-plus/es/components/tooltip/style/css': 'element-plus/es/components/tooltip/style',
-      'element-plus/es/components/legend/style/css': 'element-plus/es/components/legend/style'
+      'element-plus/es/components/legend/style/css': 'element-plus/es/components/legend/style',
+      'element-plus/es/components/loading-spinner/style/css': 'element-plus/es/components/loading/style',
+      'element-plus/es/components/base/style/css': 'element-plus/theme-chalk/base.css'
     }
   },
   css: {
