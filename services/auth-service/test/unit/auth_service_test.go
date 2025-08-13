@@ -3,6 +3,7 @@ package unit
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/rand"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/repository"
 	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/service"
+	"github.com/edt-platform/service-edt-plat/services/auth-service/remote/userservice"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -24,6 +26,11 @@ import (
 // MockRedisClient 模拟Redis客户端
 type MockRedisClient struct {
 	mock.Mock
+}
+
+func (m *MockRedisClient) Ping(ctx context.Context) error {
+	args := m.Called(ctx)
+	return args.Error(0)
 }
 
 func (m *MockRedisClient) Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
@@ -81,11 +88,7 @@ func TestLogin(t *testing.T) {
 	// 创建真实仓储实例和模拟依赖
 	authRepo, mockDB, mockRedis := NewTestAuthRepository()
 
-	// 配置Redis模拟行为 - 验证码验证
-	mockRedis.On("Get", mock.Anything, "captcha:captcha123").Return("123456", nil)
-	mockRedis.On("Del", mock.Anything, []string{"captcha:captcha123"}).Return(nil)
-
-	// 配置数据库模拟行为 - 记录登录日志
+		// 配置数据库模拟行为 - 记录登录日志
 	mockDB.ExpectExec("INSERT INTO login_logs").
 		WithArgs(mock.Anything, 1, "testuser", "127.0.0.1", "test-agent", true, "Success").
 		WillReturnResult(sqlmock.NewResult(1, 1))
@@ -150,23 +153,23 @@ func TestLogin(t *testing.T) {
 	}))
 	defer server.Close()
 
+	// 设置用户服务URL
+	userservice.InitServiceClient(server.URL)
+
 	// 创建服务实例
 	jwtSecret := "test-secret"
 	accessTokenExpiry := 24 * time.Hour
 	refreshTokenExpiry := 7 * 24 * time.Hour
-	// 使用测试服务器URL
-	authService := service.NewAuthService(authRepo, jwtSecret, accessTokenExpiry, refreshTokenExpiry, server.URL+"/api/v1/users/login")
+	authService := service.NewAuthService(authRepo, jwtSecret, accessTokenExpiry, refreshTokenExpiry)
 
 	// 执行测试
 	ctx := context.Background()
 	username := "testuser"
 	password := "password123"
-	captchaId := "captcha123"
-	captchaCode := "123456"
 	ipAddress := "127.0.0.1"
 	userAgent := "test-agent"
 
-	accessToken, refreshToken, err := authService.Login(ctx, username, password, captchaId, captchaCode, ipAddress, userAgent)
+	accessToken, refreshToken, err := authService.Login(ctx, username, password, ipAddress, userAgent)
 
 	// 验证结果
 	assert.NoError(t, err)
@@ -176,43 +179,59 @@ func TestLogin(t *testing.T) {
 	mockDB.ExpectationsWereMet()
 }
 
-// TestLoginInvalidCaptcha 测试登录时验证码无效的情况
-func TestLoginInvalidCaptcha(t *testing.T) {
+// TestLoginInvalidCredentials 测试登录时凭据无效的情况
+func TestLoginInvalidCredentials(t *testing.T) {
 	// 创建真实仓储实例和模拟依赖
-	authRepo, mockDB, mockRedis := NewTestAuthRepository()
+	authRepo, mockDB, _ := NewTestAuthRepository()
 
-	// 配置Redis模拟行为 - 验证码验证失败
-	mockRedis.On("Get", mock.Anything, "captcha:captcha123").Return("654321", nil)
-	mockRedis.On("Del", mock.Anything, []string{"captcha:captcha123"}).Return(nil)
+	// 创建测试服务器模拟用户服务
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// 验证请求
+		if r.URL.Path != "/api/v1/users/login" || r.Method != "POST" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+
+		// 解析请求体
+		var requestBody map[string]string
+		if err := json.NewDecoder(r.Body).Decode(&requestBody); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+
+		// 总是返回未授权
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer server.Close()
+
+	// 设置用户服务URL
+	userservice.InitServiceClient(server.URL)
 
 	// 配置数据库模拟行为 - 记录登录失败日志
 	mockDB.ExpectExec("INSERT INTO login_logs").
-		WithArgs(mock.Anything, 0, "testuser", "127.0.0.1", "test-agent", false, "invalid captcha").
+		WithArgs(mock.Anything, 0, "testuser", "127.0.0.1", "test-agent", false, mock.Anything).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 
 	// 创建服务实例
 	jwtSecret := "test-secret"
 	accessTokenExpiry := 24 * time.Hour
 	refreshTokenExpiry := 7 * 24 * time.Hour
-	authService := service.NewAuthService(authRepo, jwtSecret, accessTokenExpiry, refreshTokenExpiry, "http://localhost:8081/api/v1/users/login")
+	authService := service.NewAuthService(authRepo, jwtSecret, accessTokenExpiry, refreshTokenExpiry)
 
 	// 执行测试
 	ctx := context.Background()
 	username := "testuser"
-	password := "password123"
-	captchaId := "captcha123"
-	captchaCode := "invalid-code"
+	password := "wrongpassword"
 	ipAddress := "127.0.0.1"
 	userAgent := "test-agent"
 
-	accessToken, refreshToken, err := authService.Login(ctx, username, password, captchaId, captchaCode, ipAddress, userAgent)
+	accessToken, refreshToken, err := authService.Login(ctx, username, password, ipAddress, userAgent)
 
 	// 验证结果
 	assert.Error(t, err)
-	assert.Equal(t, "invalid captcha", err.Error())
+	assert.Contains(t, err.Error(), "invalid credentials")
 	assert.Empty(t, accessToken)
 	assert.Empty(t, refreshToken)
-	mockRedis.AssertExpectations(t)
 	mockDB.ExpectationsWereMet()
 }
 
@@ -235,7 +254,7 @@ func TestLogout(t *testing.T) {
 	jwtSecret := "test-secret"
 	accessTokenExpiry := 24 * time.Hour
 	refreshTokenExpiry := 7 * 24 * time.Hour
-	authService := service.NewAuthService(authRepo, jwtSecret, accessTokenExpiry, refreshTokenExpiry, "http://localhost:8081/api/v1/users/login")
+	authService := service.NewAuthService(authRepo, jwtSecret, accessTokenExpiry, refreshTokenExpiry)
 
 	// 创建测试令牌
 	userID := int64(1)
@@ -272,11 +291,18 @@ func TestRefreshToken(t *testing.T) {
 	refreshTokenHash := "valid-refresh-token-hash"
 
 	// 配置数据库模拟行为 - 查找刷新令牌
-	rows := sqlmock.NewRows([]string{"id", "user_id", "token_hash", "token_type", "expires_at", "revoked"}).
-		AddRow(1, 1, refreshTokenHash, "refresh", time.Now().Add(7*24*time.Hour), false)
-	mockDB.ExpectQuery(`SELECT * FROM auth_tokens WHERE token_hash = ? AND token_type = ? AND revoked = false AND expires_at > ?`).
-		WithArgs(refreshTokenHash, "refresh", mock.Anything).
+	rows := sqlmock.NewRows([]string{"id", "user_id", "token_hash", "token_type", "expires_at", "revoked", "deleted_at"}).
+		AddRow(1, 1, refreshTokenHash, "refresh", time.Now().Add(7*24*time.Hour), false, nil)
+	mockDB.ExpectQuery(`SELECT * FROM auth_tokens WHERE (token_hash = ? AND expires_at > ?) AND auth_tokens.deleted_at IS NULL ORDER BY auth_tokens.id LIMIT ?`).
+		WithArgs(refreshTokenHash, mock.AnythingOfType("time.Time"), 1).
 		WillReturnRows(rows)
+
+	// 配置数据库模拟行为 - 查找访问令牌
+	accessTokenRows := sqlmock.NewRows([]string{"id", "user_id", "token_hash", "token_type", "expires_at", "revoked", "deleted_at"}).
+		AddRow(2, 1, "valid-access-token-hash", "access", time.Now().Add(24*time.Hour), false, nil)
+	mockDB.ExpectQuery(`SELECT * FROM auth_tokens WHERE (user_id = ? AND expires_at > ?) AND auth_tokens.deleted_at IS NULL ORDER BY auth_tokens.id LIMIT ?`).
+		WithArgs(1, mock.AnythingOfType("time.Time"), 1).
+		WillReturnRows(accessTokenRows)
 
 	// 配置数据库模拟行为 - 使旧刷新令牌失效
 	mockDB.ExpectExec("UPDATE auth_tokens SET revoked = true WHERE token_hash = ?").
@@ -293,8 +319,15 @@ func TestRefreshToken(t *testing.T) {
 		WithArgs(mock.Anything, 1, mock.Anything, "refresh", mock.Anything).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 
-	// 配置Redis模拟行为 - 删除旧刷新令牌缓存
+	// 配置Redis模拟行为 - 获取令牌
+	mockRedis.On("Get", mock.Anything, mock.Anything).Return("1", nil)
+
+	// 配置Redis模拟行为 - 查找刷新令牌
+	mockRedis.On("Get", mock.Anything, fmt.Sprintf("token:%s", refreshTokenHash)).Return("", errors.New("not found"))
+
+	// 配置Redis模拟行为 - 删除旧令牌缓存
 	mockRedis.On("Del", mock.Anything, []string{fmt.Sprintf("token:%s", refreshTokenHash)}).Return(nil)
+	mockRedis.On("Del", mock.Anything, []string{fmt.Sprintf("token:%s", "valid-access-token-hash")}).Return(nil)
 
 	// 配置Redis模拟行为 - 存储新令牌
 	mockRedis.On("Set", mock.Anything, mock.MatchedBy(func(key string) bool {
@@ -303,18 +336,18 @@ func TestRefreshToken(t *testing.T) {
 	mockRedis.On("Set", mock.Anything, mock.MatchedBy(func(key string) bool {
 		return strings.HasPrefix(key, "token:")
 	}), mock.Anything, 7*24*time.Hour).Return(nil)
+	mockRedis.On("Set", mock.Anything, fmt.Sprintf("token:%s", refreshTokenHash), mock.Anything, mock.Anything).Return(nil)
 
 	// 创建服务实例
 	jwtSecret := "test-secret"
 	accessTokenExpiry := 24 * time.Hour
 	refreshTokenExpiry := 7 * 24 * time.Hour
-	authService := service.NewAuthService(authRepo, jwtSecret, accessTokenExpiry, refreshTokenExpiry, "http://localhost:8081/api/v1/users/login")
+	authService := service.NewAuthService(authRepo, jwtSecret, accessTokenExpiry, refreshTokenExpiry)
 
 	// 执行测试
 	ctx := context.Background()
-	refreshToken := "valid-refresh-token"
 
-	newAccessToken, newRefreshToken, err := authService.RefreshToken(ctx, refreshToken)
+	newAccessToken, newRefreshToken, err := authService.RefreshToken(ctx, refreshTokenHash)
 
 	// 验证结果
 	assert.NoError(t, err)
@@ -332,7 +365,7 @@ func TestGenerateCaptcha(t *testing.T) {
 	// 配置Redis模拟行为 - 存储验证码
 	mockRedis.On("Set", mock.Anything, mock.MatchedBy(func(key string) bool {
 		return strings.HasPrefix(key, "captcha:")
-	}), mock.Anything, 5*time.Minute).Return(nil)
+	}), mock.Anything, mock.Anything).Return(nil)
 
 	// 创建测试专用的authService实现
 	authService := &testAuthService{
@@ -368,8 +401,8 @@ func (s *testAuthService) GenerateCaptcha(ctx context.Context) (string, string, 
 	captchaCode := "123456"
 
 	// 存储验证码
-	expiryTime := time.Now().Add(5 * time.Minute)
-	err := s.repo.StoreCaptcha(ctx, captchaID, captchaCode, expiryTime)
+	expiresAt := time.Now().Add(5 * time.Minute)
+	err := s.repo.StoreCaptcha(ctx, captchaID, captchaCode, expiresAt)
 	fmt.Println("err:", err)
 	if err != nil {
 		return "", "", err

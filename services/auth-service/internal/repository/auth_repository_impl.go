@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
@@ -116,7 +115,6 @@ func (r *authRepository) InvalidateToken(ctx context.Context, tokenHash string) 
 func (r *authRepository) StoreCaptcha(ctx context.Context, captchaId string, captchaCode string, expiresAt time.Time) error {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 	// 存储验证码到Redis，设置过期时间
-	expiration := time.Until(expiresAt)
 	// 创建一个新的context，减少超时时间以快速失败
 	// redisCtx, cancel := context.WithTimeout(context.Background(), 50*time.Second)
 	// defer cancel()
@@ -133,18 +131,15 @@ func (r *authRepository) StoreCaptcha(ctx context.Context, captchaId string, cap
 	// fmt.Printf("Redis ping successful in %v\n", time.Since(pingStart))
 
 	// 存储验证码
-	setStart := time.Now()
 	key := "captcha:" + captchaId
-	fmt.Printf("Attempting to set key: %s, value: %s, expiration: %v\n", key, captchaCode, expiration)
 
-	// if err := r.redis.Set(redisCtx, key, captchaCode, expiration); err != nil {
-	// 	fmt.Printf("set error after %v: %v\n", time.Since(setStart), err)
-	// 	log.Error("Failed to store captcha in Redis", zap.Error(err))
-	// 	return err
-	// }
+	// 计算过期时间（从现在到expiresAt的持续时间）
+	expiration := time.Until(expiresAt)
+	if expiration < 0 {
+		expiration = 0
+	}
 
 	if err := r.redis.Set(ctx, key, captchaCode, expiration); err != nil {
-		fmt.Printf("set error after %v: %v\n", time.Since(setStart), err)
 		log.Error("Failed to store captcha in Redis", zap.Error(err))
 		return err
 	}

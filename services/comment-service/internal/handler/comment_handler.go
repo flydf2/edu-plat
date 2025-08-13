@@ -28,13 +28,14 @@ func NewCommentHandler(service service.CommentService) *CommentHandler {
 // RegisterRoutes 注册路由
 func (h *CommentHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *middleware.AuthMiddleware) {
 	// 公开路由
-	comments := router.Group("/comments")
-	{
-		comments.GET("/course/:course_id", h.GetCommentsByCourseID)
-		comments.GET("/course-with-replies/:course_id", h.GetCommentsWithRepliesByCourseID)
-		comments.GET("/:id/replies", h.GetRepliesByCommentID)
-		comments.GET("/rating/:course_id", h.GetCourseRating)
-	}
+comments := router.Group("/comments")
+{
+	comments.GET("/course/:course_id", h.GetCommentsByCourseID)
+	comments.GET("/course-with-replies/:course_id", h.GetCommentsWithRepliesByCourseID)
+	comments.GET("/:id", h.GetCommentByID)
+	comments.GET("/:id/replies", h.GetRepliesByCommentID)
+	comments.GET("/rating/:course_id", h.GetCourseRating)
+}
 
 	// 受保护路由
 	protected := router.Group("/comments")
@@ -75,7 +76,17 @@ func (h *CommentHandler) CreateComment(c *gin.Context) {
 		return
 	}
 
-	comment.UserID = userID.(int64)
+	// 将float64类型的userID转换为int64
+	userIDFloat, ok := userID.(float64)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "Invalid user ID type"},
+		))
+		return
+	}
+	comment.UserID = int64(userIDFloat)
 
 	if err := h.service.CreateComment(c.Request.Context(), comment); err != nil {
 		log.Error("Failed to create comment", zap.Error(err))
@@ -175,7 +186,18 @@ func (h *CommentHandler) GetCommentsByUserID(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
 
-	comments, total, err := h.service.GetCommentsByUserID(c.Request.Context(), userID.(int64), page, pageSize)
+	// 将float64类型的userID转换为int64
+	userIDFloat, ok := userID.(float64)
+	if !ok {
+		log.Error("Invalid user ID type")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "Invalid user ID type"},
+		))
+		return
+	}
+	comments, total, err := h.service.GetCommentsByUserID(c.Request.Context(), int64(userIDFloat), page, pageSize)
 	if err != nil {
 		log.Error("Failed to get comments", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
@@ -463,7 +485,18 @@ func (h *CommentHandler) CreateReply(c *gin.Context) {
 		return
 	}
 
-	reply.UserID = userID.(int64)
+	// 将float64类型的userID转换为int64
+	userIDFloat, ok := userID.(float64)
+	if !ok {
+		log.Error("Invalid user ID type")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "Invalid user ID type"},
+		))
+		return
+	}
+	reply.UserID = int64(userIDFloat)
 
 	if err := h.service.CreateReply(c.Request.Context(), reply); err != nil {
 		log.Error("Failed to create reply", zap.Error(err))

@@ -1,0 +1,647 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>handler: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/edt-platform/service-edt-plat/services/order-service/internal/handler/order_handler.go (32.9%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package handler
+
+import (
+        "net/http"
+        "strconv"
+        "time"
+
+        "github.com/edt-platform/service-edt-plat/services/order-service/internal/dto/request"
+        "github.com/edt-platform/service-edt-plat/services/order-service/internal/dto/response"
+        "github.com/edt-platform/service-edt-plat/services/order-service/internal/service"
+        "github.com/edt-platform/service-edt-plat/services/order-service/pkg/logger"
+        "github.com/edt-platform/service-edt-plat/services/order-service/pkg/utils"
+        "github.com/gin-gonic/gin"
+        "go.uber.org/zap"
+)
+
+// OrderHandler 订单处理器
+type OrderHandler struct {
+        service service.OrderService
+        logger  logger.Logger
+}
+
+// NewOrderHandler 创建订单处理器实例
+
+func NewOrderHandler(service service.OrderService, logger logger.Logger) *OrderHandler <span class="cov8" title="1">{
+        return &amp;OrderHandler{
+                service: service,
+                logger:  logger,
+        }
+}</span>
+
+// RegisterRoutes 注册订单相关路由
+
+func (h *OrderHandler) RegisterRoutes(router *gin.Engine) <span class="cov0" title="0">{
+        // 公开路由
+        order := router.Group("/api/v1/orders")
+        </span><span class="cov0" title="0">{
+                // 支付回调路由
+                order.POST("/payment/callback", h.HandlePaymentCallback)
+        }</span>
+
+        // 受保护路由
+        <span class="cov0" title="0">protected := router.Group("/api/v1/orders")
+        protected.Use(AuthMiddleware())
+        </span><span class="cov0" title="0">{
+                protected.POST("", h.CreateOrder)
+                protected.GET("/:id", h.GetOrder)
+                protected.GET("", h.GetUserOrders)
+                protected.PUT("/:id/cancel", h.CancelOrder)
+                protected.PUT("/:id/confirm", h.ConfirmOrder)
+                protected.PUT("/:id/complete", h.CompleteOrder)
+                protected.POST("/:id/refund", h.ApplyRefund)
+        }</span>
+}
+
+// CreateOrder 创建订单
+
+func (h *OrderHandler) CreateOrder(c *gin.Context) <span class="cov8" title="1">{
+        log := h.logger.WithContext(c.Request.Context())
+
+        var req request.CreateOrderRequest
+        if err := c.ShouldBindJSON(&amp;req); err != nil </span><span class="cov0" title="0">{
+                log.Error("Invalid create order request", zap.Error(err))
+                c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+                        http.StatusBadRequest,
+                        "Invalid request body",
+                        nil,
+                ))
+                return
+        }</span>
+
+        // 从上下文中获取用户ID
+        <span class="cov8" title="1">userID, exists := utils.GetUserIDFromContext(c)
+        if !exists </span><span class="cov0" title="0">{
+                log.Error("User ID not found in context")
+                c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+                        http.StatusUnauthorized,
+                        "Unauthorized",
+                        nil,
+                ))
+                return
+        }</span>
+
+        // 解析时间
+        <span class="cov8" title="1">startTime := time.Now()
+        endTime := startTime.AddDate(0, 0, 7)
+
+        // 计算总金额
+        totalAmount := req.Price * float64(req.Quantity)
+
+        // 调用服务层创建订单
+        order, err := h.service.CreateOrder(c.Request.Context(), userID, req.CourseID, totalAmount, startTime, endTime)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to create order", zap.Error(err))
+                c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+                        http.StatusInternalServerError,
+                        "Failed to create order",
+                        nil,
+                ))
+                return
+        }</span>
+
+        // 创建订单项目
+        <span class="cov8" title="1">orderItem, err := h.service.CreateOrderItem(
+                c.Request.Context(),
+                order.ID,
+                req.CourseID,
+                req.TeacherID,
+                req.CourseName,
+                req.TeacherName,
+                req.Price,
+                req.Quantity,
+        )
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to create order item", zap.Error(err))
+                // 回滚订单
+                // TODO: 实现订单回滚逻辑
+                c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+                        http.StatusInternalServerError,
+                        "Failed to create order item",
+                        nil,
+                ))
+                return
+        }</span>
+
+        // 构建响应
+        <span class="cov8" title="1">orderItems := []*response.OrderItemResponse{
+                {
+                        ID:          orderItem.ID,
+                        CourseID:    orderItem.CourseID,
+                        CourseName:  orderItem.CourseName,
+                        TeacherID:   orderItem.TeacherID,
+                        TeacherName: orderItem.TeacherName,
+                        Price:       orderItem.Price,
+                        Quantity:    orderItem.Quantity,
+                        TotalPrice:  orderItem.Price * float64(orderItem.Quantity),
+                },
+        }
+
+        responseBody := &amp;response.OrderResponse{
+                ID:            order.ID,
+                UserID:        order.UserID,
+                TotalAmount:   order.TotalAmount,
+                Status:        order.Status,
+                PaymentStatus: order.PaymentStatus,
+                PaymentMethod: order.PaymentMethod,
+                TransactionID: order.TransactionID,
+                StartTime:     order.StartTime,
+                EndTime:       order.EndTime,
+                CreatedAt:     order.CreatedAt,
+                UpdatedAt:     order.UpdatedAt,
+                OrderItems:    orderItems,
+        }
+
+        c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(responseBody))</span>
+}
+
+// GetOrder 获取订单详情
+
+func (h *OrderHandler) GetOrder(c *gin.Context) <span class="cov8" title="1">{
+        log := h.logger.WithContext(c.Request.Context())
+
+        // 获取订单ID
+        orderID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Invalid order ID", zap.Error(err))
+                c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+                        http.StatusBadRequest,
+                        "Invalid order ID",
+                        nil,
+                ))
+                return
+        }</span>
+
+        // 从上下文中获取用户ID
+        <span class="cov8" title="1">userID, exists := utils.GetUserIDFromContext(c)
+        if !exists </span><span class="cov0" title="0">{
+                log.Error("User ID not found in context")
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 调用服务层获取订单
+        <span class="cov8" title="1">order, err := h.service.GetOrder(c.Request.Context(), orderID)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to get order", zap.Error(err))
+                c.JSON(http.StatusNotFound, response.NewStandardErrorResponse(
+                        http.StatusNotFound,
+                        "Order not found",
+                        nil,
+                ))
+                return
+        }</span>
+
+        // 检查权限
+        <span class="cov8" title="1">if order.UserID != userID </span><span class="cov0" title="0">{
+                log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID))
+                c.JSON(http.StatusForbidden, response.NewStandardErrorResponse(
+                        http.StatusForbidden,
+                        "Unauthorized access",
+                        nil,
+                ))
+                return
+        }</span>
+
+        // 获取订单项目
+        <span class="cov8" title="1">orderItems, err := h.service.GetOrderItemsByOrderID(c.Request.Context(), orderID)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to get order items", zap.Error(err))
+                // 继续返回订单信息，即使获取订单项目失败
+        }</span>
+
+        // 构建响应
+        <span class="cov8" title="1">responseItems := make([]*response.OrderItemResponse, 0, len(orderItems))
+        for _, item := range orderItems </span><span class="cov0" title="0">{
+                responseItems = append(responseItems, &amp;response.OrderItemResponse{
+                        ID:          item.ID,
+                        CourseID:    item.CourseID,
+                        CourseName:  item.CourseName,
+                        TeacherID:   item.TeacherID,
+                        TeacherName: item.TeacherName,
+                        Price:       item.Price,
+                        Quantity:    item.Quantity,
+                        TotalPrice:  item.Price * float64(item.Quantity),
+                })
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusOK, response.NewStandardSuccessResponse(
+                &amp;response.OrderResponse{
+                        ID:            order.ID,
+                        UserID:        order.UserID,
+                        TotalAmount:   order.TotalAmount,
+                        Status:        order.Status,
+                        PaymentStatus: order.PaymentStatus,
+                        PaymentMethod: order.PaymentMethod,
+                        TransactionID: order.TransactionID,
+                        StartTime:     order.StartTime,
+                        EndTime:       order.EndTime,
+                        CreatedAt:     order.CreatedAt,
+                        UpdatedAt:     order.UpdatedAt,
+                        OrderItems:    responseItems,
+                },
+        ))</span>
+}
+
+// GetUserOrders 获取用户订单列表
+
+func (h *OrderHandler) GetUserOrders(c *gin.Context) <span class="cov8" title="1">{
+        log := h.logger.WithContext(c.Request.Context())
+
+        // 从上下文中获取用户ID
+        userID, exists := utils.GetUserIDFromContext(c)
+        if !exists </span><span class="cov0" title="0">{
+                log.Error("User ID not found in context")
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取分页参数
+        <span class="cov8" title="1">page, _ := strconv.Atoi(c.Query("page"))
+        pageSize, _ := strconv.Atoi(c.Query("pageSize"))
+
+        // 调用服务层获取订单列表
+        orders, total, err := h.service.GetUserOrders(c.Request.Context(), userID, page, pageSize)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to get user orders", zap.Error(err))
+                c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+                        http.StatusInternalServerError,
+                        "Failed to get orders",
+                        nil,
+                ))
+                return
+        }</span>
+
+        <span class="cov8" title="1">responseData := gin.H{
+                "list":     orders,
+                "total":    total,
+                "page":     page,
+                "pageSize": pageSize,
+        }
+        c.JSON(http.StatusOK, response.NewStandardSuccessResponse(responseData))</span>
+}
+
+// CancelOrder 取消订单
+
+func (h *OrderHandler) CancelOrder(c *gin.Context) <span class="cov8" title="1">{
+        log := h.logger.WithContext(c.Request.Context())
+
+        // 获取订单ID
+        orderID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Invalid order ID", zap.Error(err))
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid order ID"})
+                return
+        }</span>
+
+        // 从上下文中获取用户ID
+        <span class="cov8" title="1">userID, exists := utils.GetUserIDFromContext(c)
+        if !exists </span><span class="cov0" title="0">{
+                log.Error("User ID not found in context")
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 验证订单是否属于用户
+        <span class="cov8" title="1">order, err := h.service.GetOrder(c.Request.Context(), orderID)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to get order", zap.Error(err))
+                c.JSON(http.StatusNotFound, gin.H{"error": "Order not found"})
+                return
+        }</span>
+
+        <span class="cov8" title="1">if order.UserID != userID </span><span class="cov0" title="0">{
+                log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID))
+                c.JSON(http.StatusForbidden, gin.H{"error": "Unauthorized access"})
+                return
+        }</span>
+
+        // 调用服务层取消订单
+        <span class="cov8" title="1">if err := h.service.CancelOrder(c.Request.Context(), orderID); err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to cancel order", zap.Error(err))
+                c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+                        http.StatusBadRequest,
+                        err.Error(),
+                        nil,
+                ))
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"message": "Order cancelled successfully"}))</span>
+}
+
+// ConfirmOrder 确认订单
+
+func (h *OrderHandler) ConfirmOrder(c *gin.Context) <span class="cov8" title="1">{
+        log := h.logger.WithContext(c.Request.Context())
+
+        // 获取订单ID
+        orderID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Invalid order ID", zap.Error(err))
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid order ID"})
+                return
+        }</span>
+
+        // 从上下文中获取用户ID
+        <span class="cov8" title="1">userID, exists := utils.GetUserIDFromContext(c)
+        if !exists </span><span class="cov0" title="0">{
+                log.Error("User ID not found in context")
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 验证订单是否属于用户
+        <span class="cov8" title="1">order, err := h.service.GetOrder(c.Request.Context(), orderID)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to get order", zap.Error(err))
+                c.JSON(http.StatusNotFound, gin.H{"error": "Order not found"})
+                return
+        }</span>
+
+        <span class="cov8" title="1">if order.UserID != userID </span><span class="cov0" title="0">{
+                log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID))
+                c.JSON(http.StatusForbidden, gin.H{"error": "Unauthorized access"})
+                return
+        }</span>
+
+        // 调用服务层确认订单
+        <span class="cov8" title="1">if err := h.service.ConfirmOrder(c.Request.Context(), orderID); err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to confirm order", zap.Error(err))
+                c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"message": "Order confirmed successfully"}))</span>
+}
+
+// CompleteOrder 完成订单
+
+func (h *OrderHandler) CompleteOrder(c *gin.Context) <span class="cov8" title="1">{
+        log := h.logger.WithContext(c.Request.Context())
+
+        // 获取订单ID
+        orderID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Invalid order ID", zap.Error(err))
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid order ID"})
+                return
+        }</span>
+
+        // 从上下文中获取用户ID
+        <span class="cov8" title="1">userID, exists := utils.GetUserIDFromContext(c)
+        if !exists </span><span class="cov0" title="0">{
+                log.Error("User ID not found in context")
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 验证订单是否属于用户
+        <span class="cov8" title="1">order, err := h.service.GetOrder(c.Request.Context(), orderID)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to get order", zap.Error(err))
+                c.JSON(http.StatusNotFound, gin.H{"error": "Order not found"})
+                return
+        }</span>
+
+        <span class="cov8" title="1">if order.UserID != userID </span><span class="cov0" title="0">{
+                log.Error("Unauthorized access to order", zap.Int64("orderID", orderID), zap.Int64("userID", userID))
+                c.JSON(http.StatusForbidden, gin.H{"error": "Unauthorized access"})
+                return
+        }</span>
+
+        // 调用服务层完成订单
+        <span class="cov8" title="1">if err := h.service.CompleteOrder(c.Request.Context(), orderID); err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to complete order", zap.Error(err))
+                c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"message": "Order completed successfully"}))</span>
+}
+
+// ApplyRefundRequest 申请退款请求结构体
+type ApplyRefundRequest struct {
+        OrderID      int64   `json:"order_id" binding:"required"`
+        RefundAmount float64 `json:"refund_amount" binding:"required,gt=0"`
+        RefundReason string  `json:"refund_reason" binding:"required,min=5"`
+}
+
+// ApplyRefund 申请退款
+func (h *OrderHandler) ApplyRefund(c *gin.Context) <span class="cov0" title="0">{
+        log := h.logger.WithContext(c.Request.Context())
+
+        var req ApplyRefundRequest
+        if err := c.ShouldBindJSON(&amp;req); err != nil </span><span class="cov0" title="0">{
+                log.Error("Invalid apply refund request", zap.Error(err))
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+                return
+        }</span>
+
+        // 从上下文中获取用户ID
+        <span class="cov0" title="0">userID, exists := utils.GetUserIDFromContext(c)
+        if !exists </span><span class="cov0" title="0">{
+                log.Error("User ID not found in context")
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 验证订单是否属于用户
+        <span class="cov0" title="0">order, err := h.service.GetOrder(c.Request.Context(), req.OrderID)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to get order", zap.Error(err))
+                c.JSON(http.StatusNotFound, gin.H{"error": "Order not found"})
+                return
+        }</span>
+
+        <span class="cov0" title="0">if order.UserID != userID </span><span class="cov0" title="0">{
+                log.Error("Unauthorized access to order", zap.Int64("orderID", req.OrderID), zap.Int64("userID", userID))
+                c.JSON(http.StatusForbidden, gin.H{"error": "Unauthorized access"})
+                return
+        }</span>
+
+        // 调用服务层申请退款
+        <span class="cov0" title="0">refund, err := h.service.ApplyRefund(c.Request.Context(), userID, req.OrderID, req.RefundAmount, req.RefundReason)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to apply refund", zap.Error(err))
+                c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+                        http.StatusInternalServerError,
+                        err.Error(),
+                        nil,
+                ))
+                return
+        }</span>
+
+        <span class="cov0" title="0">responseData := gin.H{
+                "message":       "Refund request processed successfully",
+                "refund_id":     refund.ID,
+                "refund_amount": refund.Amount,
+                "status":        refund.Status,
+        }
+        c.JSON(http.StatusOK, response.NewStandardSuccessResponse(responseData))</span>
+}
+
+// HandlePaymentCallback 处理支付回调
+
+func (h *OrderHandler) HandlePaymentCallback(c *gin.Context) <span class="cov0" title="0">{
+        log := h.logger.WithContext(c.Request.Context())
+
+        var req request.PaymentCallbackRequest
+        if err := c.ShouldBindJSON(&amp;req); err != nil </span><span class="cov0" title="0">{
+                log.Error("Invalid payment callback request", zap.Error(err))
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+                return
+        }</span>
+
+        // 调用服务层处理支付结果
+        <span class="cov0" title="0">if err := h.service.HandlePaymentResult(c.Request.Context(), req.OrderID, req.PaymentMethod, req.TransactionID, req.Success); err != nil </span><span class="cov0" title="0">{
+                log.Error("Failed to handle payment result", zap.Error(err))
+                c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+                        http.StatusInternalServerError,
+                        "Failed to handle payment",
+                        nil,
+                ))
+                return
+        }</span>
+
+        <span class="cov0" title="0">c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"message": "Payment processed successfully"}))</span>
+}
+
+// AuthMiddleware 认证中间件
+
+func AuthMiddleware() gin.HandlerFunc <span class="cov0" title="0">{
+        return func(c *gin.Context) </span><span class="cov0" title="0">{
+                // 从请求头获取令牌
+                token := c.GetHeader("Authorization")
+                if token == "" </span><span class="cov0" title="0">{
+                        c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+                                http.StatusUnauthorized,
+                                "Authorization token is required",
+                                nil,
+                        ))
+                        c.Abort()
+                        return
+                }</span>
+
+                // 移除Bearer前缀
+                <span class="cov0" title="0">if len(token) &gt; 7 &amp;&amp; token[:7] == "Bearer " </span><span class="cov0" title="0">{
+                        token = token[7:]
+                }</span>
+
+                // 验证令牌 (此处应该调用认证服务验证令牌)
+                // 为简化实现，这里假设令牌有效，并提取用户ID
+                // 实际应用中应该调用auth-service进行验证
+
+                // 假设令牌验证成功，提取用户ID
+                // 这里简单模拟，实际应根据JWT或其他认证方式解析
+                <span class="cov0" title="0">userID := int64(1) // 模拟用户ID
+
+                // 将用户ID存入上下文
+                c.Set("user_id", userID)
+
+                c.Next()</span>
+        }
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>

@@ -1,0 +1,566 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>service: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/edt-platform/service-edt-plat/services/user-service/internal/service/student_service.go (85.0%)</option>
+				
+				<option value="file1">github.com/edt-platform/service-edt-plat/services/user-service/internal/service/teacher_service.go (30.9%)</option>
+				
+				<option value="file2">github.com/edt-platform/service-edt-plat/services/user-service/internal/service/user_service.go (81.2%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package service
+
+import (
+        "context"
+        "errors"
+        "github.com/edt-platform/service-edt-plat/services/user-service/internal/model"
+        "github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
+)
+
+// StudentService 学生服务接口
+type StudentService interface {
+        // 获取学生详情
+        GetStudentProfile(ctx context.Context, userID int64) (*model.StudentProfile, error)
+        // 更新学生信息
+        UpdateStudentProfile(ctx context.Context, userID int64, name string, age int, grade, school string, subjects []string, avatarURL, bio string) (*model.StudentProfile, error)
+        // 学生列表
+        ListStudents(ctx context.Context, page, pageSize int, name string, age int, grade, subject string) ([]*model.StudentProfile, int64, error)
+}
+
+// studentService 实现StudentService接口
+type studentService struct {
+        studentRepo repository.StudentRepository
+        userRepo    repository.UserRepository
+}
+
+// NewStudentService 创建学生服务实例
+func NewStudentService(studentRepo repository.StudentRepository, userRepo repository.UserRepository) StudentService <span class="cov8" title="1">{
+        return &amp;studentService{
+                studentRepo: studentRepo,
+                userRepo:    userRepo,
+        }
+}</span>
+
+// GetStudentProfile 获取学生详情
+func (s *studentService) GetStudentProfile(ctx context.Context, userID int64) (*model.StudentProfile, error) <span class="cov8" title="1">{
+        // 检查用户是否存在
+        user, err := s.userRepo.GetByID(ctx, userID)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, errors.New("用户不存在")
+        }</span>
+
+        // 检查用户是否是学生角色
+        <span class="cov8" title="1">if user.Role != "student" </span><span class="cov8" title="1">{
+                return nil, errors.New("只有学生角色可以查看学生详情")
+        }</span>
+
+        <span class="cov8" title="1">profile, err := s.studentRepo.GetByUserID(ctx, userID)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, errors.New("学生资料不存在")
+        }</span>
+
+        <span class="cov8" title="1">return profile, nil</span>
+}
+
+// UpdateStudentProfile 更新学生信息
+func (s *studentService) UpdateStudentProfile(ctx context.Context, userID int64, name string, age int, grade, school string, subjects []string, avatarURL, bio string) (*model.StudentProfile, error) <span class="cov8" title="1">{
+        // 检查用户是否存在
+        user, err := s.userRepo.GetByID(ctx, userID)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, errors.New("用户不存在")
+        }</span>
+
+        // 检查用户是否是学生角色
+        <span class="cov8" title="1">if user.Role != "student" </span><span class="cov8" title="1">{
+                return nil, errors.New("只有学生角色可以更新学生信息")
+        }</span>
+
+        <span class="cov8" title="1">profile, err := s.studentRepo.GetByUserID(ctx, userID)
+        if err != nil </span><span class="cov8" title="1">{
+                // 如果学生资料不存在，则创建新的
+                profile = &amp;model.StudentProfile{
+                        UserID: userID,
+                }
+                if err := s.studentRepo.Create(ctx, profile); err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+        }
+
+        // 更新字段
+        <span class="cov8" title="1">if name != "" </span><span class="cov8" title="1">{
+                user.RealName = name
+                if err := s.userRepo.Update(ctx, user); err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+        }
+        <span class="cov8" title="1">if grade != "" </span><span class="cov8" title="1">{
+                profile.Grade = grade
+        }</span>
+        <span class="cov8" title="1">if school != "" </span><span class="cov0" title="0">{
+                profile.School = school
+        }</span>
+        <span class="cov8" title="1">if len(subjects) &gt; 0 </span><span class="cov0" title="0">{
+                profile.LearningSubjects = subjects
+        }</span>
+        <span class="cov8" title="1">if avatarURL != "" </span><span class="cov8" title="1">{
+                // 更新用户表中的头像
+                user.AvatarURL = avatarURL
+                if err := s.userRepo.Update(ctx, user); err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+        }
+        <span class="cov8" title="1">if bio != "" </span><span class="cov8" title="1">{
+                profile.LearningGoals = bio
+        }</span>
+
+        <span class="cov8" title="1">if err := s.studentRepo.Update(ctx, profile); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return profile, nil</span>
+}
+
+// ListStudents 学生列表
+func (s *studentService) ListStudents(ctx context.Context, page, pageSize int, name string, age int, grade, subject string) ([]*model.StudentProfile, int64, error) <span class="cov8" title="1">{
+        // 调用仓库层方法获取学生列表
+        return s.studentRepo.List(ctx, page, pageSize, grade, subject)
+}</pre>
+		
+		<pre class="file" id="file1" style="display: none">package service
+
+import (
+        "context"
+        "errors"
+        "github.com/edt-platform/service-edt-plat/services/user-service/internal/model"
+        "github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
+)
+
+// TeacherService 教师服务接口
+type TeacherService interface {
+        // 教师认证申请
+        CertifyTeacher(ctx context.Context, userID int64, education, major, university string, experienceYears int, subjects []string, certificateURLs []string, introduction string) (*model.TeacherProfile, error)
+        // 获取教师详情
+        GetTeacherProfile(ctx context.Context, userID int64) (*model.TeacherProfile, error)
+        // 通过ID获取教师信息
+        GetTeacherByID(ctx context.Context, teacherID int64) (*model.TeacherProfile, error)
+        // 更新教师信息
+        UpdateTeacherProfile(ctx context.Context, userID int64, education, major, university string, experienceYears int, subjects []string, introduction string, hourlyRate float64, location string) (*model.TeacherProfile, error)
+        // 教师列表
+        ListTeachers(ctx context.Context, page, pageSize int, subjects []string, location string, minRating, maxHourlyRate float64) ([]*model.TeacherProfile, int64, error)
+        // 更新教师认证状态
+        UpdateTeacherVerificationStatus(ctx context.Context, userID int64, status string) error
+}
+
+// teacherService 实现TeacherService接口
+type teacherService struct {
+        teacherRepo repository.TeacherRepository
+        userRepo    repository.UserRepository
+}
+
+// NewTeacherService 创建教师服务实例
+func NewTeacherService(teacherRepo repository.TeacherRepository, userRepo repository.UserRepository) TeacherService <span class="cov8" title="1">{
+        return &amp;teacherService{
+                teacherRepo: teacherRepo,
+                userRepo:    userRepo,
+        }
+}</span>
+
+// CertifyTeacher 教师认证申请
+func (s *teacherService) CertifyTeacher(ctx context.Context, userID int64, education, major, university string, experienceYears int, subjects []string, certificateURLs []string, introduction string) (*model.TeacherProfile, error) <span class="cov8" title="1">{
+        // 检查用户是否存在
+        user, err := s.userRepo.GetByID(ctx, userID)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, errors.New("用户不存在")
+        }</span>
+
+        // 检查用户是否已经是教师角色
+        <span class="cov8" title="1">if user.Role != "teacher" </span><span class="cov8" title="1">{
+                return nil, errors.New("只有教师角色可以申请认证")
+        }</span>
+
+        // 检查是否已经提交过认证申请
+        <span class="cov8" title="1">existingProfile, err := s.teacherRepo.GetByUserID(ctx, userID)
+        if err == nil &amp;&amp; existingProfile != nil </span><span class="cov8" title="1">{
+                return nil, errors.New("已提交过认证申请，请等待审核")
+        }</span>
+
+        // 创建教师认证资料
+        <span class="cov8" title="1">profile := &amp;model.TeacherProfile{
+                UserID:           userID,
+                Education:        education,
+                Major:            major,
+                University:       university,
+                ExperienceYears:  experienceYears,
+                Subjects:         subjects,
+                CertificateURLs:  certificateURLs,
+                Introduction:     introduction,
+                VerificationStatus: "pending",
+        }
+
+        err = s.teacherRepo.Create(ctx, profile)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return profile, nil</span>
+}
+
+// GetTeacherProfile 获取教师详情
+func (s *teacherService) GetTeacherProfile(ctx context.Context, userID int64) (*model.TeacherProfile, error) <span class="cov8" title="1">{
+        profile, err := s.teacherRepo.GetByUserID(ctx, userID)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, errors.New("教师资料不存在")
+        }</span>
+
+        <span class="cov8" title="1">return profile, nil</span>
+}
+
+// UpdateTeacherProfile 更新教师信息
+func (s *teacherService) UpdateTeacherProfile(ctx context.Context, userID int64, education, major, university string, experienceYears int, subjects []string, introduction string, hourlyRate float64, location string) (*model.TeacherProfile, error) <span class="cov0" title="0">{
+        profile, err := s.teacherRepo.GetByUserID(ctx, userID)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, errors.New("教师资料不存在")
+        }</span>
+
+        // 更新字段
+        <span class="cov0" title="0">if education != "" </span><span class="cov0" title="0">{
+                profile.Education = education
+        }</span>
+        <span class="cov0" title="0">if major != "" </span><span class="cov0" title="0">{
+                profile.Major = major
+        }</span>
+        <span class="cov0" title="0">if university != "" </span><span class="cov0" title="0">{
+                profile.University = university
+        }</span>
+        <span class="cov0" title="0">if experienceYears &gt; 0 </span><span class="cov0" title="0">{
+                profile.ExperienceYears = experienceYears
+        }</span>
+        <span class="cov0" title="0">if len(subjects) &gt; 0 </span><span class="cov0" title="0">{
+                profile.Subjects = subjects
+        }</span>
+        <span class="cov0" title="0">if introduction != "" </span><span class="cov0" title="0">{
+                profile.Introduction = introduction
+        }</span>
+        <span class="cov0" title="0">if hourlyRate &gt; 0 </span><span class="cov0" title="0">{
+                profile.HourlyRate = hourlyRate
+        }</span>
+        <span class="cov0" title="0">if location != "" </span><span class="cov0" title="0">{
+                profile.Location = location
+        }</span>
+
+        <span class="cov0" title="0">err = s.teacherRepo.Update(ctx, profile)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">return profile, nil</span>
+}
+
+// ListTeachers 教师列表
+func (s *teacherService) ListTeachers(ctx context.Context, page, pageSize int, subjects []string, location string, minRating, maxHourlyRate float64) ([]*model.TeacherProfile, int64, error) <span class="cov0" title="0">{
+        return s.teacherRepo.List(ctx, page, pageSize, subjects, location, minRating, maxHourlyRate)
+}</span>
+
+// GetTeacherByID 通过ID获取教师信息
+func (s *teacherService) GetTeacherByID(ctx context.Context, teacherID int64) (*model.TeacherProfile, error) <span class="cov0" title="0">{
+        profile, err := s.teacherRepo.GetByID(ctx, teacherID)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, errors.New("教师资料不存在")
+        }</span>
+
+        <span class="cov0" title="0">return profile, nil</span>
+}
+
+// UpdateTeacherVerificationStatus 更新教师认证状态
+func (s *teacherService) UpdateTeacherVerificationStatus(ctx context.Context, userID int64, status string) error <span class="cov0" title="0">{
+        // 检查用户是否存在
+        user, err := s.userRepo.GetByID(ctx, userID)
+        if err != nil </span><span class="cov0" title="0">{
+                return errors.New("用户不存在")
+        }</span>
+
+        // 检查用户是否是教师角色
+        <span class="cov0" title="0">if user.Role != "teacher" </span><span class="cov0" title="0">{
+                return errors.New("只有教师角色可以更新认证状态")
+        }</span>
+
+        // 检查教师资料是否存在
+        <span class="cov0" title="0">_, err = s.teacherRepo.GetByUserID(ctx, userID)
+        if err != nil </span><span class="cov0" title="0">{
+                return errors.New("教师资料不存在")
+        }</span>
+
+        // 更新认证状态
+        <span class="cov0" title="0">return s.teacherRepo.UpdateVerificationStatus(ctx, userID, status)</span>
+}</pre>
+		
+		<pre class="file" id="file2" style="display: none">package service
+
+import (
+        "context"
+        "errors"
+        "time"
+
+        "github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
+        "github.com/edt-platform/service-edt-plat/services/user-service/internal/middleware"
+        "github.com/edt-platform/service-edt-plat/services/user-service/internal/model"
+        "github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
+        "github.com/go-redis/redis/v8"
+        "golang.org/x/crypto/bcrypt"
+)
+
+// UserService 用户服务接口
+type UserService interface {
+        // 注册用户
+        Register(ctx context.Context, username, email, password, phone string, role string) (*model.User, error)
+        // 用户登录
+        Login(ctx context.Context, username, password string) (*model.User, string, error)
+        // 获取用户信息
+        GetUserInfo(ctx context.Context, userID int64) (*model.User, error)
+        // 更新用户信息
+        UpdateUserInfo(ctx context.Context, userID int64, realName, avatarURL string, gender int, birthDate time.Time) (*model.User, error)
+        // 上传头像
+        UploadAvatar(ctx context.Context, userID int64, avatarURL string) (*model.User, error)
+        // 用户列表
+// 支持通过ids参数获取指定用户信息
+ListUsers(ctx context.Context, page, pageSize int, role, status string, ids []int64) ([]*model.User, int64, error)
+        // 删除用户
+        DeleteUser(ctx context.Context, userID int64) error
+}
+
+// userService 实现UserService接口
+type userService struct {
+        userRepo    repository.UserRepository
+        teacherRepo repository.TeacherRepository
+        studentRepo repository.StudentRepository
+        redisClient *redis.Client
+        cfg         *config.Config
+}
+
+// NewUserService 创建用户服务实例
+func NewUserService(cfg *config.Config, userRepo repository.UserRepository, teacherRepo repository.TeacherRepository, studentRepo repository.StudentRepository, redisClient *redis.Client) UserService <span class="cov8" title="1">{
+        return &amp;userService{
+                userRepo:    userRepo,
+                teacherRepo: teacherRepo,
+                studentRepo: studentRepo,
+                redisClient: redisClient,
+                cfg:         cfg,
+        }
+}</span>
+
+// Register 注册用户
+func (s *userService) Register(ctx context.Context, username, email, password, phone string, role string) (*model.User, error) <span class="cov8" title="1">{
+        // 检查用户名是否已存在
+        existingUser, err := s.userRepo.GetByUsername(ctx, username)
+        if err == nil &amp;&amp; existingUser != nil </span><span class="cov8" title="1">{
+                return nil, errors.New("用户名已存在")
+        }</span>
+
+        // 检查邮箱是否已存在
+        <span class="cov8" title="1">existingEmailUser, err := s.userRepo.GetByEmail(ctx, email)
+        if err == nil &amp;&amp; existingEmailUser != nil </span><span class="cov8" title="1">{
+                return nil, errors.New("邮箱已被注册")
+        }</span>
+
+        // 密码加密
+        <span class="cov8" title="1">passwordHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">defaultTime := time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC)
+        // 创建用户
+        user := &amp;model.User{
+                Username:     username,
+                Email:        email,
+                Phone:        phone,
+                PasswordHash: string(passwordHash),
+                Role:         role,
+                Status:       "active",
+                CreatedAt:    time.Now(),
+                UpdatedAt:    time.Now(),
+                BirthDate:    &amp;defaultTime,
+                Gender:       0,
+                RealName:     "",
+                AvatarURL:    "",
+        }
+
+        err = s.userRepo.Create(ctx, user)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return user, nil</span>
+}
+
+// Login 用户登录
+func (s *userService) Login(ctx context.Context, username, password string) (*model.User, string, error) <span class="cov8" title="1">{
+        // 获取用户
+        user, err := s.userRepo.GetByUsername(ctx, username)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, "", errors.New("用户不存在")
+        }</span>
+
+        // 验证密码
+        <span class="cov8" title="1">err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password))
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, "", errors.New("密码错误")
+        }</span>
+
+        // 生成JWT token
+        <span class="cov8" title="1">token, err := middleware.GenerateToken(s.cfg, user.ID, user.Username, user.Role)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, "", err
+        }</span>
+
+        <span class="cov8" title="1">return user, token, nil</span>
+}
+
+// GetUserInfo 获取用户信息
+func (s *userService) GetUserInfo(ctx context.Context, userID int64) (*model.User, error) <span class="cov8" title="1">{
+        return s.userRepo.GetByID(ctx, userID)
+}</span>
+
+// UpdateUserInfo 更新用户信息
+func (s *userService) UpdateUserInfo(ctx context.Context, userID int64, realName, avatarURL string, gender int, birthDate time.Time) (*model.User, error) <span class="cov8" title="1">{
+        user, err := s.userRepo.GetByID(ctx, userID)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">user.RealName = realName
+        user.AvatarURL = avatarURL
+        user.Gender = gender
+        user.BirthDate = &amp;birthDate
+
+        err = s.userRepo.Update(ctx, user)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return user, nil</span>
+}
+
+// UploadAvatar 上传头像
+func (s *userService) UploadAvatar(ctx context.Context, userID int64, avatarURL string) (*model.User, error) <span class="cov8" title="1">{
+        user, err := s.userRepo.GetByID(ctx, userID)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">user.AvatarURL = avatarURL
+
+        err = s.userRepo.Update(ctx, user)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return user, nil</span>
+}
+
+// ListUsers 用户列表
+func (s *userService) ListUsers(ctx context.Context, page, pageSize int, role, status string, ids []int64) ([]*model.User, int64, error) <span class="cov8" title="1">{
+        return s.userRepo.List(ctx, page, pageSize, role, status, ids)
+}</span>
+
+// DeleteUser 删除用户
+func (s *userService) DeleteUser(ctx context.Context, userID int64) error <span class="cov8" title="1">{
+        return s.userRepo.Delete(ctx, userID)
+}</span>
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>

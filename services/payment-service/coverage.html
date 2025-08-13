@@ -1,0 +1,427 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>service: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/edt-platform/service-edt-plat/services/payment-service/internal/service/sql_payment_service.go (80.8%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package service
+
+import (
+        "context"
+        "errors"
+        "time"
+
+        "github.com/edt-platform/service-edt-plat/services/payment-service/internal/config"
+        "github.com/edt-platform/service-edt-plat/services/payment-service/internal/model"
+        "github.com/edt-platform/service-edt-plat/services/payment-service/internal/repository"
+        "github.com/edt-platform/service-edt-plat/services/payment-service/pkg/utils"
+)
+
+// sqlPaymentService 实现PaymentService接口
+type sqlPaymentService struct {
+        paymentRepo repository.PaymentRepository
+        cfg         *config.Config
+}
+
+// NewSQLPaymentService 创建sqlPaymentService实例
+func NewSQLPaymentService(paymentRepo repository.PaymentRepository, cfg *config.Config) PaymentService <span class="cov8" title="1">{
+        return &amp;sqlPaymentService{
+                paymentRepo: paymentRepo,
+                cfg:         cfg,
+        }
+}</span>
+
+// CreatePayment 创建支付
+func (s *sqlPaymentService) CreatePayment(ctx context.Context, orderID, userID int64, amount float64, channel model.PaymentChannel) (*model.Payment, error) <span class="cov8" title="1">{
+        // 验证参数
+        if orderID &lt;= 0 || userID &lt;= 0 || amount &lt;= 0 </span><span class="cov8" title="1">{
+                return nil, errors.New("无效的支付参数")
+        }</span>
+
+        // 创建支付记录
+        <span class="cov8" title="1">payment := &amp;model.Payment{
+                OrderID:       orderID,
+                UserID:        userID,
+                Amount:        amount,
+                Status:        model.PaymentStatusUnpaid,
+                Channel:       channel,
+                TransactionID: utils.GenerateTransactionID(),
+                CreatedAt:     time.Now(),
+                UpdatedAt:     time.Now(),
+        }
+
+        err := s.paymentRepo.Create(ctx, payment)
+        if err != nil </span><span class="cov0" title="0">{
+                // TODO: Add logging
+
+                return nil, err
+        }</span>
+
+        // TODO: Add logging
+
+        <span class="cov8" title="1">return payment, nil</span>
+}
+
+// GetPayment 获取支付详情
+func (s *sqlPaymentService) GetPayment(ctx context.Context, paymentID int64) (*model.Payment, error) <span class="cov8" title="1">{
+        payment, err := s.paymentRepo.GetByID(ctx, paymentID)
+        if err != nil </span><span class="cov8" title="1">{
+                // TODO: Add logging
+
+                return nil, errors.New("支付记录不存在")
+        }</span>
+        <span class="cov8" title="1">return payment, nil</span>
+}
+
+// GetPaymentsByOrderID 获取订单的支付记录
+func (s *sqlPaymentService) GetPaymentsByOrderID(ctx context.Context, orderID int64) ([]*model.Payment, error) <span class="cov8" title="1">{
+        payments, err := s.paymentRepo.GetByOrderID(ctx, orderID)
+        if err != nil </span><span class="cov0" title="0">{
+                // TODO: Add logging
+
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">return payments, nil</span>
+}
+
+// GetPaymentsByUserID 获取用户的支付记录
+func (s *sqlPaymentService) GetPaymentsByUserID(ctx context.Context, userID int64) ([]*model.Payment, error) <span class="cov8" title="1">{
+        payments, err := s.paymentRepo.GetByUserID(ctx, userID)
+        if err != nil </span><span class="cov0" title="0">{
+                // TODO: Add logging
+
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">return payments, nil</span>
+}
+
+// HandlePaymentResult 处理支付结果
+func (s *sqlPaymentService) HandlePaymentResult(ctx context.Context, paymentID int64, transactionID, channelTradeNo string, success bool, paymentTime time.Time) error <span class="cov8" title="1">{
+        payment, err := s.paymentRepo.GetByID(ctx, paymentID)
+        if err != nil </span><span class="cov8" title="1">{
+                // TODO: Add logging
+
+                return errors.New("支付记录不存在")
+        }</span>
+
+        <span class="cov8" title="1">if success </span><span class="cov8" title="1">{
+                // 更新支付为已支付
+                payment.Status = model.PaymentStatusPaid
+                payment.TransactionID = transactionID
+                payment.ChannelTradeNo = channelTradeNo
+                payment.PaymentTime = &amp;paymentTime
+                // TODO: Add logging
+
+        }</span> else<span class="cov8" title="1"> {
+                // 支付失败
+                payment.Status = model.PaymentStatusFailed
+                // TODO: Add logging
+
+        }</span>
+
+        <span class="cov8" title="1">payment.UpdatedAt = time.Now()
+        err = s.paymentRepo.Update(ctx, payment)
+        if err != nil </span><span class="cov0" title="0">{
+                // TODO: Add logging
+
+                return err
+        }</span>
+
+        // TODO: 通知订单服务支付结果
+        <span class="cov8" title="1">return nil</span>
+}
+
+// InitiateRefund 发起退款
+func (s *sqlPaymentService) InitiateRefund(ctx context.Context, paymentID int64, refundAmount float64, reason string) error <span class="cov8" title="1">{
+        payment, err := s.paymentRepo.GetByID(ctx, paymentID)
+        if err != nil </span><span class="cov0" title="0">{
+                // TODO: Add logging
+
+                return errors.New("支付记录不存在")
+        }</span>
+
+        // 检查支付状态
+        <span class="cov8" title="1">if payment.Status != model.PaymentStatusPaid </span><span class="cov8" title="1">{
+                return errors.New("支付状态不允许退款")
+        }</span>
+
+        // 检查退款金额
+        <span class="cov8" title="1">if refundAmount &lt;= 0 || refundAmount &gt; payment.Amount </span><span class="cov8" title="1">{
+                return errors.New("无效的退款金额")
+        }</span>
+
+        // 检查是否已经退款
+        <span class="cov8" title="1">if payment.RefundAmount+refundAmount &gt; payment.Amount </span><span class="cov8" title="1">{
+                return errors.New("退款金额已超过支付金额")
+        }</span>
+
+        // 更新支付状态为退款中
+        <span class="cov8" title="1">payment.Status = model.PaymentStatusRefunding
+        payment.UpdatedAt = time.Now()
+        err = s.paymentRepo.Update(ctx, payment)
+        if err != nil </span><span class="cov0" title="0">{
+                // TODO: Add logging
+
+                return err
+        }</span>
+
+        // TODO: 调用支付渠道API发起退款
+        // TODO: Add logging
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+// HandleRefundResult 处理退款结果
+func (s *sqlPaymentService) HandleRefundResult(ctx context.Context, paymentID int64, success bool, refundAmount float64) error <span class="cov8" title="1">{
+        payment, err := s.paymentRepo.GetByID(ctx, paymentID)
+        if err != nil </span><span class="cov0" title="0">{
+                // TODO: Add logging
+
+                return errors.New("支付记录不存在")
+        }</span>
+
+        <span class="cov8" title="1">if success </span><span class="cov8" title="1">{
+                // 更新退款金额
+                newRefundAmount := payment.RefundAmount + refundAmount
+                err = s.paymentRepo.UpdateRefundAmount(ctx, paymentID, newRefundAmount)
+                if err != nil </span><span class="cov0" title="0">{
+                        // TODO: Add logging
+
+                        return err
+                }</span>
+
+                // 如果全部退款，更新支付状态
+                <span class="cov8" title="1">if newRefundAmount &gt;= payment.Amount </span><span class="cov8" title="1">{
+                        payment.Status = model.PaymentStatusRefunded
+                        payment.UpdatedAt = time.Now()
+                        err = s.paymentRepo.Update(ctx, payment)
+                        if err != nil </span><span class="cov0" title="0">{
+                                // TODO: Add logging
+
+                                return err
+                        }</span>
+                }
+
+                // TODO: Add logging
+
+        } else<span class="cov8" title="1"> {
+                // 退款失败，恢复支付状态
+                payment.Status = model.PaymentStatusPaid
+                payment.UpdatedAt = time.Now()
+                err = s.paymentRepo.Update(ctx, payment)
+                if err != nil </span><span class="cov0" title="0">{
+                        // TODO: Add logging
+
+                        return err
+                }</span>
+                // TODO: Add logging
+
+        }
+
+        // TODO: 通知订单服务退款结果
+        <span class="cov8" title="1">return nil</span>
+}
+
+// GetPaymentStatus 获取支付状态
+func (s *sqlPaymentService) GetPaymentStatus(ctx context.Context, paymentID int64) (model.PaymentStatus, error) <span class="cov8" title="1">{
+        payment, err := s.paymentRepo.GetByID(ctx, paymentID)
+        if err != nil </span><span class="cov8" title="1">{
+                // TODO: Add logging
+
+                return "", errors.New("支付记录不存在")
+        }</span>
+        <span class="cov8" title="1">return payment.Status, nil</span>
+}
+func (s *sqlPaymentService) ConfirmOfflinePaymentByPaymentID(ctx context.Context, paymentID, userID int64) (*model.Payment, error) <span class="cov8" title="1">{
+        // 验证参数
+        if paymentID &lt;= 0 || userID &lt;= 0 </span><span class="cov0" title="0">{
+                return nil, errors.New("无效的支付ID或用户ID")
+        }</span>
+
+        // 查找支付记录
+        <span class="cov8" title="1">payment, err := s.paymentRepo.GetByID(ctx, paymentID)
+        if err != nil </span><span class="cov0" title="0">{
+                // TODO: Add logging
+                return nil, errors.New("支付记录不存在")
+        }</span>
+
+        // 检查支付渠道
+        <span class="cov8" title="1">if payment.Channel != model.PaymentChannelOffline </span><span class="cov0" title="0">{
+                return nil, errors.New("支付渠道不是线下支付")
+        }</span>
+        // 检查支付状态
+        <span class="cov8" title="1">if payment.Status != model.PaymentStatusUnpaid </span><span class="cov0" title="0">{
+                return nil, errors.New("支付状态不是未支付")
+        }</span>
+        // 检查用户是否是订单的创建者
+        <span class="cov8" title="1">if payment.UserID != userID </span><span class="cov0" title="0">{
+                return nil, errors.New("用户不是订单的创建者")
+        }</span>
+        // 更新支付状态为已支付
+        <span class="cov8" title="1">payment.Status = model.PaymentStatusPaid
+        payment.TransactionID = utils.GenerateTransactionID()
+        payment.ChannelTradeNo = "OFFLINE_" + utils.GenerateTransactionID()
+        now := time.Now()
+        payment.PaymentTime = &amp;now
+        payment.UpdatedAt = now
+
+        // 保存更新
+        err = s.paymentRepo.Update(ctx, payment)
+        if err != nil </span><span class="cov0" title="0">{
+                // TODO: Add logging
+                return nil, errors.New("更新支付记录失败")
+        }</span>
+
+        // TODO: 通知订单服务支付结果
+        <span class="cov8" title="1">return payment, nil</span>
+}
+
+// ConfirmOfflinePayment 确认线下支付
+func (s *sqlPaymentService) ConfirmOfflinePayment(ctx context.Context, orderID, userID int64) (*model.Payment, error) <span class="cov8" title="1">{
+        // 验证参数
+        if orderID &lt;= 0 || userID &lt;= 0 </span><span class="cov0" title="0">{
+                return nil, errors.New("无效的订单ID或用户ID")
+        }</span>
+
+        // 查找订单的未支付线下支付记录
+        <span class="cov8" title="1">payments, err := s.paymentRepo.GetByOrderID(ctx, orderID)
+        if err != nil </span><span class="cov0" title="0">{
+                // TODO: Add logging
+                return nil, errors.New("获取支付记录失败")
+        }</span>
+
+        <span class="cov8" title="1">if len(payments) == 0 </span><span class="cov0" title="0">{
+                return nil, errors.New("未找到对应的支付记录")
+        }</span>
+
+        // 查找用户对应的线下支付未支付记录
+        <span class="cov8" title="1">var targetPayment *model.Payment
+        for _, p := range payments </span><span class="cov8" title="1">{
+                if p.UserID == userID &amp;&amp; p.Channel == model.PaymentChannelOffline &amp;&amp; p.Status == model.PaymentStatusUnpaid </span><span class="cov8" title="1">{
+                        targetPayment = p
+                        break</span>
+                }
+                <span class="cov0" title="0">if p.UserID == userID &amp;&amp; p.Channel == model.PaymentChannelOffline &amp;&amp; p.Status == model.PaymentStatusPaid </span><span class="cov0" title="0">{
+                        return nil, errors.New("用户已支付线下订单")
+                }</span>
+        }
+
+        <span class="cov8" title="1">if targetPayment == nil </span><span class="cov0" title="0">{
+                return nil, errors.New("未找到对应的未支付线下支付记录")
+        }</span>
+
+        // 更新支付状态为已支付
+        <span class="cov8" title="1">targetPayment.Status = model.PaymentStatusPaid
+        targetPayment.TransactionID = utils.GenerateTransactionID()
+        targetPayment.ChannelTradeNo = "OFFLINE_" + utils.GenerateTransactionID()
+        now := time.Now()
+        targetPayment.PaymentTime = &amp;now
+        targetPayment.UpdatedAt = now
+
+        // 保存更新
+        err = s.paymentRepo.Update(ctx, targetPayment)
+        if err != nil </span><span class="cov0" title="0">{
+                // TODO: Add logging
+                return nil, errors.New("更新支付记录失败")
+        }</span>
+
+        // TODO: 通知订单服务支付结果
+        <span class="cov8" title="1">return targetPayment, nil</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
