@@ -494,7 +494,8 @@ func (h *PaymentHandler) HandleRefundCallback(c *gin.Context) {
 // ConfirmOfflinePayment 确认线下支付
 func (h *PaymentHandler) ConfirmOfflinePayment(c *gin.Context) {
 	type ConfirmOfflinePaymentRequest struct {
-		OrderID int64 `json:"order_id" binding:"required"`
+		OrderID   int64 `json:"order_id" binding:"required"`
+		PaymentID int64 `json:"payment_id" binding:"required"`
 	}
 	var params ConfirmOfflinePaymentRequest
 	if err := c.ShouldBindJSON(&params); err != nil {
@@ -507,6 +508,15 @@ func (h *PaymentHandler) ConfirmOfflinePayment(c *gin.Context) {
 		return
 	}
 	orderID := params.OrderID
+	paymentID := params.PaymentID
+	if orderID == 0 && paymentID == 0 {
+		h.logger.Error("Invalid order ID", zap.Int64("order_id", orderID), zap.Int64("payment_id", paymentID))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"无效的订单ID或支付ID",
+			nil,
+		))
+	}
 	// 获取用户ID（从token中）
 	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
@@ -517,9 +527,13 @@ func (h *PaymentHandler) ConfirmOfflinePayment(c *gin.Context) {
 		))
 		return
 	}
-
-	// 确认线下支付
-	err := h.service.ConfirmOfflinePayment(context.Background(), orderID, userID)
+	var err error
+	var payment *model.Payment
+	if paymentID > 10 {
+		payment, err = h.service.ConfirmOfflinePaymentByPaymentID(context.Background(), paymentID, userID)
+	} else {
+		payment, err = h.service.ConfirmOfflinePayment(context.Background(), orderID, userID)
+	}
 	if err != nil {
 		h.logger.Error("Failed to confirm offline payment", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
@@ -530,26 +544,6 @@ func (h *PaymentHandler) ConfirmOfflinePayment(c *gin.Context) {
 		return
 	}
 	// 回调order服务
-	// 获取订单信息
-
-	// 验证支付所属用户
-	payments, err := h.service.GetPaymentsByOrderID(context.Background(), orderID)
-	if err != nil {
-		h.logger.Error("Failed to get payment", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
-			http.StatusInternalServerError,
-			"获取支付详情失败",
-			map[string]interface{}{"error": err.Error()},
-		))
-		return
-	}
-	var payment *model.Payment
-	for _, p := range payments {
-		if p.Status == model.PaymentStatusPaid {
-			payment = p
-			break
-		}
-	}
 	_, err = orderservice.NewOrderServiceClient().OrderCallback(context.Background(), orderservice.PaymentCallbackRequest{
 		OrderID:       orderID,
 		PaymentMethod: string(payment.Channel),

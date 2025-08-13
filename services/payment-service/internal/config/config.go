@@ -19,6 +19,7 @@ type Config struct {
 // ServerConfig 服务器配置
 type ServerConfig struct {
 	HTTPPort int    `mapstructure:"http_port"`
+	GRPCPort int    `mapstructure:"grpc_port"`
 	Mode     string `mapstructure:"mode"`
 }
 

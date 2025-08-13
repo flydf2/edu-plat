@@ -583,7 +583,7 @@ const handleOfflinePaymentConfirm = async () => {
   
   try {
     // 调用线下支付确认接口
-    await paymentAPI.confirmOfflinePayment(orderId.value)
+    await paymentAPI.confirmOfflinePayment(orderId.value,1)
     
     // 确认订单
     await orderAPI.confirmOrder(orderId.value)

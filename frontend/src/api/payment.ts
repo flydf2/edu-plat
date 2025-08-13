@@ -220,12 +220,13 @@ export const paymentAPI = {
 
   // 添加线下支付确认接口
   // 确认线下支付
-  confirmOfflinePayment: (orderId: number) => {
+  confirmOfflinePayment: (orderId: number, paymentId: number) => {
     return paymentRequest({
       url: `/api/v1/payments/${orderId}/confirm-offline`,
       method: 'post',
       data: {
-        order_id: orderId
+        order_id: orderId,
+        payment_id: paymentId
       }
     })
   }

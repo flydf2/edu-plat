@@ -70,6 +70,7 @@ orderRequest.interceptors.response.use(
 export enum OrderStatus {
   PENDING = 'pending',
   PAID = 'paid',
+  UNPAID = 'unpaid',
   CANCELLED = 'cancelled',
   CONFIRMED = 'confirmed',
   COMPLETED = 'completed',

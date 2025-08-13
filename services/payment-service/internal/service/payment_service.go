@@ -2,8 +2,9 @@ package service
 
 import (
 	"context"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/model"
 	"time"
+
+	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/model"
 )
 
 // PaymentService 支付服务接口
@@ -33,5 +34,6 @@ type PaymentService interface {
 	GetPaymentStatus(ctx context.Context, paymentID int64) (model.PaymentStatus, error)
 
 	// 确认线下支付
-	ConfirmOfflinePayment(ctx context.Context, orderID, userID int64) error
+	ConfirmOfflinePayment(ctx context.Context, orderID, userID int64) (*model.Payment, error)
+	ConfirmOfflinePaymentByPaymentID(ctx context.Context, paymentID, userID int64) (*model.Payment, error)
 }

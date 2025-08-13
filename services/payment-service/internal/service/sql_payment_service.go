@@ -226,23 +226,66 @@ func (s *sqlPaymentService) GetPaymentStatus(ctx context.Context, paymentID int6
 	}
 	return payment.Status, nil
 }
+func (s *sqlPaymentService) ConfirmOfflinePaymentByPaymentID(ctx context.Context, paymentID, userID int64) (*model.Payment, error) {
+	// 验证参数
+	if paymentID <= 0 || userID <= 0 {
+		return nil, errors.New("无效的支付ID或用户ID")
+	}
+
+	// 查找支付记录
+	payment, err := s.paymentRepo.GetByID(ctx, paymentID)
+	if err != nil {
+		// TODO: Add logging
+		return nil, errors.New("支付记录不存在")
+	}
+
+	// 检查支付渠道
+	if payment.Channel != model.PaymentChannelOffline {
+		return nil, errors.New("支付渠道不是线下支付")
+	}
+	// 检查支付状态
+	if payment.Status != model.PaymentStatusUnpaid {
+		return nil, errors.New("支付状态不是未支付")
+	}
+	// 检查用户是否是订单的创建者
+	if payment.UserID != userID {
+		return nil, errors.New("用户不是订单的创建者")
+	}
+	// 更新支付状态为已支付
+	payment.Status = model.PaymentStatusPaid
+	payment.TransactionID = utils.GenerateTransactionID()
+	payment.ChannelTradeNo = "OFFLINE_" + utils.GenerateTransactionID()
+	now := time.Now()
+	payment.PaymentTime = &now
+	payment.UpdatedAt = now
+
+	// 保存更新
+	err = s.paymentRepo.Update(ctx, payment)
+	if err != nil {
+		// TODO: Add logging
+		return nil, errors.New("更新支付记录失败")
+	}
+
+	// TODO: 通知订单服务支付结果
+	return payment, nil
+}
 
 // ConfirmOfflinePayment 确认线下支付
-func (s *sqlPaymentService) ConfirmOfflinePayment(ctx context.Context, orderID, userID int64) error {
+func (s *sqlPaymentService) ConfirmOfflinePayment(ctx context.Context, orderID, userID int64) (*model.Payment, error) {
 	// 验证参数
 	if orderID <= 0 || userID <= 0 {
-		return errors.New("无效的订单ID或用户ID")
+		return nil, errors.New("无效的订单ID或用户ID")
 	}
 
 	// 查找订单的未支付线下支付记录
 	payments, err := s.paymentRepo.GetByOrderID(ctx, orderID)
 	if err != nil {
 		// TODO: Add logging
-		return errors.New("获取支付记录失败")
+		return nil, errors.New("获取支付记录失败")
 	}
 
 	if len(payments) == 0 {
-		return errors.New("未找到对应的支付记录")
+		return nil, errors.New("未找到对应的支付记录")
 	}
 
 	// 查找用户对应的线下支付未支付记录
@@ -253,12 +296,12 @@ func (s *sqlPaymentService) ConfirmOfflinePayment(ctx context.Context, orderID, 
 			break
 		}
 		if p.UserID == userID && p.Channel == model.PaymentChannelOffline && p.Status == model.PaymentStatusPaid {
-			return nil
+			return nil, errors.New("用户已支付线下订单")
 		}
 	}
 
 	if targetPayment == nil {
-		return errors.New("未找到对应的未支付线下支付记录")
+		return nil, errors.New("未找到对应的未支付线下支付记录")
 	}
 
 	// 更新支付状态为已支付
@@ -273,9 +316,9 @@ func (s *sqlPaymentService) ConfirmOfflinePayment(ctx context.Context, orderID, 
 	err = s.paymentRepo.Update(ctx, targetPayment)
 	if err != nil {
 		// TODO: Add logging
-		return errors.New("更新支付记录失败")
+		return nil, errors.New("更新支付记录失败")
 	}
 
 	// TODO: 通知订单服务支付结果
-	return nil
+	return targetPayment, nil
 }

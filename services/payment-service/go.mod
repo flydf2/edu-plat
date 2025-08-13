@@ -1,8 +1,8 @@
 module github.com/edt-platform/service-edt-plat/services/payment-service
 
-go 1.21.0
+go 1.23.0
 
-toolchain go1.21.4
+toolchain go1.24.6
 
 require (
 	github.com/gin-gonic/gin v1.9.1
@@ -11,6 +11,8 @@ require (
 	github.com/spf13/viper v1.20.1
 	github.com/stretchr/testify v1.10.0
 	go.uber.org/zap v1.26.0
+	google.golang.org/grpc v1.67.3
+	google.golang.org/protobuf v1.36.7
 	gorm.io/driver/mysql v1.5.3
 	gorm.io/gorm v1.25.7-0.20240204074919-46816ad31dde
 )
@@ -56,6 +58,6 @@ require (
 	golang.org/x/net v0.33.0 // indirect
 	golang.org/x/sys v0.29.0 // indirect
 	golang.org/x/text v0.21.0 // indirect
-	google.golang.org/protobuf v1.36.1 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20250811230008-5f3141c8851a // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
