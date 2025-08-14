@@ -55,6 +55,59 @@
         <div class="review-content">
           <p>{{ review.content }}</p>
         </div>
+        
+        <!-- 回复功能 -->
+        <div class="reply-section">
+          <el-button 
+            type="text" 
+            @click="toggleReplyForm(review.id)"
+            class="reply-button"
+          >
+            {{ showReplyForm[review.id] ? '取消回复' : '回复' }}
+          </el-button>
+          
+          <!-- 回复表单 -->
+          <div v-if="showReplyForm[review.id]" class="reply-form">
+            <el-input
+              v-model="replyContent[review.id]"
+              type="textarea"
+              :rows="3"
+              placeholder="请输入回复内容..."
+              maxlength="500"
+              show-word-limit
+            />
+            <div class="reply-actions">
+              <el-button size="small" @click="toggleReplyForm(review.id)">取消</el-button>
+              <el-button 
+                type="primary" 
+                size="small" 
+                @click="submitReply(review.id)"
+                :loading="submittingReply[review.id]"
+                :disabled="!replyContent[review.id]?.trim()"
+              >
+                提交回复
+              </el-button>
+            </div>
+          </div>
+          
+          <!-- 回复列表 -->
+          <div v-if="review.replies && review.replies.length > 0" class="replies-container">
+            <div v-for="reply in review.replies" :key="reply.id" class="reply-item">
+              <div class="reply-header">
+                <div class="replyer-info">
+                  <el-avatar :size="32" :src="reply.user_avatar" />
+                  <div class="replyer-details">
+                    <div class="replyer-name">{{ reply.user_name || '匿名用户' }}</div>
+                    <div class="reply-date">{{ formatDate(reply.created_at) }}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="reply-content">
+                <p>{{ reply.content }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -73,6 +126,16 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { ElMessage } from 'element-plus'
+import { commentAPI } from '@/api/comment'
+
+interface Reply {
+  id: number
+  user_name?: string
+  user_avatar?: string
+  content: string
+  created_at: string
+}
 
 interface Review {
   id: number
@@ -81,14 +144,24 @@ interface Review {
   rating: number
   content: string
   createdAt: string
+  replies?: Reply[]
+  course_id?: number
 }
 
 const props = defineProps<{
   reviews: Review[]
+  courseId: number
+}>()
+
+const emit = defineEmits<{
+  refresh: []
 }>()
 
 const currentPage = ref(1)
 const pageSize = ref(10)
+const showReplyForm = ref<Record<number, boolean>>({})
+const replyContent = ref<Record<number, string>>({})
+const submittingReply = ref<Record<number, boolean>>({})
 
 const averageRating = computed(() => {
   if (!props.reviews || props.reviews.length === 0) return 0
@@ -133,6 +206,38 @@ const getRatingColor = (rating: number) => {
     1: '#F56C6C'
   }
   return colors[rating as keyof typeof colors]
+}
+
+const toggleReplyForm = (reviewId: number) => {
+  showReplyForm.value[reviewId] = !showReplyForm.value[reviewId]
+  if (!showReplyForm.value[reviewId]) {
+    replyContent.value[reviewId] = ''
+  }
+}
+
+const submitReply = async (reviewId: number) => {
+  const content = replyContent.value[reviewId]?.trim()
+  if (!content) return
+
+  submittingReply.value[reviewId] = true
+  
+  try {
+    await commentAPI.createReply({
+      course_id: props.courseId,
+      parent_id: reviewId,
+      content: content
+    })
+    
+    ElMessage.success('回复成功')
+    replyContent.value[reviewId] = ''
+    showReplyForm.value[reviewId] = false
+    emit('refresh')
+  } catch (error) {
+    console.error('回复失败:', error)
+    ElMessage.error('回复失败，请重试')
+  } finally {
+    submittingReply.value[reviewId] = false
+  }
 }
 </script>
 
@@ -248,10 +353,90 @@ const getRatingColor = (rating: number) => {
   justify-content: center;
 }
 
+.reply-section {
+  margin-top: 15px;
+  padding-left: 52px;
+}
+
+.reply-button {
+  font-size: 14px;
+  color: #409EFF;
+  padding: 0;
+  margin-bottom: 10px;
+}
+
+.reply-form {
+  margin-top: 10px;
+  padding: 15px;
+  background: #f5f7fa;
+  border-radius: 8px;
+}
+
+.reply-actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.replies-container {
+  margin-top: 15px;
+  padding-left: 20px;
+  border-left: 2px solid #e4e7ed;
+}
+
+.reply-item {
+  margin-bottom: 15px;
+  padding: 10px 0;
+}
+
+.reply-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.replyer-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.replyer-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.replyer-name {
+  font-weight: 500;
+  color: #303133;
+  font-size: 14px;
+}
+
+.reply-date {
+  font-size: 12px;
+  color: #909399;
+}
+
+.reply-content {
+  color: #606266;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-left: 40px;
+}
+
 @media (max-width: 768px) {
   .rating-overview {
     flex-direction: column;
     gap: 20px;
+  }
+  
+  .reply-section {
+    padding-left: 0;
+  }
+  
+  .reply-content {
+    margin-left: 0;
   }
 }
 </style>

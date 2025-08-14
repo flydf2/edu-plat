@@ -66,7 +66,11 @@
           <el-tab-pane label="评价反馈" name="reviews">
             <Suspense>
               <template #default>
-                <ReviewList :reviews="reviews" />
+                <ReviewList 
+                  :reviews="reviews" 
+                  :course-id="courseId"
+                  @refresh="loadCourseReviews"
+                />
               </template>
               <template #fallback>
                 <el-skeleton :rows="3" animated />
@@ -315,10 +319,10 @@ const loadCourseStudents = async () => {
   }
 }
 
-// 加载课程评价
+// 加载课程评价（包含回复）
 const loadCourseReviews = async () => {
   try {
-    const reviewsResponse = await commentAPI.getCourseComments(courseId.value, {
+    const reviewsResponse = await commentAPI.getCourseCommentsWithReplies(courseId.value, {
       page: 1,
       pageSize: 100
     })
@@ -330,7 +334,9 @@ const loadCourseReviews = async () => {
       avatar: comment.user_avatar || '',
       rating: comment.rating || 0,
       content: comment.content || '',
-      createdAt: comment.created_at || new Date().toISOString()
+      createdAt: comment.created_at || new Date().toISOString(),
+      replies: comment.replies || [],
+      course_id: comment.course_id
     }))
   } catch (error) {
     console.error('加载课程评价失败:', error)
