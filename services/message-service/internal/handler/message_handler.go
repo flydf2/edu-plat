@@ -6,7 +6,9 @@ import (
 	"time"
 
 	"github.com/edt-platform/service-edt-plat/services/message-service/internal/dto/response"
+	"github.com/edt-platform/service-edt-plat/services/message-service/internal/middleware"
 	"github.com/edt-platform/service-edt-plat/services/message-service/internal/service"
+	"github.com/edt-platform/service-edt-plat/services/message-service/pkg/utils"
 	"github.com/gin-gonic/gin"
 )
 
@@ -23,11 +25,11 @@ func NewMessageHandler(messageService service.MessageService) *MessageHandler {
 }
 
 // RegisterRoutes 注册消息相关路由
-func (h *MessageHandler) RegisterRoutes(router *gin.RouterGroup) {
+func (h *MessageHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *middleware.AuthMiddleware) {
 	// 消息相关路由
 	messageRoutes := router.Group("/messages")
 	{
-		messageRoutes.Use(authMiddleware())
+		messageRoutes.Use(authMiddleware.JWTAuth())
 		messageRoutes.POST("", h.SendMessage)
 		messageRoutes.GET("/chat/:chat_id", h.GetMessages)
 		messageRoutes.DELETE("/:id", h.DeleteMessage)
@@ -37,7 +39,7 @@ func (h *MessageHandler) RegisterRoutes(router *gin.RouterGroup) {
 	// 聊天室相关路由
 	chatRoutes := router.Group("/chats")
 	{
-		chatRoutes.Use(authMiddleware())
+		chatRoutes.Use(authMiddleware.JWTAuth())
 		chatRoutes.POST("/private", h.CreatePrivateChat)
 		chatRoutes.POST("/group", h.CreateGroupChat)
 		chatRoutes.GET("/:id", h.GetChat)
@@ -51,7 +53,7 @@ func (h *MessageHandler) RegisterRoutes(router *gin.RouterGroup) {
 	// 统计相关路由
 	statsRoutes := router.Group("/stats")
 	{
-		statsRoutes.Use(authMiddleware())
+		statsRoutes.Use(authMiddleware.JWTAuth())
 		statsRoutes.GET("/unread/:chat_id", h.GetUnreadCount)
 		statsRoutes.GET("/unread/total", h.GetTotalUnreadCount)
 	}
@@ -59,7 +61,7 @@ func (h *MessageHandler) RegisterRoutes(router *gin.RouterGroup) {
 
 // SendMessage 发送消息
 func (h *MessageHandler) SendMessage(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -79,7 +81,7 @@ func (h *MessageHandler) SendMessage(c *gin.Context) {
 		return
 	}
 
-	message, err := h.messageService.SendMessage(c.Request.Context(), userID.(uint), req)
+	message, err := h.messageService.SendMessage(c.Request.Context(), uint(userID), req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
@@ -94,7 +96,7 @@ func (h *MessageHandler) SendMessage(c *gin.Context) {
 
 // GetMessages 获取聊天消息
 func (h *MessageHandler) GetMessages(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -133,7 +135,7 @@ func (h *MessageHandler) GetMessages(c *gin.Context) {
 		limit = 20
 	}
 
-	messages, err := h.messageService.GetMessages(c.Request.Context(), uint(chatID), userID.(uint), before, limit)
+	messages, err := h.messageService.GetMessages(c.Request.Context(), uint(chatID), uint(userID), before, limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
@@ -148,7 +150,7 @@ func (h *MessageHandler) GetMessages(c *gin.Context) {
 
 // DeleteMessage 删除消息
 func (h *MessageHandler) DeleteMessage(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -168,7 +170,7 @@ func (h *MessageHandler) DeleteMessage(c *gin.Context) {
 		return
 	}
 
-	if err := h.messageService.DeleteMessage(c.Request.Context(), uint(messageID), userID.(uint)); err != nil {
+	if err := h.messageService.DeleteMessage(c.Request.Context(), uint(messageID), uint(userID)); err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
 			"删除消息失败",
@@ -184,7 +186,7 @@ func (h *MessageHandler) DeleteMessage(c *gin.Context) {
 
 // MarkAsRead 标记消息为已读
 func (h *MessageHandler) MarkAsRead(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -204,7 +206,7 @@ func (h *MessageHandler) MarkAsRead(c *gin.Context) {
 		return
 	}
 
-	if err := h.messageService.MarkMessageAsRead(c.Request.Context(), uint(messageID), userID.(uint)); err != nil {
+	if err := h.messageService.MarkMessageAsRead(c.Request.Context(), uint(messageID), uint(userID)); err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
 			"标记已读失败",
@@ -220,7 +222,7 @@ func (h *MessageHandler) MarkAsRead(c *gin.Context) {
 
 // CreatePrivateChat 创建私聊
 func (h *MessageHandler) CreatePrivateChat(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -242,7 +244,7 @@ func (h *MessageHandler) CreatePrivateChat(c *gin.Context) {
 		return
 	}
 
-	chat, err := h.messageService.CreatePrivateChat(c.Request.Context(), userID.(uint), req.UserID)
+	chat, err := h.messageService.CreatePrivateChat(c.Request.Context(), uint(userID), req.UserID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
@@ -257,7 +259,7 @@ func (h *MessageHandler) CreatePrivateChat(c *gin.Context) {
 
 // CreateGroupChat 创建群聊
 func (h *MessageHandler) CreateGroupChat(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -277,7 +279,7 @@ func (h *MessageHandler) CreateGroupChat(c *gin.Context) {
 		return
 	}
 
-	chat, err := h.messageService.CreateGroupChat(c.Request.Context(), userID.(uint), req)
+	chat, err := h.messageService.CreateGroupChat(c.Request.Context(), uint(userID), req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
@@ -292,7 +294,7 @@ func (h *MessageHandler) CreateGroupChat(c *gin.Context) {
 
 // GetChat 获取聊天室详情
 func (h *MessageHandler) GetChat(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -312,7 +314,7 @@ func (h *MessageHandler) GetChat(c *gin.Context) {
 		return
 	}
 
-	chat, err := h.messageService.GetChat(c.Request.Context(), uint(chatID), userID.(uint))
+	chat, err := h.messageService.GetChat(c.Request.Context(), uint(chatID), uint(userID))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
@@ -327,7 +329,7 @@ func (h *MessageHandler) GetChat(c *gin.Context) {
 
 // GetUserChats 获取用户聊天列表
 func (h *MessageHandler) GetUserChats(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -340,7 +342,7 @@ func (h *MessageHandler) GetUserChats(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
 
-	chats, total, err := h.messageService.GetUserChats(c.Request.Context(), userID.(uint), page, pageSize)
+	chats, total, err := h.messageService.GetUserChats(c.Request.Context(), uint(userID), page, pageSize)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
@@ -360,7 +362,7 @@ func (h *MessageHandler) GetUserChats(c *gin.Context) {
 
 // AddChatMember 添加聊天成员
 func (h *MessageHandler) AddChatMember(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -392,7 +394,7 @@ func (h *MessageHandler) AddChatMember(c *gin.Context) {
 		return
 	}
 
-	if err := h.messageService.AddChatMember(c.Request.Context(), uint(chatID), userID.(uint), req.UserID); err != nil {
+	if err := h.messageService.AddChatMember(c.Request.Context(), uint(chatID), uint(userID), req.UserID); err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
 			"添加成员失败",
@@ -408,7 +410,7 @@ func (h *MessageHandler) AddChatMember(c *gin.Context) {
 
 // RemoveChatMember 移除聊天成员
 func (h *MessageHandler) RemoveChatMember(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -438,7 +440,7 @@ func (h *MessageHandler) RemoveChatMember(c *gin.Context) {
 		return
 	}
 
-	if err := h.messageService.RemoveChatMember(c.Request.Context(), uint(chatID), userID.(uint), uint(userIDToRemove)); err != nil {
+	if err := h.messageService.RemoveChatMember(c.Request.Context(), uint(chatID), uint(userID), uint(userIDToRemove)); err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
 			"移除成员失败",
@@ -454,7 +456,7 @@ func (h *MessageHandler) RemoveChatMember(c *gin.Context) {
 
 // LeaveChat 离开聊天室
 func (h *MessageHandler) LeaveChat(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -474,7 +476,7 @@ func (h *MessageHandler) LeaveChat(c *gin.Context) {
 		return
 	}
 
-	if err := h.messageService.LeaveChat(c.Request.Context(), uint(chatID), userID.(uint)); err != nil {
+	if err := h.messageService.LeaveChat(c.Request.Context(), uint(chatID), uint(userID)); err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
 			"离开聊天室失败",
@@ -490,7 +492,7 @@ func (h *MessageHandler) LeaveChat(c *gin.Context) {
 
 // DeleteChatSession 删除聊天会话
 func (h *MessageHandler) DeleteChatSession(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -510,7 +512,7 @@ func (h *MessageHandler) DeleteChatSession(c *gin.Context) {
 		return
 	}
 
-	if err := h.messageService.DeleteChatSession(c.Request.Context(), uint(chatID), userID.(uint)); err != nil {
+	if err := h.messageService.DeleteChatSession(c.Request.Context(), uint(chatID), uint(userID)); err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
 			"删除会话失败",
@@ -526,7 +528,7 @@ func (h *MessageHandler) DeleteChatSession(c *gin.Context) {
 
 // GetUnreadCount 获取未读消息数量
 func (h *MessageHandler) GetUnreadCount(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -546,7 +548,7 @@ func (h *MessageHandler) GetUnreadCount(c *gin.Context) {
 		return
 	}
 
-	count, err := h.messageService.GetUnreadCount(c.Request.Context(), uint(chatID), userID.(uint))
+	count, err := h.messageService.GetUnreadCount(c.Request.Context(), uint(chatID), uint(userID))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
@@ -563,7 +565,7 @@ func (h *MessageHandler) GetUnreadCount(c *gin.Context) {
 
 // GetTotalUnreadCount 获取总未读消息数量
 func (h *MessageHandler) GetTotalUnreadCount(c *gin.Context) {
-	userID, exists := c.Get("userID")
+	userID, exists := utils.GetUserIDFromContext(c)
 	if !exists {
 		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
 			http.StatusUnauthorized,
@@ -573,7 +575,7 @@ func (h *MessageHandler) GetTotalUnreadCount(c *gin.Context) {
 		return
 	}
 
-	count, err := h.messageService.GetTotalUnreadCount(c.Request.Context(), userID.(uint))
+	count, err := h.messageService.GetTotalUnreadCount(c.Request.Context(), uint(userID))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
@@ -586,20 +588,4 @@ func (h *MessageHandler) GetTotalUnreadCount(c *gin.Context) {
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"total_unread_count": count,
 	}))
-}
-
-// authMiddleware 身份验证中间件
-func authMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// 实际应用中，这里应该验证JWT令牌并提取用户ID
-		// 为了简化示例，这里假设用户ID已经通过其他方式设置
-		// 实际实现时需要替换为真实的JWT验证逻辑
-
-		// 模拟获取用户ID (实际应用中应从JWT令牌中提取)
-		// userID := extractUserIDFromToken(c)
-		// 为了演示，我们硬编码一个用户ID
-		c.Set("userID", uint(1))
-
-		c.Next()
-	}
 }

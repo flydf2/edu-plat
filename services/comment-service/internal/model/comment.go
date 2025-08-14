@@ -12,6 +12,7 @@ type Comment struct {
 	CourseID  int64          `gorm:"index:idx_course_id" json:"course_id"`
 	UserID    int64          `gorm:"index:idx_user_id" json:"user_id"`
 	ParentID  int64          `gorm:"index:idx_parent_id" json:"parent_id"` // 父评论ID，0表示主评论
+	Depth     int            `gorm:"not null;default:0" json:"depth"`       // 评论深度，0表示主评论，最大为2（三级评论）
 	Content   string         `gorm:"type:text;not null" json:"content"`
 	Rating    float64        `gorm:"type:decimal(3,2);not null;check:rating >= 0 AND rating <= 5" json:"rating"` // 0-5分
 	CreatedAt time.Time      `json:"created_at"`

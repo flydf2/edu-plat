@@ -109,7 +109,7 @@ func (r *CommentRepositoryImpl) GetRepliesByCommentID(ctx context.Context, comme
 	return replies, total, nil
 }
 
-// GetCommentsWithRepliesByCourseID 根据课程ID获取带回复的评论列表
+// GetCommentsWithRepliesByCourseID 根据课程ID获取带回复的评论列表（仅一级回复）
 func (r *CommentRepositoryImpl) GetCommentsWithRepliesByCourseID(ctx context.Context, courseID int64, page, pageSize int) ([]*model.Comment, int64, error) {
 	var comments []*model.Comment
 	var total int64
@@ -124,6 +124,31 @@ func (r *CommentRepositoryImpl) GetCommentsWithRepliesByCourseID(ctx context.Con
 
 	// 查询主评论列表，并预加载子评论
 	if err := r.db.WithContext(ctx).Where("course_id = ? AND parent_id = 0", courseID).Offset(offset).Limit(pageSize).Order("created_at DESC").Preload("Replies").Find(&comments).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return comments, total, nil
+}
+
+// GetCommentsWithAllRepliesByCourseID 根据课程ID获取带所有层级回复的评论列表
+func (r *CommentRepositoryImpl) GetCommentsWithAllRepliesByCourseID(ctx context.Context, courseID int64, page, pageSize int) ([]*model.Comment, int64, error) {
+	var comments []*model.Comment
+	var total int64
+
+	// 计算偏移量
+	offset := max(0, (page-1)*pageSize)
+
+	// 查询主评论总数
+	if err := r.db.WithContext(ctx).Model(&model.Comment{}).Where("course_id = ? AND parent_id = 0", courseID).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	// 查询主评论列表，并预加载所有层级的子评论
+	if err := r.db.WithContext(ctx).Where("course_id = ? AND parent_id = 0", courseID).Offset(offset).Limit(pageSize).Order("created_at DESC").Preload("Replies", func(db *gorm.DB) *gorm.DB {
+		return db.Order("created_at DESC").Preload("Replies", func(db *gorm.DB) *gorm.DB {
+			return db.Order("created_at DESC")
+		})
+	}).Find(&comments).Error; err != nil {
 		return nil, 0, err
 	}
 

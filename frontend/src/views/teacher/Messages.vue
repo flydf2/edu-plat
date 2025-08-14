@@ -81,6 +81,14 @@
               :key="message.id"
               :class="['message-item', message.sender_id === currentUserId ? 'sent' : 'received']"
             >
+              <div v-if="message.sender_id !== currentUserId" class="sender-info received-info">
+                <img :src="getSenderAvatar(message)" alt="发送人头像" class="sender-avatar" />
+                <span class="sender-name">{{ getSenderName(message) }}</span>
+              </div>
+              <div v-else class="sender-info sent-info">
+                <span class="sender-name">{{ getSenderName(message) }}</span>
+                <img :src="getSenderAvatar(message)" alt="发送人头像" class="sender-avatar" />
+              </div>
               <div class="message-content">
                 <!-- 文本消息 -->
                 <div v-if="message.type === 'text'" class="message-text">{{ message.content || '' }}</div>
@@ -110,6 +118,11 @@
                 <div class="message-time">{{ formatMessageTime(message.created_at) }}</div>
               </div>
             </div>
+          </div>
+
+          <!-- 未读消息提示 -->
+          <div v-if="unreadMessagesCount > 0" class="unread-message-notification" @click="scrollToBottom">
+            您有未读消息 {{ unreadMessagesCount }}
           </div>
 
           <!-- 发送消息区域 -->
@@ -278,7 +291,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, nextTick, computed } from 'vue'
+import { ref, reactive, onMounted, nextTick, computed, onUnmounted } from 'vue'
 import { Search, ChatDotRound, Picture, Document, Download, Close } from '@element-plus/icons-vue'
 import { ElMessage, ElLoading, ElImage, ElDialog } from 'element-plus'
 import { messageAPI } from '@/api/message'
@@ -309,6 +322,7 @@ const studentOptions = ref<UserInfo[]>([])
 const searchingStudents = ref(false)
 const membersDialogVisible = ref(false)
 const chatSearchQuery = ref('')
+const unreadMessagesCount = ref(0); // 添加未读消息计数
 const messageListRef = ref<HTMLElement>()
 
 // 文件上传相关
@@ -344,33 +358,56 @@ const fetchChats = async () => {
 }
 
 // 获取消息列表
-const fetchMessages = async (chatId: number) => {
+const fetchMessages = async (chatId: number, shouldScroll: boolean = true) => {
   try {
     const response = await messageAPI.getChatMessages(chatId)
     // 按时间升序排序，老消息在前，新消息在后
-    messages.value = response.data.sort((a, b) => 
+    const newMessages = response.data.sort((a, b) => 
       new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     )
     
-    // 滚动到底部显示最新消息
-    nextTick(() => {
-      if (messageListRef.value) {
-        messageListRef.value.scrollTop = messageListRef.value.scrollHeight
+    // 检查是否有新消息
+    if (messages.value.length < newMessages.length) {
+      const oldLength = messages.value.length;
+      messages.value = newMessages;
+      
+      // 如果不是主动刷新且有新消息，更新未读计数
+      if (!shouldScroll) {
+        unreadMessagesCount.value = newMessages.length - oldLength;
+      } else {
+        unreadMessagesCount.value = 0;
       }
-    })
+    } else {
+      messages.value = newMessages;
+    }
+    
+    // 滚动到底部显示最新消息
+    if (shouldScroll) {
+      nextTick(() => {
+        if (messageListRef.value) {
+          messageListRef.value.scrollTop = messageListRef.value.scrollHeight
+        }
+      })
+    }
   } catch (error) {
     console.error('获取消息失败:', error)
   }
 }
 
-// 选择聊天
-// 打开新聊天对话框
-const openNewChatDialog = () => {
-  newChatDialogVisible.value = true
+// 滚动到底部
+const scrollToBottom = () => {
+  unreadMessagesCount.value = 0;
+  nextTick(() => {
+    if (messageListRef.value) {
+      messageListRef.value.scrollTop = messageListRef.value.scrollHeight
+    }
+  })
 }
 
+// 选择聊天
 const selectChat = async (chat: Chat) => {
   currentChat.value = chat
+  unreadMessagesCount.value = 0; // 选择聊天后重置未读计数
   await fetchMessages(chat.id)
   
   // 标记为已读
@@ -635,6 +672,19 @@ const getChatAvatar = (chat: Chat) => {
   return chat.avatar_url || chat.avatar || 'https://picsum.photos/48/48'
 }
 
+// 获取发送人头像
+const getSenderAvatar = (message: Message) => {
+  // 实际项目中应该根据消息中的sender_id从用户数据中获取头像
+  // 这里简化处理，使用随机头像
+  return message.sender_avatar || 'https://picsum.photos/40/40?random=' + message.sender_id
+}
+
+// 获取发送人名称
+const getSenderName = (message: Message) => {
+  // 实际项目中应该根据消息中的sender_id从用户数据中获取名称
+  return message.sender_name || message.sender_nickname || '用户' + message.sender_id
+}
+
 // 格式化聊天时间
 const formatChatTime = (time: string) => {
   if (!time) return ''
@@ -688,7 +738,27 @@ const filteredChats = computed(() => {
 onMounted(async () => {
   await getCurrentUser()
   await fetchChats()
+  
+  // 启动轮询获取最新消息
+  pollTimer.value = setInterval(() => {
+    if (currentChat.value) {
+      fetchMessages(currentChat.value.id, false)
+    }
+  }, 2000)
 })
+
+// 组件卸载时清除定时器
+onUnmounted(() => {
+  if (pollTimer.value) {
+    clearInterval(pollTimer.value)
+    pollTimer.value = null
+  }
+})
+
+// 轮询定时器
+const pollTimer = ref<number | null>(null)
+
+
 </script>
 
 <style lang="scss" scoped>
@@ -953,6 +1023,39 @@ onMounted(async () => {
   .message-time {
     font-size: 11px;
     opacity: 0.7;
+  }
+}
+
+/* 发送人信息样式 */
+.sender-info {
+  display: flex;
+  align-items: center;
+  margin-bottom: 5px;
+  gap: 8px;
+  
+  .sender-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  
+  .sender-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: #606266;
+  }
+}
+
+.received-info {
+  justify-content: flex-start;
+}
+
+.sent-info {
+  justify-content: flex-end;
+  
+  .sender-name {
+    color: #909399;
   }
 }
 

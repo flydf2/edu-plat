@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"math"
 	"time"
 
@@ -21,6 +22,10 @@ func NewCommentService(commentRepo repository.CommentRepository) CommentService 
 
 // CreateComment 创建评论
 func (s *CommentServiceImpl) CreateComment(ctx context.Context, comment *model.Comment) error {
+	// 设置主评论深度为0
+	comment.Depth = 0
+	comment.ParentID = 0
+
 	// 1. 创建评论
 	if err := s.commentRepo.Create(ctx, comment); err != nil {
 		return err
@@ -94,9 +99,18 @@ func (s *CommentServiceImpl) GetRepliesByCommentID(ctx context.Context, commentI
 	return s.commentRepo.GetRepliesByCommentID(ctx, commentID, page, pageSize)
 }
 
-// GetCommentsWithRepliesByCourseID 根据课程ID获取带回复的评论列表
+// GetCommentsWithRepliesByCourseID 根据课程ID获取带回复的评论列表（仅一级回复）
 func (s *CommentServiceImpl) GetCommentsWithRepliesByCourseID(ctx context.Context, courseID int64, page, pageSize int) ([]*model.Comment, int64, error) {
 	return s.commentRepo.GetCommentsWithRepliesByCourseID(ctx, courseID, page, pageSize)
+}
+
+// GetCommentsWithAllRepliesByCourseID 根据课程ID获取带所有层级回复的评论列表
+func (s *CommentServiceImpl) GetCommentsWithAllRepliesByCourseID(ctx context.Context, courseID int64, page, pageSize int) ([]*model.Comment, int64, error) {
+	comments, total, err := s.commentRepo.GetCommentsWithAllRepliesByCourseID(ctx, courseID, page, pageSize)
+	if err != nil {
+		return nil, 0, errors.New("failed to get comments with all replies: " + err.Error())
+	}
+	return comments, total, nil
 }
 
 // CreateReply 创建回复
@@ -107,12 +121,19 @@ func (s *CommentServiceImpl) CreateReply(ctx context.Context, reply *model.Comme
 		return err
 	}
 
-	// 2. 设置回复的课程ID与父评论相同
+	// 2. 检查评论深度，确保不超过最大深度2（三级评论）
+	if parentComment.Depth >= 2 {
+		return errors.New("comment depth exceeds maximum limit of 2")
+	}
+
+	// 3. 设置回复的课程ID与父评论相同
 	reply.CourseID = parentComment.CourseID
 	// 回复不需要评分
 	reply.Rating = 0
+	// 设置回复的深度为父评论深度+1
+	reply.Depth = parentComment.Depth + 1
 
-	// 3. 创建回复
+	// 4. 创建回复
 	return s.commentRepo.Create(ctx, reply)
 }
 

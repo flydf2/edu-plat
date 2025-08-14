@@ -18,8 +18,10 @@ type CommentRepository interface {
 	GetListByUserID(ctx context.Context, userID int64, page, pageSize int) ([]*model.Comment, int64, error)
 	// GetRepliesByCommentID 根据评论ID获取子评论
 	GetRepliesByCommentID(ctx context.Context, commentID int64, page, pageSize int) ([]*model.Comment, int64, error)
-	// GetCommentsWithRepliesByCourseID 根据课程ID获取带回复的评论列表
+	// GetCommentsWithRepliesByCourseID 根据课程ID获取带回复的评论列表（仅一级回复）
 	GetCommentsWithRepliesByCourseID(ctx context.Context, courseID int64, page, pageSize int) ([]*model.Comment, int64, error)
+	// GetCommentsWithAllRepliesByCourseID 根据课程ID获取带所有层级回复的评论列表
+	GetCommentsWithAllRepliesByCourseID(ctx context.Context, courseID int64, page, pageSize int) ([]*model.Comment, int64, error)
 	// Update 更新评论
 	Update(ctx context.Context, comment *model.Comment) error
 	// Delete 删除评论

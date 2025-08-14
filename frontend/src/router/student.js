@@ -72,6 +72,26 @@ const studentRoutes = [
   
   // 消息中心
   {
+    path: 'messages/notification',
+    name: 'StudentMessagesNotification',
+    component: () => import('../views/student/MessagesNotification.vue'),
+    meta: { 
+      title: '消息通知',
+      requiresAuth: true,
+      role: 'student'
+    }
+  },
+  // {
+  //   path: 'messages/notification/:id',
+  //   name: 'StudentMessagesNotificationDetail',
+  //   component: () => import('../views/student/MessagesNotificationDetail.vue'),
+  //   meta: { 
+  //     title: '消息通知详情',
+  //     requiresAuth: true,
+  //     role: 'student'
+  //   }
+  // },
+  {
     path: 'messages',
     name: 'StudentMessages',
     component: () => import('../views/student/Messages.vue'),

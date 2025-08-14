@@ -58,7 +58,6 @@ func main() {
 
 	// 创建消息处理器
 	messageHandler := messageDI.MessageHandler
-
 	// 设置路由
 	router := gin.Default()
 	router.Use(gin.Recovery())
@@ -67,11 +66,11 @@ func main() {
 
 	// 移除文件存储相关配置，因为消息服务不需要文件上传
 
-	// JWT认证中间件已在文件处理器中使用
-	// authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
+	// JWT认证中间件
+	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
 	// 注册路由
 	healthHandler.RegisterRoutes(router.Group("/api/v1"))
-	messageHandler.RegisterRoutes(router.Group("/api/v1"))
+	messageHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
 
 	// 启动服务器
 	srv := &http.Server{

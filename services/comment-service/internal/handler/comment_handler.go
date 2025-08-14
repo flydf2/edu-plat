@@ -33,6 +33,7 @@ func (h *CommentHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware 
 	{
 		comments.GET("/course/:course_id", h.GetCommentsByCourseID)
 		comments.GET("/course-with-replies/:course_id", h.GetCommentsWithRepliesByCourseID)
+		comments.GET("/course-with-all-replies/:course_id", h.GetCommentsWithAllRepliesByCourseID)
 		comments.GET("/:id", h.GetCommentByID)
 		comments.GET("/:id/replies", h.GetRepliesByCommentID)
 		comments.GET("/rating/:course_id", h.GetCourseRating)
@@ -397,7 +398,7 @@ func (h *CommentHandler) GetRepliesByCommentID(c *gin.Context) {
 	}))
 }
 
-// GetCommentsWithRepliesByCourseID 根据课程ID获取带回复的评论列表
+// GetCommentsWithRepliesByCourseID 根据课程ID获取带回复的评论列表（仅一级回复）
 func (h *CommentHandler) GetCommentsWithRepliesByCourseID(c *gin.Context) {
 	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
 
@@ -427,9 +428,69 @@ func (h *CommentHandler) GetCommentsWithRepliesByCourseID(c *gin.Context) {
 		return
 	}
 
+	ratingSummary, err := h.service.GetCourseRating(c.Request.Context(), courseID)
+	if err != nil {
+		log.Error("Failed to get course rating", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get course rating",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-		"list":  comments,
-		"total": total,
+		"list":   comments,
+		"total":  total,
+		"stat":   ratingSummary,
+		"rating": int(ratingSummary.Average),
+	}))
+}
+
+// GetCommentsWithAllRepliesByCourseID 根据课程ID获取带所有层级回复的评论列表
+func (h *CommentHandler) GetCommentsWithAllRepliesByCourseID(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("course_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	comments, total, err := h.service.GetCommentsWithAllRepliesByCourseID(c.Request.Context(), courseID, page, pageSize)
+	if err != nil {
+		log.Error("Failed to get comments with all replies", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get comments with all replies",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	ratingSummary, err := h.service.GetCourseRating(c.Request.Context(), courseID)
+	if err != nil {
+		log.Error("Failed to get course rating", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get course rating",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":   comments,
+		"total":  total,
+		"stat":   ratingSummary,
+		"rating": int(ratingSummary.Average),
 	}))
 }
 
