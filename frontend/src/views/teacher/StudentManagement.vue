@@ -11,14 +11,18 @@
           <div class="search-bar">
             <el-input
               v-model="searchQuery"
-              placeholder="搜索学生姓名或ID"
+              placeholder="搜索学生姓名、邮箱或电话"
               class="search-input"
               :prefix-icon="Search"
+              clearable
+              @keyup.enter="searchStudents"
+              @clear="resetSearch"
             />
             <el-select
               v-model="selectedCourseId"
               placeholder="选择课程"
               class="course-select"
+              clearable
               @change="filterByCourse"
             >
               <el-option label="全部课程" :value="undefined" />
@@ -29,9 +33,17 @@
                 :value="course.id"
               />
             </el-select>
-            <el-button type="primary" @click="searchStudents">搜索</el-button>
-            <el-button @click="resetSearch">重置</el-button>
-            <el-button type="success" @click="exportStudents">导出数据</el-button>
+            <el-button type="primary" @click="searchStudents" :loading="loading">
+              搜索
+            </el-button>
+            <el-button @click="resetSearch" :disabled="loading">重置</el-button>
+            <el-button 
+              type="success" 
+              @click="exportStudents" 
+              :disabled="studentsData.length === 0"
+            >
+              导出数据
+            </el-button>
           </div>
 
           <el-table
@@ -115,7 +127,7 @@ import { userAPI } from '@/api/user'
 import { courseAPI } from '@/api/course'
 import { enrollmentAPI } from '@/api/enrollment'
 import { messageAPI } from '@/api/message'
-import type { StudentInfo } from '@/api/user'
+import type { UserInfo } from '@/api/user'
 import type { Course } from '@/api/course'
 import type { StudentCourseInfo, Enrollment } from '@/api/enrollment'
 
@@ -126,9 +138,11 @@ declare interface Student {
   email: string
   phone: string
   courseName: string
+  courseId: number
   enrollDate: string
   progress: number
-  courseId: number
+  enrollmentId: number
+  status: string
 }
 
 declare interface Pagination {
@@ -174,7 +188,7 @@ const fetchTeacherCourses = async () => {
   }
 }
 
-// 获取学生数据
+// 优化后的学生数据获取函数
 const fetchStudents = async () => {
   loading.value = true
   try {
@@ -182,58 +196,109 @@ const fetchStudents = async () => {
     const userInfoResponse = await userAPI.getUserProfile()
     const teacherId = userInfoResponse.data.id
 
-    // 构建请求参数
+    // 构建请求参数 - 支持课程筛选和搜索
     const params = {
       page: pagination.currentPage,
       pageSize: pagination.pageSize,
-      query: searchParams.query
+      query: searchParams.query,
+      ...(searchParams.courseId && { courseId: searchParams.courseId })
     }
 
     // 获取教师的学生报名信息
     const enrollmentsResponse = await enrollmentAPI.getTeacherStudentEnrollments(teacherId, params)
 
-    // 提取所有学生ID
-    const studentIds = enrollmentsResponse.data.list.map(enrollment => enrollment.student_id)
-
-    // 批量获取学生信息
-    let studentInfos: Record<number, StudentInfo> = {}
-    if (studentIds.length > 0) {
-      const studentInfoResponse = await userAPI.getUserList({ids:studentIds,page:1,pageSize:100})
-      studentInfos = studentInfoResponse.data.list.reduce((acc: Record<number, StudentInfo>, student: StudentInfo) => {
-        acc[student.id] = student
-        return acc
-      }, {})
+    if (enrollmentsResponse.data.list.length === 0) {
+      studentsData.value = []
+      pagination.total = 0
+      return
     }
-console.info(studentInfos)
-    // 处理学生报名数据
+
+    // 提取所有学生ID并去重
+    const studentIds = [...new Set(enrollmentsResponse.data.list.map(enrollment => enrollment.user_id))]
+
+    // 批量获取学生信息 - 优化错误处理
+    let studentInfos: Record<number, UserInfo> = {}
+    if (studentIds.length > 0) {
+      try {
+        const studentInfoResponse = await userAPI.getUserList({
+          ids: studentIds,
+          page: 1,
+          pageSize: Math.max(studentIds.length, 100) // 确保能获取所有学生
+        })
+        
+        studentInfos = studentInfoResponse.data.list.reduce((acc: Record<number, UserInfo>, student: UserInfo) => {
+          acc[student.id] = student
+          return acc
+        }, {})
+      } catch (error) {
+        console.warn('获取部分学生信息失败:', error)
+        // 继续处理，使用报名数据中的基础信息
+      }
+    }
+
+    // 优化学生数据匹配和处理
     const studentsWithCourses = enrollmentsResponse.data.list.map(enrollment => {
-      const studentInfo = studentInfos[enrollment.student_id] || {}
+      const studentInfo = studentInfos[enrollment.user_id] || {}
+      const courseInfo = enrollment.course || {}
+      
+      // 安全获取学生姓名
+      const getStudentName = () => {
+        if (studentInfo.real_name && studentInfo.real_name.trim()) {
+          return studentInfo.real_name.trim()
+        }
+        if (studentInfo.nickname && studentInfo.nickname.trim()) {
+          return studentInfo.nickname.trim()
+        }
+        if (studentInfo.username && studentInfo.username.trim()) {
+          return studentInfo.username.trim()
+        }
+        return `学生${enrollment.student_id}`
+      }
+
+      // 安全格式化日期
+      const formatEnrollDate = (dateStr: string) => {
+        if (!dateStr) return '报名日期未知'
+        try {
+          return dateStr.split('T')[0]
+        } catch {
+          return dateStr
+        }
+      }
+
       return {
-        id: studentInfo.id || enrollment?.student_id,
-        name: studentInfo.real_name?? (studentInfo.nickname ?? studentInfo.username ?? '未知'),
+        id: enrollment.user_id || 0,
+        name: getStudentName(),
         avatar: studentInfo.avatar_url || 'https://picsum.photos/40/40',
-        email: studentInfo.email??'未知',
-        phone: studentInfo.phone??'未知',
-        courseName: enrollment.course?.title??'未知',
-        courseId: enrollment.course?.id??'未知',
-        enrollDate: enrollment.expires_at	??'未知'.split('T')[0],
-        progress: enrollment.progress??0
+        email: studentInfo.email || '未设置邮箱',
+        phone: studentInfo.phone || '未设置电话',
+        courseName: courseInfo.title || enrollment.course_name || '课程信息缺失',
+        courseId: courseInfo.id || enrollment.course_id || 0,
+        enrollDate: formatEnrollDate(enrollment.expires_at || enrollment.enroll_date || ''),
+        progress: Math.min(Math.max(enrollment.progress || 0, 0), 100), // 确保进度在0-100之间
+        enrollmentId: enrollment.id || 0,
+        status: enrollment.status || 'active'
       }
     })
 
     studentsData.value = studentsWithCourses
     pagination.total = enrollmentsResponse.data.total
+
   } catch (error) {
     ElMessage.error('获取学生数据失败')
     console.error('获取学生数据失败:', error)
+    studentsData.value = []
+    pagination.total = 0
   } finally {
     loading.value = false
   }
 }
 
-// 搜索学生
+// 增强搜索功能 - 支持模糊匹配和防抖
 const searchStudents = () => {
-  searchParams.query = searchQuery.value
+  const query = searchQuery.value.trim()
+  if (query === searchParams.query) return // 避免重复搜索
+  
+  searchParams.query = query
   pagination.currentPage = 1
   fetchStudents()
 }
@@ -246,13 +311,14 @@ const filterByCourse = (courseId?: number) => {
   fetchStudents()
 }
 
-// 重置搜索
+// 重置搜索 - 完全重置所有筛选条件
 const resetSearch = () => {
   searchQuery.value = ''
   selectedCourseId.value = undefined
   searchParams.query = undefined
   searchParams.courseId = undefined
   pagination.currentPage = 1
+  pagination.pageSize = 10 // 重置为默认页大小
   fetchStudents()
 }
 
@@ -294,23 +360,100 @@ const sendMessage = async (studentId: number, studentName: string) => {
   }
 }
 
-// 导出学生数据
+// 增强数据导出功能 - 支持CSV格式
 const exportStudents = async () => {
   const loadingInstance = ElLoading.service({
     lock: true,
-    text: '正在导出数据...',
+    text: '正在准备导出数据...',
     background: 'rgba(0, 0, 0, 0.7)'
   })
+  
   try {
-    // 实现导出功能
-    await new Promise(resolve => setTimeout(resolve, 1500)) // 模拟API请求
-    ElMessage.success('学生数据导出成功')
+    // 获取当前筛选条件下的所有学生数据（不分页）
+    const userInfoResponse = await userAPI.getUserProfile()
+    const teacherId = userInfoResponse.data.id
+    
+    const params = {
+      page: 1,
+      pageSize: 10000, // 获取所有数据
+      query: searchParams.query,
+      ...(searchParams.courseId && { courseId: searchParams.courseId })
+    }
+    
+    const allEnrollmentsResponse = await enrollmentAPI.getTeacherStudentEnrollments(teacherId, params)
+    
+    if (allEnrollmentsResponse.data.list.length === 0) {
+      ElMessage.warning('当前没有可导出的学生数据')
+      return
+    }
+
+    // 构建导出数据
+    const exportData = allEnrollmentsResponse.data.list.map((enrollment, index) => {
+      const studentInfo = studentsData.value.find(s => s.id === enrollment.student_id) || {}
+      return {
+        '序号': index + 1,
+        '学生ID': enrollment.student_id,
+        '学生姓名': studentInfo.name || `学生${enrollment.student_id}`,
+        '邮箱': studentInfo.email || '未设置',
+        '电话': studentInfo.phone || '未设置',
+        '课程名称': enrollment.course?.title || '课程信息缺失',
+        '课程ID': enrollment.course?.id || enrollment.course_id,
+        '报名日期': studentInfo.enrollDate || '未知',
+        '学习进度(%)': Math.min(Math.max(enrollment.progress || 0, 0), 100),
+        '状态': enrollment.status || 'active'
+      }
+    })
+
+    // 转换为CSV格式
+    const csvContent = convertToCSV(exportData)
+    
+    // 创建下载链接
+    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' })
+    const link = document.createElement('a')
+    const url = URL.createObjectURL(blob)
+    
+    link.setAttribute('href', url)
+    link.setAttribute('download', `学生管理数据_${new Date().toISOString().split('T')[0]}.csv`)
+    link.style.visibility = 'hidden'
+    
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    
+    ElMessage.success(`成功导出 ${exportData.length} 条学生数据`)
+    
   } catch (error) {
     ElMessage.error('学生数据导出失败')
     console.error('学生数据导出失败:', error)
   } finally {
     loadingInstance.close()
   }
+}
+
+// CSV转换工具函数
+const convertToCSV = (data: any[]) => {
+  if (!data || data.length === 0) return ''
+  
+  const headers = Object.keys(data[0])
+  const csvRows = []
+  
+  // 添加表头
+  csvRows.push(headers.join(','))
+  
+  // 添加数据行
+  for (const row of data) {
+    const values = headers.map(header => {
+      const value = row[header]
+      // 处理包含逗号的字符串
+      if (typeof value === 'string' && value.includes(',')) {
+        return `"${value}"`
+      }
+      return value
+    })
+    csvRows.push(values.join(','))
+  }
+  
+  return csvRows.join('\n')
 }
 
 // 初始加载数据

@@ -77,7 +77,8 @@ export interface Enrollment {
 
 // 获取学生的课程报名信息
 export interface StudentCourseInfo {
-  student_id: number
+  id: number
+  user_id: number
   course_id: number
   course_name: string
   enroll_date: string

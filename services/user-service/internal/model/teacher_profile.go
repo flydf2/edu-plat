@@ -25,26 +25,93 @@ func (j *JSONArray) Scan(value interface{}) error {
 }
 
 // TeacherProfile 教师详情模型
-
 type TeacherProfile struct {
-	ID                 int64     `gorm:"primaryKey" json:"id"`
-	UserID             int64     `gorm:"index" json:"user_id"`
-	Education          string    `gorm:"size:100" json:"education"`
-	Major              string    `gorm:"size:50" json:"major"`
-	University         string    `gorm:"size:100" json:"university"`
-	ExperienceYears    int       `json:"experience_years"`
-	Subjects           JSONArray `gorm:"type:json" json:"subjects"`
-	CertificateURLs    JSONArray `gorm:"type:json" json:"certificate_urls"`
-	Introduction       string    `gorm:"type:text" json:"introduction"`
-	HourlyRate         float64   `json:"hourly_rate"`
-	Location           string    `gorm:"size:100;index" json:"location"`
-	VerificationStatus string    `gorm:"size:20;default:'pending'" json:"verification_status"`
-	Rating             float64   `gorm:"index" json:"rating"`
-	TotalStudents      int       `json:"total_students"`
-	TotalHours         int       `json:"total_hours"`
-	CreatedAt          time.Time `json:"created_at"`
-	UpdatedAt          time.Time `json:"updated_at"`
+	ID                 int64            `gorm:"primaryKey" json:"id"`
+	UserID             int64            `gorm:"index" json:"user_id"`
+	RealName           string           `gorm:"size:50" json:"real_name"`
+	AvatarURL          string           `gorm:"size:500" json:"avatar_url"`
+	Email              string           `gorm:"size:100" json:"email"`
+	Phone              string           `gorm:"size:20" json:"phone"`
+	Education          string           `gorm:"size:100" json:"education"`
+	Major              string           `gorm:"size:50" json:"major"`
+	University         string           `gorm:"size:100" json:"university"`
+	ExperienceYears    int              `json:"experience_years"`
+	Subjects           JSONArray        `gorm:"type:json" json:"subjects"`
+	CertificateURLs    JSONArray        `gorm:"type:json" json:"certificate_urls"`
+	Introduction       string           `gorm:"type:text" json:"introduction"`
+	HourlyRate         float64          `json:"hourly_rate"`
+	Location           string           `gorm:"size:100;index" json:"location"`
+	VerificationStatus string           `gorm:"size:20;default:'pending'" json:"verification_status"`
+	Rating             float64          `gorm:"index" json:"rating"`
+	TotalStudents      int              `json:"total_students"`
+	TotalHours         int              `json:"total_hours"`
+	
+	// 新增丰富信息
+	EducationDetails   EducationDetails `gorm:"type:json" json:"education_details"`
+	Certificates       Certificates     `gorm:"type:json" json:"certificates"`
+	Awards             Awards           `gorm:"type:json" json:"awards"`
+	TeachingHistory    TeachingHistory  `gorm:"type:json" json:"teaching_history"`
+	Skills             JSONArray        `gorm:"type:json" json:"skills"`
+	Languages          JSONArray        `gorm:"type:json" json:"languages"`
+	ResearchInterests  JSONArray        `gorm:"type:json" json:"research_interests"`
+	Publications       JSONArray        `gorm:"type:json" json:"publications"`
+	LinkedIn           string           `gorm:"size:200" json:"linkedin"`
+	Website            string           `gorm:"size:200" json:"website"`
+	WeChat             string           `gorm:"size:50" json:"wechat"`
+	TeachingPhilosophy string           `gorm:"type:text" json:"teaching_philosophy"`
+	TeachingStyle      string           `gorm:"type:text" json:"teaching_style"`
+	
+	CreatedAt          time.Time        `json:"created_at"`
+	UpdatedAt          time.Time        `json:"updated_at"`
 }
+
+// EducationDetail 教育背景详情
+type EducationDetail struct {
+	Degree         string   `json:"degree"`
+	School         string   `json:"school"`
+	Major          string   `json:"major"`
+	GraduationYear string   `json:"graduation_year"`
+	GPA            string   `json:"gpa"`
+	Honors         []string `json:"honors"`
+}
+
+// EducationDetails 教育背景列表
+type EducationDetails []EducationDetail
+
+// Certificate 证书信息
+type Certificate struct {
+	Name       string  `json:"name"`
+	Issuer     string  `json:"issuer"`
+	IssueDate  string  `json:"issue_date"`
+	ExpiryDate *string `json:"expiry_date"`
+	CredentialID string `json:"credential_id"`
+}
+
+// Certificates 证书列表
+type Certificates []Certificate
+
+// Award 奖项信息
+type Award struct {
+	Name        string `json:"name"`
+	Issuer      string `json:"issuer"`
+	Year        string `json:"year"`
+	Description string `json:"description"`
+}
+
+// Awards 奖项列表
+type Awards []Award
+
+// TeachingExperience 教学经历
+type TeachingExperience struct {
+	Position     string   `json:"position"`
+	Institution  string   `json:"institution"`
+	Duration     string   `json:"duration"`
+	Description  string   `json:"description"`
+	Achievements []string `json:"achievements"`
+}
+
+// TeachingHistory 教学经历列表
+type TeachingHistory []TeachingExperience
 
 // TableName 设置表名
 func (TeacherProfile) TableName() string {

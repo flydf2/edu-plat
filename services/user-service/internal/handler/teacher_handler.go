@@ -61,17 +61,7 @@ func (h *TeacherHandler) Certification(c *gin.Context) {
 		return
 	}
 
-	teacherProfile, err := h.teacherService.CertifyTeacher(
-		c.Request.Context(),
-		userID,
-		req.Education,
-		req.Major,
-		req.University,
-		req.ExperienceYears,
-		req.Subjects,
-		req.CertificateURLs,
-		req.Introduction,
-	)
+	teacherProfile, err := h.teacherService.CertifyTeacher(c.Request.Context(), userID, req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "认证申请失败", err))
 		return
@@ -128,18 +118,7 @@ func (h *TeacherHandler) UpdateTeacherProfile(c *gin.Context) {
 		return
 	}
 
-	teacherProfile, err := h.teacherService.UpdateTeacherProfile(
-		c.Request.Context(),
-		userID,
-		req.Education,
-		req.Major,
-		req.University,
-		req.ExperienceYears,
-		req.Subjects,
-		req.Introduction,
-		req.HourlyRate,
-		req.Location,
-	)
+	teacherProfile, err := h.teacherService.UpdateTeacherProfile(c.Request.Context(), userID, req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewErrorResponse(500, "更新失败", err))
 		return

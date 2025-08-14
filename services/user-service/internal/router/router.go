@@ -17,6 +17,8 @@ func InitRouter(cfg *config.Config, userService service.UserService, teacherServ
 	userHandler := handler.NewUserHandler(userService)
 	teacherHandler := handler.NewTeacherHandler(teacherService)
 	studentHandler := handler.NewStudentHandler(studentService)
+	// 这里需要注入teacherCourseStatsService，但目前缺少相关依赖，暂时注释
+	// teacherCourseStatsHandler := handler.NewTeacherCourseStatsHandler(teacherCourseStatsService)
 
 	// 注册中间件
 	r.Use(gin.Recovery())
@@ -54,6 +56,23 @@ func InitRouter(cfg *config.Config, userService service.UserService, teacherServ
 		auth.GET("/teachers", teacherHandler.ListTeachers)
 		auth.PUT("/teachers/:id/verification", teacherHandler.UpdateTeacherVerificationStatus)
 		auth.GET("/teachers/:id", teacherHandler.GetTeacherByID)
+
+		// 教师课程统计相关路由
+		auth.POST("/teachers/:teacher_id/course-stats", func(c *gin.Context) {
+			c.JSON(http.StatusNotImplemented, gin.H{"message": "课程统计功能开发中"})
+		})
+		auth.GET("/teachers/:teacher_id/course-stats", func(c *gin.Context) {
+			c.JSON(http.StatusNotImplemented, gin.H{"message": "课程统计功能开发中"})
+		})
+		auth.PUT("/course-stats/:id", func(c *gin.Context) {
+			c.JSON(http.StatusNotImplemented, gin.H{"message": "课程统计功能开发中"})
+		})
+		auth.DELETE("/course-stats/:id", func(c *gin.Context) {
+			c.JSON(http.StatusNotImplemented, gin.H{"message": "课程统计功能开发中"})
+		})
+		auth.GET("/course-stats/:id", func(c *gin.Context) {
+			c.JSON(http.StatusNotImplemented, gin.H{"message": "课程统计功能开发中"})
+		})
 
 		// 学生相关路由
 		auth.GET("/students/:id/profile", studentHandler.GetStudentProfile)

@@ -10,13 +10,13 @@ import (
 // TeacherService 教师服务接口
 type TeacherService interface {
 	// 教师认证申请
-	CertifyTeacher(ctx context.Context, userID int64, education, major, university string, experienceYears int, subjects []string, certificateURLs []string, introduction string) (*model.TeacherProfile, error)
+	CertifyTeacher(ctx context.Context, userID int64, req request.TeacherCertificationRequest) (*model.TeacherProfile, error)
 	// 获取教师详情
 	GetTeacherProfile(ctx context.Context, userID int64) (*model.TeacherProfile, error)
 	// 通过ID获取教师信息
 	GetTeacherByID(ctx context.Context, teacherID int64) (*model.TeacherProfile, error)
 	// 更新教师信息
-	UpdateTeacherProfile(ctx context.Context, userID int64, education, major, university string, experienceYears int, subjects []string, introduction string, hourlyRate float64, location string) (*model.TeacherProfile, error)
+	UpdateTeacherProfile(ctx context.Context, userID int64, req request.UpdateTeacherRequest) (*model.TeacherProfile, error)
 	// 教师列表
 	ListTeachers(ctx context.Context, page, pageSize int, subjects []string, location string, minRating, maxHourlyRate float64) ([]*model.TeacherProfile, int64, error)
 	// 更新教师认证状态
@@ -38,7 +38,7 @@ func NewTeacherService(teacherRepo repository.TeacherRepository, userRepo reposi
 }
 
 // CertifyTeacher 教师认证申请
-func (s *teacherService) CertifyTeacher(ctx context.Context, userID int64, education, major, university string, experienceYears int, subjects []string, certificateURLs []string, introduction string) (*model.TeacherProfile, error) {
+func (s *teacherService) CertifyTeacher(ctx context.Context, userID int64, req request.TeacherCertificationRequest) (*model.TeacherProfile, error) {
 	// 检查用户是否存在
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
@@ -58,15 +58,36 @@ func (s *teacherService) CertifyTeacher(ctx context.Context, userID int64, educa
 
 	// 创建教师认证资料
 	profile := &model.TeacherProfile{
-		UserID:           userID,
-		Education:        education,
-		Major:            major,
-		University:       university,
-		ExperienceYears:  experienceYears,
-		Subjects:         subjects,
-		CertificateURLs:  certificateURLs,
-		Introduction:     introduction,
+		UserID:             userID,
+		RealName:           req.RealName,
+		AvatarURL:          req.AvatarURL,
+		Email:              req.Email,
+		Phone:              req.Phone,
+		Education:          req.Education,
+		Major:              req.Major,
+		University:         req.University,
+		ExperienceYears:    req.ExperienceYears,
+		Subjects:           req.Subjects,
+		CertificateURLs:    req.CertificateURLs,
+		Introduction:       req.Introduction,
+		HourlyRate:         req.HourlyRate,
+		Location:           req.Location,
 		VerificationStatus: "pending",
+		
+		// 新增丰富信息
+		EducationDetails:   model.EducationDetails(req.EducationDetails),
+		Certificates:       model.Certificates(req.Certificates),
+		Awards:             model.Awards(req.Awards),
+		TeachingHistory:    model.TeachingHistory(req.TeachingHistory),
+		Skills:             model.JSONArray(req.Skills),
+		Languages:          model.JSONArray(req.Languages),
+		ResearchInterests:  model.JSONArray(req.ResearchInterests),
+		Publications:       model.JSONArray(req.Publications),
+		LinkedIn:           req.LinkedIn,
+		Website:            req.Website,
+		WeChat:             req.WeChat,
+		TeachingPhilosophy: req.TeachingPhilosophy,
+		TeachingStyle:      req.TeachingStyle,
 	}
 
 	err = s.teacherRepo.Create(ctx, profile)
@@ -88,36 +109,92 @@ func (s *teacherService) GetTeacherProfile(ctx context.Context, userID int64) (*
 }
 
 // UpdateTeacherProfile 更新教师信息
-func (s *teacherService) UpdateTeacherProfile(ctx context.Context, userID int64, education, major, university string, experienceYears int, subjects []string, introduction string, hourlyRate float64, location string) (*model.TeacherProfile, error) {
+func (s *teacherService) UpdateTeacherProfile(ctx context.Context, userID int64, req request.UpdateTeacherRequest) (*model.TeacherProfile, error) {
 	profile, err := s.teacherRepo.GetByUserID(ctx, userID)
 	if err != nil {
 		return nil, errors.New("教师资料不存在")
 	}
 
-	// 更新字段
-	if education != "" {
-		profile.Education = education
+	// 更新基础字段
+	if req.RealName != "" {
+		profile.RealName = req.RealName
 	}
-	if major != "" {
-		profile.Major = major
+	if req.AvatarURL != "" {
+		profile.AvatarURL = req.AvatarURL
 	}
-	if university != "" {
-		profile.University = university
+	if req.Email != "" {
+		profile.Email = req.Email
 	}
-	if experienceYears > 0 {
-		profile.ExperienceYears = experienceYears
+	if req.Phone != "" {
+		profile.Phone = req.Phone
 	}
-	if len(subjects) > 0 {
-		profile.Subjects = subjects
+	if req.Education != "" {
+		profile.Education = req.Education
 	}
-	if introduction != "" {
-		profile.Introduction = introduction
+	if req.Major != "" {
+		profile.Major = req.Major
 	}
-	if hourlyRate > 0 {
-		profile.HourlyRate = hourlyRate
+	if req.University != "" {
+		profile.University = req.University
 	}
-	if location != "" {
-		profile.Location = location
+	if req.ExperienceYears > 0 {
+		profile.ExperienceYears = req.ExperienceYears
+	}
+	if len(req.Subjects) > 0 {
+		profile.Subjects = model.JSONArray(req.Subjects)
+	}
+	if len(req.CertificateURLs) > 0 {
+		profile.CertificateURLs = model.JSONArray(req.CertificateURLs)
+	}
+	if req.Introduction != "" {
+		profile.Introduction = req.Introduction
+	}
+	if req.HourlyRate > 0 {
+		profile.HourlyRate = req.HourlyRate
+	}
+	if req.Location != "" {
+		profile.Location = req.Location
+	}
+	
+	// 更新丰富信息
+	if len(req.EducationDetails) > 0 {
+		profile.EducationDetails = model.EducationDetails(req.EducationDetails)
+	}
+	if len(req.Certificates) > 0 {
+		profile.Certificates = model.Certificates(req.Certificates)
+	}
+	if len(req.Awards) > 0 {
+		profile.Awards = model.Awards(req.Awards)
+	}
+	if len(req.TeachingHistory) > 0 {
+		profile.TeachingHistory = model.TeachingHistory(req.TeachingHistory)
+	}
+	if len(req.Skills) > 0 {
+		profile.Skills = model.JSONArray(req.Skills)
+	}
+	if len(req.Languages) > 0 {
+		profile.Languages = model.JSONArray(req.Languages)
+	}
+	if len(req.ResearchInterests) > 0 {
+		profile.ResearchInterests = model.JSONArray(req.ResearchInterests)
+	}
+	if len(req.Publications) > 0 {
+		profile.Publications = model.JSONArray(req.Publications)
+	}
+	if req.LinkedIn != "" {
+		profile.LinkedIn = req.LinkedIn
+	}
+	if req.Website != "" {
+		profile.Website = req.Website
+	}
+	if req.WeChat != "" {
+		profile.WeChat = req.WeChat
+	}
+	if req.TeachingPhilosophy != "" {
+		profile.TeachingPhilosophy = req.TeachingPhilosophy
+	}
+	if req.TeachingStyle != "" {
+		profile.TeachingStyle = req.TeachingStyle
 	}
 
 	err = s.teacherRepo.Update(ctx, profile)
