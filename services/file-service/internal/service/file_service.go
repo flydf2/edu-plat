@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/edt-platform/service-edt-plat/services/file-service/internal/model"
@@ -33,6 +34,9 @@ type FileService interface {
 	
 	// DeleteFile 删除文件
 	DeleteFile(ctx context.Context, userID uint, fileID uint) error
+	
+	// GenerateFileURL 生成文件的可访问URL
+	GenerateFileURL(filePath string) string
 }
 
 // FileUploadRequest 定义文件上传请求结构
@@ -47,13 +51,15 @@ type FileUploadRequest struct {
 type fileService struct {
 	repo       repository.FileRepository
 	storageDir string
+	domain     string // 服务器域名，用于生成可访问的URL
 }
 
 // NewFileService 创建文件服务实例
-func NewFileService(repo repository.FileRepository, storageDir string) FileService {
+func NewFileService(repo repository.FileRepository, storageDir string, domain string) FileService {
 	return &fileService{
 		repo:       repo,
 		storageDir: storageDir,
+		domain:     domain,
 	}
 }
 
@@ -231,4 +237,18 @@ func (s *fileService) DeleteFile(ctx context.Context, userID uint, fileID uint) 
 	}
 
 	return nil
+}
+
+// GenerateFileURL 生成文件的可访问URL
+func (s *fileService) GenerateFileURL(filePath string) string {
+	// 从文件路径中提取相对路径
+	// 假设存储目录为 /data/upload，我们需要提取相对路径并映射到 /uploads
+	relPath := strings.TrimPrefix(filePath, s.storageDir)
+	relPath = strings.TrimPrefix(relPath, "/")
+	
+	// 如果domain以/结尾，移除多余的/
+	domain := strings.TrimSuffix(s.domain, "/")
+	
+	// 拼接完整的URL，使用 /uploads 作为静态文件服务路径
+	return fmt.Sprintf("%s/uploads/%s", domain, relPath)
 }

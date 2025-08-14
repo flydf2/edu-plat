@@ -66,6 +66,7 @@ type ServerConfig struct {
 	HTTPPort string `yaml:"http_port"`
 	Port     string `yaml:"port"`
 	Mode     string `yaml:"mode"`
+	Domain   string `yaml:"domain"` // 服务器域名，用于生成可访问的URL
 }
 
 type UpstreamConfig struct {

@@ -56,7 +56,7 @@
                 placeholder="请输入课程价格，免费请填0"
               />
             </el-form-item>
-            <el-form-item label="课程封面" prop="image">
+            <el-form-item label="课程封面" prop="cover_image">
               <div class="upload-container">
                 <el-upload
                   v-model:file-list="fileList"
@@ -65,7 +65,7 @@
                   :auto-upload="false"
                   :on-change="handleImageChange"
                   :show-file-list="false"
-                  :disabled="loading"
+                  :disabled="loading || uploadingImage"
                 >
                   <img
                     v-if="courseForm.cover_image"
@@ -74,8 +74,10 @@
                     class="upload-image"
                   />
                   <div v-else class="upload-placeholder">
-                    <el-icon class="upload-icon"><Upload /></el-icon>
-                    <div class="upload-text">点击上传封面</div>
+                    <el-icon class="upload-icon" v-if="!uploadingImage"><Upload /></el-icon>
+                    <el-icon class="upload-icon" v-else><el-loading /></el-icon>
+                    <div class="upload-text" v-if="!uploadingImage">点击上传封面</div>
+                    <div class="upload-text" v-else>上传中...</div>
                   </div>
                 </el-upload>
                 <p class="upload-tip">建议尺寸：800×400像素，支持JPG、PNG格式</p>
@@ -306,6 +308,7 @@ import {
   type Chapter,
   type Lesson
 } from '@/api/course'
+import { fileAPI } from '@/api/file'
 
 // 路由和状态
 const route = useRoute()
@@ -384,27 +387,13 @@ const courseRules = {
   level: [{ required: true, message: '请选择课程难度', trigger: 'change' }],
   price: [
     { required: true, message: '请输入课程价格', trigger: 'blur' },
-    { type: 'number', min: 0, message: '价格必须大于等于0', trigger: 'blur' },
-    // {
-    //   validator: (value: number) => value <= courseForm.original_price,
-    //   message: '价格应该小于等于原价',
-    //   trigger: 'blur'
-    // },
-    // {
-    //   validator: (value: number) => value >= 0,
-    //   message: '价格不能为负数',
-    //   trigger: 'blur'
-    // }
+    { type: 'number', min: 0, message: '价格必须大于等于0', trigger: 'blur' }
   ],
   original_price: [
-    // { type: 'number', min: 0, message: '原价必须大于等于0', trigger: 'blur' },
-    // {
-    //   validator: (value: number) => value >= 0,
-    //   message: '原价不能为负数',
-    //   trigger: 'blur'
-    // }
+    { required: true, message: '请输入原价', trigger: 'blur' },
+    // { type: 'number', min: 0, message: '价格必须大于等于0', trigger: 'blur' }
   ],
-  cover_image: [{ required: true, message: '请上传课程封面', trigger: 'change' }],
+  cover_image: [{ required: false, message: '请上传封面图片', trigger: 'change' }],
   description: [
     { required: true, message: '请输入课程简介', trigger: 'blur' },
     { min: 10, max: 500, message: '课程简介长度在 10 到 500 个字符', trigger: 'blur' }
@@ -469,7 +458,9 @@ const editorOptions = {
 
 // 文件上传处理
 const fileList = ref([])
-const handleImageChange = (file: any) => {
+const uploadingImage = ref(false)
+
+const handleImageChange = async (file: any) => {
   const isImage = file.raw.type.startsWith('image/')
   const isLt2M = file.raw.size / 1024 / 1024 < 2
 
@@ -482,11 +473,20 @@ const handleImageChange = (file: any) => {
     return false
   }
 
-  const reader = new FileReader()
-  reader.onload = (e) => {
-    courseForm.cover_image = e.target?.result as string
+  uploadingImage.value = true
+  try {
+    const formData = new FormData()
+    formData.append('file', file.raw)
+    
+    const response = await fileAPI.upload(formData)
+    courseForm.cover_image = response.data.file_url
+    ElMessage.success('图片上传成功')
+  } catch (error: any) {
+    ElMessage.error('图片上传失败: ' + error.message)
+  } finally {
+    uploadingImage.value = false
   }
-  reader.readAsDataURL(file.raw)
+  
   return false
 }
 
@@ -505,7 +505,7 @@ const loadCourseDetail = async () => {
       category: course.category_id.toString(),
       level: course.level.toString(),
       price: course.price,
-      original_price: course.original_price,
+      original_price: Number(course.original_price),
       cover_image: course.cover_image,
       description: course.description,
       detail: typeof course.detail === 'string' ? course.detail : JSON.stringify(course.detail ?? ''),
@@ -576,7 +576,18 @@ const submitCourseForm = async () => {
       // 更新课程
       courseForm.id = Number(courseId.value)
       courseForm.detail = typeof courseForm.detail === 'string' ? courseForm.detail : JSON.stringify(courseForm.detail)
-      response = await courseAPI.updateCourse(courseForm)
+      response = await courseAPI.updateCourse({
+        id: Number(courseId.value),
+        title: courseForm.title,
+        category_id: Number(courseForm.category),
+        level: courseForm.level,
+        original_price: Number(courseForm.original_price),
+        price: Number(courseForm.price),
+        cover_image: courseForm.cover_image,
+        description: courseForm.description,
+        detail: courseForm.detail,
+        status: courseForm.status
+      })
       ElMessage.success('课程更新成功')
     } else {
       // 创建新课程
@@ -584,8 +595,8 @@ const submitCourseForm = async () => {
         title: courseForm.title,
         category_id: Number(courseForm.category),
         level: courseForm.level,
-        original_price: courseForm.original_price,
-        price: courseForm.price,
+        original_price: Number(courseForm.original_price),
+        price: Number(courseForm.price),
         cover_image: courseForm.cover_image,
         description: courseForm.description,
         detail: typeof courseForm.detail === 'string' ? courseForm.detail : JSON.stringify(courseForm.detail),

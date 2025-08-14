@@ -63,41 +63,45 @@ fileRequest.interceptors.response.use(
 export const fileAPI = {
   // 用户注册
   upload : async (data: FormData) => {
-    const res = await fileRequest<{data : {url: string}}>({
+    const res = await fileRequest<{data : {file_url: string}}>({
       url: '/api/v1/files/upload',
       method: 'post',
-      data
+      data,
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
     })
-    return res.data
+    
+    return res
   },
   delete : async (url: string) => {
-    const res = await fileRequest<{data : {url: string}}>({
+    const res = await fileRequest<{data : {file_url: string}}>({
       url: '/api/v1/files/delete',
       method: 'post',
       data: {
         url
       }
     })
-    return res.data
+    return res
   },
   get : async (url: string) => {
-    const res = await fileRequest<{data : {url: string}}>({
+    const res = await fileRequest<{data : {file_url: string}}>({
       url: '/api/v1/files/get',
       method: 'post',
       data: {
         url
       }
     })
-    return res.data
+    return res
   },
   getInfo : async (url: string) => {
-    const res = await fileRequest<{data : {url: string}}>({
+    const res = await fileRequest<{data : {file_url: string}}>({
       url: '/api/v1/files/getInfo',
       method: 'post',
       data: {
         url
       }
     })
-    return res.data
+    return res
   }
 }

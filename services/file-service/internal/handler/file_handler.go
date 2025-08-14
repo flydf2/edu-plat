@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/edt-platform/service-edt-plat/services/file-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/file-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/file-service/internal/service"
 	"github.com/gin-gonic/gin"
@@ -44,7 +45,11 @@ func (h *FileHandler) UploadFile(c *gin.Context) {
 	// 获取用户ID (从JWT令牌中)
 	userID, exists := c.Get("userID")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"未授权访问",
+			map[string]interface{}{"error": "请先登录"},
+		))
 		return
 	}
 
@@ -57,14 +62,26 @@ func (h *FileHandler) UploadFile(c *gin.Context) {
 	// 解析表单文件
 	file, header, err := c.Request.FormFile("file")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to get file: " + err.Error()})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"文件获取失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 	defer file.Close()
 
 	// 检查文件大小
 	if header.Size > maxFileSize.(int64) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "File size exceeds maximum limit"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"文件大小超限",
+			map[string]interface{}{
+				"error": "文件大小超过限制",
+				"maxSize": maxFileSize.(int64),
+				"actualSize": header.Size,
+			},
+		))
 		return
 	}
 
@@ -79,11 +96,30 @@ func (h *FileHandler) UploadFile(c *gin.Context) {
 	)
 
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload file: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"文件上传失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
-	c.JSON(http.StatusCreated, fileModel)
+	// 生成可访问的文件URL
+	fileURL := h.fileService.GenerateFileURL(fileModel.FilePath)
+	
+	// 创建上传响应
+	uploadResponse := response.FileUploadResponse{
+		ID:        fileModel.ID,
+		UserID:    fileModel.UserID,
+		FileName:  fileModel.FileName,
+		FileURL:   fileURL,
+		FileSize:  fileModel.FileSize,
+		FileType:  fileModel.FileType,
+		CreatedAt: fileModel.CreatedAt,
+		UpdatedAt: fileModel.UpdatedAt,
+	}
+
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(uploadResponse))
 }
 
 // BatchUploadFiles 处理批量文件上传请求
@@ -91,7 +127,11 @@ func (h *FileHandler) BatchUploadFiles(c *gin.Context) {
 	// 获取用户ID (从JWT令牌中)
 	userID, exists := c.Get("userID")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"未授权访问",
+			map[string]interface{}{"error": "请先登录"},
+		))
 		return
 	}
 
@@ -103,14 +143,22 @@ func (h *FileHandler) BatchUploadFiles(c *gin.Context) {
 
 	// 解析多部分表单，设置最大内存为配置的最大文件大小
 	if err := c.Request.ParseMultipartForm(maxFileSize.(int64)); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse form: " + err.Error()})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"表单解析失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
 	// 获取所有文件
 	files := c.Request.MultipartForm.File["files"]
 	if len(files) == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "No files uploaded"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"未上传文件",
+			map[string]interface{}{"error": "请至少上传一个文件"},
+		))
 		return
 	}
 
@@ -119,13 +167,29 @@ func (h *FileHandler) BatchUploadFiles(c *gin.Context) {
 	for _, fileHeader := range files {
 		// 检查单个文件大小
 		if fileHeader.Size > maxFileSize.(int64) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "File size exceeds maximum limit: " + fileHeader.Filename})
+			c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+				http.StatusBadRequest,
+				"文件大小超限",
+				map[string]interface{}{
+					"error": "文件大小超过限制",
+					"fileName": fileHeader.Filename,
+					"maxSize": maxFileSize.(int64),
+					"actualSize": fileHeader.Size,
+				},
+			))
 			return
 		}
 
 		file, err := fileHeader.Open()
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to open file: " + err.Error()})
+			c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+				http.StatusBadRequest,
+				"文件打开失败",
+				map[string]interface{}{
+					"error": err.Error(),
+					"fileName": fileHeader.Filename,
+				},
+			))
 			return
 		}
 		defer file.Close()
@@ -141,11 +205,37 @@ func (h *FileHandler) BatchUploadFiles(c *gin.Context) {
 	// 调用服务层批量上传文件
 	result, err := h.fileService.BatchUploadFiles(c.Request.Context(), userID.(uint), uploadRequests)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload files: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"批量上传失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
-	c.JSON(http.StatusCreated, result)
+	// 生成包含URL的响应
+	var uploadResponses []response.FileUploadResponse
+	for _, file := range result {
+		fileURL := h.fileService.GenerateFileURL(file.FilePath)
+		uploadResponses = append(uploadResponses, response.FileUploadResponse{
+			ID:        file.ID,
+			UserID:    file.UserID,
+			FileName:  file.FileName,
+			FileURL:   fileURL,
+			FileSize:  file.FileSize,
+			FileType:  file.FileType,
+			CreatedAt: file.CreatedAt,
+			UpdatedAt: file.UpdatedAt,
+		})
+	}
+
+	batchResponse := response.BatchUploadResponse{
+		SuccessCount: len(uploadResponses),
+		FailedCount:  0,
+		Files:        uploadResponses,
+	}
+
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(batchResponse))
 }
 
 // GetFileByID 获取文件信息
@@ -153,25 +243,52 @@ func (h *FileHandler) GetFileByID(c *gin.Context) {
 	// 获取用户ID (从JWT令牌中)
 	userID, exists := c.Get("userID")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"未授权访问",
+			map[string]interface{}{"error": "请先登录"},
+		))
 		return
 	}
 
 	// 获取文件ID
 	fileID, err := strconv.ParseUint(c.Param("id"), 10, 32)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid file ID"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"无效的文件ID",
+			map[string]interface{}{"error": "文件ID格式不正确"},
+		))
 		return
 	}
 
 	// 调用服务层获取文件
 	file, err := h.fileService.GetFileByID(c.Request.Context(), userID.(uint), uint(fileID))
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "File not found: " + err.Error()})
+		c.JSON(http.StatusNotFound, response.NewStandardErrorResponse(
+			http.StatusNotFound,
+			"文件不存在",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
-	c.JSON(http.StatusOK, file)
+	// 生成可访问的文件URL
+	fileURL := h.fileService.GenerateFileURL(file.FilePath)
+	
+	// 创建响应
+	fileResponse := response.FileUploadResponse{
+		ID:        file.ID,
+		UserID:    file.UserID,
+		FileName:  file.FileName,
+		FileURL:   fileURL,
+		FileSize:  file.FileSize,
+		FileType:  file.FileType,
+		CreatedAt: file.CreatedAt,
+		UpdatedAt: file.UpdatedAt,
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(fileResponse))
 }
 
 // GetUserFiles 获取用户文件列表
@@ -179,7 +296,11 @@ func (h *FileHandler) GetUserFiles(c *gin.Context) {
 	// 获取用户ID (从JWT令牌中)
 	userID, exists := c.Get("userID")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"未授权访问",
+			map[string]interface{}{"error": "请先登录"},
+		))
 		return
 	}
 
@@ -190,16 +311,38 @@ func (h *FileHandler) GetUserFiles(c *gin.Context) {
 	// 调用服务层获取文件列表
 	files, total, err := h.fileService.GetUserFiles(c.Request.Context(), userID.(uint), page, pageSize)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get files: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"获取文件列表失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"files":    files,
-		"total":    total,
-		"page":     page,
-		"pageSize": pageSize,
-	})
+	// 生成包含URL的响应
+	var fileResponses []response.FileUploadResponse
+	for _, file := range files {
+		fileURL := h.fileService.GenerateFileURL(file.FilePath)
+		fileResponses = append(fileResponses, response.FileUploadResponse{
+			ID:        file.ID,
+			UserID:    file.UserID,
+			FileName:  file.FileName,
+			FileURL:   fileURL,
+			FileSize:  file.FileSize,
+			FileType:  file.FileType,
+			CreatedAt: file.CreatedAt,
+			UpdatedAt: file.UpdatedAt,
+		})
+	}
+
+	listResponse := response.FileListResponse{
+		Files:    fileResponses,
+		Total:    total,
+		Page:     page,
+		PageSize: pageSize,
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(listResponse))
 }
 
 // UpdateFile 更新文件信息
@@ -207,21 +350,33 @@ func (h *FileHandler) UpdateFile(c *gin.Context) {
 	// 获取用户ID (从JWT令牌中)
 	userID, exists := c.Get("userID")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"未授权访问",
+			map[string]interface{}{"error": "请先登录"},
+		))
 		return
 	}
 
 	// 获取文件ID
 	fileID, err := strconv.ParseUint(c.Param("id"), 10, 32)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid file ID"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"无效的文件ID",
+			map[string]interface{}{"error": "文件ID格式不正确"},
+		))
 		return
 	}
 
 	// 绑定请求体
 	var file model.File
 	if err := c.ShouldBindJSON(&file); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body: " + err.Error()})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"请求参数错误",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
@@ -230,11 +385,17 @@ func (h *FileHandler) UpdateFile(c *gin.Context) {
 
 	// 调用服务层更新文件
 	if err := h.fileService.UpdateFile(c.Request.Context(), userID.(uint), &file); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update file: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"文件更新失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "File updated successfully"})
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"message": "文件更新成功",
+	}))
 }
 
 // DeleteFile 删除文件
@@ -242,24 +403,38 @@ func (h *FileHandler) DeleteFile(c *gin.Context) {
 	// 获取用户ID (从JWT令牌中)
 	userID, exists := c.Get("userID")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"未授权访问",
+			map[string]interface{}{"error": "请先登录"},
+		))
 		return
 	}
 
 	// 获取文件ID
 	fileID, err := strconv.ParseUint(c.Param("id"), 10, 32)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid file ID"})
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"无效的文件ID",
+			map[string]interface{}{"error": "文件ID格式不正确"},
+		))
 		return
 	}
 
 	// 调用服务层删除文件
 	if err := h.fileService.DeleteFile(c.Request.Context(), userID.(uint), uint(fileID)); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete file: " + err.Error()})
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"文件删除失败",
+			map[string]interface{}{"error": err.Error()},
+		))
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "File deleted successfully"})
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"message": "文件删除成功",
+	}))
 }
 
 // authMiddleware 身份验证中间件

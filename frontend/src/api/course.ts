@@ -74,7 +74,7 @@ export interface Course {
   title: string
   description: string
   price: number
-  original_price?: number
+  original_price: number
   teacher_id: number
   cover_image: string
   status: string
@@ -115,7 +115,7 @@ export interface CreateCourseParams {
   level: string
   status: string
   detail?: string
-  original_price?: number
+  original_price: number
   cover_image: string
   category_id: number
   tags?: string[]

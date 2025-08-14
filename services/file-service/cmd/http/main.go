@@ -58,7 +58,7 @@ func main() {
 	fileRepo := repository.NewFileRepository(db)
 
 	// 创建文件服务
-fileService := service.NewFileService(fileRepo, conf.FileStorage.Directory)
+	fileService := service.NewFileService(fileRepo, conf.FileStorage.Directory, conf.Server.Domain)
 
 	// 创建文件处理器
 	fileHandler := handler.NewFileHandler(fileService)
@@ -74,6 +74,10 @@ router.Use(func(c *gin.Context) {
 	c.Set("maxFileSize", conf.FileStorage.MaxFileSize)
 	c.Next()
 })
+
+	// 配置静态文件服务
+	// 将 /data/upload 目录映射到 /uploads 路径
+	router.Static("/uploads", conf.FileStorage.Directory)
 
 	// JWT认证中间件已在文件处理器中使用
 	// authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
