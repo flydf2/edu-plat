@@ -78,7 +78,7 @@
           <el-table-column prop="id" label="学号" width="180"></el-table-column>
           <el-table-column prop="progress" label="完成进度" width="180">
             <template #default="scope">
-              <el-progress :percentage="scope.row.progress" :format="(percentage) => `${percentage}%`" /></el-progress>
+              <el-progress :percentage="scope.row.progress" :format="(percentage) => `${percentage}%`" ></el-progress>
             </template>
           </el-table-column>
           <el-table-column prop="activity" label="活跃度" width="180">

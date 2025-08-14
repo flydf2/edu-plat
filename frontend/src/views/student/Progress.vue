@@ -136,7 +136,7 @@ import { useRouter } from 'vue-router'
 import { Reading, Check, Clock, Trophy } from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
 
-declare interface Course {
+export interface Course {
   id: number
   title: string
   teacher: string
@@ -149,7 +149,7 @@ declare interface Course {
   status: 'learning' | 'completed' | 'not_started'
 }
 
-declare interface ProgressData {
+export interface ProgressData {
   date: string
   hours: number
   courses: number

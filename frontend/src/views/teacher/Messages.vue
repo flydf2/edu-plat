@@ -40,7 +40,7 @@
                 <div v-if="chat.unread_count && chat.unread_count > 0" class="unread-dot">{{ chat.unread_count }}</div>
               </div>
               <div class="chat-info">
-                <div class="chat-name">{{ chat.nickname || chat.username }}</div>
+                <div class="chat-name">{{ chat.name || chat.nickname || chat.username || '未知' }}</div>
                 <div class="chat-last-message">{{ chat.last_message || '暂无消息' }}</div>
                 <div class="chat-time">{{ chat.last_message_time ? formatChatTime(chat.last_message_time) : '' }}</div>
               </div>
@@ -238,19 +238,19 @@
             style="width: 100%"
           >
             <el-option
-              v-for="student in studentOptions"
-              :key="student.id"
-              :label="student.name"
-              :value="student"
-            >
-              <div class="student-option">
-                <img :src="student.avatar" :alt="student.name" class="option-avatar" />
-                <div>
-                  <div>{{ student.name }}</div>
-                  <div class="option-email">{{ student.email }}</div>
-                </div>
-              </div>
-            </el-option>
+          v-for="student in studentOptions"
+          :key="student.id"
+          :label="student.nickname || student.username"
+          :value="student"
+        >
+          <div class="student-option">
+            <img :src="student.avatar_url || student.avatar || 'https://picsum.photos/48/48'" :alt="student.nickname || student.username" class="option-avatar" />
+            <div>
+              <div>{{ student.nickname || student.username }}</div>
+              <div class="option-email">{{ student.email }}</div>
+            </div>
+          </div>
+        </el-option>
           </el-select>
         </el-form-item>
       </el-form>
@@ -268,10 +268,10 @@
     >
       <div class="members-list">
         <div v-for="member in currentChat?.members" :key="member.id" class="member-item">
-          <img :src="member.avatar_url || 'https://picsum.photos/32/32'" :alt="member.username" class="member-avatar" />
-          <span>{{ member.nickname || member.username }}</span>
-          <el-tag v-if="member.role && member.role === 'admin'" size="small" type="success">管理员</el-tag>
-        </div>
+  <img :src="member.avatar_url || member.avatar || 'https://picsum.photos/32/32'" :alt="member.username" class="member-avatar" />
+  <span>{{ member.nickname || member.username || '未知' }}</span>
+  <el-tag v-if="member?.role === 'admin'" size="small" type="success">管理员</el-tag>
+</div>
       </div>
     </el-dialog>
   </div>
@@ -374,10 +374,11 @@ const selectChat = async (chat: Chat) => {
   await fetchMessages(chat.id)
   
   // 标记为已读
-  if (chat.unread_count && chat.unread_count > 0) {
+  const unreadCount = chat.unread_count ?? 0;
+  if (unreadCount > 0) {
     try {
       // 这里可以批量标记已读，简化处理
-      totalUnreadCount.value -= chat.unread_count
+      totalUnreadCount.value -= unreadCount
       chat.unread_count = 0
     } catch (error) {
       console.error('标记已读失败:', error)
@@ -631,7 +632,7 @@ const searchChats = () => {
 // 获取聊天头像
 const getChatAvatar = (chat: Chat) => {
   // 简化处理，实际项目中应该根据聊天类型返回不同头像
-  return chat.avatar_url || 'https://picsum.photos/48/48'
+  return chat.avatar_url || chat.avatar || 'https://picsum.photos/48/48'
 }
 
 // 格式化聊天时间
