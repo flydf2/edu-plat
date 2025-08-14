@@ -1154,3 +1154,4 @@ const startLessonDrag = (chapterIndex: number, lessonIndex: number) => {
   console.log('开始拖拽课时:', chapterIndex, lessonIndex)
   // 可以使用HTML5 Drag and Drop API或第三方库实现完整拖拽功能
 }
+</script>

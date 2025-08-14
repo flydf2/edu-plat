@@ -37,12 +37,12 @@
             >
               <div class="chat-avatar">
                 <img :src="getChatAvatar(chat)" :alt="chat.name" />
-                <div v-if="chat.unread_count > 0" class="unread-dot">{{ chat.unread_count }}</div>
+                <div v-if="chat.unread_count && chat.unread_count > 0" class="unread-dot">{{ chat.unread_count }}</div>
               </div>
               <div class="chat-info">
-                <div class="chat-name">{{ chat.name }}</div>
+                <div class="chat-name">{{ chat.nickname || chat.username }}</div>
                 <div class="chat-last-message">{{ chat.last_message || '暂无消息' }}</div>
-                <div class="chat-time">{{ formatChatTime(chat.last_message_time) }}</div>
+                <div class="chat-time">{{ chat.last_message_time ? formatChatTime(chat.last_message_time) : '' }}</div>
               </div>
             </div>
             
@@ -82,30 +82,112 @@
               :class="['message-item', message.sender_id === currentUserId ? 'sent' : 'received']"
             >
               <div class="message-content">
-                <div class="message-text">{{ message.content }}</div>
+                <!-- 文本消息 -->
+                <div v-if="message.type === 'text'" class="message-text">{{ message.content || '' }}</div>
+                
+                <!-- 图片消息 -->
+                <div v-else-if="message.type === 'image'" class="message-image">
+                  <img
+                    :src="message.content"
+                    alt="图片消息"
+                    @click="previewImage(message.content)"
+                    class="chat-image"
+                  />
+                </div>
+                
+                <!-- 文件消息 -->
+                <div v-else-if="message.type === 'file'" class="message-file">
+                  <div class="file-card" @click="downloadFile(message.content)">
+                    <el-icon size="32" class="file-icon"><Document /></el-icon>
+                    <div class="file-info">
+                      <div class="file-name">{{ getFileNameFromUrl(message.content) }}</div>
+                      <div class="file-size">{{ getFileSizeFromUrl(message.content) }}</div>
+                    </div>
+                    <el-icon size="20" class="download-icon"><Download /></el-icon>
+                  </div>
+                </div>
+                
                 <div class="message-time">{{ formatMessageTime(message.created_at) }}</div>
               </div>
             </div>
           </div>
 
-          <!-- 发送消息 -->
+          <!-- 发送消息区域 -->
           <div class="message-input-area">
-            <el-input
-              v-model="newMessage"
-              type="textarea"
-              :rows="2"
-              placeholder="输入消息..."
-              @keyup.enter="sendMessage"
-              :disabled="sending"
-            />
-            <el-button
-              type="primary"
-              @click="sendMessage"
-              :loading="sending"
-              :disabled="!newMessage.trim()"
-            >
-              发送
-            </el-button>
+            <div class="input-toolbar">
+              <el-button
+                type="text"
+                :icon="Picture"
+                @click="triggerImageUpload"
+                :disabled="uploading"
+                title="发送图片"
+              />
+              <el-button
+                type="text"
+                :icon="Document"
+                @click="triggerFileUpload"
+                :disabled="uploading"
+                title="发送文件"
+              />
+              <input
+                ref="imageInputRef"
+                type="file"
+                accept="image/*"
+                style="display: none"
+                @change="handleImageUpload"
+              />
+              <input
+                ref="fileInputRef"
+                type="file"
+                style="display: none"
+                @change="handleFileUpload"
+              />
+            </div>
+            <div class="input-content">
+              <el-input
+                v-model="newMessage"
+                type="textarea"
+                :rows="2"
+                placeholder="输入消息..."
+                @keyup.enter="sendTextMessage"
+                :disabled="sending || uploading"
+              />
+              <el-button
+                type="primary"
+                @click="sendTextMessage"
+                :loading="sending || uploading"
+                :disabled="!newMessage.trim() && !previewFiles.length"
+              >
+                发送
+              </el-button>
+            </div>
+            
+            <!-- 文件预览区域 -->
+            <div v-if="previewFiles.length > 0" class="file-preview">
+              <div
+                v-for="(file, index) in previewFiles"
+                :key="index"
+                class="preview-item"
+              >
+                <img
+                  v-if="file.type === 'image'"
+                  :src="file.url"
+                  class="preview-image"
+                  @click="previewImage(file.url)"
+                />
+                <div v-else class="preview-file">
+                  <el-icon size="24"><Document /></el-icon>
+                  <span class="file-name">{{ file.name }}</span>
+                  <span class="file-size">{{ formatFileSize(file.size) }}</span>
+                </div>
+                <el-button
+                  type="text"
+                  :icon="Close"
+                  @click="removePreviewFile(index)"
+                  class="remove-btn"
+                />
+              </div>
+            </div>
           </div>
         </el-card>
       </div>
@@ -116,6 +198,21 @@
           <div class="empty-content">
             <el-icon size="64" color="#C0C4CC"><ChatDotRound /></el-icon>
             <h3>选择一个聊天开始对话</h3>
+
+      <!-- 图片预览对话框 -->
+      <el-dialog
+        v-model="imageDialogVisible"
+        title="图片预览"
+        width="80%"
+        append-to-body
+      >
+        <el-image
+          :src="previewImageUrl"
+          :preview-src-list="[previewImageUrl]"
+          fit="contain"
+          style="width: 100%; height: calc(100vh - 150px)"
+        />
+      </el-dialog>
             <p>或点击"新建聊天"开始新的对话</p>
           </div>
         </el-card>
@@ -171,9 +268,9 @@
     >
       <div class="members-list">
         <div v-for="member in currentChat?.members" :key="member.id" class="member-item">
-          <img :src="member.avatar || 'https://picsum.photos/32/32'" :alt="member.username" class="member-avatar" />
+          <img :src="member.avatar_url || 'https://picsum.photos/32/32'" :alt="member.username" class="member-avatar" />
           <span>{{ member.nickname || member.username }}</span>
-          <el-tag v-if="member.role === 'admin'" size="small" type="success">管理员</el-tag>
+          <el-tag v-if="member.role && member.role === 'admin'" size="small" type="success">管理员</el-tag>
         </div>
       </div>
     </el-dialog>
@@ -181,14 +278,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, nextTick } from 'vue'
-import { Search, ChatDotRound } from '@element-plus/icons-vue'
-import { ElMessage, ElLoading } from 'element-plus'
-import { messageAPI, MessageType } from '@/api/message'
+import { ref, reactive, onMounted, nextTick, computed } from 'vue'
+import { Search, ChatDotRound, Picture, Document, Download, Close } from '@element-plus/icons-vue'
+import { ElMessage, ElLoading, ElImage, ElDialog } from 'element-plus'
+import { messageAPI } from '@/api/message'
 import { userAPI } from '@/api/user'
 import { enrollmentAPI } from '@/api/enrollment'
 import type { Chat, Message } from '@/api/message'
 import type { UserInfo } from '@/api/user'
+
+// 定义消息类型枚举
+enum MessageType {
+  TEXT = 'text',
+  IMAGE = 'image',
+  FILE = 'file'
+}
 
 // 响应式数据
 const chats = ref<Chat[]>([])
@@ -198,6 +302,7 @@ const currentUserId = ref<number>(0)
 const totalUnreadCount = ref(0)
 const newMessage = ref('')
 const sending = ref(false)
+const uploading = ref(false)
 const newChatDialogVisible = ref(false)
 const selectedStudent = ref<UserInfo | null>(null)
 const studentOptions = ref<UserInfo[]>([])
@@ -205,6 +310,17 @@ const searchingStudents = ref(false)
 const membersDialogVisible = ref(false)
 const chatSearchQuery = ref('')
 const messageListRef = ref<HTMLElement>()
+
+// 文件上传相关
+const imageInputRef = ref<HTMLInputElement>()
+const fileInputRef = ref<HTMLInputElement>()
+const previewFiles = ref<Array<{
+  type: 'image' | 'file'
+  file: File
+  url: string
+  name: string
+  size: number
+}>>([])
 
 // 获取当前用户信息
 const getCurrentUser = async () => {
@@ -231,9 +347,12 @@ const fetchChats = async () => {
 const fetchMessages = async (chatId: number) => {
   try {
     const response = await messageAPI.getChatMessages(chatId)
-    messages.value = response.data
+    // 按时间升序排序，老消息在前，新消息在后
+    messages.value = response.data.sort((a, b) => 
+      new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    )
     
-    // 滚动到底部
+    // 滚动到底部显示最新消息
     nextTick(() => {
       if (messageListRef.value) {
         messageListRef.value.scrollTop = messageListRef.value.scrollHeight
@@ -245,6 +364,11 @@ const fetchMessages = async (chatId: number) => {
 }
 
 // 选择聊天
+// 打开新聊天对话框
+const openNewChatDialog = () => {
+  newChatDialogVisible.value = true
+}
+
 const selectChat = async (chat: Chat) => {
   currentChat.value = chat
   await fetchMessages(chat.id)
@@ -261,26 +385,181 @@ const selectChat = async (chat: Chat) => {
   }
 }
 
-// 发送消息
-const sendMessage = async () => {
-  if (!newMessage.value.trim() || !currentChat.value) return
+// 发送文本消息
+const sendTextMessage = async () => {
+  if ((!newMessage.value.trim() && previewFiles.value.length === 0) || !currentChat.value) return
   
+  // 如果有预览文件，先上传文件
+  if (previewFiles.value.length > 0) {
+    await sendFileMessages()
+    return
+  }
+  
+  // 发送文本消息
+  await sendMessage(newMessage.value, MessageType.TEXT)
+}
+
+// 发送消息
+const sendMessage = async (content: string, type: MessageType = MessageType.TEXT) => {
+  if (!currentChat.value || !content.trim()) return
+  
+  const originalSending = sending.value
   sending.value = true
+  
   try {
     await messageAPI.sendMessage({
       chat_id: currentChat.value.id,
-      content: newMessage.value.trim(),
-      type: MessageType.TEXT
+      content: content,
+      type: type
     })
     
     newMessage.value = ''
+    previewFiles.value = []
     await fetchMessages(currentChat.value.id)
   } catch (error) {
     console.error('发送消息失败:', error)
     ElMessage.error('发送消息失败')
   } finally {
-    sending.value = false
+    sending.value = originalSending
   }
+}
+
+// 文件上传相关函数
+const triggerImageUpload = () => {
+  imageInputRef.value?.click()
+}
+
+const triggerFileUpload = () => {
+  fileInputRef.value?.click()
+}
+
+const handleImageUpload = (event: Event) => {
+  const target = event.target as HTMLInputElement
+  const files = target.files
+  if (!files) return
+  
+  Array.from(files).forEach(file => {
+    if (file.type.startsWith('image/')) {
+      const url = URL.createObjectURL(file)
+      previewFiles.value.push({
+        type: 'image',
+        file,
+        url,
+        name: file.name,
+        size: file.size
+      })
+    }
+  })
+  
+  target.value = ''
+}
+
+const handleFileUpload = (event: Event) => {
+  const target = event.target as HTMLInputElement
+  const files = target.files
+  if (!files) return
+  
+  Array.from(files).forEach(file => {
+    const url = URL.createObjectURL(file)
+    previewFiles.value.push({
+      type: 'file',
+      file,
+      url,
+      name: file.name,
+      size: file.size
+    })
+  })
+  
+  target.value = ''
+}
+
+const removePreviewFile = (index: number) => {
+  const file = previewFiles.value[index]
+  URL.revokeObjectURL(file.url)
+  previewFiles.value.splice(index, 1)
+}
+
+const sendFileMessages = async () => {
+  if (!currentChat.value || !currentChat.value.id || previewFiles.value.length === 0) return
+  
+  uploading.value = true
+  
+  try {
+    for (const previewFile of previewFiles.value) {
+      const formData = new FormData()
+      formData.append('file', previewFile.file)
+      formData.append('chat_id', currentChat.value.id.toString())
+      
+      // 调用文件上传API
+      const response = await fileAPI.upload(formData)
+      if (response && response.data && response.data.file_url) {
+        await sendMessage(response.data.file_url, previewFile.type === 'image' ? MessageType.IMAGE : MessageType.FILE)
+      } else {
+        throw new Error('上传文件后未获取到文件URL')
+      }
+    }
+    
+    previewFiles.value = []
+    newMessage.value = ''
+  } catch (error) {
+    console.error('上传文件失败:', error)
+    ElMessage.error('上传文件失败')
+  } finally {
+    uploading.value = false
+  }
+}
+
+// 导入文件API
+import { fileAPI } from '@/api/file'
+
+// 文件上传函数
+const uploadFile = async (file: File): Promise<string> => {
+  const formData = new FormData()
+  formData.append('file', file)
+  
+  const response = await fileAPI.upload(formData)
+  return response.data.file_url
+}
+
+// 预览图片相关状态
+const imageDialogVisible = ref(false)
+const previewImageUrl = ref('')
+
+// 预览图片方法
+const previewImage = (url: string) => {
+  previewImageUrl.value = url
+  imageDialogVisible.value = true
+}
+
+// 下载文件
+const downloadFile = (url: string) => {
+  window.open(url, '_blank')
+}
+
+// 获取文件名
+const getFileNameFromUrl = (url: string): string => {
+  try {
+    const decodedUrl = decodeURIComponent(url)
+    const filename = decodedUrl.split('/').pop() || '未知文件'
+    return filename
+  } catch {
+    return '未知文件'
+  }
+}
+
+// 获取文件大小（模拟）
+const getFileSizeFromUrl = (url: string): string => {
+  // 实际项目中应该从服务器获取文件大小
+  return '未知大小'
+}
+
+// 格式化文件大小
+const formatFileSize = (bytes: number): string => {
+  if (bytes === 0) return '0 Bytes'
+  const k = 1024
+  const sizes = ['Bytes', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
 }
 
 // 搜索学生
@@ -293,7 +572,7 @@ const searchStudents = async (query: string) => {
   searchingStudents.value = true
   try {
     const response = await userAPI.getUserList({
-      query,
+      keyword: query,
       page: 1,
       pageSize: 20
     })
@@ -352,7 +631,7 @@ const searchChats = () => {
 // 获取聊天头像
 const getChatAvatar = (chat: Chat) => {
   // 简化处理，实际项目中应该根据聊天类型返回不同头像
-  return 'https://picsum.photos/48/48'
+  return chat.avatar_url || 'https://picsum.photos/48/48'
 }
 
 // 格式化聊天时间
@@ -563,6 +842,7 @@ onMounted(async () => {
     
     :deep(.el-card__header) {
       padding: 15px 20px;
+      flex-shrink: 0;
     }
     
     :deep(.el-card__body) {
@@ -570,6 +850,7 @@ onMounted(async () => {
       padding: 0;
       display: flex;
       flex-direction: column;
+      min-height: 0; // 修复flex布局问题
     }
   }
 }
@@ -596,6 +877,15 @@ onMounted(async () => {
       color: #303133;
     }
   }
+  
+  .chat-actions {
+    display: flex;
+    gap: 10px;
+    
+    .el-button {
+      font-size: 14px;
+    }
+  }
 }
 
 .message-list {
@@ -603,6 +893,24 @@ onMounted(async () => {
   padding: 20px;
   overflow-y: auto;
   background-color: #fafafa;
+  
+  // 自定义滚动条样式
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: #f1f1f1;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+  }
+  
+  &::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+  }
   
   .message-item {
     margin-bottom: 15px;
@@ -652,99 +960,295 @@ onMounted(async () => {
   background-color: white;
   border-top: 1px solid #ebeef5;
   display: flex;
+  flex-direction: column;
   gap: 10px;
-  align-items: flex-end;
   
-  .el-textarea {
-    flex: 1;
-  }
-}
-
-.empty-area {
-  flex: 1;
-  
-  .el-card {
-    height: 100%;
+  .input-toolbar {
     display: flex;
-    align-items: center;
-    justify-content: center;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f0f0f0;
+    
+    .el-button {
+      padding: 8px;
+      font-size: 16px;
+      
+      &:hover {
+        background-color: #f5f7fa;
+      }
+    }
+  }
+  
+  .input-content {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    
+    .el-textarea {
+      flex: 1;
+      
+      :deep(textarea) {
+        resize: none;
+        font-family: inherit;
+      }
+    }
+    
+    .el-button {
+      align-self: flex-end;
+      height: 52px;
+    }
+  }
+  
+  .file-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    
+    .preview-item {
+      position: relative;
+      border: 1px solid #ebeef5;
+      border-radius: 8px;
+      overflow: hidden;
+      
+      .preview-image {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        cursor: pointer;
+      }
+      
+      .preview-file {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px;
+        min-width: 150px;
+        
+        .file-name {
+          font-size: 12px;
+          color: #606266;
+          max-width: 100px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        
+        .file-size {
+          font-size: 11px;
+          color: #909399;
+        }
+      }
+      
+      .remove-btn {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        padding: 2px;
+        background: rgba(0, 0, 0, 0.5);
+        color: white;
+        border-radius: 50%;
+        font-size: 12px;
+        
+        &:hover {
+          background: rgba(0, 0, 0, 0.7);
+        }
+      }
+    }
   }
 }
 
-.empty-content {
-  text-align: center;
-  padding: 60px 20px;
-  color: #909399;
-  
-  h3 {
-    margin: 20px 0 10px 0;
-    color: #606266;
-  }
-  
-  p {
-    margin: 0;
-    line-height: 1.6;
-  }
-}
-
-.empty-chat {
-  padding: 40px 20px;
-  text-align: center;
-}
-
-.student-option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  
-  .option-avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
+// 消息类型样式
+.message-image {
+  .chat-image {
+    max-width: 200px;
+    max-height: 200px;
+    border-radius: 8px;
+    cursor: pointer;
     object-fit: cover;
   }
-  
-  .option-email {
-    font-size: 12px;
-    color: #909399;
-  }
 }
 
-.members-list {
-  .member-item {
+.message-file {
+  .file-card {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 0;
-    border-bottom: 1px solid #f5f7fa;
+    gap: 12px;
+    padding: 12px;
+    background: white;
+    border-radius: 8px;
+    border: 1px solid #ebeef5;
+    cursor: pointer;
+    transition: all 0.2s;
     
-    &:last-child {
-      border-bottom: none;
+    &:hover {
+      background: #f5f7fa;
+      transform: translateY(-1px);
     }
     
-    .member-avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      object-fit: cover;
+    .file-icon {
+      color: #409eff;
+    }
+    
+    .file-info {
+      flex: 1;
+      
+      .file-name {
+        font-size: 14px;
+        font-weight: 500;
+        color: #303133;
+        margin-bottom: 4px;
+      }
+      
+      .file-size {
+        font-size: 12px;
+        color: #909399;
+      }
+    }
+    
+    .download-icon {
+      color: #909399;
+      
+      &:hover {
+        color: #409eff;
+      }
     }
   }
 }
 
+// 响应式调整
 @media (max-width: 768px) {
-  .messages-container {
+  .input-content {
     flex-direction: column;
-    height: auto;
+    align-items: stretch;
+    
+    .el-button {
+      align-self: flex-end;
+    }
   }
   
-  .chat-list {
-    flex: none;
-    height: 300px;
-    margin-bottom: 20px;
+  .file-preview {
+    .preview-item {
+      .preview-image {
+        width: 60px;
+        height: 60px;
+      }
+      
+      .preview-file {
+        flex-direction: column;
+        align-items: flex-start;
+        
+        .file-name {
+          max-width: 80px;
+        }
+      }
+    }
   }
   
-  .message-area {
-    height: 500px;
+  .message-image .chat-image {
+    max-width: 150px;
+    max-height: 150px;
+  }
+}
+
+.message-input-area {
+  padding: 20px;
+  background-color: white;
+  border-top: 1px solid #ebeef5;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  
+  .input-toolbar {
+    display: flex;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f0f0f0;
+    
+    .el-button {
+      padding: 8px;
+      font-size: 16px;
+      
+      &:hover {
+        background-color: #f5f7fa;
+      }
+    }
+  }
+  
+  .input-content {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    
+    .el-textarea {
+      flex: 1;
+      
+      :deep(textarea) {
+        resize: none;
+        font-family: inherit;
+      }
+    }
+    
+    .el-button {
+      align-self: flex-end;
+      height: 52px;
+    }
+  }
+  
+  .file-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    
+    .preview-item {
+      position: relative;
+      border: 1px solid #ebeef5;
+      border-radius: 8px;
+      overflow: hidden;
+      
+      .preview-image {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        cursor: pointer;
+      }
+      
+      .preview-file {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px;
+        min-width: 150px;
+        
+        .file-name {
+          font-size: 12px;
+          color: #606266;
+          max-width: 100px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        
+        .file-size {
+          font-size: 11px;
+          color: #909399;
+        }
+      }
+      
+      .remove-btn {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        padding: 2px;
+        background: rgba(0, 0, 0, 0.5);
+        color: white;
+        border-radius: 50%;
+        font-size: 12px;
+        
+        &:hover {
+          background: rgba(0, 0, 0, 0.7);
+        }
+      }
+    }
   }
 }
 </style>

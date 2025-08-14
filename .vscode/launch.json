@@ -6,7 +6,7 @@
     "compounds": [
         {
             "name": "all-service",
-            "configurations": ["comment-service","file-service","auth-service", "course-service", "order-service", "payment-service", "user-service", "gateway-service"],
+            "configurations": ["message-service","comment-service","file-service","auth-service", "course-service", "order-service", "payment-service", "user-service", "gateway-service"],
             "stopAll": true
         }
     ],
@@ -169,6 +169,31 @@
             // 切换到项目目录
             "cwd": "${workspaceFolder}/services/file-service",
             "program": "${workspaceFolder}/services/file-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "reminder-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/reminder-service",
+            "program": "${workspaceFolder}/services/reminder-service/cmd/http/main.go",
             "env": {
                 "ENV_MODE": "development-dxf",
                 "GOPROXY": "https://goproxy.cn,direct",

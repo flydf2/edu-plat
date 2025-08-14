@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"errors"
+
+	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
 )
@@ -27,6 +29,70 @@ type TeacherService interface {
 type teacherService struct {
 	teacherRepo repository.TeacherRepository
 	userRepo    repository.UserRepository
+}
+
+// convertEducationDetails 转换教育背景详情
+func convertEducationDetails(reqDetails []request.EducationDetail) model.EducationDetails {
+	var details model.EducationDetails
+	for _, reqDetail := range reqDetails {
+		detail := model.EducationDetail{
+			Degree:         reqDetail.Degree,
+			School:         reqDetail.School,
+			Major:          reqDetail.Major,
+			GraduationYear: reqDetail.GraduationYear,
+			GPA:            reqDetail.GPA,
+			Honors:         reqDetail.Honors,
+		}
+		details = append(details, detail)
+	}
+	return details
+}
+
+// convertCertificates 转换证书信息
+func convertCertificates(reqCerts []request.Certificate) model.Certificates {
+	var certs model.Certificates
+	for _, reqCert := range reqCerts {
+		cert := model.Certificate{
+			Name:         reqCert.Name,
+			Issuer:       reqCert.Issuer,
+			IssueDate:    reqCert.IssueDate,
+			ExpiryDate:   reqCert.ExpiryDate,
+			CredentialID: reqCert.CredentialID,
+		}
+		certs = append(certs, cert)
+	}
+	return certs
+}
+
+// convertAwards 转换奖项信息
+func convertAwards(reqAwards []request.Award) model.Awards {
+	var awards model.Awards
+	for _, reqAward := range reqAwards {
+		award := model.Award{
+			Name:        reqAward.Name,
+			Issuer:      reqAward.Issuer,
+			Year:        reqAward.Year,
+			Description: reqAward.Description,
+		}
+		awards = append(awards, award)
+	}
+	return awards
+}
+
+// convertTeachingHistory 转换教学经历
+func convertTeachingHistory(reqHistory []request.TeachingExperience) model.TeachingHistory {
+	var history model.TeachingHistory
+	for _, reqExp := range reqHistory {
+		exp := model.TeachingExperience{
+			Position:     reqExp.Position,
+			Institution:  reqExp.Institution,
+			Duration:     reqExp.Duration,
+			Description:  reqExp.Description,
+			Achievements: reqExp.Achievements,
+		}
+		history = append(history, exp)
+	}
+	return history
 }
 
 // NewTeacherService 创建教师服务实例
@@ -73,12 +139,12 @@ func (s *teacherService) CertifyTeacher(ctx context.Context, userID int64, req r
 		HourlyRate:         req.HourlyRate,
 		Location:           req.Location,
 		VerificationStatus: "pending",
-		
+
 		// 新增丰富信息
-		EducationDetails:   model.EducationDetails(req.EducationDetails),
-		Certificates:       model.Certificates(req.Certificates),
-		Awards:             model.Awards(req.Awards),
-		TeachingHistory:    model.TeachingHistory(req.TeachingHistory),
+		EducationDetails:   convertEducationDetails(req.EducationDetails),
+		Certificates:       convertCertificates(req.Certificates),
+		Awards:             convertAwards(req.Awards),
+		TeachingHistory:    convertTeachingHistory(req.TeachingHistory),
 		Skills:             model.JSONArray(req.Skills),
 		Languages:          model.JSONArray(req.Languages),
 		ResearchInterests:  model.JSONArray(req.ResearchInterests),
@@ -155,19 +221,19 @@ func (s *teacherService) UpdateTeacherProfile(ctx context.Context, userID int64,
 	if req.Location != "" {
 		profile.Location = req.Location
 	}
-	
+
 	// 更新丰富信息
 	if len(req.EducationDetails) > 0 {
-		profile.EducationDetails = model.EducationDetails(req.EducationDetails)
+		profile.EducationDetails = convertEducationDetails(req.EducationDetails)
 	}
 	if len(req.Certificates) > 0 {
-		profile.Certificates = model.Certificates(req.Certificates)
+		profile.Certificates = convertCertificates(req.Certificates)
 	}
 	if len(req.Awards) > 0 {
-		profile.Awards = model.Awards(req.Awards)
+		profile.Awards = convertAwards(req.Awards)
 	}
 	if len(req.TeachingHistory) > 0 {
-		profile.TeachingHistory = model.TeachingHistory(req.TeachingHistory)
+		profile.TeachingHistory = convertTeachingHistory(req.TeachingHistory)
 	}
 	if len(req.Skills) > 0 {
 		profile.Skills = model.JSONArray(req.Skills)
