@@ -5,9 +5,9 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"/System/Volumes/Data/webcode/service-edt-plat/services/user-service/internal/dto/request"
-	"/System/Volumes/Data/webcode/service-edt-plat/services/user-service/internal/response"
-	"/System/Volumes/Data/webcode/service-edt-plat/services/user-service/internal/service"
+	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request"
+	"github.com/edt-platform/service-edt-plat/services/user-service/internal/response"
+	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
 )
 
 // TeacherCourseStatsHandler 课程统计处理器

@@ -72,6 +72,8 @@ export interface UserInfo {
   username: string
   email: string
   phone?: string
+  nickname?: string
+  title?: string
   role: string
   real_name?: string
   avatar_url?: string

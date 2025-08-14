@@ -12,13 +12,22 @@ type CreateMessageTables struct{}
 
 // Up 创建消息服务相关表
 func (m *CreateMessageTables) Up(db *gorm.DB) error {
-	return db.AutoMigrate(
-		&model.Message{},
+	// 按依赖顺序创建表，先创建基础表，再创建关联表
+	tables := []interface{}{
+		&model.User{},
 		&model.Chat{},
 		&model.ChatMember{},
-		&model.User{},
+		&model.Message{},
 		&model.MessageReadReceipt{},
-	)
+	}
+	
+	for _, table := range tables {
+		if err := db.Migrator().CreateTable(table); err != nil {
+			return err
+		}
+	}
+	
+	return nil
 }
 
 // Down 删除消息服务相关表

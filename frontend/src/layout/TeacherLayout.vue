@@ -10,6 +10,7 @@
           <li><router-link to="/teacher/dashboard">仪表板</router-link></li>
           <li><router-link to="/teacher/courses">课程管理</router-link></li>
           <li><router-link to="/teacher/students">学生管理</router-link></li>
+          <li><router-link to="/teacher/messages">消息管理</router-link></li>
         </ul>
       </nav>
       <div class="user-menu">

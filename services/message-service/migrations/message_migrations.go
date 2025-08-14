@@ -1,96 +1,60 @@
 package migrations
 
 import (
+	"strings"
+	
 	"gorm.io/gorm"
-
 	"github.com/edt-platform/service-edt-plat/services/message-service/internal/model"
 )
 
 // RunMessageMigrations 运行消息相关表的迁移
 func RunMessageMigrations(db *gorm.DB) error {
-	// 自动迁移消息相关表
-	if err := db.AutoMigrate(
-		&model.Message{},
+	// 使用 GORM 的 AutoMigrate 自动处理表创建和索引
+	// AutoMigrate 会自动创建不存在的表，更新已存在的表结构
+	err := db.AutoMigrate(
+		&model.User{},
 		&model.Chat{},
 		&model.ChatMember{},
-		&model.User{},
+		&model.Message{},
 		&model.MessageReadReceipt{},
-	); err != nil {
-		return err
-	}
-
-	// 创建索引
-	return createIndexes(db)
-}
-
-// createIndexes 创建数据库索引
-func createIndexes(db *gorm.DB) error {
-	// 为消息表创建索引
-	err := db.Exec("CREATE INDEX IF NOT EXISTS idx_messages_chat_id ON messages(chat_id)").Error
+	)
 	if err != nil {
-		return err
-	}
-	
-	err = db.Exec("CREATE INDEX IF NOT EXISTS idx_messages_sender_id ON messages(sender_id)").Error
-	if err != nil {
-		return err
-	}
-	
-	err = db.Exec("CREATE INDEX IF NOT EXISTS idx_messages_created_at ON messages(created_at)").Error
-	if err != nil {
-		return err
-	}
-	
-	err = db.Exec("CREATE INDEX IF NOT EXISTS idx_messages_chat_created ON messages(chat_id, created_at)").Error
-	if err != nil {
-		return err
-	}
-
-	// 为聊天室表创建索引
-	err = db.Exec("CREATE INDEX IF NOT EXISTS idx_chats_type ON chats(type)").Error
-	if err != nil {
-		return err
-	}
-	
-	err = db.Exec("CREATE INDEX IF NOT EXISTS idx_chats_created_by ON chats(created_by)").Error
-	if err != nil {
-		return err
-	}
-
-	// 为聊天成员表创建索引
-	err = db.Exec("CREATE INDEX IF NOT EXISTS idx_chat_members_chat_id ON chat_members(chat_id)").Error
-	if err != nil {
-		return err
-	}
-	
-	err = db.Exec("CREATE INDEX IF NOT EXISTS idx_chat_members_user_id ON chat_members(user_id)").Error
-	if err != nil {
-		return err
-	}
-	
-	err = db.Exec("CREATE INDEX IF NOT EXISTS idx_chat_members_chat_user ON chat_members(chat_id, user_id)").Error
-	if err != nil {
-		return err
-	}
-
-	// 为已读回执表创建索引
-	err = db.Exec("CREATE INDEX IF NOT EXISTS idx_message_read_receipts_message_id ON message_read_receipts(message_id)").Error
-	if err != nil {
-		return err
-	}
-	
-	err = db.Exec("CREATE INDEX IF NOT EXISTS idx_message_read_receipts_user_id ON message_read_receipts(user_id)").Error
-	if err != nil {
-		return err
-	}
-	
-	err = db.Exec("CREATE INDEX IF NOT EXISTS idx_message_read_receipts_message_user ON message_read_receipts(message_id, user_id)").Error
-	if err != nil {
-		return err
+		// 如果是因为外键约束导致的问题，尝试禁用外键检查
+		if isForeignKeyError(err) {
+			db.Exec("SET FOREIGN_KEY_CHECKS = 0")
+			defer db.Exec("SET FOREIGN_KEY_CHECKS = 1")
+			
+			// 重新尝试迁移
+			err = db.AutoMigrate(
+				&model.User{},
+				&model.Chat{},
+				&model.ChatMember{},
+				&model.Message{},
+				&model.MessageReadReceipt{},
+			)
+		}
+		
+		if err != nil {
+			return err
+		}
 	}
 	
 	return nil
 }
+
+// isForeignKeyError 检查是否为外键相关错误
+func isForeignKeyError(err error) bool {
+	if err == nil {
+		return false
+	}
+	
+	errStr := strings.ToLower(err.Error())
+	return strings.Contains(errStr, "foreign key") ||
+		strings.Contains(errStr, "referenced table") ||
+		strings.Contains(errStr, "duplicate key")
+}
+
+
 
 // 使用internal/model中的结构体，避免重复定义
 // 这里使用别名引用已有的模型

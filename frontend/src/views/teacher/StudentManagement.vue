@@ -116,17 +116,52 @@
       </div>
     </div>
   </div>
+
+  <!-- 消息发送对话框 -->
+  <el-dialog
+    v-model="messageDialog.visible"
+    :title="`发送消息给 ${messageDialog.studentName}`"
+    width="500px"
+    :close-on-click-modal="false"
+  >
+    <el-form>
+      <el-form-item label="消息内容">
+        <el-input
+          v-model="messageDialog.message"
+          type="textarea"
+          :rows="4"
+          placeholder="请输入您想发送的消息内容..."
+          maxlength="500"
+          show-word-limit
+        />
+      </el-form-item>
+    </el-form>
+    
+    <template #footer>
+      <el-button @click="messageDialog.visible = false" :disabled="messageDialog.sending">
+        取消
+      </el-button>
+      <el-button 
+        type="primary" 
+        @click="sendMessageToStudent" 
+        :loading="messageDialog.sending"
+        :disabled="!messageDialog.message.trim()"
+      >
+        发送消息
+      </el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
 import { Search } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElLoading } from 'element-plus'
+import { ElMessage, ElLoading, ElMessageBox } from 'element-plus'
 import { userAPI } from '@/api/user'
 import { courseAPI } from '@/api/course'
 import { enrollmentAPI } from '@/api/enrollment'
-import { messageAPI } from '@/api/message'
+import { messageAPI, MessageType } from '@/api/message'
 import type { UserInfo } from '@/api/user'
 import type { Course } from '@/api/course'
 import type { StudentCourseInfo, Enrollment } from '@/api/enrollment'
@@ -252,7 +287,7 @@ const fetchStudents = async () => {
         if (studentInfo.username && studentInfo.username.trim()) {
           return studentInfo.username.trim()
         }
-        return `学生${enrollment.student_id}`
+        return `学生${enrollment.user_id}`
       }
 
       // 安全格式化日期
@@ -350,13 +385,99 @@ const viewStudentDetail = (id: number) => {
 // 发送消息
 const sendMessage = async (studentId: number, studentName: string) => {
   try {
-    // 这里可以打开消息发送对话框
-    ElMessage.info(`打开发送消息对话框给: ${studentName}`)
-    // 实际实现中，可以使用ElDialog组件
-    // 并调用messageAPI.sendMessage发送消息
+    // 打开消息发送对话框
+    await openMessageDialog(studentId, studentName)
   } catch (error) {
     ElMessage.error('打开消息发送对话框失败')
     console.error('打开消息发送对话框失败:', error)
+  }
+}
+
+// 消息发送对话框
+const messageDialog = reactive({
+  visible: false,
+  studentId: 0,
+  studentName: '',
+  message: '',
+  sending: false
+})
+
+// 打开消息对话框
+const openMessageDialog = async (studentId: number, studentName: string) => {
+  messageDialog.studentId = studentId
+  messageDialog.studentName = studentName
+  messageDialog.message = ''
+  messageDialog.visible = true
+  messageDialog.sending = false
+}
+
+// 发送消息给特定学生
+const sendMessageToStudent = async () => {
+  if (!messageDialog.message.trim()) {
+    ElMessage.warning('请输入消息内容')
+    return
+  }
+
+  messageDialog.sending = true
+  try {
+    // 1. 创建或获取私聊
+    const chatResponse = await messageAPI.createPrivateChat({
+      user_id: messageDialog.studentId
+    })
+    
+    const chatId = chatResponse.data.id
+    
+    // 2. 发送消息
+    await messageAPI.sendMessage({
+      chat_id: chatId,
+      content: messageDialog.message.trim(),
+      type: 'text'
+    })
+    
+    ElMessage.success(`消息已发送给 ${messageDialog.studentName}`)
+    messageDialog.visible = false
+    
+    // 3. 可选：跳转到消息中心
+    if (await ElMessageBox.confirm('是否跳转到消息中心查看？', '提示', {
+      confirmButtonText: '前往',
+      cancelButtonText: '留在本页',
+      type: 'success'
+    })) {
+      router.push('/teacher/messages')
+    }
+    
+  } catch (error: any) {
+    console.error('发送消息失败:', error)
+    
+    // 处理聊天已存在的情况
+    if (error.response?.data?.message?.includes('already exists')) {
+      try {
+        // 获取聊天列表找到已有聊天
+        const chatsResponse = await messageAPI.getUserChats()
+        const existingChat = chatsResponse.data.chats.find(
+          (chat: any) => chat.type === 'private' && 
+          chat.members?.some((member: any) => member.id === messageDialog.studentId)
+        )
+        
+        if (existingChat) {
+          // 发送消息到已存在的聊天
+          await messageAPI.sendMessage({
+            chat_id: existingChat.id,
+            content: messageDialog.message.trim(),
+            type: MessageType.TEXT
+          })
+          
+          ElMessage.success(`消息已发送给 ${messageDialog.studentName}`)
+          messageDialog.visible = false
+        }
+      } catch (retryError) {
+        ElMessage.error('发送消息失败')
+      }
+    } else {
+      ElMessage.error('发送消息失败')
+    }
+  } finally {
+    messageDialog.sending = false
   }
 }
 

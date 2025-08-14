@@ -2,8 +2,9 @@ package service
 
 import (
 	"context"
-	"/System/Volumes/Data/webcode/service-edt-plat/services/user-service/internal/model"
-	"/System/Volumes/Data/webcode/service-edt-plat/services/user-service/internal/dto/request"
+	"github.com/edt-platform/service-edt-plat/services/user-service/internal/model"
+	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request"
+	"github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
 )
 
 // TeacherCourseStatsService 教师课程统计服务接口
