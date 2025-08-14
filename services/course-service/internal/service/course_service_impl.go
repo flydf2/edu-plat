@@ -242,6 +242,139 @@ func (s *courseService) GetUserEnrollments(ctx context.Context, userID int64, pa
 	return enrollments, total, nil
 }
 
+// CreateChapter 创建章节
+func (s *courseService) CreateChapter(ctx context.Context, chapter *model.Chapter) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.CreateChapter(ctx, chapter); err != nil {
+		log.Error("Failed to create chapter", zap.Error(err), zap.Any("chapter", chapter))
+		return err
+	}
+
+	log.Info("Chapter created successfully", zap.Int64("chapterID", chapter.ID), zap.Int64("courseID", chapter.CourseID))
+	return nil
+}
+
+// UpdateChapter 更新章节
+func (s *courseService) UpdateChapter(ctx context.Context, chapter *model.Chapter) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.UpdateChapter(ctx, chapter); err != nil {
+		log.Error("Failed to update chapter", zap.Error(err), zap.Any("chapter", chapter))
+		return err
+	}
+
+	log.Info("Chapter updated successfully", zap.Int64("chapterID", chapter.ID), zap.Int64("courseID", chapter.CourseID))
+	return nil
+}
+
+// DeleteChapter 删除章节
+func (s *courseService) DeleteChapter(ctx context.Context, id int64) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 检查章节是否存在
+	chapter, err := s.repo.GetChapterByID(ctx, id)
+	if err != nil {
+		log.Error("Failed to get chapter by ID", zap.Error(err), zap.Int64("chapterID", id))
+		return err
+	}
+
+	// 删除章节下的所有课时
+	lessons, err := s.repo.GetLessonsByChapterID(ctx, id)
+	if err != nil {
+		log.Error("Failed to get lessons by chapter ID", zap.Error(err), zap.Int64("chapterID", id))
+		return err
+	}
+
+	for _, lesson := range lessons {
+		if err := s.repo.DeleteLesson(ctx, lesson.ID); err != nil {
+			log.Error("Failed to delete lesson when deleting chapter", zap.Error(err), zap.Int64("lessonID", lesson.ID))
+			return err
+		}
+	}
+
+	if err := s.repo.DeleteChapter(ctx, id); err != nil {
+		log.Error("Failed to delete chapter", zap.Error(err), zap.Int64("chapterID", id))
+		return err
+	}
+
+	log.Info("Chapter deleted successfully", zap.Int64("chapterID", id), zap.Int64("courseID", chapter.CourseID))
+	return nil
+}
+
+// GetChapterByID 获取章节详情
+func (s *courseService) GetChapterByID(ctx context.Context, id int64) (*model.Chapter, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	chapter, err := s.repo.GetChapterByID(ctx, id)
+	if err != nil {
+		log.Error("Failed to get chapter by ID", zap.Error(err), zap.Int64("chapterID", id))
+		return nil, err
+	}
+
+	log.Info("Get chapter by ID successfully", zap.Int64("chapterID", id))
+	return chapter, nil
+}
+
+// CreateLesson 创建课时
+func (s *courseService) CreateLesson(ctx context.Context, lesson *model.Lesson) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.CreateLesson(ctx, lesson); err != nil {
+		log.Error("Failed to create lesson", zap.Error(err), zap.Any("lesson", lesson))
+		return err
+	}
+
+	log.Info("Lesson created successfully", zap.Int64("lessonID", lesson.ID), zap.Int64("chapterID", lesson.ChapterID))
+	return nil
+}
+
+// UpdateLesson 更新课时
+func (s *courseService) UpdateLesson(ctx context.Context, lesson *model.Lesson) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.UpdateLesson(ctx, lesson); err != nil {
+		log.Error("Failed to update lesson", zap.Error(err), zap.Any("lesson", lesson))
+		return err
+	}
+
+	log.Info("Lesson updated successfully", zap.Int64("lessonID", lesson.ID), zap.Int64("chapterID", lesson.ChapterID))
+	return nil
+}
+
+// DeleteLesson 删除课时
+func (s *courseService) DeleteLesson(ctx context.Context, id int64) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	lesson, err := s.repo.GetLessonByID(ctx, id)
+	if err != nil {
+		log.Error("Failed to get lesson by ID", zap.Error(err), zap.Int64("lessonID", id))
+		return err
+	}
+
+	if err := s.repo.DeleteLesson(ctx, id); err != nil {
+		log.Error("Failed to delete lesson", zap.Error(err), zap.Int64("lessonID", id))
+		return err
+	}
+
+	log.Info("Lesson deleted successfully", zap.Int64("lessonID", id), zap.Int64("chapterID", lesson.ChapterID))
+	return nil
+}
+
+// GetLessonByID 获取课时详情
+func (s *courseService) GetLessonByID(ctx context.Context, id int64) (*model.Lesson, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	lesson, err := s.repo.GetLessonByID(ctx, id)
+	if err != nil {
+		log.Error("Failed to get lesson by ID", zap.Error(err), zap.Int64("lessonID", id))
+		return nil, err
+	}
+
+	log.Info("Get lesson by ID successfully", zap.Int64("lessonID", id))
+	return lesson, nil
+}
+
 // GetCourseStudents 获取课程报名的学生用户信息
 func (s *courseService) GetCourseStudents(ctx context.Context, courseID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error) {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)

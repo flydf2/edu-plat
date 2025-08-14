@@ -379,6 +379,129 @@ func (r *courseRepository) GetTeacherCourseStudents(ctx context.Context, teacher
 	return enrollments, total, nil
 }
 
+// CreateChapter 创建章节
+func (r *courseRepository) CreateChapter(ctx context.Context, chapter *model.Chapter) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := r.db.WithContext(ctx).Create(chapter).Error; err != nil {
+		log.Error("Failed to create chapter", zap.Error(err), zap.Any("chapter", chapter))
+		return err
+	}
+
+	log.Info("Chapter created successfully", zap.Int64("chapterID", chapter.ID))
+	return nil
+}
+
+// UpdateChapter 更新章节
+func (r *courseRepository) UpdateChapter(ctx context.Context, chapter *model.Chapter) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := r.db.WithContext(ctx).Clauses(clause.Returning{}).Save(chapter).Error; err != nil {
+		log.Error("Failed to update chapter", zap.Error(err), zap.Int64("chapterID", chapter.ID))
+		return err
+	}
+
+	log.Info("Chapter updated successfully", zap.Int64("chapterID", chapter.ID))
+	return nil
+}
+
+// DeleteChapter 删除章节
+func (r *courseRepository) DeleteChapter(ctx context.Context, id int64) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 删除章节下的所有课时
+	if err := r.db.WithContext(ctx).Where("chapter_id = ?", id).Delete(&model.Lesson{}).Error; err != nil {
+		log.Error("Failed to delete lessons when deleting chapter", zap.Error(err), zap.Int64("chapterID", id))
+		return err
+	}
+
+	// 删除章节
+	if err := r.db.WithContext(ctx).Delete(&model.Chapter{}, id).Error; err != nil {
+		log.Error("Failed to delete chapter", zap.Error(err), zap.Int64("chapterID", id))
+		return err
+	}
+
+	log.Info("Chapter deleted successfully", zap.Int64("chapterID", id))
+	return nil
+}
+
+// GetChapterByID 获取章节详情
+func (r *courseRepository) GetChapterByID(ctx context.Context, id int64) (*model.Chapter, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	var chapter model.Chapter
+	result := r.db.WithContext(ctx).First(&chapter, id)
+	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+			log.Warn("Chapter not found", zap.Int64("chapterID", id))
+			return nil, errors.New("chapter not found")
+		}
+		log.Error("Failed to get chapter by ID", zap.Error(result.Error), zap.Int64("chapterID", id))
+		return nil, result.Error
+	}
+
+	log.Info("Get chapter by ID successfully", zap.Int64("chapterID", chapter.ID))
+	return &chapter, nil
+}
+
+// CreateLesson 创建课时
+func (r *courseRepository) CreateLesson(ctx context.Context, lesson *model.Lesson) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := r.db.WithContext(ctx).Create(lesson).Error; err != nil {
+		log.Error("Failed to create lesson", zap.Error(err), zap.Any("lesson", lesson))
+		return err
+	}
+
+	log.Info("Lesson created successfully", zap.Int64("lessonID", lesson.ID))
+	return nil
+}
+
+// UpdateLesson 更新课时
+func (r *courseRepository) UpdateLesson(ctx context.Context, lesson *model.Lesson) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := r.db.WithContext(ctx).Clauses(clause.Returning{}).Save(lesson).Error; err != nil {
+		log.Error("Failed to update lesson", zap.Error(err), zap.Int64("lessonID", lesson.ID))
+		return err
+	}
+
+	log.Info("Lesson updated successfully", zap.Int64("lessonID", lesson.ID))
+	return nil
+}
+
+// DeleteLesson 删除课时
+func (r *courseRepository) DeleteLesson(ctx context.Context, id int64) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := r.db.WithContext(ctx).Delete(&model.Lesson{}, id).Error; err != nil {
+		log.Error("Failed to delete lesson", zap.Error(err), zap.Int64("lessonID", id))
+		return err
+	}
+
+	log.Info("Lesson deleted successfully", zap.Int64("lessonID", id))
+	return nil
+}
+
+// GetLessonByID 获取课时详情
+func (r *courseRepository) GetLessonByID(ctx context.Context, id int64) (*model.Lesson, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	var lesson model.Lesson
+	result := r.db.WithContext(ctx).First(&lesson, id)
+	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+			log.Warn("Lesson not found", zap.Int64("lessonID", id))
+			return nil, errors.New("lesson not found")
+		}
+		log.Error("Failed to get lesson by ID", zap.Error(result.Error), zap.Int64("lessonID", id))
+		return nil, result.Error
+	}
+
+	log.Info("Get lesson by ID successfully", zap.Int64("lessonID", lesson.ID))
+	return &lesson, nil
+}
+
 // GetUserEnrollments 获取学员已报名课程
 func (r *courseRepository) GetUserEnrollments(ctx context.Context, userID int64, page, pageSize int) ([]*model.Enrollment, int64, error) {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)

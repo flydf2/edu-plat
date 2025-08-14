@@ -27,8 +27,24 @@ type CourseService interface {
 	DeleteCourse(ctx context.Context, id int64) error
 	// 获取课程章节
 	GetChaptersByCourseID(ctx context.Context, courseID int64) ([]*model.Chapter, error)
+	// 创建章节
+	CreateChapter(ctx context.Context, chapter *model.Chapter) error
+	// 更新章节
+	UpdateChapter(ctx context.Context, chapter *model.Chapter) error
+	// 删除章节
+	DeleteChapter(ctx context.Context, id int64) error
+	// 获取章节详情
+	GetChapterByID(ctx context.Context, id int64) (*model.Chapter, error)
 	// 获取章节下的课时
 	GetLessonsByChapterID(ctx context.Context, chapterID int64) ([]*model.Lesson, error)
+	// 创建课时
+	CreateLesson(ctx context.Context, lesson *model.Lesson) error
+	// 更新课时
+	UpdateLesson(ctx context.Context, lesson *model.Lesson) error
+	// 删除课时
+	DeleteLesson(ctx context.Context, id int64) error
+	// 获取课时详情
+	GetLessonByID(ctx context.Context, id int64) (*model.Lesson, error)
 	// 学员报名课程
 	EnrollCourse(ctx context.Context, enrollment *model.Enrollment) error
 	// 取消报名课程
@@ -53,6 +69,8 @@ type CourseService interface {
 	GetUpcomingClasses(ctx context.Context, studentID int64, page, pageSize int) ([]*model.Class, int64, error)
 	// 获取学生课程进度
 	GetCourseProgress(ctx context.Context, studentID int64, page, pageSize int) ([]*model.CourseProgress, int64, error)
+	// 获取教师收入
+	GetTeacherRevenue(ctx context.Context, teacherID int64) (map[string]interface{}, error)
 }
 
 // courseService 课程服务实现
@@ -90,4 +108,9 @@ func (s *courseService) GetUpcomingClasses(ctx context.Context, studentID int64,
 // GetCourseProgress 获取学生课程进度
 func (s *courseService) GetCourseProgress(ctx context.Context, studentID int64, page, pageSize int) ([]*model.CourseProgress, int64, error) {
 	return s.repo.GetCourseProgress(ctx, studentID, page, pageSize)
+}
+
+// GetTeacherRevenue 获取教师收入
+func (s *courseService) GetTeacherRevenue(ctx context.Context, teacherID int64) (map[string]interface{}, error) {
+	return s.repo.GetTeacherRevenue(ctx, teacherID)
 }

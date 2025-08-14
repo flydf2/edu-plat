@@ -40,6 +40,22 @@ type CourseRepository interface {
 	CheckEnrollment(ctx context.Context, userID, courseID int64) (bool, error)
 	// 获取课程下的章节
 	GetChapters(ctx context.Context, courseID int64) ([]*model.Chapter, error)
+	// 创建章节
+	CreateChapter(ctx context.Context, chapter *model.Chapter) error
+	// 更新章节
+	UpdateChapter(ctx context.Context, chapter *model.Chapter) error
+	// 删除章节
+	DeleteChapter(ctx context.Context, id int64) error
+	// 获取章节详情
+	GetChapterByID(ctx context.Context, id int64) (*model.Chapter, error)
+	// 创建课时
+	CreateLesson(ctx context.Context, lesson *model.Lesson) error
+	// 更新课时
+	UpdateLesson(ctx context.Context, lesson *model.Lesson) error
+	// 删除课时
+	DeleteLesson(ctx context.Context, id int64) error
+	// 获取课时详情
+	GetLessonByID(ctx context.Context, id int64) (*model.Lesson, error)
 	// GetCourseStudents 获取课程报名的学生用户信息
 	GetCourseStudents(ctx context.Context, courseID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error)
 	// GetStudentEnrollments 获取指定学生的所有报课信息
@@ -52,6 +68,8 @@ type CourseRepository interface {
 	GetUpcomingClasses(ctx context.Context, studentID int64, page, pageSize int) ([]*model.Class, int64, error)
 	// 获取学生课程进度
 	GetCourseProgress(ctx context.Context, studentID int64, page, pageSize int) ([]*model.CourseProgress, int64, error)
+	// 获取教师收入
+	GetTeacherRevenue(ctx context.Context, teacherID int64) (map[string]interface{}, error)
 }
 
 // courseRepository 课程仓库实现
@@ -198,6 +216,57 @@ func (r *courseRepository) GetCourseProgress(ctx context.Context, studentID int6
 	}
 
 	return progressList, total, nil
+}
+
+// GetTeacherRevenue 获取教师收入
+func (r *courseRepository) GetTeacherRevenue(ctx context.Context, teacherID int64) (map[string]interface{}, error) {
+	var result struct {
+		TotalRevenue float64 `gorm:"column:total_revenue"`
+	}
+
+	var monthlyRevenue []struct {
+		Month   string  `gorm:"column:month"`
+		Revenue float64 `gorm:"column:revenue"`
+	}
+
+	// 计算总收入：查询order_service数据库中该教师所有课程的订单收入
+	err := r.db.WithContext(ctx).
+		Table("order_service.order_items oi").
+		Select("SUM(oi.price * oi.quantity) as total_revenue").
+		Joins("JOIN order_service.orders o ON oi.order_id = o.id").
+		Where("oi.teacher_id = ? AND o.status = 'completed' AND o.payment_status = 'paid'", teacherID).
+		Scan(&result).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 计算月度收入
+	err = r.db.WithContext(ctx).
+		Table("order_service.order_items oi").
+		Select("DATE_FORMAT(o.created_at, '%Y-%m') as month, SUM(oi.price * oi.quantity) as revenue").
+		Joins("JOIN order_service.orders o ON oi.order_id = o.id").
+		Where("oi.teacher_id = ? AND o.status = 'completed' AND o.payment_status = 'paid'", teacherID).
+		Group("DATE_FORMAT(o.created_at, '%Y-%m')").
+		Order("month DESC").
+		Scan(&monthlyRevenue).Error
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 构建月度收入映射
+	monthlyRevenueMap := make(map[string]float64)
+	for _, mr := range monthlyRevenue {
+		monthlyRevenueMap[mr.Month] = mr.Revenue
+	}
+
+	response := map[string]interface{}{
+		"total_revenue":  result.TotalRevenue,
+		"monthly_revenue": monthlyRevenueMap,
+	}
+
+	return response, nil
 }
 
 func (r *courseRepository) GetStudentCourseStats(ctx context.Context, studentID int64) (map[string]interface{}, error) {

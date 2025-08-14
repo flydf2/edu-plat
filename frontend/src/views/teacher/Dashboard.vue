@@ -2,7 +2,18 @@
   <div class="teacher-dashboard-page">
     <div class="container">
       <div class="page-header">
-        <h1>教师仪表板</h1>
+        <div class="header-content">
+          <h1>教师仪表板</h1>
+          <button
+            class="refresh-button"
+            @click="refreshDashboard"
+            :loading="isRefreshing"
+          >
+            <el-icon v-if="!isRefreshing"><Refresh /></el-icon>
+            <el-icon v-else><Loading /></el-icon>
+            {{ isRefreshing ? '刷新中...' : '刷新数据' }}
+          </button>
+        </div>
         <p>管理您的课程和学生</p>
       </div>
 
@@ -25,7 +36,7 @@
       <div class="dashboard-content">
         <div class="course-performance">
           <el-card title="课程表现" class="performance-card">
-            <div class="chart-container">
+            <div class="chart-container" @click="handleChartClick">
               <v-chart :height="300" :option="chartOption" />
             </div>
           </el-card>
@@ -57,9 +68,16 @@
 
       <div class="upcoming-tasks">
         <el-card title="待办任务" class="tasks-card">
+          <div class="task-filter-container">
+            <el-radio-group v-model="taskFilter" size="small">
+              <el-radio label="all">全部任务</el-radio>
+              <el-radio label="pending">待处理</el-radio>
+              <el-radio label="completed">已完成</el-radio>
+            </el-radio-group>
+          </div>
           <el-timeline>
             <el-timeline-item
-              v-for="(task, index) in upcomingTasks"
+              v-for="(task, index) in filteredTasks"
               :key="index"
               :timestamp="task.time"
               :icon="task.icon"
@@ -88,9 +106,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Calendar, Clock, Check, Warning } from '@element-plus/icons-vue'
+import { Calendar, Clock, Check, Warning, Refresh, Loading, Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import VChart from 'vue-echarts'
 import 'echarts'
@@ -108,9 +126,28 @@ declare module '@/api/course' {
 }
 import type { StudentInfo } from '@/api/user'
 
+// 状态定义
+const isRefreshing = ref(false)
+const searchQuery = ref('')
+const taskFilter = ref('all') // all, completed, pending
+
 // 常量定义
 const DEFAULT_COURSE_RATING = 4.5 // 课程默认评分（临时解决方案）
 const DEFAULT_STUDENT_AVATAR = 'https://picsum.photos/id/1005/100/100' // 默认学生头像（临时解决方案，建议替换为项目内的图片资源）
+
+// 处理图表点击事件
+const handleChartClick = (params: any) => {
+  if (params && params.dataIndex !== undefined) {
+    const course = courseData.value[params.dataIndex]
+    if (course) {
+      // 这里需要根据课程名称查找对应的课程ID
+      const courseId = courses.value.find(c => c.title === course.name)?.id
+      if (courseId) {
+        viewCourseDetail(courseId)
+      }
+    }
+  }
+}
 
 // 定义图表选项
 const chartOption = {
@@ -190,6 +227,7 @@ declare interface UpcomingTask {
 
 const router = useRouter()
 const dashboardStats = ref<DashboardStat[]>([])
+const courses = ref<Course[]>([])
 const courseData = ref<CourseData[]>([])
 const recentStudents = ref<RecentStudent[]>([])
 const upcomingTasks = ref<UpcomingTask[]>([])
@@ -199,9 +237,40 @@ const formatProgress = (row: RecentStudent) => {
   return row.progress + '%'
 }
 
+// 过滤任务
+const filteredTasks = computed(() => {
+  if (taskFilter.value === 'all') {
+    return upcomingTasks.value
+  } else if (taskFilter.value === 'pending') {
+    return upcomingTasks.value.filter(task => !task.completed)
+  } else if (taskFilter.value === 'completed') {
+    return upcomingTasks.value.filter(task => task.completed)
+  }
+  return upcomingTasks.value
+})
+
 // 查看学生详情
 const viewStudentDetail = (studentId: number) => {
   router.push(`/teacher/students/${studentId}`)
+}
+
+// 刷新仪表板数据
+const refreshDashboard = async () => {
+  isRefreshing.value = true
+  try {
+    await loadDashboardData()
+    ElMessage.success('数据刷新成功')
+  } catch (error) {
+    ElMessage.error('数据刷新失败')
+    console.error('数据刷新失败:', error)
+  } finally {
+    isRefreshing.value = false
+  }
+}
+
+// 查看课程详情
+const viewCourseDetail = (courseId: number) => {
+  router.push(`/teacher/courses/${courseId}`)
 }
 
 // 标记任务完成
@@ -219,12 +288,8 @@ const markAsCompleted = (index: number) => {
       const teacherId = userInfo.id
 
       // 获取课程列表
-      const courseResponse = await courseAPI.getCourseList({
-        teacher_id: teacherId,
-        page: 1,
-        pageSize: 10
-      })
-      const courses = courseResponse.data.list
+      const courseResponse = await courseAPI.getCourseList({ teacher_id: teacherId, page: 1, pageSize: 10 })
+      courses.value = courseResponse.data.list
 
       // 获取学生列表
       const studentResponse = await userAPI.getStudentList({
@@ -243,11 +308,11 @@ const markAsCompleted = (index: number) => {
       const totalRevenue = revenueData.total_revenue
 
       // 计算平均评分
-      courses.forEach((course: Course) => {
+      courses.value.forEach((course: Course) => {
         totalRating += course.rating || 0;
       })
 
-      const avgRating = courses.length > 0 ? totalRating / courses.length : 0
+      const avgRating = courses.value.length > 0 ? totalRating / courses.value.length : 0
 
       // 设置统计数据
       dashboardStats.value = [
@@ -258,7 +323,7 @@ const markAsCompleted = (index: number) => {
       ]
 
       // 准备课程数据
-      courseData.value = courses.map((course: Course) => ({
+      courseData.value = courses.value.map((course: Course) => ({
         name: course.title,
         students: course.students || 0,
         rating: course.rating || DEFAULT_COURSE_RATING
@@ -340,6 +405,12 @@ onMounted(() => {
 .page-header {
   margin-bottom: 30px;
 
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
   h1 {
     font-size: 2rem;
     color: #303133;
@@ -349,6 +420,28 @@ onMounted(() => {
   p {
     font-size: 1.1rem;
     color: #606266;
+  }
+
+  .refresh-button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    background-color: #409eff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+
+    &:hover {
+      background-color: #66b1ff;
+    }
+
+    &:disabled {
+      background-color: #a0cfff;
+      cursor: not-allowed;
+    }
   }
 }
 
@@ -407,6 +500,12 @@ onMounted(() => {
 
 .upcoming-tasks {
   margin-bottom: 30px;
+
+  .task-filter-container {
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: flex-end;
+  }
 }
 
 .task-content {

@@ -43,6 +43,7 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		courses.GET("/date-range", h.GetCoursesByDateRange)
 		courses.GET("/recommended", h.GetRecommendedCourses)
 		courses.GET("/teachers/:teacher_id/students", h.GetTeacherCourseStudents)
+		courses.GET("/teachers/:teacher_id/revenue", h.GetTeacherRevenue)
 	}
 
 	// 受保护路由
@@ -66,6 +67,17 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		protected.GET("/students/:student_id/average-score", h.GetStudentAverageScore)
 		protected.GET("/students/:student_id/upcoming-classes", h.GetUpcomingClasses)
 		protected.GET("/students/:student_id/course-progress", h.GetCourseProgress)
+
+		// 章节管理路由
+		protected.POST("/:id/chapter", h.CreateChapter)
+		protected.PUT("/:id/chapter/:chapterId", h.UpdateChapter)
+		protected.DELETE("/:id/chapter/:chapterId", h.DeleteChapter)
+		// protected.GET("/:id/chapter/:chapterId", h.GetChapterByID)
+
+		// 课时管理路由
+		protected.POST("/chapter/:chapterId/lessons", h.CreateLesson)
+		protected.PUT("/chapter/:chapterId/lessons/:lessonId", h.UpdateLesson)
+		protected.DELETE("/chapter/:chapterId/lessons/:lessonId", h.DeleteLesson)
 	}
 }
 
@@ -358,7 +370,205 @@ func (h *CourseHandler) UnEnrollCourse(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Course unenrolled successfully"})
+	c.JSON(http.StatusOK, gin.H{"message": "Course enrolled successfully"})
+}
+
+// CreateChapter 创建章节
+func (h *CourseHandler) CreateChapter(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	var chapter model.Chapter
+	if err := c.ShouldBindJSON(&chapter); err != nil {
+		log.Error("Invalid chapter creation request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	if err := h.service.CreateChapter(c.Request.Context(), &chapter); err != nil {
+		log.Error("Failed to create chapter", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to create chapter",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(chapter))
+}
+
+// UpdateChapter 更新章节
+func (h *CourseHandler) UpdateChapter(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	id, err := strconv.ParseInt(c.Param("chapterId"), 10, 64)
+	if err != nil {
+		log.Error("Invalid chapter ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid chapter ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	var chapter model.Chapter
+	if err := c.ShouldBindJSON(&chapter); err != nil {
+		log.Error("Invalid chapter update request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	chapter.ID = id
+	if err := h.service.UpdateChapter(c.Request.Context(), &chapter); err != nil {
+		log.Error("Failed to update chapter", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to update chapter",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(chapter))
+}
+
+// DeleteChapter 删除章节
+func (h *CourseHandler) DeleteChapter(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	id, err := strconv.ParseInt(c.Param("chapterId"), 10, 64)
+	if err != nil {
+		log.Error("Invalid chapter ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid chapter ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	if err := h.service.DeleteChapter(c.Request.Context(), id); err != nil {
+		log.Error("Failed to delete chapter", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to delete chapter",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"message":    "Chapter deleted successfully",
+		"chapter_id": id,
+	}))
+}
+
+// CreateLesson 创建课时
+func (h *CourseHandler) CreateLesson(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	var lesson model.Lesson
+	if err := c.ShouldBindJSON(&lesson); err != nil {
+		log.Error("Invalid lesson creation request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	if err := h.service.CreateLesson(c.Request.Context(), &lesson); err != nil {
+		log.Error("Failed to create lesson", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to create lesson",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(lesson))
+}
+
+// UpdateLesson 更新课时
+func (h *CourseHandler) UpdateLesson(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	id, err := strconv.ParseInt(c.Param("lessonId"), 10, 64)
+	if err != nil {
+		log.Error("Invalid lesson ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid lesson ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	var lesson model.Lesson
+	if err := c.ShouldBindJSON(&lesson); err != nil {
+		log.Error("Invalid lesson update request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	lesson.ID = id
+	if err := h.service.UpdateLesson(c.Request.Context(), &lesson); err != nil {
+		log.Error("Failed to update lesson", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to update lesson",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(lesson))
+}
+
+// DeleteLesson 删除课时
+func (h *CourseHandler) DeleteLesson(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	id, err := strconv.ParseInt(c.Param("lessonId"), 10, 64)
+	if err != nil {
+		log.Error("Invalid lesson ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid lesson ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	if err := h.service.DeleteLesson(c.Request.Context(), id); err != nil {
+		log.Error("Failed to delete lesson", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to delete lesson",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"message":   "Lesson deleted successfully",
+		"lesson_id": id,
+	}))
 }
 
 // EnrollCourse 学员报名课程
@@ -782,6 +992,38 @@ func (h *CourseHandler) GetTeacherCourseStudents(c *gin.Context) {
 		"page":     page,
 		"pageSize": pageSize,
 	}))
+}
+
+// GetTeacherRevenue 获取教师收入
+func (h *CourseHandler) GetTeacherRevenue(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取教师ID
+	teacherID, err := strconv.ParseInt(c.Param("teacher_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid teacher ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid teacher ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 调用服务层获取教师收入数据
+	revenueData, err := h.service.GetTeacherRevenue(c.Request.Context(), teacherID)
+	if err != nil {
+		log.Error("Failed to get teacher revenue", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get teacher revenue",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 返回响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(revenueData))
 }
 
 func (h *CourseHandler) GetCourseReviews(c *gin.Context) {

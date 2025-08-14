@@ -12,6 +12,7 @@ type Course struct {
 	ID            int64     `gorm:"primaryKey;autoIncrement" json:"id"`
 	Title         string    `gorm:"size:255;not null" json:"title"`
 	Description   string    `gorm:"type:text" json:"description"`
+	Detail        string    `gorm:"type:text" json:"detail"`
 	CoverImage    string    `gorm:"size:255" json:"cover_image"`
 	Price         float64   `gorm:"type:decimal(10,2)" json:"price"`
 	OriginalPrice float64   `gorm:"type:decimal(10,2)" json:"original_price"`
@@ -49,6 +50,11 @@ type Lesson struct {
 	Duration    int    `json:"duration"` // 课时时长(秒)
 	SortOrder   int    `gorm:"index:idx_sort_order" json:"sort_order"`
 	IsFree      bool   `gorm:"default:false" json:"is_free"`
+	
+	// 新增字段
+	Type       string `gorm:"type:enum('video','document','quiz');default:'video'" json:"type"` // 课时类型：video,document,quiz
+	DocumentURL string `gorm:"size:255" json:"document_url"` // 文档URL
+	Content    string `gorm:"type:text" json:"content"` // 测试内容
 }
 
 // Enrollment 学员报名模型

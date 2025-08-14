@@ -5,6 +5,7 @@ export interface Comment {
   id: number
   course_id: number
   user_id: number
+  parent_id: number
   content: string
   rating: number
   created_at: string
@@ -12,6 +13,7 @@ export interface Comment {
   deleted_at?: string
   user_name?: string
   user_avatar?: string
+  replies?: Comment[]
 }
 
 export interface CommentQuery {
@@ -26,8 +28,8 @@ export interface CommentResponse {
   data: {
     list: Comment[]
     total: number
-    rating: number
-    stat :{
+    rating?: number
+    stat?: {
       id: number
       course_id: number
       average: number
@@ -48,6 +50,12 @@ export interface CreateCommentRequest {
   rating: number
 }
 
+export interface CreateReplyRequest {
+  course_id: number
+  parent_id: number
+  content: string
+}
+
 export interface CreateCommentResponse {
   code: number
   message: string
@@ -63,9 +71,21 @@ export const commentAPI = {
     })
   },
 
+  // 获取带回复的课程评论
+  getCourseCommentsWithReplies: (courseId: number, query: CommentQuery): Promise<CommentResponse> => {
+    return request.get(`/api/v1/comments/course-with-replies/${courseId}`, {
+      params: query
+    })
+  },
+
   // 创建评论
   createComment: (data: CreateCommentRequest): Promise<CreateCommentResponse> => {
     return request.post('/api/v1/comments', data)
+  },
+
+  // 创建回复
+  createReply: (data: CreateReplyRequest): Promise<CreateCommentResponse> => {
+    return request.post('/api/v1/comments/replies', data)
   },
 
   // 获取用户评论
@@ -75,8 +95,24 @@ export const commentAPI = {
     })
   },
 
+  // 获取单个评论详情
+  getCommentById: (id: number): Promise<{
+    code: number
+    message: string
+    data: Comment
+  }> => {
+    return request.get(`/api/v1/comments/${id}`)
+  },
+
+  // 获取评论的回复列表
+  getCommentReplies: (id: number, query: CommentQuery): Promise<CommentResponse> => {
+    return request.get(`/api/v1/comments/${id}/replies`, {
+      params: query
+    })
+  },
+
   // 更新评论
-  updateComment: (id: number, data: { content: string; rating: number }): Promise<CommentResponse> => {
+  updateComment: (id: number, data: { content: string; rating?: number }): Promise<CommentResponse> => {
     return request.put(`/api/v1/comments/${id}`, data)
   },
 
@@ -89,7 +125,7 @@ export const commentAPI = {
     return request.delete(`/api/v1/comments/${id}`)
   },
 
-  // 获取课程评分
+  // 获取课程评分统计
   getCourseRating: (courseId: number): Promise<{
     code: number
     message: string

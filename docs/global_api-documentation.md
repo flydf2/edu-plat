@@ -6,9 +6,19 @@
 
 ## 2. 基础信息
 
-### 2.1 基础URL
-- 开发环境: `http://localhost:8080`
-- 生产环境: `https://api.edt-platform.com/user-service`
+### 2.1 服务URL列表
+| 服务名称 | 开发环境 | 生产环境 |
+|----------|----------|----------|
+| user-service | `http://localhost:8080` | `https://api.edt-platform.com/user-service` |
+| comment-service | `http://localhost:8083` | `https://api.edt-platform.com/comment-service` |
+| course-service | `http://localhost:8081` | `https://api.edt-platform.com/course-service` |
+| auth-service | `http://localhost:8082` | `https://api.edt-platform.com/auth-service` |
+| file-service | `http://localhost:8084` | `https://api.edt-platform.com/file-service` |
+| payment-service | `http://localhost:8085` | `https://api.edt-platform.com/payment-service` |
+| order-service | `http://localhost:8086` | `https://api.edt-platform.com/order-service` |
+| reminder-service | `http://localhost:8087` | `https://api.edt-platform.com/reminder-service` |
+
+### 2.2 通用响应格式
 
 ### 2.2 通用响应格式
 
@@ -681,7 +691,168 @@
 }
 ```
 
-## 5. 错误码说明
+## 5. 评论服务 API
+
+### 5.1 服务概述
+评论服务提供课程评论、评分、回复等功能，支持用户发表、修改、删除评论，以及查看课程评分统计。
+
+### 5.2 基础信息
+- **服务名称**: comment-service
+- **基础路径**: `/api/v1`
+- **端口**: 8083
+- **认证方式**: JWT Token (Bearer)
+
+### 5.3 公开接口 (无需认证)
+
+#### 5.3.1 获取课程评论列表
+**描述**: 获取指定课程的所有评论列表，包含分页和评分统计
+
+**URL**: `/comments/course/{course_id}`
+
+**方法**: `GET`
+
+**路径参数**:
+- `course_id`: 课程ID，必填
+
+**查询参数**:
+- `page`: 页码，默认1
+- `pageSize`: 每页数量，默认10
+
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "list": [...],
+    "total": 25,
+    "stat": {
+      "average": 4.5,
+      "count": 25,
+      "five_star": 15,
+      "four_star": 8,
+      "three_star": 2,
+      "two_star": 0,
+      "one_star": 0
+    },
+    "rating": 4
+  }
+}
+```
+
+#### 5.3.2 获取课程评分统计
+**描述**: 获取指定课程的评分统计数据
+
+**URL**: `/comments/rating/{course_id}`
+
+**方法**: `GET`
+
+**路径参数**:
+- `course_id`: 课程ID，必填
+
+**响应示例**:
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "average": 4.5,
+    "count": 25,
+    "five_star": 15,
+    "four_star": 8,
+    "three_star": 2,
+    "two_star": 0,
+    "one_star": 0
+  }
+}
+```
+
+### 5.4 受保护接口 (需要认证)
+
+#### 5.4.1 创建评论
+**描述**: 创建新的课程评论
+
+**URL**: `/comments`
+
+**方法**: `POST`
+
+**请求头**:
+```
+Authorization: Bearer <jwt_token>
+Content-Type: application/json
+```
+
+**请求体**:
+```json
+{
+  "course_id": 101,
+  "content": "这门课程非常实用",
+  "rating": 5.0
+}
+```
+
+#### 5.4.2 创建回复
+**描述**: 回复指定评论
+
+**URL**: `/comments/replies`
+
+**方法**: `POST`
+
+**请求体**:
+```json
+{
+  "course_id": 101,
+  "parent_id": 1,
+  "content": "完全同意你的观点"
+}
+```
+
+#### 5.4.3 更新评论
+**描述**: 更新用户自己的评论
+
+**URL**: `/comments/{id}`
+
+**方法**: `PUT`
+
+**路径参数**:
+- `id`: 评论ID，必填
+
+#### 5.4.4 删除评论
+**描述**: 删除用户自己的评论
+
+**URL**: `/comments/{id}`
+
+**方法**: `DELETE`
+
+#### 5.4.5 获取用户评论
+**描述**: 获取当前用户的所有评论
+
+**URL**: `/comments/user`
+
+**方法**: `GET`
+
+**查询参数**:
+- `page`: 页码，默认1
+- `pageSize`: 每页数量，默认10
+
+### 5.5 健康检查接口
+
+#### 5.5.1 服务健康检查
+**描述**: 检查评论服务运行状态
+
+**URL**: `/health`
+
+**方法**: `GET`
+
+**响应示例**:
+```json
+{
+  "status": "UP",
+  "message": "Comment service is running normally"
+}
+```
+
+## 6. 错误码说明
 
 | 错误码 | 说明 |
 |--------|------|

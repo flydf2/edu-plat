@@ -3,7 +3,7 @@
     <div class="container">
       <div class="page-header">
         <h1>{{ courseId ? '编辑课程' : '创建新课程' }}</h1>
-        <p>{{ courseId ? '修改课程信息' : '填写课程信息并发布' }}</p>
+        <p>{{ courseId ? '修改课程信息并发布' : '填写课程信息并发布' }}</p>
       </div>
 
       <div class="course-form-container">
@@ -48,6 +48,14 @@
                 placeholder="请输入课程价格，免费请填0"
               />
             </el-form-item>
+
+            <el-form-item label="课程价格(原价)" prop="original_price">
+              <el-input
+                v-model="courseForm.original_price"
+                type="number"
+                placeholder="请输入课程价格，免费请填0"
+              />
+            </el-form-item>
             <el-form-item label="课程封面" prop="image">
               <div class="upload-container">
                 <el-upload
@@ -60,8 +68,8 @@
                   :disabled="loading"
                 >
                   <img
-                    v-if="courseForm.image"
-                    :src="courseForm.image"
+                    v-if="courseForm.cover_image"
+                    :src="courseForm.cover_image"
                     alt="课程封面"
                     class="upload-image"
                   />
@@ -99,295 +107,500 @@
               </el-radio-group>
             </el-form-item>
             <el-form-item>
-              <el-button type="primary" @click="submitCourseForm" :loading="loading">提交</el-button>
+              <el-button type="primary" @click="submitCourseForm" :loading="loading">{{ courseId ? '更新课程' : '创建课程' }}</el-button>
               <el-button @click="resetCourseForm" :disabled="loading">取消</el-button>
             </el-form-item>
           </el-form>
         </el-card>
 
-        <el-card title="课程大纲" class="outline-card">
-          <div class="outline-editor">
-            <div v-for="(section, sectionIndex) in courseForm.outline" :key="sectionIndex" class="section-item">
-              <div class="section-header">
-                <el-input
-                  v-model="section.title"
-                  placeholder="输入章节标题"
-                  class="section-title-input"
-                  :disabled="loading"
-                />
-                <div class="section-actions">
-                  <el-button
-                    v-if="sectionIndex > 0"
-                    type="text"
-                    size="small"
-                    @click="moveSectionUp(sectionIndex)"
-                    :disabled="loading"
-                  >
-                    <el-icon><ArrowUp /></el-icon> 上移
+        <!-- 章节管理卡片 - 仅在编辑模式下显示 -->
+        <el-card title="课程章节管理" class="chapters-card" v-if="courseId">
+          <div class="chapters-header">
+            <el-button type="primary" size="small" @click="addChapter" :loading="loadingChapters">
+              <el-icon><Plus /></el-icon> 添加章节
+            </el-button>
+            <el-button size="small" @click="refreshChapters" :loading="loadingChapters">
+              <el-icon><Refresh /></el-icon> 刷新章节
+            </el-button>
+          </div>
+
+          <!-- 加载状态 -->
+          <div v-if="loadingChapters" class="loading-chapters">
+            <el-loading :fullscreen="false" text="加载章节数据中..." />
+          </div>
+
+          <!-- 空状态 -->
+          <div v-else-if="chapters.length === 0" class="empty-chapters">
+            <el-empty description="暂无章节数据" />
+          </div>
+
+          <!-- 章节列表 -->
+          <div v-else class="chapters-list">
+            <div v-for="(chapter, chapterIndex) in chapters" :key="chapter.id" class="chapter-item">
+              <div class="chapter-header">
+                <div class="chapter-info">
+                  <h3>{{ chapter.title }}</h3>
+                  <p v-if="chapter.description" class="chapter-description">{{ chapter.description }}</p>
+                  <div class="chapter-meta">
+                    <el-tag size="small" type="info">排序: {{ chapter.sort_order }}</el-tag>
+                    <el-tag size="small" type="success">课时: {{ chapter.lessons?.length || 0 }}</el-tag>
+                  </div>
+                </div>
+                <div class="chapter-actions">
+                  <el-button type="primary" size="small" @click="editChapter(chapterIndex)">
+                    <el-icon><Edit /></el-icon> 编辑
                   </el-button>
-                  <el-button
-                    v-if="sectionIndex < courseForm.outline.length - 1"
-                    type="text"
-                    size="small"
-                    @click="moveSectionDown(sectionIndex)"
-                    :disabled="loading"
-                  >
-                    <el-icon><ArrowDown /></el-icon> 下移
-                  </el-button>
-                  <el-button
-                    type="text"
-                    size="small"
-                    @click="removeSection(sectionIndex)"
-                    :disabled="loading"
-                  >
+                  <el-button type="danger" size="small" @click="deleteChapter(chapter.id)" :loading="deletingChapterId === chapter.id">
                     <el-icon><Delete /></el-icon> 删除
                   </el-button>
                 </div>
               </div>
-              <div class="lessons-container">
-                <div
-                  v-for="(lesson, lessonIndex) in section.lessons"
-                  :key="lessonIndex"
-                  class="lesson-item"
-                >
-                  <el-input
-                    v-model="lesson.title"
-                    placeholder="输入课时标题"
-                    class="lesson-title-input"
-                    :disabled="loading"
-                  />
+
+              <!-- 课时列表 -->
+              <div v-if="chapter.lessons && chapter.lessons.length > 0" class="lessons-list">
+                <div v-for="(lesson, lessonIndex) in chapter.lessons" :key="lesson.id" class="lesson-item">
+                  <div class="lesson-info">
+                    <span class="lesson-title">{{ lesson.title }}</span>
+                    <el-tag size="small" :type="getLessonTypeTag(lesson.type)">{{ getLessonTypeText(lesson.type) }}</el-tag>
+                    <span v-if="lesson.duration" class="lesson-duration">{{ formatDuration(lesson.duration) }}</span>
+                    <el-tag v-if="lesson.is_free" size="small" type="success" effect="plain">免费</el-tag>
+                  </div>
                   <div class="lesson-actions">
-                    <el-button
-                      v-if="lessonIndex > 0"
-                      type="text"
-                      size="small"
-                      @click="moveLessonUp(sectionIndex, lessonIndex)"
-                      :disabled="loading"
-                    >
-                      <el-icon><ArrowUp /></el-icon> 上移
+                    <el-button type="text" size="small" @click="editLesson(chapterIndex, lessonIndex)">
+                      <el-icon><Edit /></el-icon> 编辑
                     </el-button>
-                    <el-button
-                      v-if="lessonIndex < section.lessons.length - 1"
-                      type="text"
-                      size="small"
-                      @click="moveLessonDown(sectionIndex, lessonIndex)"
-                      :disabled="loading"
-                    >
-                      <el-icon><ArrowDown /></el-icon> 下移
-                    </el-button>
-                    <el-button
-                      type="text"
-                      size="small"
-                      @click="removeLesson(sectionIndex, lessonIndex)"
-                      :disabled="loading"
-                    >
+                    <el-button type="text" size="small" @click="deleteLesson(chapter.id, lesson.id)" :loading="deletingLessonId === lesson.id">
                       <el-icon><Delete /></el-icon> 删除
                     </el-button>
                   </div>
                 </div>
-                <el-button
-                  type="primary"
-                  size="small"
-                  @click="addLesson(sectionIndex)"
-                  class="add-lesson-btn"
-                  :disabled="loading"
-                >
+              </div>
+
+              <!-- 添加课时按钮 -->
+              <div class="add-lesson-section">
+                <el-button type="success" size="small" @click="addLesson(chapter.id, chapterIndex)">
                   <el-icon><Plus /></el-icon> 添加课时
                 </el-button>
               </div>
             </div>
-            <el-button
-              type="primary"
-              size="small"
-              @click="addSection"
-              class="add-section-btn"
-              :disabled="loading"
-            >
-              <el-icon><Plus /></el-icon> 添加章节
-            </el-button>
           </div>
         </el-card>
       </div>
     </div>
+
+    <!-- 章节编辑对话框 -->
+    <el-dialog
+      v-model="chapterDialogVisible"
+      :title="editingChapterIndex === -1 ? '添加章节' : '编辑章节'"
+      width="600px"
+      :close-on-click-modal="false"
+    >
+      <el-form :model="chapterForm" ref="chapterFormRef" :rules="chapterRules" label-width="100px">
+        <el-form-item label="章节标题" prop="title">
+          <el-input v-model="chapterForm.title" placeholder="请输入章节标题" maxlength="100" show-word-limit />
+        </el-form-item>
+        <el-form-item label="章节描述" prop="description">
+          <el-input
+            v-model="chapterForm.description"
+            type="textarea"
+            placeholder="请输入章节描述"
+            rows="4"
+            maxlength="500"
+            show-word-limit
+          />
+        </el-form-item>
+        <el-form-item label="排序序号" prop="sort_order">
+          <el-input-number v-model="chapterForm.sort_order" :min="1" :max="1000" />
+          <span class="form-tip">数字越小排序越靠前</span>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="chapterDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="saveChapter" :loading="savingChapter">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 课时编辑对话框 -->
+    <el-dialog
+      v-model="lessonDialogVisible"
+      :title="editingLessonIndex === -1 ? '添加课时' : '编辑课时'"
+      width="700px"
+      :close-on-click-modal="false"
+    >
+      <el-form :model="lessonForm" ref="lessonFormRef" :rules="lessonRules" label-width="100px">
+        <el-form-item label="课时标题" prop="title">
+          <el-input v-model="lessonForm.title" placeholder="请输入课时标题" maxlength="100" show-word-limit />
+        </el-form-item>
+        <el-form-item label="课时类型" prop="type">
+          <el-select v-model="lessonForm.type" placeholder="请选择课时类型">
+            <el-option label="视频" value="video"></el-option>
+            <el-option label="文档" value="document"></el-option>
+            <el-option label="测验" value="quiz"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="课时描述" prop="description">
+          <el-input
+            v-model="lessonForm.description"
+            type="textarea"
+            placeholder="请输入课时描述"
+            rows="3"
+            maxlength="300"
+            show-word-limit
+          />
+        </el-form-item>
+        <el-form-item label="视频URL" v-if="lessonForm.type === 'video'">
+          <el-input v-model="lessonForm.video_url" placeholder="请输入视频URL或上传视频文件" />
+        </el-form-item>
+        <el-form-item label="文档URL" v-if="lessonForm.type === 'document'">
+          <el-input v-model="lessonForm.document_url" placeholder="请输入文档URL或上传文档文件" />
+        </el-form-item>
+        <el-form-item label="测验内容" v-if="lessonForm.type === 'quiz'">
+          <el-input
+            v-model="lessonForm.content"
+            type="textarea"
+            placeholder="请输入测验内容(JSON格式)"
+            rows="4"
+          />
+          <span class="form-tip">例如: {"questions": [{"question": "问题1", "options": ["A", "B", "C"], "answer": 0}]}</span>
+        </el-form-item>
+        <el-form-item label="时长(秒)" prop="duration">
+          <el-input-number v-model="lessonForm.duration" :min="1" :max="36000" />
+          <span class="form-tip">视频或文档的时长，单位为秒</span>
+        </el-form-item>
+        <el-form-item label="排序序号" prop="sort_order">
+          <el-input-number v-model="lessonForm.sort_order" :min="1" :max="1000" />
+        </el-form-item>
+        <el-form-item label="免费试听">
+          <el-switch v-model="lessonForm.is_free" active-text="是" inactive-text="否" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="lessonDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="saveLesson" :loading="savingLesson">确定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { Upload, ArrowUp, ArrowDown, Delete, Plus } from '@element-plus/icons-vue'
-import { ElMessage, ElForm, ElLoading } from 'element-plus'
+import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
-import { courseAPI } from '@/api/course'
-import { fileAPI } from '@/api/file'
+import {
+  Plus,
+  Edit,
+  Delete,
+  Refresh,
+  Upload,
+  ArrowUp,
+  ArrowDown
+} from '@element-plus/icons-vue'
+import {
+  courseAPI,
+  type CreateChapterParams,
+  type UpdateChapterParams,
+  type CreateLessonParams,
+  type UpdateLessonParams,
+  type Chapter,
+  type Lesson
+} from '@/api/course'
 
-
-declare interface CourseForm {
-  title: string
-  category: string
-  level: string
-  price: number
-  image: string
-  description: string
-  detail: string
-  status: string
-  outline: CourseSection[]
-}
-
-declare interface CourseSection {
-  title: string
-  lessons: CourseLesson[]
-}
-
-declare interface CourseLesson {
-  title: string
-}
-
-declare interface UploadFile {
-  uid: string
-  name: string
-  url?: string
-  raw?: File
-}
-
-declare interface Category {
-  id: number
-  name: string
-}
-
-const router = useRouter()
+// 路由和状态
 const route = useRoute()
-const courseId = computed(() => route.params.id as string | undefined)
-const courseForm = reactive<CourseForm>({
+const router = useRouter()
+const courseId = computed(() => route.params.id as string)
+
+// 表单引用
+const courseFormRef = ref()
+const chapterFormRef = ref()
+const lessonFormRef = ref()
+
+// 状态变量
+const loading = ref(false)
+const loadingChapters = ref(false)
+const savingChapter = ref(false)
+const savingLesson = ref(false)
+const deletingChapterId = ref<number | null>(null)
+const deletingLessonId = ref<number | null>(null)
+const errorMessage = ref('')
+
+// 数据
+const categories = ref<Array<{ id: number; name: string }>>([])
+const chapters = ref<Chapter[]>([])
+
+// 课程表单
+const courseForm = reactive({
+  id: 0,
   title: '',
   category: '',
-  level: '',
+  level: 'beginner',
   price: 0,
-  image: '',
+  original_price: 0,
+  cover_image: '',
   description: '',
   detail: '',
   status: 'draft',
-  outline: [
-    {
-      title: '第一章',
-      lessons: [
-        { title: '第一节' }
-      ]
-    }
-  ]
+  outline: [] as Array<{ title: string; lessons: Array<{ title: string }> }>
 })
-const fileList = ref<UploadFile[]>([])
-const courseFormRef = ref<InstanceType<typeof ElForm>>()
-const loading = ref(false)
-const errorMessage = ref('')
-const categories = ref<Category[]>([])
+
+// 章节表单
+const chapterForm = reactive({
+  title: '',
+  description: '',
+  sort_order: 1,
+  course_id: 0
+})
+
+// 课时表单
+const lessonForm = reactive({
+  title: '',
+  type: 'video' as 'video' | 'document' | 'quiz',
+  description: '',
+  video_url: '',
+  document_url: '',
+  content: '',
+  duration: 0,
+  sort_order: 1,
+  is_free: false,
+  chapter_id: 0
+})
+
+// 对话框状态
+const chapterDialogVisible = ref(false)
+const lessonDialogVisible = ref(false)
+const editingChapterIndex = ref(-1)
+const editingLessonIndex = ref(-1)
+const editingChapterId = ref(0)
+
+// 表单验证规则
+const courseRules = {
+  title: [
+    { required: true, message: '请输入课程名称', trigger: 'blur' },
+    { min: 2, max: 100, message: '课程名称长度在 2 到 100 个字符', trigger: 'blur' }
+  ],
+  category: [{ required: true, message: '请选择课程分类', trigger: 'change' }],
+  level: [{ required: true, message: '请选择课程难度', trigger: 'change' }],
+  price: [
+    { required: true, message: '请输入课程价格', trigger: 'blur' },
+    { type: 'number', min: 0, message: '价格必须大于等于0', trigger: 'blur' },
+    // {
+    //   validator: (value: number) => value <= courseForm.original_price,
+    //   message: '价格应该小于等于原价',
+    //   trigger: 'blur'
+    // },
+    // {
+    //   validator: (value: number) => value >= 0,
+    //   message: '价格不能为负数',
+    //   trigger: 'blur'
+    // }
+  ],
+  original_price: [
+    // { type: 'number', min: 0, message: '原价必须大于等于0', trigger: 'blur' },
+    // {
+    //   validator: (value: number) => value >= 0,
+    //   message: '原价不能为负数',
+    //   trigger: 'blur'
+    // }
+  ],
+  cover_image: [{ required: true, message: '请上传课程封面', trigger: 'change' }],
+  description: [
+    { required: true, message: '请输入课程简介', trigger: 'blur' },
+    { min: 10, max: 500, message: '课程简介长度在 10 到 500 个字符', trigger: 'blur' }
+  ],
+  detail: [{ required: true, message: '请输入课程详情', trigger: 'blur' }],
+  status: [{ required: true, message: '请选择课程状态', trigger: 'change' }]
+}
+
+const chapterRules = {
+  title: [
+    { required: true, message: '请输入章节标题', trigger: 'blur' },
+    { min: 2, max: 100, message: '章节标题长度在 2 到 100 个字符', trigger: 'blur' }
+  ],
+  description: [
+    { required: true, message: '请输入章节描述', trigger: 'blur' },
+    { min: 5, max: 500, message: '章节描述长度在 5 到 500 个字符', trigger: 'blur' }
+  ],
+  sort_order: [
+    { required: true, message: '请输入排序序号', trigger: 'blur' },
+    { type: 'number', min: 1, max: 1000, message: '排序序号必须在 1 到 1000 之间', trigger: 'blur' }
+  ]
+}
+
+const lessonRules = {
+  title: [
+    { required: true, message: '请输入课时标题', trigger: 'blur' },
+    { min: 2, max: 100, message: '课时标题长度在 2 到 100 个字符', trigger: 'blur' }
+  ],
+  type: [{ required: true, message: '请选择课时类型', trigger: 'change' }],
+  duration: [
+    { required: true, message: '请输入时长', trigger: 'blur' },
+    { type: 'number', min: 1, max: 36000, message: '时长必须在 1 到 36000 秒之间', trigger: 'blur' }
+  ],
+  sort_order: [
+    { required: true, message: '请输入排序序号', trigger: 'blur' },
+    { type: 'number', min: 1, max: 1000, message: '排序序号必须在 1 到 1000 之间', trigger: 'blur' }
+  ]
+}
+
+// 编辑器配置
 const editorOptions = {
   theme: 'snow',
   modules: {
     toolbar: [
       ['bold', 'italic', 'underline', 'strike'],
+      ['blockquote', 'code-block'],
+      [{ header: 1 }, { header: 2 }],
+      [{ list: 'ordered' }, { list: 'bullet' }],
+      [{ script: 'sub' }, { script: 'super' }],
+      [{ indent: '-1' }, { indent: '+1' }],
+      [{ direction: 'rtl' }],
+      [{ size: ['small', false, 'large', 'huge'] }],
+      [{ header: [1, 2, 3, 4, 5, 6, false] }],
       [{ color: [] }, { background: [] }],
       [{ font: [] }],
       [{ align: [] }],
-      ['link', 'image'],
-      ['clean']
+      ['clean'],
+      ['link', 'image', 'video']
     ]
   }
 }
 
-// 验证规则
-const courseRules = {
-  title: [{ required: true, message: '请输入课程名称', trigger: 'blur' }],
-  category: [{ required: true, message: '请选择课程分类', trigger: 'change' }],
-  level: [{ required: true, message: '请选择课程难度', trigger: 'change' }],
-  // price: [
-  //   { required: true, message: '请输入课程价格', trigger: 'blur' },
-  //   { type: 'number', message: '请输入有效的数字', trigger: 'blur' },
-  //   { min: 0, message: '价格不能为负数', trigger: 'blur' }
-  // ],
-  description: [{ required: true, message: '请输入课程简介', trigger: 'blur' }],
-  detail: [{ required: true, message: '请输入课程详情', trigger: 'blur' }]
+// 文件上传处理
+const fileList = ref([])
+const handleImageChange = (file: any) => {
+  const isImage = file.raw.type.startsWith('image/')
+  const isLt2M = file.raw.size / 1024 / 1024 < 2
+
+  if (!isImage) {
+    ElMessage.error('只能上传图片文件!')
+    return false
+  }
+  if (!isLt2M) {
+    ElMessage.error('图片大小不能超过 2MB!')
+    return false
+  }
+
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    courseForm.cover_image = e.target?.result as string
+  }
+  reader.readAsDataURL(file.raw)
+  return false
 }
 
-// 上传文件到服务器
-const uploadFile = async (file: File): Promise<string> => {
+// 加载课程详情
+const loadCourseDetail = async () => {
+  if (!courseId.value || courseId.value === 'new') return
+
   loading.value = true
   try {
-    const formData = new FormData()
-    formData.append('file', file)
-    formData.append('type', 'course_cover')
-
-    const response = await fileAPI.upload(formData)
-
+    const response = await courseAPI.getCourseDetail(Number(courseId.value))
+    const course = response.data
+    console.info('course', course)
+    // 填充课程表单
+    Object.assign(courseForm, {
+      title: course.title,
+      category: course.category_id.toString(),
+      level: course.level.toString(),
+      price: course.price,
+      original_price: course.original_price,
+      cover_image: course.cover_image,
+      description: course.description,
+      detail: typeof course.detail === 'string' ? course.detail : JSON.stringify(course.detail ?? ''),
+      status: course.status
+    })
+    
+    // 加载章节数据
+    await loadChapters()
+    
+    ElMessage.success('课程信息加载成功')
+  } catch (error: any) {
+    errorMessage.value = error.message || '加载课程信息失败'
+    ElMessage.error(errorMessage.value)
+  } finally {
     loading.value = false
-    return response.data.url
-  } catch (error) {
-    loading.value = false
-    errorMessage.value = '文件上传失败，请重试'
-    throw error
   }
 }
 
-// 处理图片上传
-const handleImageChange = async (file: UploadFile) => {
+// 加载章节数据
+const loadChapters = async () => {
+  if (!courseId.value || courseId.value === 'new') return
+
+  loadingChapters.value = true
   try {
-    if (file.raw) {
-      // 上传文件到服务器
-      const imageUrl = await uploadFile(file.raw)
-      courseForm.image = imageUrl
-      fileList.value = [file]
-    }
-  } catch (error) {
-    console.error('图片上传失败:', error)
+    const response = await courseAPI.getCourseChapters(Number(courseId.value))
+    chapters.value = response.data || []
+    
+    // 确保每个章节都有lessons数组
+    chapters.value.forEach(chapter => {
+      if (!chapter.lessons) {
+        chapter.lessons = []
+      }
+    })
+    
+    ElMessage.success('章节数据加载成功')
+  } catch (error: any) {
+    errorMessage.value = error.message || '加载章节数据失败'
+    ElMessage.error(errorMessage.value)
+  } finally {
+    loadingChapters.value = false
+  }
+}
+
+// 刷新章节数据
+const refreshChapters = async () => {
+  await loadChapters()
+}
+
+// 获取课程分类
+const loadCategories = async () => {
+  try {
+    const response = await courseAPI.getCourseCategories()
+    categories.value = response.data?.list || []
+  } catch (error: any) {
+    ElMessage.error('加载课程分类失败: ' + error.message)
   }
 }
 
 // 提交课程表单
 const submitCourseForm = async () => {
-  loading.value = true
   try {
-    await courseFormRef.value?.validate()
-
-    // 处理课程大纲格式
-    const formattedOutline = courseForm.outline.map((section, index) => ({
-      title: section.title,
-      sort_order: index + 1,
-      lessons: section.lessons.map((lesson, lessonIndex) => ({
-        title: lesson.title,
-        sort_order: lessonIndex + 1,
-        duration: 0 // 默认时长
-      }))
-    }))
-
-    // 准备提交数据
-    const submitData = {
-      title: courseForm.title,
-      description: courseForm.description,
-      detail: courseForm.detail,
-      price: courseForm.price,
-      cover_image: courseForm.image,
-      category_id: parseInt(courseForm.category),
-      status: courseForm.status,
-      outline: formattedOutline
-    }
-
-    // 调用API提交或更新课程
-    if (courseId.value) {
-      await courseAPI.updateCourse({
-        id: Number(courseId.value),
-        ...submitData
-      })
+    await courseFormRef.value.validate()
+    
+    loading.value = true
+    let response
+    
+    if (courseId.value && courseId.value !== 'new') {
+      // 更新课程
+      courseForm.id = Number(courseId.value)
+      courseForm.detail = typeof courseForm.detail === 'string' ? courseForm.detail : JSON.stringify(courseForm.detail)
+      response = await courseAPI.updateCourse(courseForm)
       ElMessage.success('课程更新成功')
     } else {
-      await courseAPI.createCourseExt(submitData)
+      // 创建新课程
+      response = await courseAPI.createCourse({
+        title: courseForm.title,
+        category_id: Number(courseForm.category),
+        level: courseForm.level,
+        original_price: courseForm.original_price,
+        price: courseForm.price,
+        cover_image: courseForm.cover_image,
+        description: courseForm.description,
+        detail: typeof courseForm.detail === 'string' ? courseForm.detail : JSON.stringify(courseForm.detail),
+        status: courseForm.status
+      })
       ElMessage.success('课程创建成功')
+      
+      // 跳转到编辑页面
+      router.push(`/teacher/courses/edit/${response.data.id}`)
+      return
     }
-
-    router.push('/teacher/courses')
-  } catch (error) {
-    console.error('提交课程失败:', error)
-    errorMessage.value = courseId.value ? '更新课程失败，请检查表单数据并重试' : '提交课程失败，请检查表单数据并重试'
+    
+  } catch (error: any) {
+    errorMessage.value = error.message || '操作失败'
+    ElMessage.error(errorMessage.value)
   } finally {
     loading.value = false
   }
@@ -395,163 +608,293 @@ const submitCourseForm = async () => {
 
 // 重置课程表单
 const resetCourseForm = () => {
-  courseFormRef.value?.resetFields()
-  courseForm.outline = [
-    {
-      title: '第一章',
-      lessons: [
-        { title: '第一节' }
-      ]
-    }
-  ]
-  fileList.value = []
-  errorMessage.value = ''
+  router.push('/teacher/courses')
 }
 
-// 获取课程分类
-const fetchCategories = async () => {
+// 章节操作
+const addChapter = () => {
+  editingChapterIndex.value = -1
+  Object.assign(chapterForm, {
+    title: '',
+    description: '',
+    sort_order: chapters.value.length + 1,
+    course_id: Number(courseId.value)
+  })
+  chapterDialogVisible.value = true
+}
+
+const editChapter = (index: number) => {
+  editingChapterIndex.value = index
+  const chapter = chapters.value[index]
+  Object.assign(chapterForm, {
+    title: chapter.title,
+    description: chapter.description || '',
+    sort_order: chapter.sort_order,
+    course_id: Number(courseId.value),
+    id: chapter.id
+  })
+  chapterDialogVisible.value = true
+}
+
+const saveChapter = async () => {
   try {
-    const response = await courseAPI.getCourseCategories()
-    categories.value = response.data.list
-  } catch (error) {
-    console.error('获取课程分类失败:', error)
-    errorMessage.value = '获取课程分类失败，请刷新页面重试'
+    await chapterFormRef.value.validate()
+    
+    savingChapter.value = true
+    
+    if (editingChapterIndex.value === -1) {
+      // 创建新章节
+      const response = await courseAPI.createChapter({
+        title: chapterForm.title,
+        description: chapterForm.description,
+        sort_order: chapterForm.sort_order,
+        course_id: Number(courseId.value)
+      } as CreateChapterParams)
+      
+      chapters.value.push({
+        ...response.data,
+        lessons: []
+      })
+      ElMessage.success('章节创建成功')
+    } else {
+      // 更新章节
+      const response = await courseAPI.updateChapter({
+        id: chapterForm.id,
+        title: chapterForm.title,
+        description: chapterForm.description,
+        sort_order: chapterForm.sort_order,
+        course_id: Number(courseId.value)
+      } as UpdateChapterParams)
+      
+      chapters.value[editingChapterIndex.value] = {
+        ...chapters.value[editingChapterIndex.value],
+        ...response.data
+      }
+      ElMessage.success('章节更新成功')
+    }
+    
+    chapterDialogVisible.value = false
+  } catch (error: any) {
+    ElMessage.error(error.message || '操作失败')
+  } finally {
+    savingChapter.value = false
   }
 }
 
-// 组件挂载时获取课程分类和课程数据
-onMounted(() => {
-  fetchCategories()
-  if (courseId.value) {
-    fetchCourseData()
+const deleteChapter = async (chapterId: number) => {
+  try {
+    await ElMessageBox.confirm('确定要删除这个章节吗？章节下的所有课时也会被删除。', '确认删除', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    
+    deletingChapterId.value = chapterId
+    await courseAPI.deleteChapter(Number(courseId.value), chapterId)
+    
+    // 从列表中移除
+    const index = chapters.value.findIndex(c => c.id === chapterId)
+    if (index > -1) {
+      chapters.value.splice(index, 1)
+    }
+    
+    ElMessage.success('章节删除成功')
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || '删除失败')
+    }
+  } finally {
+    deletingChapterId.value = null
+  }
+}
+
+// 课时操作
+const addLesson = (chapterId: number, chapterIndex: number) => {
+  editingLessonIndex.value = -1
+  editingChapterId.value = chapterId
+  editingChapterIndex.value = chapterIndex
+  
+  Object.assign(lessonForm, {
+    title: '',
+    type: 'video',
+    description: '',
+    video_url: '',
+    document_url: '',
+    content: '',
+    duration: 0,
+    sort_order: (chapters.value[chapterIndex]?.lessons?.length || 0) + 1,
+    is_free: false,
+    chapter_id: chapterId
+  })
+  lessonDialogVisible.value = true
+}
+
+const editLesson = (chapterIndex: number, lessonIndex: number) => {
+  const chapter = chapters.value[chapterIndex]
+  const lesson = chapter.lessons![lessonIndex]
+  
+  editingLessonIndex.value = lessonIndex
+  editingChapterIndex.value = chapterIndex
+  editingChapterId.value = chapter.id
+  
+  Object.assign(lessonForm, {
+    title: lesson.title,
+    type: lesson.type,
+    description: lesson.description || '',
+    video_url: lesson.video_url || '',
+    document_url: lesson.document_url || '',
+    content: lesson.content || '',
+    duration: lesson.duration || 0,
+    sort_order: lesson.sort_order,
+    is_free: lesson.is_free || false,
+    chapter_id: chapter.id,
+    id: lesson.id
+  })
+  lessonDialogVisible.value = true
+}
+
+const saveLesson = async () => {
+  try {
+    await lessonFormRef.value.validate()
+    
+    savingLesson.value = true
+    
+    if (editingLessonIndex.value === -1) {
+      // 创建新课时
+      const response = await courseAPI.createLesson({
+        title: lessonForm.title,
+        type: lessonForm.type,
+        description: lessonForm.description,
+        video_url: lessonForm.video_url,
+        document_url: lessonForm.document_url,
+        content: lessonForm.content,
+        duration: lessonForm.duration,
+        sort_order: lessonForm.sort_order,
+        is_free: lessonForm.is_free,
+        chapter_id: lessonForm.chapter_id
+      } as CreateLessonParams)
+      
+      // 添加到对应章节
+      if (chapters.value[editingChapterIndex.value]) {
+        if (!chapters.value[editingChapterIndex.value].lessons) {
+          chapters.value[editingChapterIndex.value].lessons = []
+        }
+        chapters.value[editingChapterIndex.value].lessons!.push(response.data)
+      }
+      ElMessage.success('课时创建成功')
+    } else {
+      // 更新课时
+      const response = await courseAPI.updateLesson({
+        id: lessonForm.id,
+        title: lessonForm.title,
+        type: lessonForm.type,
+        description: lessonForm.description,
+        video_url: lessonForm.video_url,
+        document_url: lessonForm.document_url,
+        content: lessonForm.content,
+        duration: lessonForm.duration,
+        sort_order: lessonForm.sort_order,
+        is_free: lessonForm.is_free,
+        chapter_id: lessonForm.chapter_id
+      } as UpdateLessonParams)
+      
+      // 更新到对应章节
+      if (chapters.value[editingChapterIndex.value]) {
+        chapters.value[editingChapterIndex.value].lessons![editingLessonIndex.value] = response.data
+      }
+      ElMessage.success('课时更新成功')
+    }
+    
+    lessonDialogVisible.value = false
+  } catch (error: any) {
+    ElMessage.error(error.message || '操作失败')
+  } finally {
+    savingLesson.value = false
+  }
+}
+
+const deleteLesson = async (chapterId: number, lessonId: number) => {
+  try {
+    await ElMessageBox.confirm('确定要删除这个课时吗？', '确认删除', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    
+    deletingLessonId.value = lessonId
+    await courseAPI.deleteLesson(chapterId, lessonId)
+    
+    // 从对应章节中移除
+    const chapterIndex = chapters.value.findIndex(c => c.id === chapterId)
+    if (chapterIndex > -1 && chapters.value[chapterIndex].lessons) {
+      const lessonIndex = chapters.value[chapterIndex].lessons!.findIndex(l => l.id === lessonId)
+      if (lessonIndex > -1) {
+        chapters.value[chapterIndex].lessons!.splice(lessonIndex, 1)
+      }
+    }
+    
+    ElMessage.success('课时删除成功')
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || '删除失败')
+    }
+  } finally {
+    deletingLessonId.value = null
+  }
+}
+
+// 工具函数
+const getLessonTypeText = (type: string) => {
+  const typeMap: Record<string, string> = {
+    video: '视频',
+    document: '文档',
+    quiz: '测验'
+  }
+  return typeMap[type] || type
+}
+
+const getLessonTypeTag = (type: string) => {
+  const tagMap: Record<string, string> = {
+    video: 'primary',
+    document: 'success',
+    quiz: 'warning'
+  }
+  return tagMap[type] || 'info'
+}
+
+const formatDuration = (seconds: number) => {
+  if (seconds < 60) {
+    return `${seconds}秒`
+  } else if (seconds < 3600) {
+    return `${Math.floor(seconds / 60)}分${seconds % 60}秒`
+  } else {
+    const hours = Math.floor(seconds / 3600)
+    const minutes = Math.floor((seconds % 3600) / 60)
+    const secs = seconds % 60
+    return `${hours}时${minutes}分${secs}秒`
+  }
+}
+
+// 监听课程ID变化
+watch(courseId, (newId) => {
+  if (newId && newId !== 'new') {
+    loadCourseDetail()
   }
 })
 
-// 添加章节
-const addSection = () => {
-  courseForm.outline.push({
-    title: `第${courseForm.outline.length + 1}章`,
-    lessons: [
-      { title: '第一节' }
-    ]
-  })
-}
-
-// 删除章节
-const removeSection = (index: number) => {
-  if (courseForm.outline.length > 1) {
-    courseForm.outline.splice(index, 1)
-  } else {
-    ElMessage.warning('至少保留一个章节')
+// 初始化
+onMounted(() => {
+  loadCategories()
+  if (courseId.value && courseId.value !== 'new') {
+    loadCourseDetail()
   }
-}
-
-// 上移章节
-const moveSectionUp = (index: number) => {
-  if (index > 0) {
-    const temp = courseForm.outline[index]
-    courseForm.outline[index] = courseForm.outline[index - 1]
-    courseForm.outline[index - 1] = temp
-  }
-}
-
-// 下移章节
-const moveSectionDown = (index: number) => {
-  if (index < courseForm.outline.length - 1) {
-    const temp = courseForm.outline[index]
-    courseForm.outline[index] = courseForm.outline[index + 1]
-    courseForm.outline[index + 1] = temp
-  }
-}
-
-// 添加课时
-const addLesson = (sectionIndex: number) => {
-  const section = courseForm.outline[sectionIndex]
-  section.lessons.push({
-    title: `第${section.lessons.length + 1}节`
-  })
-}
-
-// 删除课时
-const removeLesson = (sectionIndex: number, lessonIndex: number) => {
-  const section = courseForm.outline[sectionIndex]
-  if (section.lessons.length > 1) {
-    section.lessons.splice(lessonIndex, 1)
-  } else {
-    ElMessage.warning('每个章节至少保留一个课时')
-  }
-}
-
-// 上移课时
-const moveLessonUp = (sectionIndex: number, lessonIndex: number) => {
-  const section = courseForm.outline[sectionIndex]
-  if (lessonIndex > 0) {
-    const temp = section.lessons[lessonIndex]
-    section.lessons[lessonIndex] = section.lessons[lessonIndex - 1]
-    section.lessons[lessonIndex - 1] = temp
-  }
-}
-
-// 下移课时
-const moveLessonDown = (sectionIndex: number, lessonIndex: number) => {
-  const section = courseForm.outline[sectionIndex]
-  if (lessonIndex < section.lessons.length - 1) {
-    const temp = section.lessons[lessonIndex]
-    section.lessons[lessonIndex] = section.lessons[lessonIndex + 1]
-    section.lessons[lessonIndex + 1] = temp
-  }
-}
-
-// 加载课程数据
-const fetchCourseData = async () => {
-  if (!courseId.value) return
-
-  loading.value = true
-  try {
-    const response = await courseAPI.getCourseDetail(Number(courseId.value))
-    const course = response.data
-
-    // 填充课程基本信息
-    courseForm.title = course.title
-    courseForm.category = course.category_id.toString()
-    courseForm.level = course.level
-    courseForm.price = course.price
-    courseForm.image = course.cover_image
-    courseForm.description = course.description
-    courseForm.detail = course.detail
-    courseForm.status = course.status
-
-    // 处理课程大纲
-    if (course.outline && Array.isArray(course.outline)) {
-      courseForm.outline = course.outline.map(section => ({
-        title: section.title,
-        lessons: section.lessons.map(lesson => ({
-          title: lesson.title
-        }))
-      }))
-    }
-
-    // 设置文件列表
-    if (courseForm.image) {
-      fileList.value = [{
-        uid: Date.now().toString(),
-        name: 'cover.jpg',
-        url: courseForm.image
-      }]
-    }
-  } catch (error) {
-    console.error('获取课程数据失败:', error)
-    errorMessage.value = '获取课程数据失败，请刷新页面重试'
-  } finally {
-    loading.value = false
-  }
-}
+})
 </script>
 
-<style lang="scss" scoped>
+<style scoped>
 .create-course-page {
   min-height: 100vh;
-  background-color: #f5f7fa;
+  background-color: #f5f5f5;
   padding: 20px 0;
 }
 
@@ -562,186 +905,247 @@ const fetchCourseData = async () => {
 }
 
 .page-header {
+  text-align: center;
   margin-bottom: 30px;
+}
 
-  h1 {
-    font-size: 2rem;
-    color: #303133;
-    margin-bottom: 10px;
-  }
+.page-header h1 {
+  font-size: 32px;
+  color: #333;
+  margin-bottom: 10px;
+}
 
-  p {
-    font-size: 1.1rem;
-    color: #606266;
-  }
+.page-header p {
+  font-size: 16px;
+  color: #666;
 }
 
 .course-form-container {
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  padding: 20px;
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-/* 加载状态样式 */
-.loading-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(255, 255, 255, 0.8);
+.course-card,
+.chapters-card {
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+}
+
+.course-form {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.upload-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.avatar-uploader {
+  border: 2px dashed #d9d9d9;
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s;
+}
+
+.avatar-uploader:hover {
+  border-color: #409eff;
+}
+
+.upload-image {
+  width: 300px;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.upload-placeholder {
+  width: 300px;
+  height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #8c939d;
+}
+
+.upload-icon {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.upload-text {
+  font-size: 14px;
+}
+
+.upload-tip {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #666;
+}
+
+.editor-container {
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+}
+
+.quill-editor {
+  min-height: 200px;
+}
+
+.loading-container,
+.loading-chapters {
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 100;
-  border-radius: 8px;
+  padding: 40px;
 }
 
-/* 错误提示样式 */
 .error-message {
   margin-bottom: 20px;
 }
 
-.course-card,
-.outline-card {
-  margin-bottom: 20px;
-}
-
-.course-form {
-  margin-top: 20px;
-}
-
-.upload-container {
-  width: 100%;
-
-  .upload-image {
-    width: 300px;
-    height: 150px;
-    object-fit: cover;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-
-  .upload-placeholder {
-    width: 300px;
-    height: 150px;
-    border: 1px dashed #dcdcdc;
-    border-radius: 4px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: border-color 0.3s;
-
-    &:hover {
-      border-color: #409eff;
-    }
-
-    .upload-icon {
-      font-size: 24px;
-      color: #dcdcdc;
-      margin-bottom: 10px;
-    }
-
-    .upload-text {
-      color: #909399;
-    }
-  }
-
-  .upload-tip {
-    margin-top: 10px;
-    font-size: 0.8rem;
-    color: #909399;
-  }
-}
-
-.editor-container {
-  width: 100%;
-  min-height: 400px;
-  border: 1px solid #dcdcdc;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.quill-editor {
-  height: 100%;
-  min-height: 400px;
-}
-
-.outline-editor {
-  margin-top: 20px;
-}
-
-.section-item {
-  margin-bottom: 20px;
-  padding: 15px;
-  border: 1px solid #ebeef5;
-  border-radius: 4px;
-}
-
-.section-header {
+.chapters-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 15px;
-
-  .section-title-input {
-    width: 300px;
-  }
+  margin-bottom: 20px;
+  padding: 0 20px;
 }
 
-.section-actions {
+.empty-chapters {
+  text-align: center;
+  padding: 40px;
+}
+
+.chapters-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.chapter-item {
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  padding: 20px;
+  background-color: #fff;
+}
+
+.chapter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 15px;
+}
+
+.chapter-info h3 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  color: #303133;
+}
+
+.chapter-description {
+  margin: 0 0 10px 0;
+  color: #606266;
+  font-size: 14px;
+}
+
+.chapter-meta {
   display: flex;
   gap: 10px;
 }
 
-.lessons-container {
-  margin-left: 20px;
+.chapter-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.lessons-list {
+  margin-top: 15px;
+  margin-bottom: 15px;
 }
 
 .lesson-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
-  padding: 10px;
-  border: 1px dashed #ebeef5;
-  border-radius: 4px;
+  padding: 10px 15px;
+  margin-bottom: 8px;
+  background-color: #f5f7fa;
+  border-radius: 6px;
+}
 
-  .lesson-title-input {
-    width: 250px;
-  }
+.lesson-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lesson-title {
+  font-weight: 500;
+  color: #303133;
+}
+
+.lesson-duration {
+  color: #909399;
+  font-size: 12px;
 }
 
 .lesson-actions {
   display: flex;
-  gap: 10px;
+  gap: 5px;
 }
 
-.add-lesson-btn,
-.add-section-btn {
+.add-lesson-section {
   margin-top: 10px;
 }
 
+.form-tip {
+  margin-left: 10px;
+  color: #909399;
+  font-size: 12px;
+}
+
 @media (max-width: 768px) {
-  .section-header,
+  .container {
+    padding: 0 10px;
+  }
+  
+  .page-header h1 {
+    font-size: 24px;
+  }
+  
+  .course-form {
+    max-width: 100%;
+  }
+  
+  .upload-image,
+  .upload-placeholder {
+    width: 100%;
+    max-width: 300px;
+  }
+  
+  .chapter-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .chapter-actions {
+    margin-top: 10px;
+  }
+  
   .lesson-item {
     flex-direction: column;
-    align-items: stretch;
+    align-items: flex-start;
     gap: 10px;
   }
-
-  .section-title-input,
-  .lesson-title-input {
-    width: 100%;
-  }
-
-  .section-actions,
+  
   .lesson-actions {
-    justify-content: flex-end;
+    margin-top: 5px;
   }
 }
 </style>

@@ -74,6 +74,16 @@ const teacherRoutes = [
       role: 'teacher'
     }
   },
+  {
+    path: 'courses/new/content',
+    name: 'TeacherCreateCourseContent',
+    component: () => import('../views/teacher/CourseContent.vue'),
+    meta: { 
+      title: '创建课程内容',
+      requiresAuth: true,
+      role: 'teacher'
+    }
+  },
   
   // 学生管理
   {

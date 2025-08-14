@@ -61,6 +61,15 @@ courseRequest.interceptors.response.use(
 
 // 课程信息接口
 export interface Course {
+  CreatedAt: string
+  DeletedAt: string
+  ID: number
+  UpdatedAt: string
+  deleted_at: string
+  duration: number
+  end_date: string
+  level: string
+  start_date: string
   id: number
   title: string
   description: string
@@ -75,6 +84,7 @@ export interface Course {
   updated_at: string
   student_count?: number
   rating?: number
+  detail?: string
 }
 
 export interface Student {
@@ -98,11 +108,14 @@ export interface Review {
 }
 // 创建课程参数接口
 export interface CreateCourseParams {
+  id?: number
   title: string
   description: string
   price: number
+  level: string
+  status: string
+  detail?: string
   original_price?: number
-  teacher_id: number
   cover_image: string
   category_id: number
   tags?: string[]
@@ -120,6 +133,7 @@ export interface Chapter {
   title: string
   description: string
   sort_order: number
+  level: string
   created_at: string
   updated_at: string
   lessons?: Lesson[]
@@ -133,6 +147,10 @@ export interface Lesson {
   description?: string
   duration: number
   video_url?: string
+  document_url?: string
+  content?: string
+  type: 'video' | 'document' | 'quiz'
+  is_free: boolean
   sort_order: number
   created_at: string
   updated_at: string
@@ -142,12 +160,14 @@ export interface Lesson {
 export interface CreateChapterParams {
   course_id: number
   title: string
+  description: string
   sort_order: number
 }
 
 // 更新章节参数接口
 export interface UpdateChapterParams extends Partial<CreateChapterParams> {
   id: number
+  course_id: number
 }
 
 // 创建课时参数接口
@@ -157,6 +177,10 @@ export interface CreateLessonParams {
   description?: string
   duration: number
   video_url?: string
+  document_url?: string
+  content?: string
+  type: 'video' | 'document' | 'quiz'
+  is_free: boolean
   sort_order: number
 }
 
@@ -249,6 +273,7 @@ export const courseAPI = {
   },
   // 创建课程
   createCourse: (data: CreateCourseParams) => {
+    delete data.id
     return courseRequest<Course>({
       url: '/api/v1/courses',
       method: 'post',
@@ -354,7 +379,7 @@ export const courseAPI = {
   // 创建课程章节
   createChapter: (data: CreateChapterParams) => {
     return courseRequest<Chapter>({
-      url: `/api/v1/courses/${data.course_id}/chapters`,
+      url: `/api/v1/courses/${data.course_id}/chapter`,
       method: 'post',
       data
     })
@@ -363,9 +388,8 @@ export const courseAPI = {
   // 更新课程章节
   updateChapter: (data: UpdateChapterParams) => {
     const courseId = data.course_id
-    delete data.course_id
     return courseRequest<Chapter>({
-      url: `/api/v1/courses/${courseId}/schedules/${data.id}`,
+      url: `/api/v1/courses/${courseId}/chapter/${data.id}`,
       method: 'put',
       data
     })
@@ -375,7 +399,7 @@ export const courseAPI = {
   deleteChapter: (courseId: number, chapterId: number) => {
     return courseRequest(
       {
-        url: `/api/v1/courses/${courseId}/schedules/${chapterId}`,
+        url: `/api/v1/courses/${courseId}/chapter/${chapterId}`,
         method: 'delete'
       }
     )
@@ -384,7 +408,7 @@ export const courseAPI = {
   // 创建课时
   createLesson: (data: CreateLessonParams) => {
     return courseRequest<Lesson>({
-      url: `/api/v1/courses/schedules/${data.chapter_id}/lessons`,
+      url: `/api/v1/courses/chapter/${data.chapter_id}/lessons`,
       method: 'post',
       data
     })
@@ -393,9 +417,8 @@ export const courseAPI = {
   // 更新课时
   updateLesson: (data: UpdateLessonParams) => {
     const chapterId = data.chapter_id
-    delete data.chapter_id
     return courseRequest<Lesson>({
-      url: `/api/v1/courses/schedules/${chapterId}/lessons/${data.id}`,
+      url: `/api/v1/courses/chapter/${chapterId}/lessons/${data.id}`,
       method: 'put',
       data
     })
@@ -404,7 +427,7 @@ export const courseAPI = {
   // 获取教师收入
   getTeacherRevenue: (teacherId: number) => {
     return courseRequest<{ total_revenue: number, monthly_revenue: { [key: string]: number } }>({
-      url: `/api/v1/teachers/${teacherId}/revenue`,
+      url: `/api/v1/courses/teachers/${teacherId}/revenue`,
       method: 'get'
     })
   },
@@ -457,7 +480,7 @@ export const courseAPI = {
   deleteLesson: (chapterId: number, lessonId: number) => {
     return courseRequest(
       {
-        url: `/api/v1/courses/schedules/${chapterId}/lessons/${lessonId}`,
+        url: `/api/v1/courses/chapter/${chapterId}/lessons/${lessonId}`,
         method: 'delete'
       }
     )

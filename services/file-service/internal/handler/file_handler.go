@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
 	"github.com/edt-platform/service-edt-plat/services/file-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/file-service/internal/service"
+	"github.com/gin-gonic/gin"
 )
 
 // FileHandler 文件处理器
@@ -29,6 +29,7 @@ func (h *FileHandler) RegisterRoutes(router *gin.RouterGroup) {
 		// 公开路由
 		// 受保护路由
 		fileRoutes.Use(authMiddleware())
+		fileRoutes.POST("upload", h.UploadFile)
 		fileRoutes.POST("", h.UploadFile)
 		fileRoutes.POST("/batch", h.BatchUploadFiles)
 		fileRoutes.GET("/:id", h.GetFileByID)
@@ -114,28 +115,28 @@ func (h *FileHandler) BatchUploadFiles(c *gin.Context) {
 	}
 
 	// 准备上传请求
-var uploadRequests []service.FileUploadRequest
-for _, fileHeader := range files {
-	// 检查单个文件大小
-	if fileHeader.Size > maxFileSize.(int64) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "File size exceeds maximum limit: " + fileHeader.Filename})
-		return
-	}
+	var uploadRequests []service.FileUploadRequest
+	for _, fileHeader := range files {
+		// 检查单个文件大小
+		if fileHeader.Size > maxFileSize.(int64) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "File size exceeds maximum limit: " + fileHeader.Filename})
+			return
+		}
 
-	file, err := fileHeader.Open()
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to open file: " + err.Error()})
-		return
-	}
-	defer file.Close()
+		file, err := fileHeader.Open()
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to open file: " + err.Error()})
+			return
+		}
+		defer file.Close()
 
-	uploadRequests = append(uploadRequests, service.FileUploadRequest{
-		FileName:    fileHeader.Filename,
-		FileSize:    fileHeader.Size,
-		FileType:    fileHeader.Header.Get("Content-Type"),
-		FileContent: file,
-	})
-}
+		uploadRequests = append(uploadRequests, service.FileUploadRequest{
+			FileName:    fileHeader.Filename,
+			FileSize:    fileHeader.Size,
+			FileType:    fileHeader.Header.Get("Content-Type"),
+			FileContent: file,
+		})
+	}
 
 	// 调用服务层批量上传文件
 	result, err := h.fileService.BatchUploadFiles(c.Request.Context(), userID.(uint), uploadRequests)
@@ -194,9 +195,9 @@ func (h *FileHandler) GetUserFiles(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"files": files,
-		"total": total,
-		"page":  page,
+		"files":    files,
+		"total":    total,
+		"page":     page,
 		"pageSize": pageSize,
 	})
 }
