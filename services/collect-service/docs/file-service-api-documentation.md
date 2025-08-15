@@ -13,19 +13,19 @@
 
 ### 1. 上传文件
 - **方法**: POST
-- **路径**: `/messages`
+- **路径**: `/collects`
 - **描述**: 上传单个文件
 - **请求参数**:
-  - `message`: 要上传的文件 (multipart/form-data)
+  - `collect`: 要上传的文件 (multipart/form-data)
 - **响应格式**:
   ```json
   {
     "id": 1,
     "user_id": 1,
-    "message_name": "example.txt",
-    "message_path": "/uploads/example.txt",
-    "message_size": 1024,
-    "message_type": "text/plain",
+    "collect_name": "example.txt",
+    "collect_path": "/uploads/example.txt",
+    "collect_size": 1024,
+    "collect_type": "text/plain",
     "created_at": "2025-08-12T07:00:00+08:00",
     "updated_at": "2025-08-12T07:00:00+08:00",
     "deleted_at": null
@@ -39,23 +39,23 @@
 
 ### 2. 批量上传文件
 - **方法**: POST
-- **路径**: `/messages/batch`
+- **路径**: `/collects/batch`
 - **描述**: 批量上传多个文件
 - **请求参数**:
-  - `messages`: 要上传的文件列表 (multipart/form-data)
+  - `collects`: 要上传的文件列表 (multipart/form-data)
 - **响应格式**:
   ```json
   {
     "success_count": 2,
     "failed_count": 0,
-    "messages": [
+    "collects": [
       {
         "id": 1,
         "user_id": 1,
-        "message_name": "example1.txt",
-        "message_path": "/uploads/example1.txt",
-        "message_size": 1024,
-        "message_type": "text/plain",
+        "collect_name": "example1.txt",
+        "collect_path": "/uploads/example1.txt",
+        "collect_size": 1024,
+        "collect_type": "text/plain",
         "created_at": "2025-08-12T07:00:00+08:00",
         "updated_at": "2025-08-12T07:00:00+08:00",
         "deleted_at": null
@@ -63,10 +63,10 @@
       {
         "id": 2,
         "user_id": 1,
-        "message_name": "example2.txt",
-        "message_path": "/uploads/example2.txt",
-        "message_size": 2048,
-        "message_type": "text/plain",
+        "collect_name": "example2.txt",
+        "collect_path": "/uploads/example2.txt",
+        "collect_size": 2048,
+        "collect_type": "text/plain",
         "created_at": "2025-08-12T07:00:00+08:00",
         "updated_at": "2025-08-12T07:00:00+08:00",
         "deleted_at": null
@@ -82,7 +82,7 @@
 
 ### 3. 获取文件信息
 - **方法**: GET
-- **路径**: `/messages/{id}`
+- **路径**: `/collects/{id}`
 - **描述**: 根据 ID 获取文件信息
 - **路径参数**:
   - `id`: 文件 ID
@@ -91,10 +91,10 @@
   {
     "id": 1,
     "user_id": 1,
-    "message_name": "example.txt",
-    "message_path": "/uploads/example.txt",
-    "message_size": 1024,
-    "message_type": "text/plain",
+    "collect_name": "example.txt",
+    "collect_path": "/uploads/example.txt",
+    "collect_size": 1024,
+    "collect_type": "text/plain",
     "created_at": "2025-08-12T07:00:00+08:00",
     "updated_at": "2025-08-12T07:00:00+08:00",
     "deleted_at": null
@@ -109,7 +109,7 @@
 
 ### 4. 获取用户文件列表
 - **方法**: GET
-- **路径**: `/messages`
+- **路径**: `/collects`
 - **描述**: 获取当前用户的文件列表（分页）
 - **查询参数**:
   - `page`: 页码，默认为 1
@@ -117,14 +117,14 @@
 - **响应格式**:
   ```json
   {
-    "messages": [
+    "collects": [
       {
         "id": 1,
         "user_id": 1,
-        "message_name": "example.txt",
-        "message_path": "/uploads/example.txt",
-        "message_size": 1024,
-        "message_type": "text/plain",
+        "collect_name": "example.txt",
+        "collect_path": "/uploads/example.txt",
+        "collect_size": 1024,
+        "collect_type": "text/plain",
         "created_at": "2025-08-12T07:00:00+08:00",
         "updated_at": "2025-08-12T07:00:00+08:00",
         "deleted_at": null
@@ -142,21 +142,21 @@
 
 ### 5. 更新文件信息
 - **方法**: PUT
-- **路径**: `/messages/{id}`
+- **路径**: `/collects/{id}`
 - **描述**: 更新文件信息
 - **路径参数**:
   - `id`: 文件 ID
 - **请求体**:
   ```json
   {
-    "message_name": "new_example.txt",
-    "message_type": "application/pdf"
+    "collect_name": "new_example.txt",
+    "collect_type": "application/pdf"
   }
   ```
 - **响应格式**:
   ```json
   {
-    "message": "message updated successfully"
+    "collect": "collect updated successfully"
   }
   ```
 - **状态码**:
@@ -167,14 +167,14 @@
 
 ### 6. 删除文件
 - **方法**: DELETE
-- **路径**: `/messages/{id}`
+- **路径**: `/collects/{id}`
 - **描述**: 删除文件
 - **路径参数**:
   - `id`: 文件 ID
 - **响应格式**:
   ```json
   {
-    "message": "message deleted successfully"
+    "collect": "collect deleted successfully"
   }
   ```
 - **状态码**:
@@ -184,16 +184,16 @@
   - 500: 服务器错误
 
 ## 数据模型
-### message
+### collect
 ```go
-// message 定义文件模型
-type message struct {
+// collect 定义文件模型
+type collect struct {
     ID        uint           `gorm:"primarykey" json:"id"`
     UserID    uint           `gorm:"index:idx_user_id" json:"user_id"` // 关联用户
-    messageName  string         `gorm:"size:255;not null" json:"message_name"`
-    messagePath  string         `gorm:"size:1024;not null" json:"message_path"`
-    messageSize  int64          `json:"message_size"`
-    messageType  string         `gorm:"size:100" json:"message_type"`
+    collectName  string         `gorm:"size:255;not null" json:"collect_name"`
+    collectPath  string         `gorm:"size:1024;not null" json:"collect_path"`
+    collectSize  int64          `json:"collect_size"`
+    collectType  string         `gorm:"size:100" json:"collect_type"`
     CreatedAt time.Time      `json:"created_at"`
     UpdatedAt time.Time      `json:"updated_at"`
     DeletedAt gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`

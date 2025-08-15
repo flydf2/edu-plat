@@ -9,12 +9,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/di"
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/message-service/pkg/database"
-	"github.com/edt-platform/service-edt-plat/services/message-service/pkg/logger"
+	"github.com/edt-platform/service-edt-plat/services/like-service/internal/config"
+	"github.com/edt-platform/service-edt-plat/services/like-service/internal/di"
+	"github.com/edt-platform/service-edt-plat/services/like-service/internal/handler"
+	"github.com/edt-platform/service-edt-plat/services/like-service/internal/middleware"
+	"github.com/edt-platform/service-edt-plat/services/like-service/migrations"
+	"github.com/edt-platform/service-edt-plat/services/like-service/pkg/database"
+	"github.com/edt-platform/service-edt-plat/services/like-service/pkg/logger"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -38,10 +39,10 @@ func main() {
 	}
 
 	// 运行数据库迁移
-	// if err := migrations.RunMigrations(db); err != nil {
-	//	logger.Fatal("Failed to run database migrations", zap.Error(err))
-	// }
-	// logger.Info("Database migrations completed successfully")
+	if err := migrations.Up(db); err != nil {
+		logger.Fatal("Failed to run database migrations", zap.Error(err))
+	}
+	logger.Info("Database migrations completed successfully")
 
 	// 初始化Redis
 	redisClient, err := database.NewRedisClient(conf.Redis)
@@ -53,11 +54,11 @@ func main() {
 
 	healthHandler := handler.NewHealthHandler()
 
-	// 创建消息服务依赖注入
-	messageDI := di.NewMessageDI(db)
+	// 创建点赞服务依赖注入
+	likeDI := di.NewLikeDI(db)
 
-	// 创建消息处理器
-	messageHandler := messageDI.MessageHandler
+	// 创建点赞处理器
+	likeHandler := likeDI.LikeHandler
 	// 设置路由
 	router := gin.Default()
 	router.Use(gin.Recovery())
@@ -70,7 +71,7 @@ func main() {
 	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
 	// 注册路由
 	healthHandler.RegisterRoutes(router.Group("/api/v1"))
-	messageHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
+	likeHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
 
 	// 启动服务器
 	srv := &http.Server{

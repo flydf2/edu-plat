@@ -24,7 +24,7 @@ func (h *HealthHandler) RegisterRoutes(router *gin.RouterGroup) {
 // HealthCheck 健康检查处理函数
 func (h *HealthHandler) HealthCheck(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
-		"status":  "UP",
-		"message": "message service is running normally",
+		"status": "UP",
+		"like":   "like service is running normally",
 	})
 }

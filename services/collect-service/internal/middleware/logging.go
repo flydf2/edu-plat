@@ -3,7 +3,7 @@ package middleware
 import (
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/message-service/pkg/logger"
+	"github.com/edt-platform/service-edt-plat/services/collect-service/pkg/logger"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )

@@ -6,7 +6,7 @@ import (
 
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/message-service/migrations"
+	"github.com/edt-platform/service-edt-plat/services/like-service/migrations"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -38,25 +38,25 @@ func main() {
 	}
 
 	// 创建数据库
-	if err := db.Exec("CREATE DATABASE IF NOT EXISTS message_service").Error; err != nil {
+	if err := db.Exec("CREATE DATABASE IF NOT EXISTS like_service").Error; err != nil {
 		log.Fatalf("Failed to create database: %v", err)
 	}
 
-	// 切换到message_service数据库
-	if err := db.Exec("USE message_service").Error; err != nil {
+	// 切换到like_service数据库
+	if err := db.Exec("USE like_service").Error; err != nil {
 		log.Fatalf("Failed to select database: %v", err)
 	}
 
-	log.Println("Successfully connected to message_service database")
+	log.Println("Successfully connected to like_service database")
 
 	// 运行文件表迁移
 	if err := migrations.Up(db); err != nil {
 		log.Fatalf("File table migration failed: %v", err)
 	}
-	
+
 	// 运行消息服务迁移
-	if err := migrations.RunMessageMigrations(db); err != nil {
-		log.Fatalf("Message migration failed: %v", err)
+	if err := migrations.RunlikeMigrations(db); err != nil {
+		log.Fatalf("like migration failed: %v", err)
 	}
 
 	fmt.Println("Migration completed successfully")

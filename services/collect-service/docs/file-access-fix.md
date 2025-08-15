@@ -16,11 +16,11 @@
 ```go
 // 配置静态文件服务
 // 将 /data/upload 目录映射到 /uploads 路径
-router.Static("/uploads", conf.messageStorage.Directory)
+router.Static("/uploads", conf.collectStorage.Directory)
 ```
 
 ### 2. 更新URL生成逻辑
-修改 `internal/service/message_service.go` 中的 `GeneratemessageURL` 方法：
+修改 `internal/service/collect_service.go` 中的 `GeneratecollectURL` 方法：
 ```go
 // 从
 return fmt.Sprintf("%s/%s", domain, relPath)
@@ -43,7 +43,7 @@ server:
 ### 静态文件服务
 - 成功配置 `/uploads` 路径映射到 `/data/upload` 目录
 - 支持通过URL直接访问文件：
-  - `http://localhost:8089/uploads/{messagename}`
+  - `http://localhost:8089/uploads/{collectname}`
 
 ### 文件访问测试
 - 原文件：`http://localhost:8089/uploads/a53b0f01-b127-4318-b227-daacafe7d79e.jpg` ✅
@@ -56,13 +56,13 @@ server:
 ```json
 {
   "code": 200,
-  "message": "success",
+  "collect": "success",
   "data": {
     "id": 1,
-    "messageName": "test.jpg",
-    "messageURL": "http://localhost:8089/uploads/a53b0f01-b127-4318-b227-daacafe7d79e.jpg",
-    "messageSize": 107112,
-    "messageType": "image/jpeg"
+    "collectName": "test.jpg",
+    "collectURL": "http://localhost:8089/uploads/a53b0f01-b127-4318-b227-daacafe7d79e.jpg",
+    "collectSize": 107112,
+    "collectType": "image/jpeg"
   }
 }
 ```
@@ -70,13 +70,13 @@ server:
 ## 使用说明
 
 ### 文件上传
-1. 使用POST `/api/v1/messages/upload` 上传单个文件
-2. 使用POST `/api/v1/messages/batch` 批量上传文件
-3. 上传成功后，响应中会包含可直接访问的messageURL
+1. 使用POST `/api/v1/collects/upload` 上传单个文件
+2. 使用POST `/api/v1/collects/batch` 批量上传文件
+3. 上传成功后，响应中会包含可直接访问的collectURL
 
 ### 文件访问
 1. 通过API获取文件URL后，可直接在浏览器中访问
-2. 文件URL格式：`http://localhost:8089/uploads/{messagename}`
+2. 文件URL格式：`http://localhost:8089/uploads/{collectname}`
 3. 支持图片、PDF、文档等各种文件类型
 
 ## 注意事项

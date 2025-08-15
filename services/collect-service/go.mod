@@ -1,4 +1,4 @@
-module github.com/edt-platform/service-edt-plat/services/message-service
+module github.com/edt-platform/service-edt-plat/services/collect-service
 
 go 1.23.0
 

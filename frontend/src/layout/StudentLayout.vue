@@ -12,6 +12,7 @@
           <li><router-link to="/student/orders">订单管理</router-link></li>
           <li><router-link to="/student/messages/notification">消息通知</router-link></li>
           <li><router-link to="/student/Messages">消息管理</router-link></li>
+          <li><router-link to="/student/reminder">日程提醒</router-link></li>
         </ul>
       </nav>
       <div class="user-menu">

@@ -2,7 +2,7 @@
 
 ## 1. 服务概述
 
-文件存储服务(message-service)是一个独立的微服务，负责处理平台上的文件上传、下载和管理功能。服务支持单点文件上传、批量文件上传，并提供文件查询、更新和删除等管理功能。所有文件与用户关联，用户只能访问和管理自己上传的文件。
+文件存储服务(collect-service)是一个独立的微服务，负责处理平台上的文件上传、下载和管理功能。服务支持单点文件上传、批量文件上传，并提供文件查询、更新和删除等管理功能。所有文件与用户关联，用户只能访问和管理自己上传的文件。
 
 ## 2. 技术栈
 
@@ -18,7 +18,7 @@
 ## 3. 目录结构
 
 ```
-message-service/
+collect-service/
 ├── README.md
 ├── cmd/
 │   ├── http/
@@ -28,7 +28,7 @@ message-service/
 ├── configs/
 │   └── config.yaml       # 服务配置
 ├── docs/
-│   └── message-service-implementation.md  # 实现文档
+│   └── collect-service-implementation.md  # 实现文档
 ├── go.mod
 ├── go.sum
 ├── internal/
@@ -37,20 +37,20 @@ message-service/
 │   ├── dto/
 │   │   └── response/
 │   ├── handler/
-│   │   ├── message_handler.go  # 文件处理HTTP接口
+│   │   ├── collect_handler.go  # 文件处理HTTP接口
 │   │   └── health_handler.go # 健康检查接口
 │   ├── middleware/
 │   │   ├── auth.go       # 认证中间件
 │   │   ├── cors.go       # CORS中间件
 │   │   └── logging.go    # 日志中间件
 │   ├── model/
-│   │   └── message.go       # 文件数据模型
+│   │   └── collect.go       # 文件数据模型
 │   ├── repository/
-│   │   └── message_repository.go  # 文件存储库
+│   │   └── collect_repository.go  # 文件存储库
 │   └── service/
-│       └── message_service.go    # 文件服务业务逻辑
+│       └── collect_service.go    # 文件服务业务逻辑
 ├── migrations/
-│   └── 202311150001_create_messages_table.go  # 数据库迁移脚本
+│   └── 202311150001_create_collects_table.go  # 数据库迁移脚本
 ├── pkg/
 │   ├── database/
 │   │   ├── mysql.go      # MySQL连接
@@ -62,16 +62,16 @@ message-service/
 
 ## 4. 数据模型
 
-### message (文件)
+### collect (文件)
 
 | 字段名    | 类型      | 说明                     |
 |-----------|-----------|--------------------------|
 | ID        | uint      | 主键ID                   |
 | UserID    | uint      | 用户ID (外键)            |
-| messageName  | string    | 文件名                   |
-| messagePath  | string    | 文件存储路径             |
-| messageSize  | int64     | 文件大小 (字节)          |
-| messageType  | string    | 文件类型 (MIME类型)      |
+| collectName  | string    | 文件名                   |
+| collectPath  | string    | 文件存储路径             |
+| collectSize  | int64     | 文件大小 (字节)          |
+| collectType  | string    | 文件类型 (MIME类型)      |
 | CreatedAt | time.Time | 创建时间                 |
 | UpdatedAt | time.Time | 更新时间                 |
 | DeletedAt | time.Time | 删除时间 (软删除)        |
@@ -88,7 +88,7 @@ message-service/
   ```json
   {
     "status": "UP",
-    "message": "message service is running normally"
+    "collect": "collect service is running normally"
   }
   ```
 
@@ -96,21 +96,21 @@ message-service/
 
 #### 5.2.1 单点文件上传
 
-- **URL**: `/api/v1/messages`
+- **URL**: `/api/v1/collects`
 - **方法**: `POST`
 - **描述**: 上传单个文件
 - **认证**: 需要 (JWT)
 - **请求参数**: 
-  - `message`: 要上传的文件 (multipart/form-data)
+  - `collect`: 要上传的文件 (multipart/form-data)
 - **响应示例**: 
   ```json
   {
     "id": 1,
     "user_id": 1,
-    "message_name": "example.jpg",
-    "message_path": "/uploads/123e4567-e89b-12d3-a456-426614174000.jpg",
-    "message_size": 102400,
-    "message_type": "image/jpeg",
+    "collect_name": "example.jpg",
+    "collect_path": "/uploads/123e4567-e89b-12d3-a456-426614174000.jpg",
+    "collect_size": 102400,
+    "collect_type": "image/jpeg",
     "created_at": "2023-11-15T10:00:00Z",
     "updated_at": "2023-11-15T10:00:00Z"
   }
@@ -118,32 +118,32 @@ message-service/
 
 #### 5.2.2 批量文件上传
 
-- **URL**: `/api/v1/messages/batch`
+- **URL**: `/api/v1/collects/batch`
 - **方法**: `POST`
 - **描述**: 批量上传文件
 - **认证**: 需要 (JWT)
 - **请求参数**: 
-  - `messages`: 要上传的文件列表 (multipart/form-data)
+  - `collects`: 要上传的文件列表 (multipart/form-data)
 - **响应示例**: 
   ```json
   [
     {
       "id": 1,
       "user_id": 1,
-      "message_name": "example1.jpg",
-      "message_path": "/uploads/123e4567-e89b-12d3-a456-426614174000.jpg",
-      "message_size": 102400,
-      "message_type": "image/jpeg",
+      "collect_name": "example1.jpg",
+      "collect_path": "/uploads/123e4567-e89b-12d3-a456-426614174000.jpg",
+      "collect_size": 102400,
+      "collect_type": "image/jpeg",
       "created_at": "2023-11-15T10:00:00Z",
       "updated_at": "2023-11-15T10:00:00Z"
     },
     {
       "id": 2,
       "user_id": 1,
-      "message_name": "example2.pdf",
-      "message_path": "/uploads/234e5678-e89b-12d3-a456-426614174001.pdf",
-      "message_size": 204800,
-      "message_type": "application/pdf",
+      "collect_name": "example2.pdf",
+      "collect_path": "/uploads/234e5678-e89b-12d3-a456-426614174001.pdf",
+      "collect_size": 204800,
+      "collect_type": "application/pdf",
       "created_at": "2023-11-15T10:00:01Z",
       "updated_at": "2023-11-15T10:00:01Z"
     }
@@ -152,7 +152,7 @@ message-service/
 
 #### 5.2.3 获取文件信息
 
-- **URL**: `/api/v1/messages/:id`
+- **URL**: `/api/v1/collects/:id`
 - **方法**: `GET`
 - **描述**: 获取指定文件的详细信息
 - **认证**: 需要 (JWT)
@@ -163,10 +163,10 @@ message-service/
   {
     "id": 1,
     "user_id": 1,
-    "message_name": "example.jpg",
-    "message_path": "/uploads/123e4567-e89b-12d3-a456-426614174000.jpg",
-    "message_size": 102400,
-    "message_type": "image/jpeg",
+    "collect_name": "example.jpg",
+    "collect_path": "/uploads/123e4567-e89b-12d3-a456-426614174000.jpg",
+    "collect_size": 102400,
+    "collect_type": "image/jpeg",
     "created_at": "2023-11-15T10:00:00Z",
     "updated_at": "2023-11-15T10:00:00Z"
   }
@@ -174,7 +174,7 @@ message-service/
 
 #### 5.2.4 获取用户文件列表
 
-- **URL**: `/api/v1/messages`
+- **URL**: `/api/v1/collects`
 - **方法**: `GET`
 - **描述**: 获取当前用户的文件列表
 - **认证**: 需要 (JWT)
@@ -184,14 +184,14 @@ message-service/
 - **响应示例**: 
   ```json
   {
-    "messages": [
+    "collects": [
       {
         "id": 1,
         "user_id": 1,
-        "message_name": "example.jpg",
-        "message_path": "/uploads/123e4567-e89b-12d3-a456-426614174000.jpg",
-        "message_size": 102400,
-        "message_type": "image/jpeg",
+        "collect_name": "example.jpg",
+        "collect_path": "/uploads/123e4567-e89b-12d3-a456-426614174000.jpg",
+        "collect_size": 102400,
+        "collect_type": "image/jpeg",
         "created_at": "2023-11-15T10:00:00Z",
         "updated_at": "2023-11-15T10:00:00Z"
       }
@@ -204,7 +204,7 @@ message-service/
 
 #### 5.2.5 更新文件信息
 
-- **URL**: `/api/v1/messages/:id`
+- **URL**: `/api/v1/collects/:id`
 - **方法**: `PUT`
 - **描述**: 更新文件信息 (目前仅支持更新文件名)
 - **认证**: 需要 (JWT)
@@ -213,19 +213,19 @@ message-service/
 - **请求体示例**: 
   ```json
   {
-    "message_name": "new-example.jpg"
+    "collect_name": "new-example.jpg"
   }
   ```
 - **响应示例**: 
   ```json
   {
-    "message": "message updated successfully"
+    "collect": "collect updated successfully"
   }
   ```
 
 #### 5.2.6 删除文件
 
-- **URL**: `/api/v1/messages/:id`
+- **URL**: `/api/v1/collects/:id`
 - **方法**: `DELETE`
 - **描述**: 删除指定文件
 - **认证**: 需要 (JWT)
@@ -234,7 +234,7 @@ message-service/
 - **响应示例**: 
   ```json
   {
-    "message": "message deleted successfully"
+    "collect": "collect deleted successfully"
   }
   ```
 
@@ -253,7 +253,7 @@ database:
     port: 3306
     username: root
     password: 12345678
-    database: message_service
+    database: collect_service
     charset: utf8mb4
     max_idle_conns: 10
     max_open_conns: 100
@@ -266,7 +266,7 @@ redis:
   pool_size: 10
 
 jwt:
-  secret: message-service-secret-key
+  secret: collect-service-secret-key
   expires_in: 24h
 
 log:
@@ -280,27 +280,27 @@ log:
 
 1. 安装Go 1.23或更高版本
 2. 安装MySQL 8.0和Redis 6.0
-3. 创建数据库`message_service`
+3. 创建数据库`collect_service`
 
 ### 7.2 运行数据库迁移
 
 ```bash
-cd services/message-service
+cd services/collect-service
 go run cmd/migrate/main.go
 ```
 
 ### 7.3 启动服务
 
 ```bash
-cd services/message-service
+cd services/collect-service
 # 开发模式
 go run cmd/http/main.go
 
 # 生产模式
 # 1. 构建二进制文件
-go build -o message-service cmd/http/main.go
+go build -o collect-service cmd/http/main.go
 # 2. 运行服务
-./message-service
+./collect-service
 ```
 
 ## 8. 后续优化建议

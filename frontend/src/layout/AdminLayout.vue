@@ -11,6 +11,7 @@
           <li><router-link to="/admin/users">用户管理</router-link></li>
           <li><router-link to="/admin/courses">课程管理</router-link></li>
           <li><router-link to="/admin/orders">订单管理</router-link></li>
+          <li><router-link to="/admin/reminder">日程提醒</router-link></li>
         </ul>
       </nav>
       <div class="user-menu">

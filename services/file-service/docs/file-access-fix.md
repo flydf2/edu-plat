@@ -56,7 +56,7 @@ server:
 ```json
 {
   "code": 200,
-  "message": "success",
+  "file": "success",
   "data": {
     "id": 1,
     "fileName": "test.jpg",

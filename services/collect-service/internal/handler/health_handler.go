@@ -25,6 +25,6 @@ func (h *HealthHandler) RegisterRoutes(router *gin.RouterGroup) {
 func (h *HealthHandler) HealthCheck(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "UP",
-		"message": "message service is running normally",
+		"collect": "collect service is running normally",
 	})
 }

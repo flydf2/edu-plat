@@ -156,7 +156,7 @@
 - **响应格式**:
   ```json
   {
-    "message": "File updated successfully"
+    "file": "File updated successfully"
   }
   ```
 - **状态码**:
@@ -174,7 +174,7 @@
 - **响应格式**:
   ```json
   {
-    "message": "File deleted successfully"
+    "file": "File deleted successfully"
   }
   ```
 - **状态码**:

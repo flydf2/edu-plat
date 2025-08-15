@@ -1,8 +1,6 @@
 package config
 
 import (
-	"time"
-
 	"github.com/spf13/viper"
 )
 
@@ -45,92 +43,46 @@ type FileStorageConfig struct {
 	MaxFileSize   int64  `yaml:"max_file_size" mapstructure:"max_file_size"`
 }
 
+// Log 日志配置
+type Log struct {
+	Level  string `yaml:"level" mapstructure:"level"`
+	Output string `yaml:"output" mapstructure:"output"`
+}
+
+// RedisConfig Redis配置
+type RedisConfig struct {
+	Host     string `yaml:"host" mapstructure:"host"`
+	Port     int    `yaml:"port" mapstructure:"port"`
+	Password string `yaml:"password" mapstructure:"password"`
+	DB       int    `yaml:"db" mapstructure:"db"`
+}
+
+// ServerConfig 服务器配置
+type ServerConfig struct {
+	Port string `yaml:"port" mapstructure:"port"`
+}
+
+// JWTConfig JWT配置
+type JWTConfig struct {
+	Secret    string   `yaml:"secret" mapstructure:"secret"`
+	Expire    int      `yaml:"expire" mapstructure:"expire"`
+	SkipPaths []string `yaml:"skip_paths" mapstructure:"skip_paths"`
+}
+
 // Config 总配置
 type Config struct {
 	Database       DatabaseConfig       `yaml:"database" mapstructure:"database"`
-	Server         ServerConfig         `yaml:"server" mapstructure:"server"`
-	Upstream       UpstreamConfig       `yaml:"upstream" mapstructure:"upstream"`
-	LoadBalancer   LoadBalancerConfig   `yaml:"load_balancer" mapstructure:"load_balancer"`
-	RateLimit      RateLimitConfig      `yaml:"rate_limit" mapstructure:"rate_limit"`
-	JWT            JWTConfig            `yaml:"jwt" mapstructure:"jwt"`
+	Log            Log                  `yaml:"log" mapstructure:"log"`
 	Redis          RedisConfig          `yaml:"redis" mapstructure:"redis"`
-	Log            LogConfig            `yaml:"log" mapstructure:"log"`
-	CORS           CORSConfig           `yaml:"cors" mapstructure:"cors"`
-	HealthCheck    HealthCheckConfig    `yaml:"health_check" mapstructure:"health_check"`
-	Monitoring     MonitoringConfig     `yaml:"monitoring" mapstructure:"monitoring"`
-	Payment      PaymentConfig      `yaml:"payment" mapstructure:"payment"`
-		FileStorage  FileStorageConfig  `yaml:"file_storage" mapstructure:"file_storage"`
+	Payment        PaymentConfig        `yaml:"payment" mapstructure:"payment"`
+	FileStorage    FileStorageConfig    `yaml:"file_storage" mapstructure:"file_storage"`
+	Server         ServerConfig         `yaml:"server" mapstructure:"server"`
+	JWT            JWTConfig            `yaml:"jwt" mapstructure:"jwt"`
 }
 
-type ServerConfig struct {
-	HTTPPort string `yaml:"http_port"`
-	Port     string `yaml:"port"`
-	Mode     string `yaml:"mode"`
-	Domain   string `yaml:"domain"` // 服务器域名，用于生成可访问的URL
-}
 
-type UpstreamConfig struct {
-	Services map[string]ServiceConfig `yaml:"services"`
-}
 
-type ServiceConfig struct {
-	URL         string        `yaml:"url"`
-	Prefix      string        `yaml:"prefix"`
-	HealthCheck string        `yaml:"health_check"`
-	Timeout     time.Duration `yaml:"timeout"`
-	RetryCount  int           `yaml:"retry_count"`
-}
-
-type LoadBalancerConfig struct {
-	Algorithm string `yaml:"algorithm"`
-}
-
-type RateLimitConfig struct {
-	Enabled           bool `yaml:"enabled"`
-	RequestsPerMinute int  `yaml:"requests_per_minute"`
-	Burst             int  `yaml:"burst"`
-}
-
-type JWTConfig struct {
-	Secret    string        `yaml:"secret" mapstructure:"secret"`
-	ExpiresIn time.Duration `yaml:"expires_in" mapstructure:"expires_in"`
-	SkipPaths []string      `yaml:"skip_paths" mapstructure:"skip_paths"`
-}
-
-type RedisConfig struct {
-	Host     string `yaml:"host"`
-	Port     int    `yaml:"port"`
-	Password string `yaml:"password"`
-	DB       int    `yaml:"db"`
-	PoolSize int    `yaml:"pool_size"`
-}
-
-type LogConfig struct {
-	Level  string `yaml:"level"`
-	Format string `yaml:"format"`
-	Output string `yaml:"output"`
-}
-
-type CORSConfig struct {
-	Enabled      bool     `yaml:"enabled"`
-	AllowOrigins []string `yaml:"allow_origins"`
-	AllowMethods []string `yaml:"allow_methods"`
-	AllowHeaders []string `yaml:"allow_headers"`
-}
-
-type HealthCheckConfig struct {
-	Interval           time.Duration `yaml:"interval"`
-	Timeout            time.Duration `yaml:"timeout"`
-	UnhealthyThreshold int           `yaml:"unhealthy_threshold"`
-	HealthyThreshold   int           `yaml:"healthy_threshold"`
-}
-
-type MonitoringConfig struct {
-	Enabled        bool   `yaml:"enabled"`
-	MetricsPath    string `yaml:"metrics_path"`
-	TracingEnabled bool   `yaml:"tracing_enabled"`
-}
-
+// LoadConfig 加载配置
 func LoadConfig(configPath string) (*Config, error) {
 	viper.SetConfigFile(configPath)
 	viper.SetConfigType("yaml")
@@ -139,10 +91,10 @@ func LoadConfig(configPath string) (*Config, error) {
 		return nil, err
 	}
 
-	var config Config
-	if err := viper.Unmarshal(&config); err != nil {
+	var cfg Config
+	if err := viper.Unmarshal(&cfg); err != nil {
 		return nil, err
 	}
 
-	return &config, nil
+	return &cfg, nil
 }

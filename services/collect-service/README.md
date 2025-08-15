@@ -1,4 +1,4 @@
-# message Service
+# collect Service
 
 评论服务是EDT平台的一个微服务，负责处理课程评论和评分相关的功能。
 
@@ -23,7 +23,7 @@
 - HTTP端口: 8085
 
 ## 数据库配置
-- 数据库名称: message_service
+- 数据库名称: collect_service
 - Redis DB: 2
 
 ## 本地开发

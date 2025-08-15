@@ -1,8 +1,8 @@
 server:
   mode: debug
-  http_port: 8090
-  port: 8090
-  domain: http://localhost:8090
+  http_port: 8091
+  port: 8091
+  domain: http://localhost:8091
 
 database:
   mysql:
@@ -10,7 +10,7 @@ database:
     port: 3306
     username: root
     password: 12345678
-    database: message_service
+    database: collect_service
     charset: utf8mb4
     max_idle_conns: 10
     max_open_conns: 100
@@ -29,23 +29,3 @@ jwt:
 log:
   level: info
   output: stdout
-
-# 文件存储配置
-message_storage:
-  directory: /data/upload
-  max_message_size: 52428800  # 50MB
-
-# 评论服务不需要支付配置
-# payment:
-  wechat:
-    app_id: your-wechat-appid
-    mch_id: your-wechat-mchid
-    api_key: your-wechat-api-key
-    notify_url: http://localhost:8081/api/v1/payments/callback
-  alipay:
-    app_id: your-alipay-appid
-    private_key: your-alipay-private-key
-    public_key: your-alipay-public-key
-    notify_url: http://localhost:8081/api/v1/payments/callback
-  refund:
-    notify_url: http://localhost:8081/api/v1/payments/refund/callback

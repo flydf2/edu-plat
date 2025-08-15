@@ -2,10 +2,10 @@
 
 ## 问题描述
 诊断工具报告了以下错误：
-- `github.com/davecgh/go-spew is not in your go.mod message`
-- `github.com/pmezard/go-difflib is not in your go.mod message`
-- `github.com/stretchr/objx is not in your go.mod message`
-- `github.com/stretchr/testify is not in your go.mod message`
+- `github.com/davecgh/go-spew is not in your go.mod collect`
+- `github.com/pmezard/go-difflib is not in your go.mod collect`
+- `github.com/stretchr/objx is not in your go.mod collect`
+- `github.com/stretchr/testify is not in your go.mod collect`
 
 ## 问题分析
 查看go.mod文件后，我们发现这些包实际上都已经包含在依赖中：
@@ -14,7 +14,7 @@
 - `github.com/pmezard/go-difflib v1.0.0` 作为间接依赖
 - `github.com/stretchr/objx v0.5.2` 作为间接依赖
 
-此外，运行测试命令 `go test -v ./test/handler/... -run TestmessageHandler_BatchUploadmessages` 成功通过（退出码为0），这表明测试可以正常运行，诊断报告中的错误可能是误报。
+此外，运行测试命令 `go test -v ./test/handler/... -run TestcollectHandler_BatchUploadcollects` 成功通过（退出码为0），这表明测试可以正常运行，诊断报告中的错误可能是误报。
 
 ## 尝试的解决方案
 1. 运行 `go mod tidy` 整理依赖，命令成功执行但诊断错误仍然存在。

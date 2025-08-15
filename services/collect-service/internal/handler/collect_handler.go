@@ -68,7 +68,7 @@ func (h *CollectHandler) CreateCollect(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(map[string]interface{}{
-		"message": "收藏成功",
+		"collect": "收藏成功",
 	}))
 }
 
@@ -105,7 +105,7 @@ func (h *CollectHandler) CancelCollect(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-		"message": "取消收藏成功",
+		"collect": "取消收藏成功",
 	}))
 }
 
@@ -174,9 +174,9 @@ func (h *CollectHandler) GetCollectList(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-		"list":  collects,
-		"total": total,
-		"page":  page,
+		"list":      collects,
+		"total":     total,
+		"page":      page,
 		"page_size": pageSize,
 	}))
 }

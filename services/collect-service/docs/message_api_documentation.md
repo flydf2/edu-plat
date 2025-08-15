@@ -15,7 +15,7 @@ Authorization: Bearer <jwt_token>
 ## 消息相关接口
 
 ### 发送消息
-**POST** `/messages`
+**POST** `/collects`
 
 发送一条新消息到指定聊天室。
 
@@ -45,7 +45,7 @@ Authorization: Bearer <jwt_token>
 ```
 
 ### 获取聊天消息
-**GET** `/messages/chat/{chat_id}`
+**GET** `/collects/chat/{chat_id}`
 
 获取指定聊天室的历史消息，支持分页。
 
@@ -82,7 +82,7 @@ Authorization: Bearer <jwt_token>
 ```
 
 ### 删除消息
-**DELETE** `/messages/{id}`
+**DELETE** `/collects/{id}`
 
 删除指定消息（仅消息发送者可删除）。
 
@@ -92,13 +92,13 @@ Authorization: Bearer <jwt_token>
   "code": 0,
   "msg": "success",
   "data": {
-    "message": "消息删除成功"
+    "collect": "消息删除成功"
   }
 }
 ```
 
 ### 标记消息已读
-**POST** `/messages/{id}/read`
+**POST** `/collects/{id}/read`
 
 标记指定消息为已读状态。
 
@@ -108,7 +108,7 @@ Authorization: Bearer <jwt_token>
   "code": 0,
   "msg": "success",
   "data": {
-    "message": "标记已读成功"
+    "collect": "标记已读成功"
   }
 }
 ```
@@ -228,16 +228,16 @@ Authorization: Bearer <jwt_token>
         "id": 1,
         "name": "项目讨论群",
         "type": "group",
-        "last_message": "大家好",
-        "last_message_time": "2024-01-20T10:35:00Z",
+        "last_collect": "大家好",
+        "last_collect_time": "2024-01-20T10:35:00Z",
         "unread_count": 3
       },
       {
         "id": 2,
         "name": "User1和User2的聊天",
         "type": "private",
-        "last_message": "你好",
-        "last_message_time": "2024-01-20T10:32:00Z",
+        "last_collect": "你好",
+        "last_collect_time": "2024-01-20T10:32:00Z",
         "unread_count": 0
       }
     ],
@@ -266,7 +266,7 @@ Authorization: Bearer <jwt_token>
   "code": 0,
   "msg": "success",
   "data": {
-    "message": "添加成员成功"
+    "collect": "添加成员成功"
   }
 }
 ```
@@ -282,7 +282,7 @@ Authorization: Bearer <jwt_token>
   "code": 0,
   "msg": "success",
   "data": {
-    "message": "移除成员成功"
+    "collect": "移除成员成功"
   }
 }
 ```
@@ -298,7 +298,7 @@ Authorization: Bearer <jwt_token>
   "code": 0,
   "msg": "success",
   "data": {
-    "message": "离开聊天室成功"
+    "collect": "离开聊天室成功"
   }
 }
 ```
@@ -314,7 +314,7 @@ Authorization: Bearer <jwt_token>
   "code": 0,
   "msg": "success",
   "data": {
-    "message": "删除会话成功"
+    "collect": "删除会话成功"
   }
 }
 ```
@@ -374,13 +374,13 @@ curl -X POST http://localhost:8080/api/v1/chats/private \
   -d '{"user_id": 2}'
 
 # 2. 发送消息
-curl -X POST http://localhost:8080/api/v1/messages \
+curl -X POST http://localhost:8080/api/v1/collects \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"chat_id": 1, "content": "你好！", "type": "text"}'
 
 # 3. 获取消息列表
-curl -X GET http://localhost:8080/api/v1/messages/chat/1 \
+curl -X GET http://localhost:8080/api/v1/collects/chat/1 \
   -H "Authorization: Bearer <token>"
 ```
 

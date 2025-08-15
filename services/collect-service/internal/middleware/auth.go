@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/config"
+	"github.com/edt-platform/service-edt-plat/services/collect-service/internal/config"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -40,7 +40,7 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 		if authHeader == "" {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"code":      401,
-				"message":   "未提供认证token",
+				"collect":   "未提供认证token",
 				"timestamp": time.Now().Format(time.RFC3339),
 			})
 			c.Abort()
@@ -51,7 +51,7 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 		if !strings.HasPrefix(authHeader, "Bearer ") {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"code":      401,
-				"message":   "认证token格式错误",
+				"collect":   "认证token格式错误",
 				"timestamp": time.Now().Format(time.RFC3339),
 			})
 			c.Abort()
@@ -72,7 +72,7 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 		if err != nil || !token.Valid {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"code":      401,
-				"message":   "认证token无效",
+				"collect":   "认证token无效",
 				"timestamp": time.Now().Format(time.RFC3339),
 			})
 			c.Abort()
@@ -83,7 +83,7 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 			if claims["exp"].(float64) < float64(time.Now().Unix()) {
 				c.JSON(http.StatusUnauthorized, gin.H{
 					"code":    401,
-					"message": "token已过期",
+					"collect": "token已过期",
 				})
 				c.Abort()
 				return

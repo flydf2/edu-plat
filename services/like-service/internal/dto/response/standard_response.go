@@ -2,29 +2,29 @@ package response
 
 // StandardResponse 标准响应结构
 type StandardResponse struct {
-	Code    int         `json:"code"`    // 状态码
-	Message string      `json:"message"` // 消息描述
-	Data    interface{} `json:"data"`    // 数据内容
+	Code int         `json:"code"` // 状态码
+	like string      `json:"like"` // 消息描述
+	Data interface{} `json:"data"` // 数据内容
 }
 
 // NewStandardSuccessResponse 创建标准成功响应
 func NewStandardSuccessResponse(data interface{}) StandardResponse {
 	return StandardResponse{
-		Code:    200,
-		Message: "success",
-		Data:    data,
+		Code: 200,
+		like: "success",
+		Data: data,
 	}
 }
 
 // NewStandardErrorResponse 创建标准错误响应
-func NewStandardErrorResponse(code int, message string, data interface{}) StandardResponse {
+func NewStandardErrorResponse(code int, like string, data interface{}) StandardResponse {
 	// 确保data不为nil
 	if data == nil {
 		data = map[string]interface{}{}
 	}
 	return StandardResponse{
-		Code:    code,
-		Message: message,
-		Data:    data,
+		Code: code,
+		like: like,
+		Data: data,
 	}
 }

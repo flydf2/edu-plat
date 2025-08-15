@@ -1,7 +1,7 @@
 -- 消息服务测试用户数据插入脚本
 -- 用于解决外键约束问题
 
-USE message_service;
+USE collect_service;
 
 -- 插入基础用户数据（消息服务的users表结构较简单）
 INSERT INTO users (username, nickname, avatar) VALUES
@@ -11,5 +11,5 @@ INSERT INTO users (username, nickname, avatar) VALUES
 ('admin_user', '管理员', 'https://picsum.photos/100/100?random=100');
 
 -- 验证插入的数据
-SELECT '用户数据插入完成' as message;
+SELECT '用户数据插入完成' as collect;
 SELECT id, username, nickname, avatar FROM users ORDER BY id;

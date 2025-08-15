@@ -58,9 +58,9 @@
 #### 核心实体
 - **User**: 用户信息
 - **Chat**: 聊天室/会话
-- **Message**: 消息实体
+- **collect**: 消息实体
 - **ChatMember**: 聊天成员关系
-- **MessageReadReceipt**: 消息已读回执
+- **collectReadReceipt**: 消息已读回执
 
 #### 关系说明
 - 一个用户可以参与多个聊天室
@@ -72,10 +72,10 @@
 ### API设计
 
 #### RESTful接口
-- `POST /api/v1/messages` - 发送消息
-- `GET /api/v1/messages/chat/:chat_id` - 获取聊天消息
-- `DELETE /api/v1/messages/:id` - 删除消息
-- `POST /api/v1/messages/:id/read` - 标记已读
+- `POST /api/v1/collects` - 发送消息
+- `GET /api/v1/collects/chat/:chat_id` - 获取聊天消息
+- `DELETE /api/v1/collects/:id` - 删除消息
+- `POST /api/v1/collects/:id/read` - 标记已读
 
 - `POST /api/v1/chats/private` - 创建私聊
 - `POST /api/v1/chats/group` - 创建群聊
@@ -95,14 +95,14 @@
 #### 表结构
 - `users` - 用户表
 - `chats` - 聊天室表
-- `messages` - 消息表
+- `collects` - 消息表
 - `chat_members` - 聊天成员表
-- `message_read_receipts` - 消息已读回执表
+- `collect_read_receipts` - 消息已读回执表
 
 #### 索引优化
 - 消息表：chat_id + created_at 复合索引
 - 聊天成员表：chat_id + user_id 复合索引
-- 已读回执表：message_id + user_id 复合索引
+- 已读回执表：collect_id + user_id 复合索引
 
 ### 部署配置
 
@@ -121,7 +121,7 @@
 
 ### 项目结构
 ```
-services/message-service/
+services/collect-service/
 ├── cmd/
 │   ├── http/main.go          # HTTP服务入口
 │   └── migrate/main.go       # 数据库迁移程序

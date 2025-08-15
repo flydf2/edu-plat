@@ -11,6 +11,7 @@
           <li><router-link to="/teacher/courses">课程管理</router-link></li>
           <li><router-link to="/teacher/students">学生管理</router-link></li>
           <li><router-link to="/teacher/messages">消息管理</router-link></li>
+          <li><router-link to="/teacher/reminder">日程提醒</router-link></li>
         </ul>
       </nav>
       <div class="user-menu">

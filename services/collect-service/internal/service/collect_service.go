@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-
 	"github.com/edt-platform/service-edt-plat/services/collect-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/collect-service/internal/repository"
 )

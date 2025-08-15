@@ -77,8 +77,8 @@ func (h *FileHandler) UploadFile(c *gin.Context) {
 			http.StatusBadRequest,
 			"文件大小超限",
 			map[string]interface{}{
-				"error": "文件大小超过限制",
-				"maxSize": maxFileSize.(int64),
+				"error":      "文件大小超过限制",
+				"maxSize":    maxFileSize.(int64),
 				"actualSize": header.Size,
 			},
 		))
@@ -106,7 +106,7 @@ func (h *FileHandler) UploadFile(c *gin.Context) {
 
 	// 生成可访问的文件URL
 	fileURL := h.fileService.GenerateFileURL(fileModel.FilePath)
-	
+
 	// 创建上传响应
 	uploadResponse := response.FileUploadResponse{
 		ID:        fileModel.ID,
@@ -171,9 +171,9 @@ func (h *FileHandler) BatchUploadFiles(c *gin.Context) {
 				http.StatusBadRequest,
 				"文件大小超限",
 				map[string]interface{}{
-					"error": "文件大小超过限制",
-					"fileName": fileHeader.Filename,
-					"maxSize": maxFileSize.(int64),
+					"error":      "文件大小超过限制",
+					"fileName":   fileHeader.Filename,
+					"maxSize":    maxFileSize.(int64),
 					"actualSize": fileHeader.Size,
 				},
 			))
@@ -186,7 +186,7 @@ func (h *FileHandler) BatchUploadFiles(c *gin.Context) {
 				http.StatusBadRequest,
 				"文件打开失败",
 				map[string]interface{}{
-					"error": err.Error(),
+					"error":    err.Error(),
 					"fileName": fileHeader.Filename,
 				},
 			))
@@ -275,7 +275,7 @@ func (h *FileHandler) GetFileByID(c *gin.Context) {
 
 	// 生成可访问的文件URL
 	fileURL := h.fileService.GenerateFileURL(file.FilePath)
-	
+
 	// 创建响应
 	fileResponse := response.FileUploadResponse{
 		ID:        file.ID,
@@ -394,7 +394,7 @@ func (h *FileHandler) UpdateFile(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-		"message": "文件更新成功",
+		"file": "文件更新成功",
 	}))
 }
 
@@ -433,7 +433,7 @@ func (h *FileHandler) DeleteFile(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-		"message": "文件删除成功",
+		"file": "文件删除成功",
 	}))
 }
 

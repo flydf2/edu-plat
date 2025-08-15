@@ -100,6 +100,17 @@ const studentRoutes = [
       requiresAuth: true,
       role: 'student'
     }
+  },
+  // 日程提醒
+  {
+    path: 'reminder',
+    name: 'StudentReminder',
+    component: () => import('../views/reminder/Reminder.vue'),
+    meta: { 
+      title: '日程提醒',
+      requiresAuth: true,
+      role: 'student'
+    }
   }
 ]
 

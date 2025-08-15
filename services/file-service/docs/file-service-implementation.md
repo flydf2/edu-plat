@@ -88,7 +88,7 @@ file-service/
   ```json
   {
     "status": "UP",
-    "message": "file service is running normally"
+    "file": "file service is running normally"
   }
   ```
 
@@ -219,7 +219,7 @@ file-service/
 - **响应示例**: 
   ```json
   {
-    "message": "File updated successfully"
+    "file": "File updated successfully"
   }
   ```
 
@@ -234,7 +234,7 @@ file-service/
 - **响应示例**: 
   ```json
   {
-    "message": "File deleted successfully"
+    "file": "File deleted successfully"
   }
   ```
 

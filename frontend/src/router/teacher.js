@@ -153,6 +153,17 @@ const teacherRoutes = [
       requiresAuth: true,
       role: 'teacher'
     }
+  },
+  // 日程提醒
+  {
+    path: 'reminder',
+    name: 'TeacherReminder',
+    component: () => import('../views/reminder/Reminder.vue'),
+    meta: { 
+      title: '日程提醒',
+      requiresAuth: true,
+      role: 'teacher'
+    }
   }
 ]
 

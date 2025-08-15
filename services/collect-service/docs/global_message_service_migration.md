@@ -18,41 +18,41 @@
 ### 2. 新增的组件
 
 #### 数据模型层
-- `internal/model/message.go` - 消息服务核心数据模型
-  - Message: 消息实体
+- `internal/model/collect.go` - 消息服务核心数据模型
+  - collect: 消息实体
   - Chat: 聊天室实体
   - ChatMember: 聊天成员关系
-  - MessageReadReceipt: 消息已读回执
+  - collectReadReceipt: 消息已读回执
 
 #### 数据访问层
-- `internal/repository/message_repository.go` - 消息仓库接口及实现
+- `internal/repository/collect_repository.go` - 消息仓库接口及实现
   - 消息CRUD操作
   - 聊天室管理
   - 成员关系管理
   - 已读状态管理
 
 #### 业务逻辑层
-- `internal/service/message_service.go` - 消息服务业务逻辑
+- `internal/service/collect_service.go` - 消息服务业务逻辑
   - 消息发送与接收
   - 聊天室创建与管理
   - 会话删除逻辑
   - 未读消息统计
 
 #### 接口层
-- `internal/handler/message_handler.go` - HTTP处理器
+- `internal/handler/collect_handler.go` - HTTP处理器
   - RESTful API接口
   - 参数验证
   - 错误处理
   - 响应封装
 
 #### 依赖注入
-- `internal/di/message_di.go` - 依赖注入配置
+- `internal/di/collect_di.go` - 依赖注入配置
   - 组件生命周期管理
   - 依赖关系配置
 
 #### 数据库迁移
-- `migrations/202412200001_create_message_tables.go` - 新表迁移
-- `migrations/message_migrations.go` - 消息服务迁移工具
+- `migrations/202412200001_create_collect_tables.go` - 新表迁移
+- `migrations/collect_migrations.go` - 消息服务迁移工具
 
 ### 3. 修改的组件
 
@@ -105,24 +105,24 @@
 ## 数据库变更
 
 ### 新表结构
-1. `messages` - 消息表
+1. `collects` - 消息表
 2. `chats` - 聊天室表
 3. `chat_members` - 聊天成员表
-4. `message_read_receipts` - 消息已读回执表
+4. `collect_read_receipts` - 消息已读回执表
 5. `users` - 用户表（扩展）
 
 ### 索引策略
 - 消息查询：chat_id + created_at 复合索引
 - 成员查询：chat_id + user_id 复合索引
-- 已读状态：message_id + user_id 复合索引
+- 已读状态：collect_id + user_id 复合索引
 
 ## API接口
 
 ### 消息接口
-- POST /api/v1/messages - 发送消息
-- GET /api/v1/messages/chat/{chat_id} - 获取消息列表
-- DELETE /api/v1/messages/{id} - 删除消息
-- POST /api/v1/messages/{id}/read - 标记已读
+- POST /api/v1/collects - 发送消息
+- GET /api/v1/collects/chat/{chat_id} - 获取消息列表
+- DELETE /api/v1/collects/{id} - 删除消息
+- POST /api/v1/collects/{id}/read - 标记已读
 
 ### 聊天室接口
 - POST /api/v1/chats/private - 创建私聊

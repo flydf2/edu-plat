@@ -147,6 +147,17 @@ const adminRoutes = [
       requiresAuth: true,
       role: 'admin'
     }
+  },
+  // 日程提醒
+  {
+    path: 'reminder',
+    name: 'AdminReminder',
+    component: () => import('../views/reminder/Reminder.vue'),
+    meta: { 
+      title: '日程提醒',
+      requiresAuth: true,
+      role: 'admin'
+    }
   }
 ]
 

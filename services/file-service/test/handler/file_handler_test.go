@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/edt-platform/service-edt-plat/services/file-service/internal/handler"
 	"github.com/edt-platform/service-edt-plat/services/file-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/file-service/internal/service"
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 )
 
 // MockFileService 是文件服务的模拟实现
@@ -68,12 +68,12 @@ func TestFileHandler_UploadFile(t *testing.T) {
 
 	// 设置测试数据
 	testFile := &model.File{
-		ID:        1,
-		UserID:    1,
-		FileName:  "test.txt",
-		FilePath:  "/uploads/test.txt",
-		FileSize:  1024,
-		FileType:  "text/plain",
+		ID:       1,
+		UserID:   1,
+		FileName: "test.txt",
+		FilePath: "/uploads/test.txt",
+		FileSize: 1024,
+		FileType: "text/plain",
 	}
 
 	// 设置模拟行为，使用更灵活的参数匹配
@@ -134,20 +134,20 @@ func TestFileHandler_BatchUploadFiles(t *testing.T) {
 	// 设置测试数据
 	testFiles := []*model.File{
 		{
-			ID:        1,
-			UserID:    1,
-			FileName:  "test1.txt",
-			FilePath:  "/uploads/test1.txt",
-			FileSize:  1024,
-			FileType:  "text/plain",
+			ID:       1,
+			UserID:   1,
+			FileName: "test1.txt",
+			FilePath: "/uploads/test1.txt",
+			FileSize: 1024,
+			FileType: "text/plain",
 		},
 		{
-			ID:        2,
-			UserID:    1,
-			FileName:  "test2.txt",
-			FilePath:  "/uploads/test2.txt",
-			FileSize:  2048,
-			FileType:  "text/plain",
+			ID:       2,
+			UserID:   1,
+			FileName: "test2.txt",
+			FilePath: "/uploads/test2.txt",
+			FileSize: 2048,
+			FileType: "text/plain",
 		},
 	}
 
@@ -256,12 +256,12 @@ func TestFileHandler_GetFileByID(t *testing.T) {
 
 	// 设置测试数据
 	testFile := &model.File{
-		ID:        1,
-		UserID:    1,
-		FileName:  "test.txt",
-		FilePath:  "/uploads/test.txt",
-		FileSize:  1024,
-		FileType:  "text/plain",
+		ID:       1,
+		UserID:   1,
+		FileName: "test.txt",
+		FilePath: "/uploads/test.txt",
+		FileSize: 1024,
+		FileType: "text/plain",
 	}
 
 	// 设置模拟行为
@@ -300,12 +300,12 @@ func TestFileHandler_GetUserFiles(t *testing.T) {
 	// 设置测试数据
 	testFiles := []*model.File{
 		{
-			ID:        1,
-			UserID:    1,
-			FileName:  "test1.txt",
-			FilePath:  "/uploads/test1.txt",
-			FileSize:  1024,
-			FileType:  "text/plain",
+			ID:       1,
+			UserID:   1,
+			FileName: "test1.txt",
+			FilePath: "/uploads/test1.txt",
+			FileSize: 1024,
+			FileType: "text/plain",
 		},
 	}
 	total := int64(1)
@@ -377,10 +377,10 @@ func TestFileHandler_UpdateFile(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 
 	var response struct {
-		Message string `json:"message"`
+		file string `json:"file"`
 	}
 	json.Unmarshal(w.Body.Bytes(), &response)
-	assert.Equal(t, "File updated successfully", response.Message)
+	assert.Equal(t, "File updated successfully", response.file)
 
 	// 验证模拟方法是否被调用
 	mockService.AssertExpectations(t)
@@ -411,10 +411,10 @@ func TestFileHandler_DeleteFile(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 
 	var response struct {
-		Message string `json:"message"`
+		file string `json:"file"`
 	}
 	json.Unmarshal(w.Body.Bytes(), &response)
-	assert.Equal(t, "File deleted successfully", response.Message)
+	assert.Equal(t, "File deleted successfully", response.file)
 
 	// 验证模拟方法是否被调用
 	mockService.AssertExpectations(t)

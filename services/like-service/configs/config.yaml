@@ -1,8 +1,8 @@
 server:
   mode: debug
-  http_port: 8090
-  port: 8090
-  domain: http://localhost:8090
+  http_port: 8092
+  port: 8092
+  domain: http://localhost:8092
 
 database:
   mysql:
@@ -10,7 +10,7 @@ database:
     port: 3306
     username: root
     password: 12345678
-    database: message_service
+    database: like_service
     charset: utf8mb4
     max_idle_conns: 10
     max_open_conns: 100
@@ -31,9 +31,9 @@ log:
   output: stdout
 
 # 文件存储配置
-message_storage:
+like_storage:
   directory: /data/upload
-  max_message_size: 52428800  # 50MB
+  max_like_size: 52428800  # 50MB
 
 # 评论服务不需要支付配置
 # payment:
