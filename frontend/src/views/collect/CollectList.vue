@@ -4,7 +4,7 @@
       <template #header>
         <div class="card-header">
           <span>我的收藏</span>
-          <el-select v-model="contentType" placeholder="选择内容类型" class="content-type-select">
+          <el-select v-model="content_type" placeholder="选择内容类型" class="content-type-select">
             <el-option label="全部" value=""></el-option>
             <el-option label="课程" value="course"></el-option>
             <el-option label="文章" value="article"></el-option>
@@ -16,12 +16,12 @@
       <el-table v-loading="loading" :data="collectList" style="width: 100%">
         <el-table-column prop="id" label="ID" width="80"></el-table-column>
         <el-table-column prop="title" label="标题" width="250"></el-table-column>
-        <el-table-column prop="contentType" label="类型" width="100">
+        <el-table-column prop="content_type" label="类型" width="100">
           <template #default="scope">
             <el-tag :type="getTagType(scope.row.content_type)">{{ getTypeName(scope.row.content_type) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="收藏时间" width="180"></el-table-column>
+        <el-table-column prop="created_at" label="收藏时间" width="180"></el-table-column>
         <el-table-column label="操作" width="150" fixed="right">
           <template #default="scope">
             <el-button type="primary" size="small" @click="goToDetail(scope.row)">查看详情</el-button>
@@ -58,7 +58,7 @@ const loading = ref(false);
 const total = ref(0);
 const currentPage = ref(1);
 const pageSize = ref(20);
-const contentType = ref('');
+const content_type = ref('');
 
 // 类型名称映射
 const typeNames = {
@@ -88,7 +88,7 @@ const getTagType = (type: string) => {
 const loadCollects = async () => {
   loading.value = true;
   try {
-    const response = await getCollects(contentType.value, currentPage.value, pageSize.value);
+    const response = await getCollects(content_type.value, currentPage.value, pageSize.value);
     collectList.value = response.data.list || [];
     total.value = response.data.total || 0;
   } catch (error) {
@@ -121,7 +121,7 @@ const handleTypeChange = () => {
 // 前往详情页
 const goToDetail = (item: CollectItem) => {
   // 根据内容类型跳转到不同的详情页
-  switch (item.contentType) {
+  switch (item.content_type) {
     case 'course':
       router.push(`/student/courses/${item.content_id}`);
       break;

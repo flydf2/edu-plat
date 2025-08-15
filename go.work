@@ -5,4 +5,6 @@ use (
 	./services/like-service
 	./services/message-service
 	./services/relation-service
+	./services/gateway-service
+	./services/user-service
 )

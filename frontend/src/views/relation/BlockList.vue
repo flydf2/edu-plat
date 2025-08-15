@@ -26,8 +26,8 @@
             <el-button
               type="primary"
               size="small"
-              @click="handleUnblock(scope.row.user_id)"
-              :loading="unblockLoading[scope.row.user_id]"
+              @click="handleUnblock(scope.row.blocked_id)"
+              :loading="unblockLoading[scope.row.blocked_id]"
             >
               取消拉黑
             </el-button>
@@ -78,14 +78,14 @@ const fetchBlocks = async () => {
   loading.value = true;
   try {
     const response = await request({
-      url: '/api/v1/blocks/my',
+      url: '/api/v1/blacklists/my',
       method: 'get',
       params: {
         page: currentPage.value,
         page_size: pageSize.value
       }
     });
-    if (response.status === 'success') {
+    if (response.message === 'success') {
       blocksList.value = response.data;
       // 假设API返回的total在响应头或数据中，这里需要根据实际情况调整
       total.value = response.data.length;
@@ -114,20 +114,20 @@ const handleSizeChange = (size: number) => {
 };
 
 // 处理取消拉黑
-const handleUnblock = async (userId: number) => {
+const handleUnblock = async (blockId: number) => {
   ElMessageBox.confirm('确定要取消拉黑吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   })
     .then(async () => {
-      unblockLoading[userId] = true;
+      unblockLoading[blockId] = true;
       try {
         const response = await request({
-          url: `/api/v1/blocks/${userId}`,
+          url: `/api/v1/blacklists/${blockId}`,
           method: 'delete'
         });
-        if (response.status === 'success') {
+        if (response.message === 'success') {
           ElMessage.success('取消拉黑成功');
           // 重新获取列表
           fetchBlocks();
@@ -138,7 +138,7 @@ const handleUnblock = async (userId: number) => {
         console.error('Failed to unblock:', error);
         ElMessage.error('网络错误，取消拉黑失败');
       } finally {
-        unblockLoading[userId] = false;
+        unblockLoading[blockId] = false;
       }
     })
     .catch(() => {

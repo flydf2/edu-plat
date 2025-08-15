@@ -13,7 +13,6 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/like-service/internal/di"
 	"github.com/edt-platform/service-edt-plat/services/like-service/internal/handler"
 	"github.com/edt-platform/service-edt-plat/services/like-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/like-service/migrations"
 	"github.com/edt-platform/service-edt-plat/services/like-service/pkg/database"
 	"github.com/edt-platform/service-edt-plat/services/like-service/pkg/logger"
 
@@ -37,12 +36,6 @@ func main() {
 	if err != nil {
 		logger.Fatal("Failed to initialize database", zap.Error(err))
 	}
-
-	// 运行数据库迁移
-	if err := migrations.Up(db); err != nil {
-		logger.Fatal("Failed to run database migrations", zap.Error(err))
-	}
-	logger.Info("Database migrations completed successfully")
 
 	// 初始化Redis
 	redisClient, err := database.NewRedisClient(conf.Redis)

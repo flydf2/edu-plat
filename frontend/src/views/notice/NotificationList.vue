@@ -30,7 +30,7 @@
 
       <div class="filter-container">
         <el-row :gutter="20">
-          <el-col :span="8">
+          <el-col :span="4">
             <el-select
               v-model="searchParams.type"
               placeholder="请选择通知类型"
@@ -45,7 +45,7 @@
               />
             </el-select>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="4">
             <el-select
               v-model="searchParams.read"
               placeholder="请选择阅读状态"
@@ -88,17 +88,17 @@
           </template>
         </el-table-column>
         <el-table-column
-          prop="createdAt"
+          prop="created_at"
           label="创建时间"
           width="180"
         />
         <el-table-column label="阅读状态" width="100">
           <template #default="scope">
             <el-tag
-              :type="scope.row.isRead ? 'success' : 'danger'"
+              :type="scope.row.is_read ? 'success' : 'danger'"
               size="small"
             >
-              {{ scope.row.isRead ? '已读' : '未读' }}
+              {{ scope.row.is_read ? '已读' : '未读' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -189,6 +189,15 @@ const noticeTypeOptions = {
   [NoticeType.REMINDER]: '提醒通知',
   [NoticeType.WARNING]: '警告通知',
   [NoticeType.OTHER]: '其他通知',
+  [NoticeType.COMMENT]: '评论通知',
+  [NoticeType.LIKE]: '点赞通知',
+  [NoticeType.COLLECT]: '收藏通知',
+  [NoticeType.FOLLOW]: '关注通知',
+  [NoticeType.BLOCK]: '黑名单通知',
+  [NoticeType.COMMENT_REPLY]: '评论回复通知',
+  [NoticeType.LIKE_REPLY]: '点赞回复通知',
+  [NoticeType.COURSE]: '课程通知',
+  [NoticeType.COMMENT_LIKE]: '评论点赞通知',
 };
 
 // 获取通知列表

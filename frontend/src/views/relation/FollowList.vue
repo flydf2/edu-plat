@@ -26,8 +26,8 @@
             <el-button
               type="danger"
               size="small"
-              @click="handleUnfollow(scope.row.user_id)"
-              :loading="unfollowLoading[scope.row.user_id]"
+              @click="handleUnfollow(scope.row.follow_id)"
+              :loading="unfollowLoading[scope.row.follow_id]"
             >
               取消关注
             </el-button>
@@ -85,7 +85,7 @@ const fetchFollows = async () => {
         page_size: pageSize.value
       }
     });
-    if (response.status === 'success') {
+    if (response.message === 'success') {
       followsList.value = response.data;
       // 假设API返回的total在响应头或数据中，这里需要根据实际情况调整
       total.value = response.data.length;
@@ -114,20 +114,20 @@ const handleSizeChange = (size: number) => {
 };
 
 // 处理取消关注
-const handleUnfollow = async (userId: number) => {
+const handleUnfollow = async (followId: number) => {
   ElMessageBox.confirm('确定要取消关注吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   })
     .then(async () => {
-      unfollowLoading[userId] = true;
+      unfollowLoading[followId] = true;
       try {
         const response = await request({
-          url: `/api/v1/follows/${userId}`,
+          url: `/api/v1/follows/${followId}`,
           method: 'delete'
         });
-        if (response.status === 'success') {
+        if (response.message === 'success') {
           ElMessage.success('取消关注成功');
           // 重新获取列表
           fetchFollows();
@@ -138,7 +138,7 @@ const handleUnfollow = async (userId: number) => {
         console.error('Failed to unfollow:', error);
         ElMessage.error('网络错误，取消关注失败');
       } finally {
-        unfollowLoading[userId] = false;
+        unfollowLoading[followId] = false;
       }
     })
     .catch(() => {

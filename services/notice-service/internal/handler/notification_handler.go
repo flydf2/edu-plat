@@ -31,7 +31,7 @@ func (h *NotificationHandler) RegisterRoutes(router *gin.RouterGroup, authMiddle
 		notificationRoutes.Use(authMiddleware.JWTAuth())
 		notificationRoutes.GET("", h.GetUserNotifications)
 		notificationRoutes.GET("/:id", h.GetNotification)
-		notificationRoutes.POST("/:id/read", h.MarkAsRead)
+		notificationRoutes.PUT("/:id/read", h.MarkAsRead)
 		notificationRoutes.POST("/batch-read", h.MarkBatchAsRead)
 		notificationRoutes.DELETE("/:id", h.DeleteNotification)
 		notificationRoutes.GET("/unread-count", h.GetUnreadCount)
@@ -74,10 +74,10 @@ func (h *NotificationHandler) GetUserNotifications(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-		"notifications": notifications,
-		"total":         total,
-		"page":          page,
-		"page_size":     pageSize,
+		"list":      notifications,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
 	}))
 }
 

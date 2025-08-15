@@ -29,8 +29,8 @@
             <el-button
               type="danger"
               size="small"
-              @click="handleUnlike(scope.row.id, scope.row.target_type)"
-              :loading="unlikeLoading[scope.row.id]"
+              @click="handleUnlike(scope.row.target_id, scope.row.target_type)"
+              :loading="unlikeLoading[scope.row.target_id]"
             >
               取消点赞
             </el-button>
@@ -93,9 +93,9 @@ const fetchLikes = async () => {
       pageSize.value,
       targetType.value || undefined
     );
-    if (response.data.code === 200) {
-      likesList.value = response.data.data.likes;
-      total.value = response.data.data.total;
+    if (response.code === 200) {
+      likesList.value = response.data.list;
+      total.value = response.data.total;
     } else {
       ElMessage.error(response.data.message || '获取点赞列表失败');
     }
@@ -131,12 +131,12 @@ const handleUnlike = async (targetId: number, targetType: LikeTargetType) => {
       unlikeLoading[targetId] = true;
       try {
         const response: AxiosResponse<LikeResponse> = await unlike(targetId, targetType);
-        if (response.data.code === 200 && response.data.data.success) {
+        if (response.code === 200 && response.message === 'success') {
           ElMessage.success('取消点赞成功');
           // 重新获取列表
           fetchLikes();
         } else {
-          ElMessage.error(response.data.data.error || '取消点赞失败');
+          ElMessage.error(response.data.message || '取消点赞失败');
         }
       } catch (error) {
         console.error('Failed to unlike:', error);

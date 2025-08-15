@@ -19,9 +19,12 @@
       <div v-if="notice" class="notice-detail-content">
         <div class="notice-meta">
           <span class="notice-type">
-            <el-tag :type="getTypeTagType(notice.type)">{{ noticeTypeOptions[notice.type] }}</el-tag>
+            <el-tag :type="getTypeTagType(notice.type)">
+            {{ noticeTypeOptions[notice.type as keyof typeof noticeTypeOptions] }}
+
+              </el-tag>
           </span>
-          <span class="notice-time">{{ formatDate(notice.createdAt) }}</span>
+          <span class="notice-time">{{ formatDate(notice.created_at) }}</span>
         </div>
 
         <div class="notice-content" v-html="notice.content"></div>

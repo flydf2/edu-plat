@@ -2,12 +2,21 @@
  * 通知类型枚举
  */
 export enum NoticeType {
-  SYSTEM = 1,
-  ACTIVITY = 2,
-  MESSAGE = 3,
-  REMINDER = 4,
-  WARNING = 5,
-  OTHER = 6
+  SYSTEM = 'system',
+  ACTIVITY = 'activity',
+  MESSAGE = 'message',
+  REMINDER = 'reminder',
+  WARNING = 'warning',
+  OTHER = 'other',
+  COMMENT = 'comment',
+  LIKE = 'like',
+  COLLECT = 'collect',
+  FOLLOW = 'follow',
+  BLOCK = 'block',
+  COMMENT_REPLY = 'comment_reply',
+  LIKE_REPLY = 'like_reply',
+  COURSE = 'course',
+  COMMENT_LIKE = 'comment_like',
 }
 
 /**
@@ -15,13 +24,13 @@ export enum NoticeType {
  */
 export interface Notice {
   id: number;
-  userId: number;
+  user_id: number;
   title: string;
   content: string;
   type: NoticeType;
-  relatedId: string;
-  isRead: boolean;
-  createdAt: string;
+  related_id: string;
+  is_read: boolean;
+  created_at: string;
 }
 
 /**

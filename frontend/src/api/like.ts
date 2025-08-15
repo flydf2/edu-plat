@@ -27,8 +27,9 @@ export const like = async (data: LikeRequest) => {
  * @returns 取消点赞结果
  */
 export const unlike = async (targetId: number, targetType: string) => {
-  return request.delete<LikeResponse>(`/api/v1/likes/${targetId}`, {
-    params: {
+  return request.delete<LikeResponse>(`/api/v1/likes`, {
+    data: {
+      target_id: targetId,
       target_type: targetType
     }
   });

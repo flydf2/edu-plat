@@ -263,9 +263,9 @@ func (h *LikeHandler) GetUserLikes(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-		"list":  likes,
-		"total": total,
-		"page":  page,
+		"list":      likes,
+		"total":     total,
+		"page":      page,
 		"page_size": pageSize,
 	}))
 }
