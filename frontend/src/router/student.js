@@ -72,11 +72,21 @@ const studentRoutes = [
   
   // 消息中心
   {
-    path: 'messages/notification',
-    name: 'StudentMessagesNotification',
-    component: () => import('../views/student/MessagesNotification.vue'),
-    meta: { 
-      title: '消息通知',
+    path: 'notifications',
+    name: 'StudentNotifications',
+    component: () => import('../views/notice/NotificationList.vue'),
+    meta: {
+      title: '我的通知',
+      requiresAuth: true,
+      role: 'student'
+    }
+  },
+  {
+    path: 'notifications/:id',
+    name: 'StudentNotificationDetail',
+    component: () => import('../views/notice/NotificationDetail.vue'),
+    meta: {
+      title: '通知详情',
       requiresAuth: true,
       role: 'student'
     }
@@ -90,12 +100,23 @@ const studentRoutes = [
   //     requiresAuth: true,
   //     role: 'student'
   //   }
-  // },
+  // 收藏管理
+  {
+    path: 'collects',
+    name: 'StudentCollects',
+    component: () => import('../views/collect/CollectList.vue'),
+    meta: {
+      title: '我的收藏',
+      requiresAuth: true,
+      role: 'student'
+    }
+  },
+  // 消息中心
   {
     path: 'messages',
     name: 'StudentMessages',
     component: () => import('../views/student/Messages.vue'),
-    meta: { 
+    meta: {
       title: '消息中心',
       requiresAuth: true,
       role: 'student'

@@ -94,8 +94,40 @@ const adminRoutes = [
     path: 'settings',
     name: 'AdminSystemSettings',
     component: () => import('../views/admin/SystemSettings.vue'),
-    meta: { 
+    meta: {
       title: '系统设置',
+      requiresAuth: true,
+      role: 'admin'
+    }
+  },
+  // 通知管理
+  {
+    path: 'notifications',
+    name: 'AdminNotifications',
+    component: () => import('../views/notice/NotificationList.vue'),
+    meta: {
+      title: '通知管理',
+      requiresAuth: true,
+      role: 'admin'
+    }
+  },
+  {
+    path: 'notifications/:id',
+    name: 'AdminNotificationDetail',
+    component: () => import('../views/notice/NotificationDetail.vue'),
+    meta: {
+      title: '通知详情',
+      requiresAuth: true,
+      role: 'admin'
+    }
+  },
+  // 收藏管理
+  {
+    path: 'collects',
+    name: 'AdminCollectManagement',
+    component: () => import('../views/collect/CollectManagement.vue'),
+    meta: {
+      title: '收藏管理',
       requiresAuth: true,
       role: 'admin'
     }

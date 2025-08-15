@@ -85,12 +85,44 @@ const teacherRoutes = [
     }
   },
   
+  // 收藏管理
+  {
+    path: 'collects',
+    name: 'TeacherCollects',
+    component: () => import('../views/collect/CollectList.vue'),
+    meta: {
+      title: '我的收藏',
+      requiresAuth: true,
+      role: 'teacher'
+    }
+  },
+  // 通知管理
+  {
+    path: 'notifications',
+    name: 'TeacherNotifications',
+    component: () => import('../views/notice/NotificationList.vue'),
+    meta: {
+      title: '我的通知',
+      requiresAuth: true,
+      role: 'teacher'
+    }
+  },
+  {
+    path: 'notifications/:id',
+    name: 'TeacherNotificationDetail',
+    component: () => import('../views/notice/NotificationDetail.vue'),
+    meta: {
+      title: '通知详情',
+      requiresAuth: true,
+      role: 'teacher'
+    }
+  },
   // 学生管理
   {
     path: 'students',
     name: 'TeacherStudentManagement',
     component: () => import('../views/teacher/StudentManagement.vue'),
-    meta: { 
+    meta: {
       title: '学生管理',
       requiresAuth: true,
       role: 'teacher'

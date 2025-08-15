@@ -4,4 +4,5 @@ use (
 	./services/notice-service
 	./services/like-service
 	./services/message-service
+	./services/relation-service
 )
