@@ -1,8 +1,8 @@
 server:
   mode: debug
-  http_port: 8090
-  port: 8090
-  domain: http://localhost:8090
+  http_port: 8094
+  port: 8094
+  domain: http://localhost:8094
 
 database:
   mysql:

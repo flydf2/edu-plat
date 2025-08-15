@@ -37,12 +37,6 @@ func main() {
 		logger.Fatal("Failed to initialize database", zap.Error(err))
 	}
 
-	// 运行数据库迁移
-	// if err := migrations.RunMigrations(db); err != nil {
-	//	logger.Fatal("Failed to run database migrations", zap.Error(err))
-	// }
-	// logger.Info("Database migrations completed successfully")
-
 	// 初始化Redis
 	redisClient, err := database.NewRedisClient(conf.Redis)
 	if err != nil {
@@ -53,24 +47,23 @@ func main() {
 
 	healthHandler := handler.NewHealthHandler()
 
-	// 创建消息服务依赖注入
-	relationDI := di.NewrelationDI(db)
+	// 创建关系服务依赖注入
+	relationDI := di.NewRelationDI(db)
 
-	// 创建消息处理器
-	relationHandler := relationDI.relationHandler
 	// 设置路由
 	router := gin.Default()
 	router.Use(gin.Recovery())
 	router.Use(middleware.CorsMiddleware())
 	router.Use(middleware.LoggingMiddleware(logger))
 
-	// 移除文件存储相关配置，因为消息服务不需要文件上传
+	// 移除文件存储相关配置，因为关系服务不需要文件上传
 
 	// JWT认证中间件
 	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
 	// 注册路由
 	healthHandler.RegisterRoutes(router.Group("/api/v1"))
-	relationHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
+	relationDI.FollowHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
+	relationDI.BlacklistHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
 
 	// 启动服务器
 	srv := &http.Server{

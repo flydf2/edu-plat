@@ -73,22 +73,30 @@ upstream:
 
     collect-service:
       url: http://localhost:8091
-      prefix: /api/v1/collects
+      prefix: /api/v1/collect
       health_check: /api/v1/collects/health
       timeout: 30s
       retry_count: 3
     
     like-service:
       url: http://localhost:8092
-      prefix: /api/v1/likes
+      prefix: /api/v1/like
       health_check: /api/v1/likes/health
       timeout: 30s
       retry_count: 3
     
     notice-service:
       url: http://localhost:8093
-      prefix: /api/v1/notices
+      prefix: /api/v1/notice
       health_check: /api/v1/notices/health
+      timeout: 30s
+      retry_count: 3
+
+
+    relation-service:
+      url: http://localhost:8094
+      prefix: /api/v1/relation
+      health_check: /api/v1/relations/health
       timeout: 30s
       retry_count: 3
       

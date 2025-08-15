@@ -1,8 +1,8 @@
 package service
 
 import (
-	"services/relation-service/internal/model"
-	"services/relation-service/internal/repository"
+	"github.com/edt-platform/service-edt-plat/services/relation-service/internal/model"
+	"github.com/edt-platform/service-edt-plat/services/relation-service/internal/repository"
 )
 
 // FollowService 关注服务接口
@@ -22,7 +22,7 @@ type FollowService interface {
 }
 
 // followService 关注服务实现
- type followService struct {
+type followService struct {
 	followRepo repository.FollowRepository
 }
 

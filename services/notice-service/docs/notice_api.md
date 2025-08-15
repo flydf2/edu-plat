@@ -20,7 +20,7 @@
   ```json
   {
     "status": "ok",
-    "notice": "Service is healthy"
+    "message": "Service is healthy"
   }
   ```
 
@@ -41,7 +41,7 @@
     "total": 100,
     "page": 1,
     "pageSize": 10,
-    "items": [
+    "list": [
       {
         "id": 1,
         "userId": 1001,
@@ -86,7 +86,7 @@
   ```json
   {
     "success": true,
-    "notice": "Notification marked as read"
+    "message": "Notification marked as read"
   }
   ```
 
@@ -99,7 +99,7 @@
   {
     "success": true,
     "count": 10,
-    "notice": "All notifications marked as read"
+    "message": "All notifications marked as read"
   }
   ```
 
@@ -113,7 +113,7 @@
   ```json
   {
     "success": true,
-    "notice": "Notification deleted"
+    "message": "Notification deleted"
   }
   ```
 

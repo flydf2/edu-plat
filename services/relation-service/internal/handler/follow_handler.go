@@ -61,7 +61,7 @@ func (h *FollowHandler) FollowUser(c *gin.Context) {
 		return
 	}
 
-	err := h.followService.FollowUser(uint(userID), uint(followID))
+	err = h.followService.FollowUser(uint(userID), uint(followID))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
@@ -99,7 +99,7 @@ func (h *FollowHandler) UnfollowUser(c *gin.Context) {
 		return
 	}
 
-	err := h.followService.UnfollowUser(uint(userID), uint(followID))
+	err = h.followService.UnfollowUser(uint(userID), uint(followID))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,

@@ -26,7 +26,7 @@
 ```json
 {
   "code": 201,
-  "collect": "success",
+  "message": "success",
   "data": {
     "collect": "收藏成功"
   }
@@ -46,7 +46,7 @@
 ```json
 {
   "code": 200,
-  "collect": "success",
+  "message": "success",
   "data": {
     "collect": "取消收藏成功"
   }
@@ -66,7 +66,7 @@
 ```json
 {
   "code": 200,
-  "collect": "success",
+  "message": "success",
   "data": {
     "is_collected": true
   }
@@ -87,7 +87,7 @@
 ```json
 {
   "code": 200,
-  "collect": "success",
+  "message": "success",
   "data": {
     "list": [
       {
@@ -118,7 +118,7 @@
 ```json
 {
   "code": 200,
-  "collect": "success",
+  "message": "success",
   "data": {
     "count": 5
   }

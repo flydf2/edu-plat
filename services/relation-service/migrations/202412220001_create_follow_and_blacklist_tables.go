@@ -2,12 +2,11 @@ package migrations
 
 import (
 	"gorm.io/gorm"
-
-	"relation-service/internal/model"
+	"github.com/edt-platform/service-edt-plat/services/relation-service/internal/model"
 )
 
 // CreateFollowTables 创建关注表迁移
-type CreateFollowTables struct {}
+type CreateFollowTables struct{}
 
 // Up 执行迁移
 func (m *CreateFollowTables) Up(db *gorm.DB) error {
@@ -20,7 +19,7 @@ func (m *CreateFollowTables) Down(db *gorm.DB) error {
 }
 
 // CreateBlacklistTables 创建黑名单表迁移
-type CreateBlacklistTables struct {}
+type CreateBlacklistTables struct{}
 
 // Up 执行迁移
 func (m *CreateBlacklistTables) Up(db *gorm.DB) error {

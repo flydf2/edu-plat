@@ -1,8 +1,7 @@
 package repository
 
 import (
-	"services/relation-service/internal/model"
-
+	"github.com/edt-platform/service-edt-plat/services/relation-service/internal/model"
 	"gorm.io/gorm"
 )
 
@@ -23,7 +22,7 @@ type FollowRepository interface {
 }
 
 // followRepository 关注仓库实现
- type followRepository struct {
+type followRepository struct {
 	db *gorm.DB
 }
 
@@ -45,14 +44,14 @@ func (r *followRepository) Delete(userID, followID uint) error {
 // GetMyFollows 获取我的关注列表
 func (r *followRepository) GetMyFollows(userID uint) ([]model.Follow, error) {
 	var follows []model.Follow
-	err := r.db.Where("user_id = ?", userID).Preload("Followee").Find(&follows).Error
+	err := r.db.Where("user_id = ?", userID).Find(&follows).Error
 	return follows, err
 }
 
 // GetMyFollowers 获取我的粉丝列表
 func (r *followRepository) GetMyFollowers(userID uint) ([]model.Follow, error) {
 	var follows []model.Follow
-	err := r.db.Where("follow_id = ?", userID).Preload("User").Find(&follows).Error
+	err := r.db.Where("follow_id = ?", userID).Find(&follows).Error
 	return follows, err
 }
 

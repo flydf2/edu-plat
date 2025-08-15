@@ -15,10 +15,6 @@ type Blacklist struct {
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
-
-	// 关联关系
-	User    User `gorm:"foreignKey:UserID" json:"user"`
-	BlockedUser User `gorm:"foreignKey:BlockedID" json:"blocked_user"`
 }
 
 // TableName 设置表名
