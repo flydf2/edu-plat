@@ -50,7 +50,7 @@ func InitRouter(cfg *config.Config, userService service.UserService, teacherServ
 		auth.GET("/users", userHandler.ListUsers)
 
 		// 教师相关路由
-		auth.POST("/teachers/:id/certification", teacherHandler.Certification)
+		auth.POST("/teachers/certification", teacherHandler.Certification)
 		auth.GET("/teachers/:id/profile", teacherHandler.GetTeacherProfile)
 		auth.PUT("/teachers/:id/profile", teacherHandler.UpdateTeacherProfile)
 		auth.GET("/teachers", teacherHandler.ListTeachers)

@@ -97,13 +97,24 @@
               multiple
               :limit="3"
               :on-exceed="handleExceed"
-              :file-list="certificateFiles"
-            >
+          >
               <el-button type="primary" icon="Upload">选择文件</el-button>
               <div slot="tip" class="el-upload__tip">
                 最多上传3个文件，支持PDF、JPG、PNG格式，单个文件不超过10MB
               </div>
             </el-upload>
+          </el-form-item>
+
+          <el-form-item label="电子邮箱" prop="email">
+            <el-input v-model="certificationForm.email" placeholder="请输入电子邮箱" />
+          </el-form-item>
+
+          <el-form-item label="教学经验年限" prop="experienceYears">
+            <el-input v-model.number="certificationForm.experienceYears" placeholder="请输入教学经验年限" type="number" />
+          </el-form-item>
+
+          <el-form-item label="小时费率" prop="hourlyRate">
+            <el-input v-model.number="certificationForm.hourlyRate" placeholder="请输入小时费率" type="number" />
           </el-form-item>
 
           <el-form-item label="个人陈述" prop="personalStatement">
@@ -116,9 +127,10 @@
           </el-form-item>
 
           <el-form-item>
-            <el-button type="primary" @click="submitCertification">提交认证</el-button>
-            <el-button @click="resetCertificationForm">重置</el-button>
-          </el-form-item>
+  <el-button type="primary" @click="submitCertification">提交认证</el-button>
+  <el-button @click="resetCertificationForm">重置</el-button>
+  <el-button type="success" @click="fillMockData">自动填入模拟数据</el-button>
+</el-form-item>
         </el-form>
       </el-card>
     </div>
@@ -127,7 +139,9 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElForm } from 'element-plus'
+import { ElMessage, ElForm, type FormItemRule } from 'element-plus'
+// RuleType类型定义
+type RuleType = 'string' | 'number' | 'boolean' | 'method' | 'regexp' | 'integer' | 'float' | 'array' | 'object' | 'date' | 'url' | 'email' | 'hex' | 'enum' | ((value: any) => boolean)
 import { useAuthStore } from '@/store/modules/auth'
 import { userAPI } from '@/api/user'
 import type { TeacherCertificationParams } from '@/api/user'
@@ -142,6 +156,9 @@ declare interface CertificationForm {
   subjects: string[]
   teachingExperience: string
   personalStatement: string
+  email: string
+  experienceYears: number
+  hourlyRate: number
 }
 
 declare interface UploadFile {
@@ -161,7 +178,10 @@ const certificationForm = reactive<CertificationForm>({
   graduationDate: '',
   subjects: [],
   teachingExperience: '',
-  personalStatement: ''
+  personalStatement: '',
+  email: '',
+  experienceYears: 0,
+  hourlyRate: 0
 })
 const certificateFiles = ref<UploadFile[]>([])
 
@@ -178,10 +198,22 @@ const certificationRules = {
   graduationDate: [{ required: true, message: '请选择毕业时间', trigger: 'change' }],
   subjects: [
     { required: true, message: '请选择至少一个教学科目', trigger: 'change' },
-    { type: 'array', min: 1, message: '请选择至少一个教学科目', trigger: 'change' }
+    { type: 'array' as const, min: 1, message: '请选择至少一个教学科目', trigger: 'change' }
   ],
   teachingExperience: [{ required: true, message: '请描述您的教学经历', trigger: 'blur' }],
-  personalStatement: [{ required: true, message: '请输入个人陈述', trigger: 'blur' }]
+  personalStatement: [{ required: true, message: '请输入个人陈述', trigger: 'blur' }],
+  email: [
+    { required: true, message: '请输入电子邮箱', trigger: 'blur' },
+    { type: 'email' as const, message: '请输入有效的电子邮箱', trigger: 'blur' }
+  ],
+  experienceYears: [
+    { required: true, message: '请输入教学经验年限', trigger: 'blur' },
+    { type: 'number' as const, min: 0, message: '教学经验年限不能为负数', trigger: 'blur' }
+  ],
+  hourlyRate: [
+    { required: true, message: '请输入小时费率', trigger: 'blur' },
+    { type: 'number' as const, min: 0, message: '小时费率不能为负数', trigger: 'blur' }
+  ]
 }
 
 // 文件上传处理
@@ -207,32 +239,62 @@ const handleExceed = () => {
   ElMessage.error('最多只能上传3个文件')
 }
 
-// 提交认证表单
+// 自动填充模拟数据
+const fillMockData = () => {
+  certificationForm.realName = '张教授';
+  certificationForm.idCard = '110101198001011234';
+  certificationForm.education = 'doctor';
+  certificationForm.school = '北京大学';
+  certificationForm.major = '计算机科学与技术';
+  certificationForm.graduationDate = '2005-06-30';
+  certificationForm.subjects = ['computer', 'math'];
+  certificationForm.teachingExperience = '拥有10年教学经验，曾在多家知名高校任教，发表多篇学术论文。';
+  certificationForm.personalStatement = '我热爱教学，注重培养学生的实践能力和创新思维，擅长将复杂的概念简单化，帮助学生更好地理解和掌握知识。';
+  certificationForm.email = 'zhang教授@example.com';
+  certificationForm.experienceYears = 10;
+  certificationForm.hourlyRate = 200;
+  
+  // 模拟文件上传
+  const mockFile1 = new File([new Blob([''])], 'id_card_front.jpg', { type: 'image/jpeg' });
+  const mockFile2 = new File([new Blob([''])], 'id_card_back.jpg', { type: 'image/jpeg' });
+  const mockFile3 = new File([new Blob([''])], 'qualification_certificate.pdf', { type: 'application/pdf' });
+  
+  certificateFiles.value = [
+    { name: mockFile1.name, url: 'https://picsum.photos/400/200?random=1', file: mockFile1 },
+    { name: mockFile2.name, url: 'https://picsum.photos/400/200?random=2', file: mockFile2 },
+    { name: mockFile3.name, url: 'https://picsum.photos/400/200?random=3', file: mockFile3 }
+  ];
+  
+  ElMessage.success('模拟数据已填充');
+};
+
+// 表单提交处理
 const submitCertification = async () => {
   certificationFormRef.value?.validate(async (valid) => {
     if (valid) {
       try {
-        // 准备表单数据
-        const formData = new FormData()
-        formData.append('real_name', certificationForm.realName)
-        formData.append('education', certificationForm.education)
-        formData.append('teaching_experience', certificationForm.teachingExperience)
-        formData.append('specialty', certificationForm.subjects.join(','))
-        formData.append('introduction', certificationForm.personalStatement)
-
-        // 添加文件（假设第一个是身份证正面，第二个是身份证背面，第三个是资格证书）
-        if (certificateFiles.value.length >= 1) {
-          formData.append('id_card_front', certificateFiles.value[0].file)
-        }
-        if (certificateFiles.value.length >= 2) {
-          formData.append('id_card_back', certificateFiles.value[1].file)
-        }
-        if (certificateFiles.value.length >= 3) {
-          formData.append('qualification_certificate', certificateFiles.value[2].file)
+        // 准备JSON数据
+        const formData = {
+          real_name: certificationForm.realName,
+          id_card: certificationForm.idCard,
+          education: certificationForm.education,
+          university: certificationForm.school, // 将school映射为university
+          major: certificationForm.major,
+          graduation_date: certificationForm.graduationDate,
+          teaching_experience: certificationForm.teachingExperience,
+          subjects: certificationForm.subjects.join(','),
+          introduction: certificationForm.personalStatement,
+          email: certificationForm.email,
+          experience_years: certificationForm.experienceYears,
+          hourly_rate: certificationForm.hourlyRate,
+          // 文件URL字符串
+          id_card_front_url: certificateFiles.value.length >= 1 ? certificateFiles.value[0].url : '',
+          id_card_back_url: certificateFiles.value.length >= 2 ? certificateFiles.value[1].url : '',
+          qualification_certificate_url: certificateFiles.value.length >= 3 ? certificateFiles.value[2].url : ''
         }
 
         // 调用API提交认证
-        await userAPI.applyTeacherCertification(formData as unknown as TeacherCertificationParams)
+        await userAPI.teacherCertification(formData as unknown as TeacherCertificationParams)
 
         ElMessage.success('认证申请提交成功，请等待审核')
         // 重置表单

@@ -48,6 +48,7 @@
           </el-select>
         </el-form-item>
 
+
         <el-form-item label="教学经验" prop="experience_years">
           <el-input-number
             v-model="profileForm.experience_years"
@@ -340,9 +341,10 @@
         </el-row>
 
         <el-form-item>
-          <el-button type="primary" @click="submitForm">保存所有设置</el-button>
-          <el-button @click="resetForm">重置表单</el-button>
-        </el-form-item>
+  <el-button type="primary" @click="submitForm">保存所有设置</el-button>
+  <el-button @click="resetForm">重置表单</el-button>
+  <el-button type="success" @click="fillMockData">自动填入模拟数据</el-button>
+</el-form-item>
       </el-form>
     </el-card>
   </div>
@@ -372,7 +374,7 @@ interface EducationDetail {
   school: string
   graduation_year: string
   gpa?: string
-  honors?: string
+  honors?: string[]
 }
 
 interface Certificate {
@@ -448,7 +450,7 @@ const profileForm = reactive<ExtendedTeacherInfo>({
       school: '',
       graduation_year: '',
       gpa: '',
-      honors: ''
+      honors: []
     }
   ],
   certificates: [],
@@ -477,13 +479,15 @@ const profileRules = reactive({
 onMounted(async () => {
   try {
     if (userStore.user?.role === 'teacher') {
-      const profileData = await userAPI.getTeacherInfo(userStore.user?.id || 0)
-      const data = profileData
+      const profileData = await userAPI.getTeacherInfo(Number(userStore.user?.id) || 0)
+      // 将数据转换为ExtendedTeacherInfo类型以解决属性不存在的错误
+      const data = profileData.data as unknown as ExtendedTeacherInfo
       
       // 合并基本数据
       Object.assign(profileForm, {
         ...data,
-        education_details: data.education_details || [{ degree: '', major: '', school: '', graduation_year: '', gpa: '', honors: '' }],
+        experience_years: Number(data.experience_years) || 0,
+        education_details: data.education_details || [{ degree: '', major: '', school: '', graduation_year: '', gpa: '', honors: [] }],
         certificates: data.certificates || [],
         awards: data.awards || [],
         teaching_experiences: data.teaching_experiences || [],
@@ -514,7 +518,7 @@ const addEducation = () => {
     school: '',
     graduation_year: '',
     gpa: '',
-    honors: ''
+    honors: []
   })
 }
 
@@ -588,6 +592,95 @@ const beforeAvatarUpload = (file: File) => {
   return isJPG && isLt2M
 }
 
+// 自动填充模拟数据
+const fillMockData = () => {
+  Object.assign(profileForm, {
+    real_name: '王教授',
+    avatar_url: 'https://picsum.photos/120/120?random=5',
+    subjects: ['数学', '物理', '化学'],
+    experience_years: 12,
+    hourly_rate: 300,
+    introduction: '12年教学经验，专注于理工科教育，曾获国家级教学成果奖，发表多篇教学研究论文。',
+    education_details: [
+      {
+        degree: '博士',
+        major: '应用物理学',
+        school: '复旦大学',
+        graduation_year: '2012',
+        gpa: '3.8/4.0',
+        honors: ['优秀毕业生', '学术奖学金']
+      },
+      {
+        degree: '硕士',
+        major: '物理学',
+        school: '南京大学',
+        graduation_year: '2009',
+        gpa: '3.7/4.0',
+        honors: ['校级三好学生']
+      }
+    ],
+    certificates: [
+      {
+        name: '高等学校教师资格证',
+        issuer: '教育部',
+        issue_date: '2013-03-15',
+        expiry_date: null,
+        credential_id: 'T2013001234'
+      },
+      {
+        name: '专业培训师认证',
+        issuer: '中国教育学会',
+        issue_date: '2018-06-20',
+        expiry_date: '2023-06-20',
+        credential_id: 'CET201812345'
+      }
+    ],
+    awards: [
+      {
+        name: '国家级教学成果奖',
+        issuer: '教育部',
+        year: '2022',
+        description: '表彰在教学改革和创新方面的卓越贡献'
+      },
+      {
+        name: '优秀教师奖',
+        issuer: '上海市教育委员会',
+        year: '2020',
+        description: '表彰在教学质量和学生培养方面的突出表现'
+      }
+    ],
+    teaching_experiences: [
+      {
+        position: '教授',
+        institution: '上海交通大学',
+        duration: '2015年至今',
+        description: '负责物理学专业课程教学和研究生指导工作',
+        achievements: '培养博士研究生20名,发表教学论文15篇,主持国家级教学项目3项'
+      },
+      {
+        position: '讲师',
+        institution: '浙江大学',
+        duration: '2012-2015年',
+        description: '负责基础物理学课程教学',
+        achievements: '获校级青年教师讲课比赛一等奖,编写教材1部'
+      }
+    ],
+    specialties: ['量子力学', '热力学', '电磁学'],
+    languages: ['中文（母语）', '英语（流利）', '德语（基础）'],
+    research_interests: ['凝聚态物理', '量子信息', '科学教育'],
+    teaching_philosophy: '以学生为中心，注重培养学生的科学思维和创新能力，激发学生对科学的热爱。',
+    teaching_style: '讲解清晰，善于联系实际生活中的例子，鼓励学生主动思考和提问，注重互动和实践。',
+    publications: ['《大学物理教学改革探索》2021年高等教育出版社', '《量子力学导论》2019年科学出版社'],
+    location: '上海，中国',
+    timezone: 'GMT+8',
+    availability: '周一至周五 9:00-17:00',
+    linkedin: 'https://linkedin.com/in/professorwang',
+    website: 'https://www.professorwang.com'
+  });
+  ElMessage.success('模拟数据已填充');
+};
+
+// 提交表单 - 使用JSON格式提交数据，所有文件均以URL字符串形式提交
 const submitForm = async () => {
   try {
     await profileFormRef.value?.validate()
@@ -595,13 +688,13 @@ const submitForm = async () => {
     // 分离用户信息和教师信息
     const userInfo: UpdateUserInfoParams = {
       real_name: profileForm.real_name,
-      avatar_url: profileForm.avatar_url
+      avatar_url: profileForm.avatar_url  // 头像以URL字符串形式提交
     }
     
-    // 更新用户基本信息
-    await userAPI.updateUserInfo(userInfo)
+    // 更新用户基本信息 (使用JSON格式)
+    // await userAPI.updateUserInfo(userInfo)
     
-    // 更新教师特定信息
+    // 更新教师特定信息 (使用JSON格式)
     const teacherInfo = {
       real_name: profileForm.real_name,
       education: profileForm.education,
@@ -612,7 +705,7 @@ const submitForm = async () => {
       introduction: profileForm.introduction,
       hourly_rate: profileForm.hourly_rate,
       location: profileForm.location,
-      certificate_urls: profileForm.certificate_urls,
+      certificate_urls: profileForm.certificate_urls || [],  // 证书URL以字符串数组形式提交
       education_details: profileForm.education_details,
       certificates: profileForm.certificates,
       awards: profileForm.awards,
@@ -629,7 +722,7 @@ const submitForm = async () => {
       website: profileForm.website
     }
     
-    await userAPI.updateTeacherInfo(userStore.user?.id || 0, teacherInfo)
+    await userAPI.updateTeacherInfo(Number(userStore.user?.id) || 0, teacherInfo)
     ElMessage.success('资料保存成功')
     
     // 更新用户信息

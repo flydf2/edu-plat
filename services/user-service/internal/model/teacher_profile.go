@@ -26,26 +26,26 @@ func (j *JSONArray) Scan(value interface{}) error {
 
 // TeacherProfile 教师详情模型
 type TeacherProfile struct {
-	ID                 int64            `gorm:"primaryKey" json:"id"`
-	UserID             int64            `gorm:"index" json:"user_id"`
-	RealName           string           `gorm:"size:50" json:"real_name"`
-	AvatarURL          string           `gorm:"size:500" json:"avatar_url"`
-	Email              string           `gorm:"size:100" json:"email"`
-	Phone              string           `gorm:"size:20" json:"phone"`
-	Education          string           `gorm:"size:100" json:"education"`
-	Major              string           `gorm:"size:50" json:"major"`
-	University         string           `gorm:"size:100" json:"university"`
-	ExperienceYears    int              `json:"experience_years"`
-	Subjects           JSONArray        `gorm:"type:json" json:"subjects"`
-	CertificateURLs    JSONArray        `gorm:"type:json" json:"certificate_urls"`
-	Introduction       string           `gorm:"type:text" json:"introduction"`
-	HourlyRate         float64          `json:"hourly_rate"`
-	Location           string           `gorm:"size:100;index" json:"location"`
-	VerificationStatus string           `gorm:"size:20;default:'pending'" json:"verification_status"`
-	Rating             float64          `gorm:"index" json:"rating"`
-	TotalStudents      int              `json:"total_students"`
-	TotalHours         int              `json:"total_hours"`
-	
+	ID                 int64     `gorm:"primaryKey" json:"id"`
+	UserID             int64     `gorm:"index" json:"user_id"`
+	RealName           string    `gorm:"size:50" json:"real_name"`
+	AvatarURL          string    `gorm:"size:500" json:"avatar_url"`
+	Email              string    `gorm:"size:100" json:"email"`
+	Phone              string    `gorm:"size:20" json:"phone"`
+	Education          string    `gorm:"size:100" json:"education"`
+	Major              string    `gorm:"size:50" json:"major"`
+	University         string    `gorm:"size:100" json:"university"`
+	ExperienceYears    int       `json:"experience_years"`
+	Subjects           JSONArray `gorm:"type:json" json:"subjects"`
+	CertificateURLs    JSONArray `gorm:"type:json" json:"certificate_urls"`
+	Introduction       string    `gorm:"type:text" json:"introduction"`
+	HourlyRate         float64   `json:"hourly_rate"`
+	Location           string    `gorm:"size:100;index" json:"location"`
+	VerificationStatus string    `gorm:"size:20;default:'pending'" json:"verification_status"`
+	Rating             float64   `gorm:"index" json:"rating"`
+	TotalStudents      int       `json:"total_students"`
+	TotalHours         int       `json:"total_hours"`
+
 	// 新增丰富信息
 	EducationDetails   EducationDetails `gorm:"type:json" json:"education_details"`
 	Certificates       Certificates     `gorm:"type:json" json:"certificates"`
@@ -60,9 +60,9 @@ type TeacherProfile struct {
 	WeChat             string           `gorm:"size:50" json:"wechat"`
 	TeachingPhilosophy string           `gorm:"type:text" json:"teaching_philosophy"`
 	TeachingStyle      string           `gorm:"type:text" json:"teaching_style"`
-	
-	CreatedAt          time.Time        `json:"created_at"`
-	UpdatedAt          time.Time        `json:"updated_at"`
+
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // EducationDetail 教育背景详情
@@ -78,17 +78,45 @@ type EducationDetail struct {
 // EducationDetails 教育背景列表
 type EducationDetails []EducationDetail
 
+// Value 实现driver.Valuer接口
+func (e EducationDetails) Value() (driver.Value, error) {
+	return json.Marshal(e)
+}
+
+// Scan 实现sql.Scanner接口
+func (e *EducationDetails) Scan(value interface{}) error {
+	bytes, ok := value.([]byte)
+	if !ok {
+		return nil
+	}
+	return json.Unmarshal(bytes, e)
+}
+
 // Certificate 证书信息
 type Certificate struct {
-	Name       string  `json:"name"`
-	Issuer     string  `json:"issuer"`
-	IssueDate  string  `json:"issue_date"`
-	ExpiryDate *string `json:"expiry_date"`
-	CredentialID string `json:"credential_id"`
+	Name         string  `json:"name"`
+	Issuer       string  `json:"issuer"`
+	IssueDate    string  `json:"issue_date"`
+	ExpiryDate   *string `json:"expiry_date"`
+	CredentialID string  `json:"credential_id"`
 }
 
 // Certificates 证书列表
 type Certificates []Certificate
+
+// Value 实现driver.Valuer接口
+func (c Certificates) Value() (driver.Value, error) {
+	return json.Marshal(c)
+}
+
+// Scan 实现sql.Scanner接口
+func (c *Certificates) Scan(value interface{}) error {
+	bytes, ok := value.([]byte)
+	if !ok {
+		return nil
+	}
+	return json.Unmarshal(bytes, c)
+}
 
 // Award 奖项信息
 type Award struct {
@@ -101,6 +129,20 @@ type Award struct {
 // Awards 奖项列表
 type Awards []Award
 
+// Value 实现driver.Valuer接口
+func (a Awards) Value() (driver.Value, error) {
+	return json.Marshal(a)
+}
+
+// Scan 实现sql.Scanner接口
+func (a *Awards) Scan(value interface{}) error {
+	bytes, ok := value.([]byte)
+	if !ok {
+		return nil
+	}
+	return json.Unmarshal(bytes, a)
+}
+
 // TeachingExperience 教学经历
 type TeachingExperience struct {
 	Position     string   `json:"position"`
@@ -112,6 +154,20 @@ type TeachingExperience struct {
 
 // TeachingHistory 教学经历列表
 type TeachingHistory []TeachingExperience
+
+// Value 实现driver.Valuer接口
+func (t TeachingHistory) Value() (driver.Value, error) {
+	return json.Marshal(t)
+}
+
+// Scan 实现sql.Scanner接口
+func (t *TeachingHistory) Scan(value interface{}) error {
+	bytes, ok := value.([]byte)
+	if !ok {
+		return nil
+	}
+	return json.Unmarshal(bytes, t)
+}
 
 // TableName 设置表名
 func (TeacherProfile) TableName() string {

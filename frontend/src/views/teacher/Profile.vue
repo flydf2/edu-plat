@@ -19,19 +19,19 @@
         <p class="teacher-bio">{{ teacherInfo.bio }}</p>
         <div class="stats">
           <div class="stat-item">
-              <div class="stat-value">{{ teacherInfo.courses || 12 }}</div>
+              <div class="stat-value">{{ teacherInfo.courses_count || 12 }}</div>
               <div class="stat-label">课程</div>
             </div>
             <div class="stat-item">
-              <div class="stat-value">{{ teacherInfo.students || 1200 }}</div>
+              <div class="stat-value">{{ teacherInfo.students_count || 1200 }}</div>
               <div class="stat-label">学生</div>
             </div>
             <div class="stat-item">
-              <div class="stat-value">{{ teacherInfo.rating || 4.9 }}</div>
+              <div class="stat-value">{{ teacherInfo.avg_rating || 4.9 }}</div>
               <div class="stat-label">评分</div>
             </div>
             <div class="stat-item">
-              <div class="stat-value">{{ teacherInfo.experience_years || 10 }}年</div>
+              <div class="stat-value">{{ teacherInfo.teaching_years || 10 }}年</div>
               <div class="stat-label">教学经验</div>
             </div>
         </div>
@@ -96,7 +96,7 @@
                 rows="3"
               />
             </el-form-item>
-            <el-form-item label="工作经历" prop="experience">
+            <el-form-item label="工作经历" prop="work_experience">
               <el-input
                 v-model="teacherInfo.experience"
                 type="textarea"
@@ -106,6 +106,7 @@
             </el-form-item>
             <el-form-item>
               <el-button type="primary" @click="submitBasicInfo">保存修改</el-button>
+              <el-button type="success" @click="fillMockData">自动填入模拟数据</el-button>
             </el-form-item>
           </el-form>
         </el-tab-pane>
@@ -393,7 +394,7 @@ declare interface CourseStats {
 // 使用Element Plus的UploadFile类型
 import type { UploadFile } from 'element-plus'
 import { userAPI } from '@/api/user'
-import { useUserStore } from '@/stores/user'
+import { useUserStore } from '@/store/modules/user'
 
 const userStore = useUserStore()
 const activeTab = ref('basic')
@@ -439,7 +440,7 @@ const teacherInfo = reactive<TeacherInfo>({
       name: '教师资格证',
       issuer: '教育部',
       issueDate: '2019-03-15',
-      expiryDate: null,
+      expiryDate: undefined,
       credentialId: 'T2019001234'
     },
     {
@@ -579,7 +580,7 @@ const passwordRules = {
 
 // 处理头像上传
 const handleAvatarChange = (file: UploadFile) => {
-  teacherInfo.avatar = URL.createObjectURL(file.raw as File)
+  teacherInfo.avatar_url = URL.createObjectURL(file.raw as File)
   ElMessage.success('头像上传成功')
 }
 
@@ -592,6 +593,55 @@ const getTeacherInfo = async () => {
     ElMessage.error('获取教师信息失败')
   }
 }
+
+// 自动填充模拟数据
+const fillMockData = () => {
+  Object.assign(teacherInfo, {
+    real_name: '李教授',
+    education: '博士',
+    major: '人工智能',
+    bio: '15年教学经验，专注于人工智能和机器学习领域，发表学术论文50余篇，培养研究生100余名。',
+    email: 'prof.li@example.com',
+    phone: '13900139000',
+    subjects: ['编程', '数学', '人工智能', '机器学习'],
+    experience_years: 15,
+    educationDetails: [
+      {
+        degree: '博士',
+        school: '清华大学',
+        major: '计算机科学与技术',
+        graduationYear: '2010',
+        gpa: '3.9/4.0',
+        honors: ['优秀博士论文', '学术创新奖']
+      },
+      {
+        degree: '硕士',
+        school: '浙江大学',
+        major: '软件工程',
+        graduationYear: '2007',
+        gpa: '3.8/4.0',
+        honors: ['校级优秀毕业生']
+      }
+    ],
+    certificates: [
+      {
+        name: '教师资格证',
+        issuer: '教育部',
+        issueDate: '2011-05-15',
+        expiryDate: null,
+        credentialId: 'T2011001234'
+      },
+      {
+        name: 'AI认证专家',
+        issuer: '中国人工智能学会',
+        issueDate: '2020-10-20',
+        expiryDate: '2025-10-20',
+        credentialId: 'AI202012345'
+      }
+    ]
+  });
+  ElMessage.success('模拟数据已填充');
+};
 
 // 提交基本信息
 const submitBasicInfo = async () => {
@@ -611,7 +661,7 @@ const submitPasswordChange = async () => {
   try {
     const valid = await passwordFormRef.value?.validate()
     if (valid) {
-      await userAPI.changePassword({
+      await userAPI.updatePassword({
         oldPassword: passwordForm.oldPassword,
         newPassword: passwordForm.newPassword
       })
