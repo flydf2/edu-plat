@@ -10,17 +10,16 @@
           <li><router-link to="/student/dashboard">仪表板</router-link></li>
           <li><router-link to="/student/courses">我的课程</router-link></li>
           <li><router-link to="/student/orders">订单管理</router-link></li>
-          <li><router-link to="/student/messages/notification">通知管理</router-link></li>
-          <li><router-link to="/student/Messages">消息管理</router-link></li>
+          <li><router-link to="/student/messages">消息管理</router-link></li>
           <li><router-link to="/student/reminder">日程提醒</router-link></li>
 
 
-          <li><router-link to="/student/notifications">通知管理</router-link></li>
+          <!-- 通知管理已通过消息中心入口实现 -->
           <li><router-link to="/student/collects">收藏管理</router-link></li>
-          <li><router-link to="/student/follows">关注管理</router-link></li>
-          <li><router-link to="/student/blacklist">黑名单管理</router-link></li>
+          <li><router-link to="/student/relations/follows">关注管理</router-link></li>
+          <li><router-link to="/student/relations/blocks">黑名单管理</router-link></li>
           <li><router-link to="/student/likes">点赞管理</router-link></li>
-          <li><router-link to="/student/comment">评论管理</router-link></li>
+          <!-- 评论管理路由尚未在router/student.js中定义 -->
         </ul>
       </nav>
       <div class="user-menu">

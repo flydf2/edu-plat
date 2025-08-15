@@ -12,13 +12,16 @@
           <li><router-link to="/teacher/students">学生管理</router-link></li>
           <li><router-link to="/teacher/messages">消息管理</router-link></li>
           <li><router-link to="/teacher/reminder">日程提醒</router-link></li>
+          <li><router-link to="/teacher/certification">教师认证</router-link></li>
+          <li><router-link to="/teacher/earnings">收入统计</router-link></li>
+          <li><router-link to="/teacher/analytics">课程分析</router-link></li>
 
           <li><router-link to="/teacher/notifications">通知管理</router-link></li>
           <li><router-link to="/teacher/collects">收藏管理</router-link></li>
-          <li><router-link to="/teacher/follows">关注管理</router-link></li>
-          <li><router-link to="/teacher/blacklist">黑名单管理</router-link></li>
+          <li><router-link to="/teacher/relations/follows">关注管理</router-link></li>
+          <li><router-link to="/teacher/relations/blocks">黑名单管理</router-link></li>
           <li><router-link to="/teacher/likes">点赞管理</router-link></li>
-          <li><router-link to="/teacher/comment">评论管理</router-link></li>
+          <!-- 评论管理路由尚未在router/teacher.js中定义 -->
         </ul>
       </nav>
       <div class="user-menu">
