@@ -96,7 +96,14 @@ upstream:
     relation-service:
       url: http://localhost:8094
       prefix: /api/v1/relation,/api/v1/follows,/api/v1/black
-      health_check: /api/v1/relations/health
+      health_check: /api/v1/relation/health
+      timeout: 30s
+      retry_count: 3
+
+    task-service:
+      url: http://localhost:8095
+      prefix: /api/v1/task,/api/v1/application
+      health_check: /api/v1/task/health
       timeout: 30s
       retry_count: 3
 

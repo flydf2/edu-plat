@@ -1,0 +1,414 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>handler: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="tasks">
+				
+				<option value="task0">github.com/edt-platform/service-edt-plat/services/task-service/internal/handler/task_handler.go (62.1%)</option>
+				
+				<option value="task1">github.com/edt-platform/service-edt-plat/services/task-service/internal/handler/health_handler.go (0.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="task" id="task0" style="display: none">package handler
+
+import (
+        "net/http"
+        "strconv"
+
+        "github.com/gin-gonic/gin"
+        "github.com/edt-platform/service-edt-plat/services/task-service/internal/model"
+        "github.com/edt-platform/service-edt-plat/services/task-service/internal/service"
+)
+
+// taskHandler 文件处理器
+type taskHandler struct {
+        taskService service.taskService
+}
+
+// NewtaskHandler 创建文件处理器实例
+func NewtaskHandler(taskService service.taskService) *taskHandler <span class="cov8" title="1">{
+        return &amp;taskHandler{
+                taskService: taskService,
+        }
+}</span>
+
+// RegisterRoutes 注册文件相关路由
+func (h *taskHandler) RegisterRoutes(router *gin.RouterGroup) <span class="cov8" title="1">{
+        // 文件相关路由
+        taskRoutes := router.Group("/tasks")
+        </span><span class="cov8" title="1">{
+                // 公开路由
+                // 受保护路由
+                taskRoutes.Use(authMiddleware())
+                taskRoutes.POST("", h.Uploadtask)
+                taskRoutes.POST("/batch", h.BatchUploadtasks)
+                taskRoutes.GET("/:id", h.GettaskByID)
+                taskRoutes.GET("", h.GetUsertasks)
+                taskRoutes.PUT("/:id", h.Updatetask)
+                taskRoutes.DELETE("/:id", h.Deletetask)
+        }</span>
+}
+
+// Uploadtask 处理文件上传请求
+func (h *taskHandler) Uploadtask(c *gin.Context) <span class="cov8" title="1">{
+        // 获取用户ID (从JWT令牌中)
+        userID, exists := c.Get("userID")
+        if !exists </span><span class="cov0" title="0">{
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取配置的最大文件大小
+        <span class="cov8" title="1">maxtaskSize, exists := c.Get("maxtaskSize")
+        if !exists </span><span class="cov8" title="1">{
+                maxtaskSize = int64(52428800) // 默认50MB
+        }</span>
+
+        // 解析表单文件
+        <span class="cov8" title="1">task, header, err := c.Request.Formtask("task")
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to get task: " + err.Error()})
+                return
+        }</span>
+        <span class="cov8" title="1">defer task.Close()
+
+        // 检查文件大小
+        if header.Size &gt; maxtaskSize.(int64) </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "task size exceeds maximum limit"})
+                return
+        }</span>
+
+        // 调用服务层上传文件
+        <span class="cov8" title="1">taskModel, err := h.taskService.Uploadtask(
+                c.Request.Context(),
+                userID.(uint),
+                header.taskname,
+                header.Size,
+                header.Header.Get("Content-Type"),
+                task,
+        )
+
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload task: " + err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusCreated, taskModel)</span>
+}
+
+// BatchUploadtasks 处理批量文件上传请求
+func (h *taskHandler) BatchUploadtasks(c *gin.Context) <span class="cov8" title="1">{
+        // 获取用户ID (从JWT令牌中)
+        userID, exists := c.Get("userID")
+        if !exists </span><span class="cov0" title="0">{
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取配置的最大文件大小
+        <span class="cov8" title="1">maxtaskSize, exists := c.Get("maxtaskSize")
+        if !exists </span><span class="cov8" title="1">{
+                maxtaskSize = int64(52428800) // 默认50MB
+        }</span>
+
+        // 解析多部分表单，设置最大内存为配置的最大文件大小
+        <span class="cov8" title="1">if err := c.Request.ParseMultipartForm(maxtaskSize.(int64)); err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse form: " + err.Error()})
+                return
+        }</span>
+
+        // 获取所有文件
+        <span class="cov8" title="1">tasks := c.Request.MultipartForm.task["tasks"]
+        if len(tasks) == 0 </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "No tasks uploaded"})
+                return
+        }</span>
+
+        // 准备上传请求
+<span class="cov8" title="1">var uploadRequests []service.taskUploadRequest
+for _, taskHeader := range tasks </span><span class="cov8" title="1">{
+        // 检查单个文件大小
+        if taskHeader.Size &gt; maxtaskSize.(int64) </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "task size exceeds maximum limit: " + taskHeader.taskname})
+                return
+        }</span>
+
+        <span class="cov8" title="1">task, err := taskHeader.Open()
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to open task: " + err.Error()})
+                return
+        }</span>
+        <span class="cov8" title="1">defer task.Close()
+
+        uploadRequests = append(uploadRequests, service.taskUploadRequest{
+                taskName:    taskHeader.taskname,
+                taskSize:    taskHeader.Size,
+                taskType:    taskHeader.Header.Get("Content-Type"),
+                taskContent: task,
+        })</span>
+}
+
+        // 调用服务层批量上传文件
+        <span class="cov8" title="1">result, err := h.taskService.BatchUploadtasks(c.Request.Context(), userID.(uint), uploadRequests)
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload tasks: " + err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusCreated, result)</span>
+}
+
+// GettaskByID 获取文件信息
+func (h *taskHandler) GettaskByID(c *gin.Context) <span class="cov8" title="1">{
+        // 获取用户ID (从JWT令牌中)
+        userID, exists := c.Get("userID")
+        if !exists </span><span class="cov0" title="0">{
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取文件ID
+        <span class="cov8" title="1">taskID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid task ID"})
+                return
+        }</span>
+
+        // 调用服务层获取文件
+        <span class="cov8" title="1">task, err := h.taskService.GettaskByID(c.Request.Context(), userID.(uint), uint(taskID))
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusNotFound, gin.H{"error": "task not found: " + err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusOK, task)</span>
+}
+
+// GetUsertasks 获取用户文件列表
+func (h *taskHandler) GetUsertasks(c *gin.Context) <span class="cov8" title="1">{
+        // 获取用户ID (从JWT令牌中)
+        userID, exists := c.Get("userID")
+        if !exists </span><span class="cov0" title="0">{
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取分页参数
+        <span class="cov8" title="1">page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+        pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+        // 调用服务层获取文件列表
+        tasks, total, err := h.taskService.GetUsertasks(c.Request.Context(), userID.(uint), page, pageSize)
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get tasks: " + err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusOK, gin.H{
+                "tasks": tasks,
+                "total": total,
+                "page":  page,
+                "pageSize": pageSize,
+        })</span>
+}
+
+// Updatetask 更新文件信息
+func (h *taskHandler) Updatetask(c *gin.Context) <span class="cov8" title="1">{
+        // 获取用户ID (从JWT令牌中)
+        userID, exists := c.Get("userID")
+        if !exists </span><span class="cov0" title="0">{
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取文件ID
+        <span class="cov8" title="1">taskID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid task ID"})
+                return
+        }</span>
+
+        // 绑定请求体
+        <span class="cov8" title="1">var task model.task
+        if err := c.ShouldBindJSON(&amp;task); err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body: " + err.Error()})
+                return
+        }</span>
+
+        // 设置文件ID
+        <span class="cov8" title="1">task.ID = uint(taskID)
+
+        // 调用服务层更新文件
+        if err := h.taskService.Updatetask(c.Request.Context(), userID.(uint), &amp;task); err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update task: " + err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusOK, gin.H{"task": "task updated successfully"})</span>
+}
+
+// Deletetask 删除文件
+func (h *taskHandler) Deletetask(c *gin.Context) <span class="cov8" title="1">{
+        // 获取用户ID (从JWT令牌中)
+        userID, exists := c.Get("userID")
+        if !exists </span><span class="cov0" title="0">{
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取文件ID
+        <span class="cov8" title="1">taskID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid task ID"})
+                return
+        }</span>
+
+        // 调用服务层删除文件
+        <span class="cov8" title="1">if err := h.taskService.Deletetask(c.Request.Context(), userID.(uint), uint(taskID)); err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete task: " + err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusOK, gin.H{"task": "task deleted successfully"})</span>
+}
+
+// authMiddleware 身份验证中间件
+func authMiddleware() gin.HandlerFunc <span class="cov8" title="1">{
+        return func(c *gin.Context) </span><span class="cov8" title="1">{
+                // 实际应用中，这里应该验证JWT令牌并提取用户ID
+                // 为了简化示例，这里假设用户ID已经通过其他方式设置
+                // 实际实现时需要替换为真实的JWT验证逻辑
+
+                // 模拟获取用户ID (实际应用中应从JWT令牌中提取)
+                // userID := extractUserIDFromToken(c)
+                // 为了演示，我们硬编码一个用户ID
+                c.Set("userID", uint(1))
+
+                c.Next()
+        }</span>
+}</pre>
+		
+		<pre class="task" id="task1" style="display: none">package handler
+
+import (
+        "net/http"
+
+        "github.com/gin-gonic/gin"
+)
+
+// HealthHandler 健康检查处理器
+type HealthHandler struct{}
+
+// NewHealthHandler 创建健康检查处理器实例
+func NewHealthHandler() *HealthHandler <span class="cov0" title="0">{
+        return &amp;HealthHandler{}
+}</span>
+
+// RegisterRoutes 注册健康检查路由
+func (h *HealthHandler) RegisterRoutes(router *gin.RouterGroup) <span class="cov0" title="0">{
+        // 公开的健康检查端点
+        router.GET("/health", h.HealthCheck)
+        router.GET("/api/v1/courses/health", h.HealthCheck)
+}</span>
+
+// HealthCheck 健康检查处理函数
+func (h *HealthHandler) HealthCheck(c *gin.Context) <span class="cov0" title="0">{
+        c.JSON(http.StatusOK, gin.H{
+                "status":  "UP",
+                "task": "task service is running normally",
+        })
+}</span>
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var tasks = document.getElementById('tasks');
+		var visible;
+		tasks.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			tasks.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(tasks.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("task0");
+		}
+	})();
+	</script>
+</html>

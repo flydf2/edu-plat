@@ -1,0 +1,36 @@
+package handler
+
+import (
+	"github.com/edt-platform/service-edt-plat/services/task-service/internal/middleware"
+	"github.com/gin-gonic/gin"
+)
+
+// TaskRoutes 定义任务相关的路由
+func (h *TaskHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *middleware.AuthMiddleware) {
+	tasks := router.Group("/tasks")
+	{
+		// 公开接口
+		tasks.GET("", h.GetTaskList)
+		tasks.GET("/:id", h.GetTask)
+		tasks.GET("/search", h.SearchTasks)
+		tasks.GET("/recommend", h.GetRecommendations)
+		tasks.GET("/popular", h.GetPopularTasks)
+
+		// 需要认证的路由
+		tasks.Use(authMiddleware.JWTAuth())
+		{
+			tasks.POST("", h.CreateTask)
+			tasks.PUT("/:id", h.UpdateTask)
+			tasks.DELETE("/:id", h.DeleteTask)
+			tasks.POST("/:id/status", h.UpdateTaskStatus)
+			tasks.GET("/my", h.GetMyTasks)
+			tasks.GET("/stats", h.GetTaskStats)
+			tasks.POST("/batch", h.BatchUpdateTaskStatus)
+		}
+	}
+}
+
+// RegisterTaskRoutes 注册任务路由的便捷函数
+func RegisterTaskRoutes(router *gin.RouterGroup, authMiddleware *middleware.AuthMiddleware, taskHandler *TaskHandler) {
+	taskHandler.RegisterRoutes(router, authMiddleware)
+}
