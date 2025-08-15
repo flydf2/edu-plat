@@ -309,23 +309,36 @@ onMounted(() => {
   
   // 立即初始化空的日历事件数组，确保日历显示
   calendarEvents.value = [];
+  isLoading.value = true;
+  calendarInitialized.value = false;
   
   // 异步获取日程数据
-  fetchReminders().catch(error => {
+  fetchReminders().then(() => {
+    console.log('日程数据获取完成');
+  }).catch(error => {
     console.error('初始化获取日程失败:', error);
     // API失败时也确保日历显示
-    ElMessage.warning('无法连接到服务器，显示离线模式');
+    console.log('API失败，但日历仍会显示');
+  }).finally(() => {
+    // 确保在日历挂载后结束加载状态
+    setTimeout(() => {
+      if (!calendarInitialized.value) {
+        console.log('强制结束加载状态');
+        isLoading.value = false;
+        calendarInitialized.value = true;
+      }
+    }, 3000);
   });
   
-  // 短时间后检查是否有数据，没有则加载测试数据
+  // 检查是否需要测试数据
   setTimeout(() => {
-    if (reminders.value.length === 0) {
-      console.log('API未返回数据，加载测试数据以确保日历可用');
+    if (reminders.value.length === 0 && calendarInitialized.value) {
+      console.log('自动加载测试数据以确保日历有内容');
       createTestData();
     }
-  }, 2000);
+  }, 3000);
   
-  console.log('日历组件初始化完成');
+  console.log('日历组件初始化设置完成');
 });
 
 // 定义日历API
@@ -471,6 +484,21 @@ const handleEventMouseEnter = (info: any) => {
 const handleEventMouseLeave = (info: any) => {
   console.log('事件离开:', info.event.title);
   // 清除悬停效果
+};
+
+// 处理日历挂载完成
+const handleCalendarMount = (info: any) => {
+  console.log('日历视图挂载完成:', info);
+  calendarInitialized.value = true;
+  isLoading.value = false;
+  
+  // 确保日历正确显示
+  setTimeout(() => {
+    if (calendarApi.value) {
+      calendarApi.value.updateSize();
+      console.log('日历尺寸已更新');
+    }
+  }, 100);
 };
 
 // 创建日程
