@@ -824,4 +824,37 @@ const getRoleText = (role: string) => {
   justify-content: flex-end;
   gap: 10px;
 }
+
+/* 加载状态样式 */
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 8px;
+}
+
+/* 空状态样式 */
+.empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  z-index: 100;
+}
+
+.empty-state .el-empty {
+  padding: 40px 20px;
+}
+
+.empty-state .el-button {
+  margin: 0 5px;
+}
 </style>
