@@ -8,7 +8,7 @@ const teacherRoutes = [
     meta: {
       title: '教师认证',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   // 教师仪表板
@@ -19,7 +19,7 @@ const teacherRoutes = [
     meta: { 
       title: '教师仪表板',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   
@@ -31,7 +31,7 @@ const teacherRoutes = [
     meta: {
       title: '课程管理',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   {
@@ -41,7 +41,7 @@ const teacherRoutes = [
     meta: { 
       title: '创建课程',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   {
@@ -51,7 +51,7 @@ const teacherRoutes = [
     meta: { 
       title: '编辑课程',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   {
@@ -61,7 +61,7 @@ const teacherRoutes = [
     meta: { 
       title: '课程详情',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   {
@@ -71,7 +71,7 @@ const teacherRoutes = [
     meta: { 
       title: '课程内容管理',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   {
@@ -81,7 +81,7 @@ const teacherRoutes = [
     meta: { 
       title: '创建课程内容',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   
@@ -93,7 +93,7 @@ const teacherRoutes = [
     meta: {
       title: '我的收藏',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   // 我的点赞
@@ -104,8 +104,40 @@ const teacherRoutes = [
     meta: {
       title: '我的点赞',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
+  },
+  // 关系管理
+  {
+    path: 'relations',
+    name: 'TeacherRelations',
+    meta: {
+      title: '关系管理',
+      requiresAuth: true,
+      roles: ['teacher']
+    },
+    children: [
+      {
+        path: 'follows',
+        name: 'TeacherFollowList',
+        component: () => import('../views/relation/FollowList.vue'),
+        meta: {
+          title: '我的关注',
+          requiresAuth: true,
+          roles: ['teacher']
+        }
+      },
+      {
+        path: 'blocks',
+        name: 'TeacherBlockList',
+        component: () => import('../views/relation/BlockList.vue'),
+        meta: {
+          title: '我的拉黑',
+          requiresAuth: true,
+          roles: ['teacher']
+        }
+      }
+    ]
   },
   // 通知管理
   {
@@ -115,7 +147,7 @@ const teacherRoutes = [
     meta: {
       title: '我的通知',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   {
@@ -125,7 +157,7 @@ const teacherRoutes = [
     meta: {
       title: '通知详情',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   // 学生管理
@@ -136,7 +168,7 @@ const teacherRoutes = [
     meta: {
       title: '学生管理',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   {
@@ -146,7 +178,7 @@ const teacherRoutes = [
     meta: { 
       title: '学生详情',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   
@@ -158,7 +190,7 @@ const teacherRoutes = [
     meta: {
       title: '个人资料',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   
@@ -167,10 +199,10 @@ const teacherRoutes = [
     path: 'earnings',
     name: 'TeacherEarnings',
     component: () => import('../views/teacher/Earnings.vue'),
-    meta: { 
+    meta: {
       title: '收入统计',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   
@@ -182,7 +214,7 @@ const teacherRoutes = [
     meta: { 
       title: '课程分析',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   
@@ -194,7 +226,7 @@ const teacherRoutes = [
     meta: { 
       title: '消息中心',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   },
   // 日程提醒
@@ -205,7 +237,7 @@ const teacherRoutes = [
     meta: { 
       title: '日程提醒',
       requiresAuth: true,
-      role: 'teacher'
+      roles: ['teacher']
     }
   }
 ]

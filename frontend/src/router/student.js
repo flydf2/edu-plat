@@ -8,7 +8,7 @@ const studentRoutes = [
     meta: { 
       title: '学生仪表板',
       requiresAuth: true,
-      role: 'student'
+      roles: ['student']
     }
   },
   
@@ -20,7 +20,7 @@ const studentRoutes = [
     meta: { 
       title: '课程列表',
       requiresAuth: true,
-      role: 'student'
+      roles: ['student']
     }
   },
   {
@@ -30,7 +30,7 @@ const studentRoutes = [
     meta: { 
       title: '课程详情',
       requiresAuth: true,
-      role: 'student'
+      roles: ['student']
     }
   },
   
@@ -42,7 +42,7 @@ const studentRoutes = [
     meta: { 
       title: '我的订单',
       requiresAuth: true,
-      role: 'student'
+      roles: ['student']
     }
   },
   
@@ -54,7 +54,7 @@ const studentRoutes = [
     meta: { 
       title: '个人资料',
       requiresAuth: true,
-      role: 'student'
+      roles: ['student']
     }
   },
   
@@ -66,7 +66,7 @@ const studentRoutes = [
     meta: { 
       title: '学习进度',
       requiresAuth: true,
-      role: 'student'
+      roles: ['student']
     }
   },
   
@@ -78,7 +78,7 @@ const studentRoutes = [
     meta: {
       title: '我的通知',
       requiresAuth: true,
-      role: 'student'
+      roles: ['student']
     }
   },
   {
@@ -88,7 +88,7 @@ const studentRoutes = [
     meta: {
       title: '通知详情',
       requiresAuth: true,
-      role: 'student'
+      roles: ['student']
     }
   },
   // 我的点赞
@@ -99,8 +99,40 @@ const studentRoutes = [
     meta: {
       title: '我的点赞',
       requiresAuth: true,
-      role: 'student'
+      roles: ['student']
     }
+  },
+  // 关系管理
+  {
+    path: 'relations',
+    name: 'StudentRelations',
+    meta: {
+      title: '关系管理',
+      requiresAuth: true,
+      roles: ['student']
+    },
+    children: [
+      {
+        path: 'follows',
+        name: 'StudentFollowList',
+        component: () => import('../views/relation/FollowList.vue'),
+        meta: {
+          title: '我的关注',
+          requiresAuth: true,
+          roles: ['student']
+        }
+      },
+      {
+        path: 'blocks',
+        name: 'StudentBlockList',
+        component: () => import('../views/relation/BlockList.vue'),
+        meta: {
+          title: '我的拉黑',
+          requiresAuth: true,
+          roles: ['student']
+        }
+      }
+    ]
   },
   // {
   //   path: 'messages/notification/:id',
@@ -111,6 +143,8 @@ const studentRoutes = [
   //     requiresAuth: true,
   //     role: 'student'
   //   }
+  // }
+  
   // 收藏管理
   {
     path: 'collects',
@@ -119,7 +153,7 @@ const studentRoutes = [
     meta: {
       title: '我的收藏',
       requiresAuth: true,
-      role: 'student'
+      roles: ['student']
     }
   },
   // 消息中心
@@ -130,7 +164,7 @@ const studentRoutes = [
     meta: {
       title: '消息中心',
       requiresAuth: true,
-      role: 'student'
+      roles: ['student']
     }
   },
   // 日程提醒
@@ -141,7 +175,7 @@ const studentRoutes = [
     meta: { 
       title: '日程提醒',
       requiresAuth: true,
-      role: 'student'
+      roles: ['student']
     }
   }
 ]

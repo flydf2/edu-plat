@@ -13,6 +13,14 @@
           <li><router-link to="/student/messages/notification">通知管理</router-link></li>
           <li><router-link to="/student/Messages">消息管理</router-link></li>
           <li><router-link to="/student/reminder">日程提醒</router-link></li>
+
+
+          <li><router-link to="/student/notifications">通知管理</router-link></li>
+          <li><router-link to="/student/collects">收藏管理</router-link></li>
+          <li><router-link to="/student/follows">关注管理</router-link></li>
+          <li><router-link to="/student/blacklist">黑名单管理</router-link></li>
+          <li><router-link to="/student/likes">点赞管理</router-link></li>
+          <li><router-link to="/student/comment">评论管理</router-link></li>
         </ul>
       </nav>
       <div class="user-menu">

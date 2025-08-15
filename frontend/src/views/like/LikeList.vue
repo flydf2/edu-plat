@@ -54,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue';
+import { ref, onMounted, reactive, watchEffect } from 'vue';
 import { getUserLikes, unlike } from '@/api/like';
 import type {
   UserLikeListResponse,
@@ -88,16 +88,16 @@ onMounted(() => {
 const fetchLikes = async () => {
   loading.value = true;
   try {
-    const response = await getUserLikes(
+    const response: AxiosResponse<UserLikeListResponse> = await getUserLikes(
       currentPage.value,
       pageSize.value,
       targetType.value || undefined
     );
-    if (response.code === 200) {
-      likesList.value = response.data.likes;
-      total.value = response.data.total;
+    if (response.data.code === 200) {
+      likesList.value = response.data.data.likes;
+      total.value = response.data.data.total;
     } else {
-      ElMessage.error(response.message || '获取点赞列表失败');
+      ElMessage.error(response.data.message || '获取点赞列表失败');
     }
   } catch (error) {
     console.error('Failed to fetch likes:', error);
@@ -130,13 +130,13 @@ const handleUnlike = async (targetId: number, targetType: LikeTargetType) => {
     .then(async () => {
       unlikeLoading[targetId] = true;
       try {
-        const response = await unlike(targetId, targetType);
-        if (response.code === 200 && response.data.success) {
+        const response: AxiosResponse<LikeResponse> = await unlike(targetId, targetType);
+        if (response.data.code === 200 && response.data.data.success) {
           ElMessage.success('取消点赞成功');
           // 重新获取列表
           fetchLikes();
         } else {
-          ElMessage.error(response.data.error || '取消点赞失败');
+          ElMessage.error(response.data.data.error || '取消点赞失败');
         }
       } catch (error) {
         console.error('Failed to unlike:', error);

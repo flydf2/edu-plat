@@ -8,7 +8,7 @@ const adminRoutes = [
     meta: {
       title: '教师审核',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   // 管理员仪表板
@@ -19,7 +19,7 @@ const adminRoutes = [
     meta: { 
       title: '管理员仪表板',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   
@@ -31,7 +31,7 @@ const adminRoutes = [
     meta: { 
       title: '用户管理',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   {
@@ -41,7 +41,7 @@ const adminRoutes = [
     meta: { 
       title: '用户详情',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   
@@ -53,7 +53,7 @@ const adminRoutes = [
     meta: { 
       title: '课程管理',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   {
@@ -63,7 +63,7 @@ const adminRoutes = [
     meta: { 
       title: '课程详情',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   
@@ -75,7 +75,7 @@ const adminRoutes = [
     meta: { 
       title: '订单管理',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   {
@@ -85,10 +85,9 @@ const adminRoutes = [
     meta: { 
       title: '订单详情',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
-  
   // 系统设置
   {
     path: 'settings',
@@ -97,7 +96,7 @@ const adminRoutes = [
     meta: {
       title: '系统设置',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   // 点赞管理
@@ -108,9 +107,40 @@ const adminRoutes = [
     meta: {
       title: '点赞管理',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
-  }
+  },
+  // 关系管理
+  {
+    path: 'relations',
+    name: 'AdminRelations',
+    meta: {
+      title: '关系管理',
+      requiresAuth: true,
+      roles: ['admin']
+    },
+    children: [
+      {
+        path: 'follows',
+        name: 'AdminFollowList',
+        component: () => import('../views/relation/FollowList.vue'),
+        meta: {
+          title: '关注列表',
+          requiresAuth: true,
+          roles: ['admin']
+        }
+      },
+      {
+        path: 'blocks',
+        name: 'AdminBlockList',
+        component: () => import('../views/relation/BlockList.vue'),
+        meta: {
+          title: '拉黑列表',
+          requiresAuth: true,
+          roles: ['admin']
+        }
+      }
+    ]
   },
   // 通知管理
   {
@@ -120,7 +150,7 @@ const adminRoutes = [
     meta: {
       title: '通知管理',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   {
@@ -130,7 +160,7 @@ const adminRoutes = [
     meta: {
       title: '通知详情',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   // 收藏管理
@@ -141,7 +171,7 @@ const adminRoutes = [
     meta: {
       title: '收藏管理',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   
@@ -153,7 +183,7 @@ const adminRoutes = [
     meta: { 
       title: '数据统计',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   
@@ -165,7 +195,7 @@ const adminRoutes = [
     meta: { 
       title: '财务管理',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   
@@ -177,7 +207,7 @@ const adminRoutes = [
     meta: { 
       title: '消息管理',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   
@@ -189,7 +219,7 @@ const adminRoutes = [
     meta: { 
       title: '系统日志',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   },
   // 日程提醒
@@ -200,7 +230,7 @@ const adminRoutes = [
     meta: { 
       title: '日程提醒',
       requiresAuth: true,
-      role: 'admin'
+      roles: ['admin']
     }
   }
 ]

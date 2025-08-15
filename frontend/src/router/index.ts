@@ -5,6 +5,22 @@ import studentRoutes from './student'
 import teacherRoutes from './teacher'
 import adminRoutes from './admin'
 
+// 为JS模块提供类型声明
+declare module './student' {
+  const studentRoutes: any[];
+  export default studentRoutes;
+}
+
+declare module './teacher' {
+  const teacherRoutes: any[];
+  export default teacherRoutes;
+}
+
+declare module './admin' {
+  const adminRoutes: any[];
+  export default adminRoutes;
+}
+
 // 基础路由
 const baseRoutes = [
   {
@@ -61,10 +77,10 @@ const studentRoute = {
   name: 'StudentLayout',
   component: () => import('../layout/StudentLayout.vue'),
   redirect: '/student/dashboard',
-  meta: { 
-    requiresAuth: true,
-    role: 'student' 
-  },
+  meta: {
+      requiresAuth: true,
+      roles: ['student'] 
+    },
   children: studentRoutes
 }
 
@@ -74,10 +90,10 @@ const teacherRoute = {
   name: 'TeacherLayout',
   component: () => import('../layout/TeacherLayout.vue'),
   redirect: '/teacher/dashboard',
-  meta: { 
-    requiresAuth: true,
-    role: 'teacher' 
-  },
+  meta: {
+      requiresAuth: true,
+      roles: ['teacher'] 
+    },
   children: teacherRoutes
 }
 
@@ -87,10 +103,10 @@ const adminRoute = {
   name: 'AdminLayout',
   component: () => import('../layout/AdminLayout.vue'),
   redirect: '/admin/dashboard',
-  meta: { 
-    requiresAuth: true,
-    role: 'admin' 
-  },
+  meta: {
+      requiresAuth: true,
+      roles: ['admin'] 
+    },
   children: adminRoutes
 }
 
@@ -136,8 +152,8 @@ router.beforeEach((to, from, next) => {
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
   
   // 检查是否需要特定角色
-  const requiredRole = to.meta.role
-  
+  const requiredRoles = to.meta.roles
+
   // 从localStorage获取用户信息（pinia持久化格式）
   const authData = localStorage.getItem('auth')
   let isAuthenticated = false
@@ -161,7 +177,7 @@ router.beforeEach((to, from, next) => {
   } else if (isAuthenticated && to.meta.guest) {
     // 已登录但访问guest页面，重定向到对应仪表板
     next(`/${userRole}/dashboard`)
-  } else if (requiredRole && userRole !== requiredRole) {
+  } else if (requiredRoles && Array.isArray(requiredRoles) && !requiredRoles.includes(userRole)) {
     // 需要特定角色但不匹配，重定向到首页
     next('/')
   } else {

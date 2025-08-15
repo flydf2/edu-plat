@@ -12,6 +12,17 @@
           <li><router-link to="/admin/courses">课程管理</router-link></li>
           <li><router-link to="/admin/orders">订单管理</router-link></li>
           <li><router-link to="/admin/reminder">日程提醒</router-link></li>
+          
+
+
+          <li><router-link to="/admin/notifications">通知管理</router-link></li>
+          <li><router-link to="/admin/collects">收藏管理</router-link></li>
+          <li><router-link to="/admin/follows">关注管理</router-link></li>
+          <li><router-link to="/admin/blacklist">黑名单管理</router-link></li>
+          <li><router-link to="/admin/likes">点赞管理</router-link></li>
+          <li><router-link to="/admin/comment">评论管理</router-link></li>
+
+          
         </ul>
       </nav>
       <div class="user-menu">
