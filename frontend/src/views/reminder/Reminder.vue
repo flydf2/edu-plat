@@ -22,8 +22,11 @@
           background="rgba(255, 255, 255, 0.8)"
         />
       </div>
-      
+      <template>
+        
+        
       <!-- 日历组件 -->
+       <FullCalendar ></FullCalendar>
       <FullCalendar
         ref="calendarRef"
         :plugins="calendarPlugins"
@@ -51,7 +54,7 @@
         @select="handleDateSelect"
         @viewDidMount="handleCalendarMount"
       />
-      
+      </template>
       <!-- 空状态提示 -->
       <div v-if="!isLoading && calendarInitialized && reminders.length === 0" class="empty-state">
         <el-empty description="暂无日程安排">
