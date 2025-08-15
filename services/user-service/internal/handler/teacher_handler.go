@@ -8,8 +8,8 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/utils"
-	"github.com/go-playground/validator/v10"
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
 
 // TeacherHandler 教师处理器
@@ -67,7 +67,7 @@ func (h *TeacherHandler) Certification(c *gin.Context) {
 				fieldName := fieldError.Field()
 				tag := fieldError.Tag()
 				param := fieldError.Param()
-				 
+
 				// 根据字段名和验证标签生成错误信息
 				switch fieldName {
 				case "RealName":
@@ -165,7 +165,7 @@ func (h *TeacherHandler) Certification(c *gin.Context) {
 		} else {
 			errMap["error"] = "参数格式错误"
 		}
-		 
+
 		// 使用NewErrorResponse返回详细的字段错误信息
 		c.JSON(http.StatusBadRequest, response.NewErrorResponse(400, "参数验证失败", errMap))
 		return
@@ -173,7 +173,7 @@ func (h *TeacherHandler) Certification(c *gin.Context) {
 
 	teacherProfile, err := h.teacherService.CertifyTeacher(c.Request.Context(), userID, req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "认证申请失败", err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, err.Error(), err))
 		return
 	}
 

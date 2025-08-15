@@ -174,6 +174,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, reactive } from 'vue';
 // 修复FullCalendar模块导入
+// @ts-ignore - 忽略FullCalendar类型声明问题
 import FullCalendar from '@fullcalendar/vue3';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -237,6 +238,64 @@ const reminderForm = reactive<{
   repeat_interval: 1,
   priority: 'medium'
 });
+
+// 格式化日期时间
+const formatDateTime = (dateStr: string) => {
+  if (!dateStr) return '';
+  const date = new Date(dateStr);
+  return date.toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
+
+// 获取优先级文本
+const getPriorityText = (priority: string) => {
+  const priorities: Record<string, string> = {
+    'low': '低',
+    'medium': '中',
+    'high': '高',
+    'urgent': '紧急'
+  };
+  return priorities[priority] || priority;
+};
+
+// 获取状态文本
+const getStatusText = (status: string) => {
+  const statuses: Record<string, string> = {
+    'active': '进行中',
+    'completed': '已完成',
+    'cancelled': '已取消'
+  };
+  return statuses[status] || status;
+};
+
+// 获取重复文本
+const getRepeatText = (reminder: any) => {
+  const repeatTypes: Record<string, string> = {
+    'daily': '每日',
+    'weekly': '每周',
+    'monthly': '每月',
+    'yearly': '每年'
+  };
+  let text = `${repeatTypes[reminder.repeat_type]} 每 ${reminder.repeat_interval} 次`;
+  if (reminder.repeat_end_date) {
+    text += `，直到 ${new Date(reminder.repeat_end_date).toLocaleDateString('zh-CN')}`;
+  }
+  return text;
+};
+
+// 获取角色文本
+const getRoleText = (role: string) => {
+  const roles: Record<string, string> = {
+    'organizer': '组织者',
+    'participant': '参与者'
+  };
+  return roles[role] || role;
+};
 
 // 表单规则
 const reminderRules = {
@@ -406,11 +465,23 @@ const updateCalendarEvents = () => {
   console.log('开始更新日历事件，日程数量:', reminders.value.length);
   
   calendarEvents.value = reminders.value.map(reminder => {
+    // 处理日期格式，移除时区信息或转换为UTC
+    const formatDate = (dateStr: string) => {
+      // 检查是否包含时区信息
+      if (dateStr.includes('+')) {
+        // 分割日期和时区
+        const parts = dateStr.split('+');
+        // 取日期部分并添加Z表示UTC时间
+        return parts[0] + 'Z';
+      }
+      return dateStr;
+    };
+    
     const event = {
       id: reminder.id.toString(),
       title: reminder.title,
-      start: reminder.start_time,
-      end: reminder.end_time,
+      start: formatDate(reminder.start_time),
+      end: formatDate(reminder.end_time),
       allDay: reminder.all_day,
       backgroundColor: reminder.color || '#3B82F6',
       borderColor: reminder.color || '#3B82F6',
@@ -610,66 +681,10 @@ const handleAllDayChange = () => {
   }
 };
 
-// 格式化日期时间
-const formatDateTime = (dateString: string) => {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-};
+// 已移除重复的formatDateTime函数声明;
 
-// 获取优先级文本
-const getPriorityText = (priority: string) => {
-  const map: Record<string, string> = {
-    'low': '低',
-    'medium': '中',
-    'high': '高',
-    'urgent': '紧急'
-  };
-  return map[priority] || priority;
-};
-
-// 获取状态文本
-const getStatusText = (status: string) => {
-  const map: Record<string, string> = {
-    'active': '活跃',
-    'completed': '已完成',
-    'cancelled': '已取消'
-  };
-  return map[status] || status;
-};
-
-// 获取重复文本
-const getRepeatText = (reminder: any) => {
-  const typeMap: Record<string, string> = {
-    'daily': '每日',
-    'weekly': '每周',
-    'monthly': '每月',
-    'yearly': '每年'
-  };
-  let text = `${typeMap[reminder.repeat_type]}重复`;
-  if (reminder.repeat_interval > 1) {
-    text = `${reminder.repeat_interval}${text}`;
-  }
-  if (reminder.repeat_end_date) {
-    text += `，至${reminder.repeat_end_date}`;
-  }
-  return text;
-};
-
-// 获取角色文本
-const getRoleText = (role: string) => {
-  const map: Record<string, string> = {
-    'organizer': '组织者',
-    'attendee': '参与者'
-  };
-  return map[role] || role;
-};
+// 已移除重复的getPriorityText、getStatusText、getRepeatText和getRoleText函数声明
+// 保留第256行、267行、277行和292行的原始实现
 </script>
 
 <style scoped>

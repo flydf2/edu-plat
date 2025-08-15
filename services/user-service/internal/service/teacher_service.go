@@ -144,7 +144,6 @@ func (s *teacherService) CertifyTeacher(ctx context.Context, userID int64, req r
 		EducationDetails:   convertEducationDetails(req.EducationDetails),
 		Certificates:       convertCertificates(req.Certificates),
 		Awards:             convertAwards(req.Awards),
-		TeachingHistory:    convertTeachingHistory(req.TeachingHistory),
 		Skills:             model.JSONArray(req.Skills),
 		Languages:          model.JSONArray(req.Languages),
 		ResearchInterests:  model.JSONArray(req.ResearchInterests),
@@ -232,9 +231,6 @@ func (s *teacherService) UpdateTeacherProfile(ctx context.Context, userID int64,
 	if len(req.Awards) > 0 {
 		profile.Awards = convertAwards(req.Awards)
 	}
-	if len(req.TeachingHistory) > 0 {
-		profile.TeachingHistory = convertTeachingHistory(req.TeachingHistory)
-	}
 	if len(req.Skills) > 0 {
 		profile.Skills = model.JSONArray(req.Skills)
 	}
@@ -262,8 +258,28 @@ func (s *teacherService) UpdateTeacherProfile(ctx context.Context, userID int64,
 	if req.TeachingStyle != "" {
 		profile.TeachingStyle = req.TeachingStyle
 	}
-
 	err = s.teacherRepo.Update(ctx, profile)
+	if err != nil {
+		return nil, err
+	}
+	// 同步更新user表信息
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if user.RealName != profile.RealName && profile.RealName != "" {
+		user.RealName = profile.RealName
+	}
+	if user.AvatarURL != profile.AvatarURL && profile.AvatarURL != "" {
+		user.AvatarURL = profile.AvatarURL
+	}
+	if user.Email != profile.Email && profile.Email != "" {
+		user.Email = profile.Email
+	}
+	if profile.Phone != "" {
+		user.Phone = profile.Phone
+	}
+	err = s.userRepo.Update(ctx, user)
 	if err != nil {
 		return nil, err
 	}

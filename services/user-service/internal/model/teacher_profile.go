@@ -45,21 +45,25 @@ type TeacherProfile struct {
 	Rating             float64   `gorm:"index" json:"rating"`
 	TotalStudents      int       `json:"total_students"`
 	TotalHours         int       `json:"total_hours"`
+	Timezone           string    `gorm:"size:50" json:"timezone"`
+	Availability       string    `gorm:"size:200" json:"availability"`
 
 	// 新增丰富信息
-	EducationDetails   EducationDetails `gorm:"type:json" json:"education_details"`
-	Certificates       Certificates     `gorm:"type:json" json:"certificates"`
-	Awards             Awards           `gorm:"type:json" json:"awards"`
-	TeachingHistory    TeachingHistory  `gorm:"type:json" json:"teaching_history"`
-	Skills             JSONArray        `gorm:"type:json" json:"skills"`
-	Languages          JSONArray        `gorm:"type:json" json:"languages"`
-	ResearchInterests  JSONArray        `gorm:"type:json" json:"research_interests"`
-	Publications       JSONArray        `gorm:"type:json" json:"publications"`
-	LinkedIn           string           `gorm:"size:200" json:"linkedin"`
-	Website            string           `gorm:"size:200" json:"website"`
-	WeChat             string           `gorm:"size:50" json:"wechat"`
-	TeachingPhilosophy string           `gorm:"type:text" json:"teaching_philosophy"`
-	TeachingStyle      string           `gorm:"type:text" json:"teaching_style"`
+	EducationDetails    EducationDetails `gorm:"type:json" json:"education_details"`
+	Certificates        Certificates     `gorm:"type:json" json:"certificates"`
+	Awards              Awards           `gorm:"type:json" json:"awards"`
+	TeachingExperiences TeachingHistory  `gorm:"type:json" json:"teaching_experiences"`
+	TeachingHistory     JSONArray        `gorm:"type:json" json:"teaching_history"`
+	Skills              JSONArray        `gorm:"type:json" json:"skills"`
+	Specialties         JSONArray        `gorm:"type:json" json:"specialties"`
+	Languages           JSONArray        `gorm:"type:json" json:"languages"`
+	ResearchInterests   JSONArray        `gorm:"type:json" json:"research_interests"`
+	Publications        JSONArray        `gorm:"type:json" json:"publications"`
+	LinkedIn            string           `gorm:"size:200" json:"linkedin"`
+	Website             string           `gorm:"size:200" json:"website"`
+	WeChat              string           `gorm:"size:50" json:"wechat"`
+	TeachingPhilosophy  string           `gorm:"type:text" json:"teaching_philosophy"`
+	TeachingStyle       string           `gorm:"type:text" json:"teaching_style"`
 
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
