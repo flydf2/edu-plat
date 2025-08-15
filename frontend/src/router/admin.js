@@ -100,6 +100,18 @@ const adminRoutes = [
       role: 'admin'
     }
   },
+  // 点赞管理
+  {
+    path: 'likes',
+    name: 'AdminLikeList',
+    component: () => import('../views/like/LikeList.vue'),
+    meta: {
+      title: '点赞管理',
+      requiresAuth: true,
+      role: 'admin'
+    }
+  }
+  },
   // 通知管理
   {
     path: 'notifications',

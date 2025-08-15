@@ -91,6 +91,17 @@ const studentRoutes = [
       role: 'student'
     }
   },
+  // 我的点赞
+  {
+    path: 'likes',
+    name: 'StudentLikeList',
+    component: () => import('../views/like/LikeList.vue'),
+    meta: {
+      title: '我的点赞',
+      requiresAuth: true,
+      role: 'student'
+    }
+  },
   // {
   //   path: 'messages/notification/:id',
   //   name: 'StudentMessagesNotificationDetail',

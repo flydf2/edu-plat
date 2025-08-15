@@ -96,6 +96,17 @@ const teacherRoutes = [
       role: 'teacher'
     }
   },
+  // 我的点赞
+  {
+    path: 'likes',
+    name: 'TeacherLikeList',
+    component: () => import('../views/like/LikeList.vue'),
+    meta: {
+      title: '我的点赞',
+      requiresAuth: true,
+      role: 'teacher'
+    }
+  },
   // 通知管理
   {
     path: 'notifications',
