@@ -2,7 +2,7 @@ module github.com/edt-platform/service-edt-plat/services/payment-service
 
 go 1.23.0
 
-toolchain go1.24.6
+toolchain go1.23.12
 
 require (
 	github.com/gin-gonic/gin v1.9.1

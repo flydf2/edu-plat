@@ -154,9 +154,22 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox, ElDatePicker } from 'element-plus'
-import { interviewAPI } from '@/api/interview'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Search, Refresh } from '@element-plus/icons-vue'
+import { InterviewStatus, MeetingPlatform, interviewAPI } from '@/api/interview'
 import type { Interview } from '@/api/interview'
+import type { UserInfo } from '@/api/task'
+
+// 搜索面试参数接口
+interface SearchInterviewParams {
+  keyword?: string
+  page: number
+  pageSize: number
+  status?: InterviewStatus[]
+  start_time?: string
+  end_time?: string
+  role: 'interviewer'
+}
 
 const router = useRouter()
 
@@ -211,34 +224,34 @@ const formatStatus = (status: string) => {
   return `<span style="color: ${statusInfo.color};">${statusInfo.text}</span>`
 }
 
-// 判断是否可以确认面试
+// 判断是否可以确认面试（开始面试）
 const canConfirmInterview = (interview: Interview) => {
-  // 检查面试状态是否为待确认
-  return interview.status === 'pending'
+  // 只有待确认状态可以开始面试
+  return interview.status === InterviewStatus.SCHEDULED
 }
 
 // 判断是否可以重新安排面试
 const canRescheduleInterview = (interview: Interview) => {
   // 待确认和已确认状态可以重新安排
-  return interview.status === 'pending' || interview.status === 'confirmed'
+  return interview.status === InterviewStatus.SCHEDULED || interview.status === InterviewStatus.IN_PROGRESS
 }
 
 // 判断是否可以取消面试
 const canCancelInterview = (interview: Interview) => {
   // 待确认和已确认状态可以取消
-  return interview.status === 'pending' || interview.status === 'confirmed'
+  return interview.status === InterviewStatus.SCHEDULED || interview.status === InterviewStatus.IN_PROGRESS
 }
 
 // 表格行样式
 const tableRowClassName = ({ row }: { row: Interview }) => {
   switch (row.status) {
-    case 'pending':
+    case InterviewStatus.SCHEDULED:
       return 'row-pending'
-    case 'confirmed':
+    case InterviewStatus.IN_PROGRESS:
       return 'row-confirmed'
-    case 'completed':
+    case InterviewStatus.COMPLETED:
       return 'row-completed'
-    case 'cancelled':
+    case InterviewStatus.CANCELLED:
       return 'row-cancelled'
     default:
       return ''
@@ -246,36 +259,33 @@ const tableRowClassName = ({ row }: { row: Interview }) => {
 }
 
 // 获取面试列表
-const fetchInterviews = async (page: number = 1, size: number = 10, refresh: boolean = false) => {
+const fetchInterviews = async (page: number = 1, pageSize: number = 10, refresh: boolean = false, searchParams?: Partial<SearchInterviewParams>) => {
+  loading.value = true
   try {
-    if (refresh) {
-      isRefreshing.value = true
-    } else {
-      loading.value = true
+    const params: SearchInterviewParams = {
+      page: page,
+      pageSize: pageSize,
+      role: 'interviewer',
+      ...searchParams
     }
-
-    const params = {
-      page,
-      pageSize: size,
-      keyword: searchQuery.value,
-      status: statusFilter.value,
-      startDate: dateRange.value?.[0] || '',
-      endDate: dateRange.value?.[1] || '',
-      sort: 'interview_time',
-      order: 'asc'
-    }
-
-    const response = await interviewAPI.getTeacherInterviews(params)
-    interviews.value = response.list
-    totalCount.value = response.total
     
-    // 更新统计数据
+    const response = await interviewAPI.getMyInterviews(params)
+    interviews.value = response.data.map((interview: Interview) => ({
+      id: interview.id,
+      task_title: interview.task?.title || '未知任务',
+      student_name: interview.interviewee?.name || '未知学生',
+      interview_time: interview.scheduled_time,
+      interview_type: interview.meeting_info.platform === MeetingPlatform.TENCENT_MEETING || 
+                      interview.meeting_info.platform === MeetingPlatform.ZOOM ? 'online' : 'offline',
+      status: interview.status
+    }))
+    totalCount.value = response.total
     updateStats()
   } catch (error: any) {
     ElMessage.error('获取面试列表失败：' + (error.message || '未知错误'))
+    console.error('Error fetching interviews:', error)
   } finally {
     loading.value = false
-    isRefreshing.value = false
   }
 }
 
@@ -283,18 +293,18 @@ const fetchInterviews = async (page: number = 1, size: number = 10, refresh: boo
 const updateStats = () => {
   const today = new Date().toISOString().split('T')[0]
   
-  // 待进行面试数量（已确认但未完成）
-  upcomingInterviews.value = interviews.value.filter(i => i.status === 'confirmed').length
+  // 待进行面试数量（进行中）
+  upcomingInterviews.value = interviews.value.filter(i => i.status === InterviewStatus.IN_PROGRESS).length
   
   // 待确认面试数量
-  pendingInterviews.value = interviews.value.filter(i => i.status === 'pending').length
+  pendingInterviews.value = interviews.value.filter(i => i.status === InterviewStatus.SCHEDULED).length
   
   // 已完成面试数量
-  completedInterviews.value = interviews.value.filter(i => i.status === 'completed').length
+  completedInterviews.value = interviews.value.filter(i => i.status === InterviewStatus.COMPLETED).length
   
   // 今日面试数量
   todayInterviews.value = interviews.value.filter(i => 
-    i.status === 'confirmed' && 
+    (i.status === InterviewStatus.IN_PROGRESS || i.status === InterviewStatus.SCHEDULED) && 
     i.interview_time?.startsWith(today)
   ).length
 }
@@ -302,7 +312,36 @@ const updateStats = () => {
 // 搜索面试
 const searchInterviews = () => {
   currentPage.value = 1
-  fetchInterviews(1, pageSize.value)
+  // 构建搜索参数并调用API
+  const searchParams: Partial<SearchInterviewParams> = {}
+  
+  // 添加关键词筛选
+  if (searchQuery.value) {
+    searchParams.keyword = searchQuery.value
+  }
+  
+  // 添加状态筛选
+  if (statusFilter.value) {
+    // 将前端状态字符串映射回InterviewStatus枚举值
+    const statusMap: Record<string, InterviewStatus> = {
+      'pending': InterviewStatus.SCHEDULED,
+      'confirmed': InterviewStatus.IN_PROGRESS,
+      'completed': InterviewStatus.COMPLETED,
+      'cancelled': InterviewStatus.CANCELLED
+    }
+    
+    if (statusMap[statusFilter.value]) {
+      searchParams.status = [statusMap[statusFilter.value]]
+    }
+  }
+  
+  // 添加日期范围筛选
+  if (dateRange.value) {
+    searchParams.start_time = dateRange.value[0]
+    searchParams.end_time = dateRange.value[1]
+  }
+  
+  fetchInterviews(1, pageSize.value, false, searchParams)
 }
 
 // 重置筛选条件
@@ -335,15 +374,22 @@ const viewInterviewDetail = (interviewId: number) => {
   router.push(`/teacher/interviews/${interviewId}`)
 }
 
-// 确认面试时间
+// 确认面试时间（开始面试）
 const confirmInterview = async (interviewId: number) => {
   try {
-    await interviewAPI.confirmInterview(interviewId)
-    ElMessage.success('面试时间已确认')
+    // 查找当前面试信息以确保状态正确
+    const interview = interviews.value.find(i => i.id === interviewId)
+    if (!interview || interview.status !== InterviewStatus.SCHEDULED) {
+      ElMessage.warning('只有待确认的面试才能开始')
+      return
+    }
+    
+    await interviewAPI.startInterview(interviewId)
+    ElMessage.success('面试已开始')
     // 重新加载面试列表
     fetchInterviews(currentPage.value, pageSize.value)
   } catch (error: any) {
-    ElMessage.error('确认失败：' + (error.message || '未知错误'))
+    ElMessage.error('操作失败：' + (error.message || '未知错误'))
   }
 }
 
@@ -356,21 +402,22 @@ const rescheduleInterview = (interviewId: number) => {
       confirmButtonText: '确认',
       cancelButtonText: '取消',
       inputPlaceholder: '选择时间',
-      inputType: 'datetime-local',
-      validate: (value: string) => {
-        if (!value) {
-          return '请选择面试时间'
-        }
-        if (new Date(value) <= new Date()) {
-          return '面试时间不能早于当前时间'
-        }
-        return true
-      }
+      inputType: 'datetime-local'
     }
   )
     .then(async ({ value }) => {
+      if (!value) {
+        ElMessage.warning('请选择面试时间')
+        return
+      }
+      if (new Date(value) <= new Date()) {
+        ElMessage.warning('面试时间不能早于当前时间')
+        return
+      }
+      
       try {
-        await interviewAPI.rescheduleInterview(interviewId, value)
+        // API 需要的参数格式是 { scheduled_time: value }
+        await interviewAPI.updateInterviewSchedule(interviewId, { scheduled_time: value })
         ElMessage.success('面试时间已重新安排')
         // 重新加载面试列表
         fetchInterviews(currentPage.value, pageSize.value)
@@ -384,7 +431,7 @@ const rescheduleInterview = (interviewId: number) => {
 }
 
 // 取消面试
-const cancelInterview = async (interviewId: number) => {
+const cancelInterview = (interviewId: number) => {
   ElMessageBox.prompt(
     '请输入取消原因：',
     '取消面试',
@@ -392,18 +439,17 @@ const cancelInterview = async (interviewId: number) => {
       confirmButtonText: '确认取消',
       cancelButtonText: '取消',
       inputType: 'textarea',
-      placeholder: '请简要说明取消面试的原因',
-      validate: (value: string) => {
-        if (!value.trim()) {
-          return '请输入取消原因'
-        }
-        return true
-      }
+      placeholder: '请简要说明取消面试的原因'
     }
   )
     .then(async ({ value }) => {
+      if (!value || value.trim() === '') {
+        ElMessage.warning('请输入取消原因')
+        return
+      }
       try {
-        await interviewAPI.cancelInterview(interviewId, value)
+        // API 需要的参数格式是 { reason: value }
+        await interviewAPI.cancelInterview(interviewId, { reason: value })
         ElMessage.success('面试已取消')
         // 重新加载面试列表
         fetchInterviews(currentPage.value, pageSize.value)

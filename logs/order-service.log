@@ -12,8 +12,10 @@
 [GIN-debug] PUT    /api/v1/orders/:id/confirm --> github.com/edt-platform/service-edt-plat/services/order-service/internal/handler.(*OrderHandler).ConfirmOrder-fm (7 handlers)
 [GIN-debug] PUT    /api/v1/orders/:id/complete --> github.com/edt-platform/service-edt-plat/services/order-service/internal/handler.(*OrderHandler).CompleteOrder-fm (7 handlers)
 [GIN-debug] POST   /api/v1/orders/:id/refund --> github.com/edt-platform/service-edt-plat/services/order-service/internal/handler.(*OrderHandler).ApplyRefund-fm (7 handlers)
-{"level":"info","timestamp":"2025-08-09T08:44:58.033+0800","caller":"logger/logger.go:93","msg":"Starting HTTP server","port":8085}
-{"level":"info","timestamp":"2025-08-09T08:45:20.830+0800","caller":"logger/logger.go:93","msg":"Request processed","method":"GET","path":"/health","status":404,"duration":0.000000435,"client_ip":"::1"}
-[GIN] 2025/08/09 - 08:45:20 | 404 |     152.602µs |             ::1 | GET      "/health"
-{"level":"info","timestamp":"2025-08-09T08:53:21.211+0800","caller":"logger/logger.go:93","msg":"Shutting down server..."}
-{"level":"info","timestamp":"2025-08-09T08:53:21.212+0800","caller":"logger/logger.go:93","msg":"Server exiting"}
+{"level":"info","timestamp":"2025-08-16T20:25:29.072+0800","caller":"logger/logger.go:93","msg":"Starting HTTP server","port":8085}
+{"level":"info","timestamp":"2025-08-16T20:26:22.815+0800","caller":"logger/logger.go:93","msg":"Request processed","method":"GET","path":"/health","status":404,"duration":0.000000267,"client_ip":"::1"}
+[GIN] 2025/08/16 - 20:26:22 | 404 |      80.897µs |             ::1 | GET      "/health"
+{"level":"info","timestamp":"2025-08-16T20:29:05.670+0800","caller":"logger/logger.go:93","msg":"Request processed","method":"GET","path":"/health","status":404,"duration":0.000000252,"client_ip":"::1"}
+[GIN] 2025/08/16 - 20:29:05 | 404 |     135.348µs |             ::1 | GET      "/health"
+{"level":"info","timestamp":"2025-08-16T20:33:44.367+0800","caller":"logger/logger.go:93","msg":"Shutting down server..."}
+{"level":"info","timestamp":"2025-08-16T20:33:44.367+0800","caller":"logger/logger.go:93","msg":"Server exiting"}

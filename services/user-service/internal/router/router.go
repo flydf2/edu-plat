@@ -1,6 +1,8 @@
 package router
 
 import (
+	"net/http"
+	"time"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/handler"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/middleware"
@@ -27,8 +29,18 @@ func InitRouter(cfg *config.Config, userService service.UserService, teacherServ
 	r.Use(middleware.Cors())
 	// }
 
-	// 公共路由组
-	public := r.Group("/api/v1")
+	// 健康检查端点
+	r.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":    "ok",
+			"timestamp": time.Now().Format(time.RFC3339),
+			"version":   "1.0.0",
+		})
+	})
+
+
+// 公共路由组
+public := r.Group("/api/v1")
 	{
 		// 用户注册
 		public.POST("/users/register", userHandler.Register)

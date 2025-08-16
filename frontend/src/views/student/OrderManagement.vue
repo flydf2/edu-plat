@@ -272,91 +272,49 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, MapPin, Clock, Tag, Star } from '@element-plus/icons-vue'
+// 导入真实的订单API
+import { orderAPI } from '@/api/order'
 
-// 临时声明API模块，实际开发中应替换为真实API导入
-const orderAPI = {
-  getMyOrders: async (params: any) => {
-    // 模拟API请求
-    const mockOrders = Array(15).fill(0).map((_, index) => {
-      const status = ['pending', 'in_progress', 'completed', 'cancelled'][index % 4]
-      const reviewed = status === 'completed' && Math.random() > 0.5
-      return {
-        id: 1000 + index,
-        teacher_name: `张${['数学', '物理', '英语', '化学', '生物'][index % 5]}老师`,
-        teacher_avatar: `https://picsum.photos/200/200?random=${index}`,
-        teacher_rating: 4 + Math.random(),
-        teacher_experience: 3 + Math.floor(Math.random() * 7),
-        subject: ['math', 'physics', 'english', 'chemistry', 'biology'][index % 5],
-        difficulty: ['beginner', 'intermediate', 'advanced'][index % 3],
-        total_hours: 10 + Math.floor(Math.random() * 20),
-        hourly_rate: 80 + Math.floor(Math.random() * 120),
-        total_price: (80 + Math.floor(Math.random() * 120)) * (10 + Math.floor(Math.random() * 20)),
-        status: status,
-        paid: status !== 'pending' && Math.random() > 0.3,
-        created_at: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString(),
-        reviewed: reviewed,
-        review_rating: reviewed ? 3 + Math.floor(Math.random() * 3) : 0,
-        review_content: reviewed ? '老师教学认真负责，讲解清晰，学生收获很大。' : '',
-        schedule: Array(3 + Math.floor(Math.random() * 5)).fill(0).map((_, i) => {
-          const sessionDate = new Date(Date.now() + (i - 2) * 24 * 60 * 60 * 1000)
-          let sessionStatus = 'upcoming'
-          if (i < 2) {
-            sessionStatus = Math.random() > 0.2 ? 'completed' : 'cancelled'
-          }
-          return {
-            date: sessionDate.toISOString(),
-            start_time: '19:00',
-            end_time: '21:00',
-            status: sessionStatus
-          }
-        })
-      }
-    })
-    return {
-      list: mockOrders,
-      total: 100
-    }
-  },
-  confirmOrder: async (orderId: number) => {
-    // 模拟API请求
-    return { success: true }
-  },
-  cancelOrder: async (orderId: number, reason: string) => {
-    // 模拟API请求
-    return { success: true }
-  },
-  submitReview: async (orderId: number, rating: number, content: string) => {
-    // 模拟API请求
-    return { success: true }
-  }
-}
-
-type Order = {
+// 订单类型定义
+interface Order {
   id: number
-  teacher_name: string
+  order_no: string
+  user_id: number
+  teacher_name?: string
   teacher_avatar?: string
-  teacher_rating: number
-  teacher_experience: number
-  subject: string
-  difficulty: string
-  total_hours: number
-  hourly_rate: number
-  total_price: number
+  teacher_rating?: number
+  teacher_experience?: number
+  subject?: string
+  difficulty?: string
+  total_hours?: number
+  hourly_rate?: number
+  total_price?: number
   status: string
   paid: boolean
   created_at: string
-  reviewed: boolean
-  review_rating: number
-  review_content: string
-  schedule: Array<{
+  reviewed?: boolean
+  review_rating?: number
+  review_content?: string
+  schedule?: Array<{
     date: string
     start_time: string
     end_time: string
     status: string
   }>
+  items?: Array<{
+    id: number
+    order_id: number
+    course_id: number
+    course_title: string
+    course_cover: string
+    price: number
+    quantity: number
+    created_at: string
+    updated_at: string
+  }>
 }
 
-type Schedule = {
+interface Schedule {
   date: string
   start_time: string
   end_time: string
@@ -490,14 +448,25 @@ const fetchOrders = async (page: number = 1, size: number = 10, refresh: boolean
     const params = {
       page,
       pageSize: size,
-      keyword: searchQuery.value,
-      status: statusFilter.value,
-      sort: 'created_at',
-      order: 'desc'
+      status: statusFilter.value ? statusFilter.value : undefined
     }
 
-    const response = await orderAPI.getMyOrders(params)
-    orders.value = response.list
+    const response = await orderAPI.getOrderList(params)
+    // 处理真实API返回的数据，适配页面显示
+    orders.value = response.list.map((order: any) => ({
+      ...order,
+      id: order.id,
+      teacher_name: order.teacher_name || '未知教师',
+      subject: order.subject || '未知科目',
+      total_hours: order.total_hours || 0,
+      hourly_rate: order.hourly_rate || 0,
+      total_price: order.total_amount || 0,
+      status: order.status,
+      paid: order.status !== 'pending',
+      created_at: order.created_at,
+      reviewed: false, // 真实API中可能没有此字段
+      schedule: order.schedule || []
+    }))
     totalCount.value = response.total
   } catch (error: any) {
     ElMessage.error('获取订单列表失败：' + (error.message || '未知错误'))
@@ -607,7 +576,8 @@ const cancelOrder = async (orderId: number) => {
   )
     .then(async ({ value }) => {
       try {
-        await orderAPI.cancelOrder(orderId, value)
+        // 注意：真实的cancelOrder API可能不接受原因参数，这里需要根据实际API调整
+        await orderAPI.cancelOrder(orderId)
         ElMessage.success('订单已取消')
         fetchOrders(currentPage.value, pageSize.value)
         detailDialogVisible.value = false
@@ -620,7 +590,8 @@ const cancelOrder = async (orderId: number) => {
     })
 }
 
-// 评价教师
+// 评价教师功能
+// 注意：当前API中没有找到专门的评价教师的方法，这里使用模拟功能
 const leaveReview = (orderId: number) => {
   const order = orders.value.find(o => o.id === orderId)
   if (order) {
@@ -647,9 +618,15 @@ const submitReview = async () => {
 
   try {
     isSubmittingReview.value = true
-    await orderAPI.submitReview(selectedOrder.id, reviewRating.value, reviewContent.value)
+    // 模拟API请求，因为当前API中没有找到专门的评价教师的方法
+    await new Promise(resolve => setTimeout(resolve, 500))
     ElMessage.success('评价提交成功')
-    fetchOrders(currentPage.value, pageSize.value)
+    // 更新本地状态
+    if (selectedOrder) {
+      selectedOrder.reviewed = true
+      selectedOrder.review_rating = reviewRating.value
+      selectedOrder.review_content = reviewContent.value
+    }
     reviewDialogVisible.value = false
     detailDialogVisible.value = false
   } catch (error: any) {

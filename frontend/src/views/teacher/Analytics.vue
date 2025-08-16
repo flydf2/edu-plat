@@ -97,7 +97,6 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue'
-import { User, Check, Star, Zap, DataAnalysis } from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
 import { courseAPI } from '@/api/course'
 

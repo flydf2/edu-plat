@@ -9,8 +9,8 @@
         <ul>
           <!-- 📊 教学中心 -->
           <li class="nav-group">
-            <div class="nav-group-title">教学中心</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('teaching')">教学中心</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'teaching' }">
               <router-link to="/teacher/dashboard">仪表板</router-link>
               <router-link to="/teacher/analytics">课程分析</router-link>
               <router-link to="/teacher/earnings">收入统计</router-link>
@@ -19,8 +19,8 @@
 
           <!-- 🎓 课程管理 -->
           <li class="nav-group">
-            <div class="nav-group-title">课程管理</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('courses')">课程管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'courses' }">
               <router-link to="/teacher/courses">课程列表</router-link>
               <router-link to="/teacher/courses/create">创建课程</router-link>
             </div>
@@ -28,8 +28,8 @@
 
           <!-- 📚 任务管理 -->
           <li class="nav-group">
-            <div class="nav-group-title">任务管理</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('tasks')">任务管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'tasks' }">
               <router-link to="/teacher/tasks">我的任务</router-link>
               <router-link to="/teacher/tasks/create">发布任务</router-link>
             </div>
@@ -37,8 +37,8 @@
 
           <!-- 💼 订单处理 -->
           <li class="nav-group">
-            <div class="nav-group-title">订单交易</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('orders')">订单交易</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'orders' }">
               <router-link to="/teacher/orders">接单管理</router-link>
               <router-link to="/teacher/transactions">教学交易</router-link>
               <router-link to="/teacher/applications">申请管理</router-link>
@@ -47,16 +47,16 @@
 
           <!-- 👥 学生管理 -->
           <li class="nav-group">
-            <div class="nav-group-title">学生管理</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('students')">学生管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'students' }">
               <router-link to="/teacher/students">学生列表</router-link>
             </div>
           </li>
 
           <!-- 💬 沟通中心 -->
           <li class="nav-group">
-            <div class="nav-group-title">沟通安排</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('communication')">沟通安排</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'communication' }">
               <router-link to="/teacher/messages">消息中心</router-link>
               <router-link to="/teacher/notifications">通知管理</router-link>
               <router-link to="/teacher/interviews">面试安排</router-link>
@@ -66,8 +66,8 @@
 
           <!-- 🎯 个人品牌 -->
           <li class="nav-group">
-            <div class="nav-group-title">个人品牌</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('profile')">个人品牌</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'profile' }">
               <router-link to="/teacher/profile">个人资料</router-link>
               <router-link to="/teacher/certification">教师认证</router-link>
             </div>
@@ -75,8 +75,8 @@
 
           <!-- 🎯 社交互动 -->
           <li class="nav-group">
-            <div class="nav-group-title">社交互动</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('social')">社交互动</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'social' }">
               <router-link to="/teacher/collects">我的收藏</router-link>
               <router-link to="/teacher/likes">我的点赞</router-link>
               <router-link to="/teacher/relations/follows">我的关注</router-link>
@@ -124,6 +124,8 @@ const userInfo = reactive<UserInfo>({
   avatar: '',
   name: '教师用户'
 })
+// 新增：用于控制导航组的显示状态
+const activeNavGroup = ref<string | null>(null)
 
 // 切换下拉菜单
 const toggleDropdown = () => {
@@ -135,6 +137,7 @@ const logout = () => {
   // 实际应用中，这里应该清除token和用户信息
   ElMessage.success('退出登录成功')
   localStorage.removeItem('token')
+  localStorage.setItem('auth', '')
   localStorage.removeItem('userInfo')
   sessionStorage.remove('auth')
   userInfo.avatar = ''
@@ -142,10 +145,19 @@ const logout = () => {
   router.push('/teacher/login')
 }
 
-// 点击其他区域关闭下拉菜单
+// 新增：切换导航组的显示状态
+const toggleNavGroup = (groupName: string) => {
+  if (activeNavGroup.value === groupName) {
+    activeNavGroup.value = null
+  } else {
+    activeNavGroup.value = groupName
+  }
+}
+
+// 点击其他区域关闭下拉菜单和导航组
 const handleClickOutside = (event: MouseEvent) => {
   const target = event.target as HTMLElement
-  if (!target.closest('.user-menu')) {
+  if (!target.closest('.user-menu') && !target.closest('.nav-group-title')) {
     dropdownOpen.value = false
   }
 }
@@ -223,10 +235,19 @@ onUnmounted(() => {
           z-index: 100;
           display: none;
           margin-top: 5px;
+          opacity: 0;
+          transform: translateY(-10px);
+          transition: opacity 0.3s ease, transform 0.3s ease, display 0.3s step-end;
         }
 
-        &:hover .nav-group-content {
+        // 改进1：添加延迟，让子菜单在鼠标离开后保持显示一段时间
+        &:hover .nav-group-content,
+        // 改进2：添加show类，通过点击控制显示/隐藏
+        .nav-group-content.show {
           display: block;
+          opacity: 1;
+          transform: translateY(0);
+          transition: opacity 0.3s ease, transform 0.3s ease, display 0.3s step-start;
         }
 
         .nav-group-content a {

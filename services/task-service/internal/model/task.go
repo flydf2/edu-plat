@@ -30,8 +30,8 @@ type Task struct {
 	User User `gorm:"foreignKey:UserID" json:"user,omitempty"`
 }
 
-// Location 地理位置嵌入结构
-type Location struct {
+// TaskLocation 任务地理位置嵌入结构
+type TaskLocation struct {
 	Address   string  `gorm:"type:varchar(255)" json:"address"`
 	Latitude  float64 `gorm:"type:decimal(10,8)" json:"latitude"`
 	Longitude float64 `gorm:"type:decimal(11,8)" json:"longitude"`
@@ -73,8 +73,8 @@ type Application struct {
 	Applicant User `gorm:"foreignKey:ApplicantID" json:"applicant,omitempty"`
 }
 
-// Transaction 交易模型
-type Transaction struct {
+// TaskTransaction 任务交易嵌入模型
+type TaskTransaction struct {
 	ID               uint           `gorm:"primarykey" json:"id"`
 	TaskID           uint           `gorm:"index" json:"task_id"`
 	TeacherID        uint           `gorm:"index" json:"teacher_id"`
@@ -109,14 +109,14 @@ type PriceInfo struct {
 	PaymentStatus string  `gorm:"type:varchar(20);default:pending" json:"payment_status"` // pending, paid, refunded
 }
 
-// CheckinRecord 签到记录模型
-type CheckinRecord struct {
+// TaskCheckinRecord 任务签到记录嵌入模型
+type TaskCheckinRecord struct {
 	ID             uint           `gorm:"primarykey" json:"id"`
 	TransactionID  uint           `gorm:"index" json:"transaction_id"`
 	UserID         uint           `gorm:"index" json:"user_id"`
 	UserType       string         `gorm:"type:varchar(20)" json:"user_type"` // teacher, student
 	CheckinTime    time.Time      `gorm:"type:datetime" json:"checkin_time"`
-	Location       Location       `gorm:"embedded;embeddedPrefix:location_" json:"location"`
+	Location       TaskLocation   `gorm:"embedded;embeddedPrefix:location_" json:"location"`
 	Status         string         `gorm:"type:varchar(20);default:success" json:"status"` // success, failed
 	CreatedAt      time.Time      `json:"created_at"`
 	UpdatedAt      time.Time      `json:"updated_at"`
@@ -145,11 +145,11 @@ func (a *Application) TableName() string {
 	return "applications"
 }
 
-func (t *Transaction) TableName() string {
+func (t *TaskTransaction) TableName() string {
 	return "transactions"
 }
 
-func (c *CheckinRecord) TableName() string {
+func (c *TaskCheckinRecord) TableName() string {
 	return "checkin_records"
 }
 

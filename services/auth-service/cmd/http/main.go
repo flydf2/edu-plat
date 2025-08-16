@@ -71,6 +71,15 @@ func main() {
 	router.Use(middleware.CorsMiddleware())
 	router.Use(middleware.LoggingMiddleware(logger))
 
+	// 健康检查端点
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":  "ok",
+			"timestamp": time.Now().Unix(),
+			"version": "1.0.0",
+		})
+	})
+
 	// 公开路由
 	public := router.Group("/api/v1/auth")
 	{

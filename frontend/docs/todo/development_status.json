@@ -1,0 +1,211 @@
+{
+  "pages": [
+    {
+      "page_path": "src/views/common/TaskDetail.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T01:32:52.234Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/common/TaskMarket.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T01:53:39.636Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/common/TeacherDetail.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T02:15:11.775Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/common/TeacherList.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T08:34:38.213Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/student/Checkin.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": false,
+      "completion_time": "",
+      "completion_rate": 10
+    },
+    {
+      "page_path": "src/views/student/CreateOrder.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": false,
+      "completion_time": "",
+      "completion_rate": 10
+    },
+    {
+      "page_path": "src/views/student/CreateRequirement.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": false,
+      "completion_time": "",
+      "completion_rate": 10
+    },
+    {
+      "page_path": "src/views/student/Interviews.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T08:19:32.361Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/student/OrderDetail.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T08:35:29.788Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/student/OrderManagement.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T09:17:06.247Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/student/RequirementList.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T09:27:08.812Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/student/TeacherProfile.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": false,
+      "completion_time": "",
+      "completion_rate": 10
+    },
+    {
+      "page_path": "src/views/student/Transactions.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T09:34:08.378Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/teacher/CompleteCourse.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": false,
+      "completion_time": "",
+      "completion_rate": 10
+    },
+    {
+      "page_path": "src/views/teacher/CreateTask.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T08:34:58.087Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/teacher/Interviews.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T09:48:57.621Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/teacher/Orders.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T12:35:46.442Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/teacher/OrdersDetail.vue",
+      "developing_ai": "",
+      "is_locked": false,
+      "is_developing": false,
+      "is_completed": false,
+      "completion_time": "",
+      "completion_rate": 0
+    },
+    {
+      "page_path": "src/views/teacher/TaskDetail.vue",
+      "developing_ai": "",
+      "is_locked": false,
+      "is_developing": false,
+      "is_completed": false,
+      "completion_time": "",
+      "completion_rate": 0
+    },
+    {
+      "page_path": "src/views/teacher/TaskEdit.vue",
+      "developing_ai": "",
+      "is_locked": false,
+      "is_developing": false,
+      "is_completed": false,
+      "completion_time": "",
+      "completion_rate": 0
+    },
+    {
+      "page_path": "src/views/teacher/TaskList.vue",
+      "developing_ai": "",
+      "is_locked": false,
+      "is_developing": false,
+      "is_completed": false,
+      "completion_time": "",
+      "completion_rate": 0
+    },
+    {
+      "page_path": "src/views/teacher/TaskManagement.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-16T01:44:34.174Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/teacher/Transactions.vue",
+      "developing_ai": "",
+      "is_locked": false,
+      "is_developing": false,
+      "is_completed": false,
+      "completion_time": "",
+      "completion_rate": 0
+    }
+  ]
+}

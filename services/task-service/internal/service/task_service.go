@@ -55,7 +55,7 @@ func (s *taskService) CreateTask(ctx context.Context, req *dto.CreateTaskRequest
 			Address:   req.Location.Address,
 			Latitude:  req.Location.Latitude,
 			Longitude: req.Location.Longitude,
-			Radius:    req.Location.Radius,
+			Radius:    float64(req.Location.Radius),
 		},
 		Schedule: model.Schedule{
 			StartDate:     req.Schedule.StartDate,
@@ -152,7 +152,7 @@ func (s *taskService) UpdateTask(ctx context.Context, id uint, req *dto.UpdateTa
 			Address:   req.Location.Address,
 			Latitude:  req.Location.Latitude,
 			Longitude: req.Location.Longitude,
-			Radius:    req.Location.Radius,
+			Radius:    float64(req.Location.Radius),
 		}
 	}
 	if req.Schedule != nil {
@@ -378,7 +378,7 @@ func (s *taskService) convertToTaskResponse(task *model.Task) *dto.TaskResponse 
 			Address:   task.Location.Address,
 			Latitude:  task.Location.Latitude,
 			Longitude: task.Location.Longitude,
-			Radius:    task.Location.Radius,
+			Radius:    int(task.Location.Radius),
 		},
 		Schedule: dto.ScheduleDTO{
 			StartDate:     task.Schedule.StartDate,

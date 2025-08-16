@@ -15,7 +15,7 @@ func NewHealthHandler() *HealthHandler {
 }
 
 // RegisterRoutes 注册健康检查路由
-func (h *HealthHandler) RegisterRoutes(router *gin.RouterGroup) {
+func (h *HealthHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware gin.HandlerFunc) {
 	// 公开的健康检查端点
 	router.GET("/health", h.HealthCheck)
 	router.GET("/api/v1/tasks/health", h.HealthCheck)

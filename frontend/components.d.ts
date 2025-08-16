@@ -7,6 +7,7 @@ export {}
 
 declare module 'vue' {
   export interface GlobalComponents {
+    Breadcrumb: typeof import('./src/components/Common/Breadcrumb.vue')['default']
     ChapterEditDialog: typeof import('./src/components/Teacher/Course/ChapterEditDialog.vue')['default']
     ChapterList: typeof import('./src/components/Teacher/Course/ChapterList.vue')['default']
     ChatList: typeof import('./src/components/Teacher/Messages/ChatList.vue')['default']

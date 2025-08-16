@@ -13,17 +13,6 @@
 [GIN-debug] DELETE /api/*path                --> main.setupRouter.(*Gateway).ProxyHandler.func5 (5 handlers)
 [GIN-debug] CONNECT /api/*path                --> main.setupRouter.(*Gateway).ProxyHandler.func5 (5 handlers)
 [GIN-debug] TRACE  /api/*path                --> main.setupRouter.(*Gateway).ProxyHandler.func5 (5 handlers)
-{"level":"info","ts":1754700307.026747,"caller":"cmd/main.go:55","msg":"网关服务启动","port":8080}
-{"level":"info","ts":1754700317.633593,"caller":"proxy/proxy.go:122","msg":"代理请求","service":"auth-service","method":"GET","path":"/api/v1/auth/captcha","remote_addr":"127.0.0.1"}
-[GIN] 2025/08/09 - 08:45:17 | 200 |    8.127877ms |       127.0.0.1 | GET      "/api/v1/auth/captcha?_t=1754700317625"
-{"level":"info","ts":1754700348.715729,"caller":"proxy/proxy.go:122","msg":"代理请求","service":"auth-service","method":"GET","path":"/api/v1/auth/captcha","remote_addr":"127.0.0.1"}
-[GIN] 2025/08/09 - 08:45:48 | 200 |    3.011529ms |       127.0.0.1 | GET      "/api/v1/auth/captcha?_t=1754700348709"
-{"level":"info","ts":1754700469.251279,"caller":"proxy/proxy.go:122","msg":"代理请求","service":"auth-service","method":"GET","path":"/api/v1/auth/captcha","remote_addr":"127.0.0.1"}
-[GIN] 2025/08/09 - 08:47:49 | 200 |    3.910942ms |       127.0.0.1 | GET      "/api/v1/auth/captcha?_t=1754700469243"
-[GIN] 2025/08/09 - 08:47:56 | 204 |       5.813µs |       127.0.0.1 | OPTIONS  "/api/v1/auth/login"
-{"level":"info","ts":1754700476.794455,"caller":"proxy/proxy.go:122","msg":"代理请求","service":"auth-service","method":"POST","path":"/api/v1/auth/login","remote_addr":"127.0.0.1"}
-[GIN] 2025/08/09 - 08:47:56 | 401 |    1.873144ms |       127.0.0.1 | POST     "/api/v1/auth/login"
-{"level":"info","ts":1754700476.8165991,"caller":"proxy/proxy.go:122","msg":"代理请求","service":"auth-service","method":"GET","path":"/api/v1/auth/captcha","remote_addr":"127.0.0.1"}
-[GIN] 2025/08/09 - 08:47:56 | 200 |    3.487503ms |       127.0.0.1 | GET      "/api/v1/auth/captcha?_t=1754700476812"
-{"level":"info","ts":1754700801.6349492,"caller":"cmd/main.go:66","msg":"正在关闭服务器..."}
-{"level":"info","ts":1754700801.635102,"caller":"cmd/main.go:76","msg":"服务器已关闭"}
+{"level":"info","ts":1755347169.3107579,"caller":"cmd/main.go:55","msg":"网关服务启动","port":8080}
+{"level":"info","ts":1755347624.897773,"caller":"cmd/main.go:66","msg":"正在关闭服务器..."}
+{"level":"info","ts":1755347624.8979998,"caller":"cmd/main.go:76","msg":"服务器已关闭"}

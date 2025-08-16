@@ -160,6 +160,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Edit, Delete, CheckCircle, CloseCircle } from '@element-plus/icons-vue'
 import { transactionAPI } from '@/api/transaction'
+import { TransactionStatus } from '@/api/transaction'
 import type { Transaction } from '@/api/transaction'
 
 const router = useRouter()
@@ -243,50 +244,29 @@ const tableRowClassName = ({ row }: { row: Transaction }) => {
   }
 }
 
-// 获取交易列表
-const fetchTransactions = async (page: number = 1, size: number = 10, refresh: boolean = false) => {
-  try {
-    if (refresh) {
-      isRefreshing.value = true
-    } else {
-      loading.value = true
-    }
-
-    const params = {
-      page,
-      pageSize: size,
-      keyword: searchQuery.value,
-      status: statusFilter.value,
-      startDate: dateRange.value?.[0] || '',
-      endDate: dateRange.value?.[1] || '',
-      sort: 'created_at',
-      order: 'desc'
-    }
-
-    const response = await transactionAPI.getMyTransactions(params)
-    transactions.value = response.list
-    totalCount.value = response.total
-    
-    // 更新统计数据
-    updateStats()
-  } catch (error: any) {
-    ElMessage.error('获取交易列表失败：' + (error.message || '未知错误'))
-  } finally {
-    loading.value = false
-    isRefreshing.value = false
+// 映射API状态到前端展示状态
+const mapTransactionStatus = (status: TransactionStatus): string => {
+  const statusMap: Record<TransactionStatus, string> = {
+    [TransactionStatus.CONFIRMED]: 'in_progress',
+    [TransactionStatus.INTERVIEW_PENDING]: 'in_progress',
+    [TransactionStatus.INTERVIEW_COMPLETED]: 'pending_confirmation',
+    [TransactionStatus.IN_PROGRESS]: 'in_progress',
+    [TransactionStatus.COMPLETED]: 'completed',
+    [TransactionStatus.CANCELLED]: 'cancelled'
   }
+  return statusMap[status] || 'in_progress'
 }
 
 // 更新统计数据
 const updateStats = () => {
   // 总交易数
-  totalTransactions.value = requirements.value.length
+  totalTransactions.value = transactions.value.length  
   
   // 进行中交易数
-  activeTransactions.value = transactions.value.filter(t => t.status === 'in_progress').length
+  activeTransactions.value = transactions.value.filter(t => t.status === 'in_progress').length  
   
   // 待确认完成交易数
-  pendingTransactions.value = transactions.value.filter(t => t.status === 'pending_confirmation').length
+  pendingTransactions.value = transactions.value.filter(t => t.status === 'pending_confirmation').length  
   
   // 累计消费金额
   totalSpent.value = transactions.value
@@ -312,6 +292,61 @@ const resetFilters = () => {
 // 刷新交易列表
 const refreshTransactions = () => {
   fetchTransactions(currentPage.value, pageSize.value, true)
+}
+
+// 更新获取交易列表方法以处理搜索和筛选条件
+const fetchTransactions = async (page: number = 1, size: number = 10, refresh: boolean = false) => {
+  try {
+    if (refresh) {
+      isRefreshing.value = true
+    } else {
+      loading.value = true
+    }
+
+    // 将页面状态映射到API的TransactionStatus枚举
+    let apiStatus: TransactionStatus | undefined
+    if (statusFilter.value === 'in_progress') {
+      apiStatus = TransactionStatus.IN_PROGRESS
+    } else if (statusFilter.value === 'pending_confirmation') {
+      apiStatus = TransactionStatus.INTERVIEW_COMPLETED
+    } else if (statusFilter.value === 'completed') {
+      apiStatus = TransactionStatus.COMPLETED
+    } else if (statusFilter.value === 'cancelled') {
+      apiStatus = TransactionStatus.CANCELLED
+    }
+
+    const params = {
+      page,
+      pageSize: size,
+      status: apiStatus,
+      role: 'student', // 学生角色
+      search: searchQuery.value,
+      startDate: dateRange.value?.[0],
+      endDate: dateRange.value?.[1]
+    }
+
+    const response = await transactionAPI.getMyTransactions(params)
+    // 转换交易数据以适应表格展示
+    transactions.value = response.list.map(transaction => ({
+      ...transaction,
+      transaction_id: `TX${transaction.id}`,
+      task_title: transaction.task?.title || '未知课程',
+      teacher_name: transaction.teacher?.name || '未知教师',
+      total_amount: transaction.price?.amount || 0,
+      status: mapTransactionStatus(transaction.status),
+      start_date: transaction.schedule?.start_time || '',
+      end_date: transaction.schedule?.end_time || ''
+    }))
+    totalCount.value = response.total
+    
+    // 更新统计数据
+    updateStats()
+  } catch (error: any) {
+    ElMessage.error('获取交易列表失败：' + (error.message || '未知错误'))
+  } finally {
+    loading.value = false
+    isRefreshing.value = false
+  }
 }
 
 // 分页处理
@@ -343,10 +378,17 @@ const confirmCompletion = async (transactionId: number) => {
   )
     .then(async () => {
       try {
-        await transactionAPI.confirmCompletion(transactionId)
-        ElMessage.success('交易已完成')
-        // 重新加载交易列表
-        fetchTransactions(currentPage.value, pageSize.value)
+        const transaction = transactions.value.find(t => t.id === transactionId)
+        if (transaction) {
+          // 使用真实API的updateTransactionStatus方法，将状态更新为已完成
+          await transactionAPI.updateTransactionStatus(transactionId, {
+            status: TransactionStatus.COMPLETED,
+            note: '学生确认课程完成'
+          })
+          ElMessage.success('交易已完成')
+          // 重新加载交易列表
+          fetchTransactions(currentPage.value, pageSize.value)
+        }
       } catch (error: any) {
         ElMessage.error('确认失败：' + (error.message || '未知错误'))
       }
@@ -369,10 +411,24 @@ const cancelTransaction = async (transactionId: number) => {
   )
     .then(async () => {
       try {
-        await transactionAPI.cancelTransaction(transactionId)
-        ElMessage.success('交易已取消')
-        // 重新加载交易列表
-        fetchTransactions(currentPage.value, pageSize.value)
+        ElMessageBox.prompt(
+          '请输入取消原因：',
+          '取消交易',
+          {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            inputPlaceholder: '请输入取消原因'
+          }
+        ).then(async ({ value }) => {
+          // 使用真实API的cancelTransaction方法，带取消原因参数
+          await transactionAPI.cancelTransaction(transactionId, {
+            reason: value,
+            cancellation_fee: 0 // 假设没有取消费用
+          })
+          ElMessage.success('交易已取消')
+          // 重新加载交易列表
+          fetchTransactions(currentPage.value, pageSize.value)
+        })
       } catch (error: any) {
         ElMessage.error('取消失败：' + (error.message || '未知错误'))
       }

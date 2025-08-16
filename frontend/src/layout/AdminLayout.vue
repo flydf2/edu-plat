@@ -9,8 +9,8 @@
         <ul>
           <!-- 📊 系统总览 -->
           <li class="nav-group">
-            <div class="nav-group-title">系统总览</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('overview')">系统总览</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'overview' }">
               <router-link to="/admin/dashboard">管理仪表板</router-link>
               <router-link to="/admin/analytics">数据统计</router-link>
               <router-link to="/admin/finance">财务管理</router-link>
@@ -19,8 +19,8 @@
 
           <!-- 👥 用户管理 -->
           <li class="nav-group">
-            <div class="nav-group-title">用户管理</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('users')">用户管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'users' }">
               <router-link to="/admin/users">用户管理</router-link>
               <router-link to="/admin/teacher-verify">教师审核</router-link>
             </div>
@@ -28,8 +28,8 @@
 
           <!-- 📚 内容管理 -->
           <li class="nav-group">
-            <div class="nav-group-title">内容管理</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('content')">内容管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'content' }">
               <router-link to="/admin/courses">课程管理</router-link>
               <router-link to="/admin/orders">订单管理</router-link>
             </div>
@@ -37,8 +37,8 @@
 
           <!-- 🔧 系统管理 -->
           <li class="nav-group">
-            <div class="nav-group-title">系统管理</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('system')">系统管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'system' }">
               <router-link to="/admin/settings">系统设置</router-link>
               <router-link to="/admin/logs">系统日志</router-link>
               <router-link to="/admin/notifications">通知管理</router-link>
@@ -51,8 +51,8 @@
 
           <!-- 📅 运营工具 -->
           <li class="nav-group">
-            <div class="nav-group-title">运营工具</div>
-            <div class="nav-group-content">
+            <div class="nav-group-title" @click="toggleNavGroup('operations')">运营工具</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'operations' }">
               <router-link to="/admin/reminder">日程提醒</router-link>
             </div>
           </li>
@@ -97,6 +97,8 @@ const userInfo = reactive<UserInfo>({
   avatar: '',
   name: '管理员'
 })
+// 新增：用于控制导航组的显示状态
+const activeNavGroup = ref<string | null>(null)
 
 // 切换下拉菜单
 const toggleDropdown = () => {
@@ -108,6 +110,7 @@ const logout = () => {
   // 实际应用中，这里应该清除token和用户信息
   ElMessage.success('退出登录成功')
   localStorage.removeItem('token')
+  localStorage.setItem('auth', '')
   localStorage.removeItem('userInfo')
   sessionStorage.remove('auth')
   userInfo.avatar = ''
@@ -115,10 +118,19 @@ const logout = () => {
   router.push('/admin/login')
 }
 
-// 点击其他区域关闭下拉菜单
+// 新增：切换导航组的显示状态
+const toggleNavGroup = (groupName: string) => {
+  if (activeNavGroup.value === groupName) {
+    activeNavGroup.value = null
+  } else {
+    activeNavGroup.value = groupName
+  }
+}
+
+// 点击其他区域关闭下拉菜单和导航组
 const handleClickOutside = (event: MouseEvent) => {
   const target = event.target as HTMLElement
-  if (!target.closest('.user-menu')) {
+  if (!target.closest('.user-menu') && !target.closest('.nav-group-title')) {
     dropdownOpen.value = false
   }
 }
@@ -196,10 +208,19 @@ onUnmounted(() => {
           z-index: 100;
           display: none;
           margin-top: 5px;
+          opacity: 0;
+          transform: translateY(-10px);
+          transition: opacity 0.3s ease, transform 0.3s ease, display 0.3s step-end;
         }
 
-        &:hover .nav-group-content {
+        // 改进1：添加延迟，让子菜单在鼠标离开后保持显示一段时间
+        &:hover .nav-group-content,
+        // 改进2：添加show类，通过点击控制显示/隐藏
+        .nav-group-content.show {
           display: block;
+          opacity: 1;
+          transform: translateY(0);
+          transition: opacity 0.3s ease, transform 0.3s ease, display 0.3s step-start;
         }
 
         .nav-group-content a {

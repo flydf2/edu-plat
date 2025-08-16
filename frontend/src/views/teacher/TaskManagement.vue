@@ -181,131 +181,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 
-// 模拟API模块 - 实际开发中应替换为真实API导入
-const taskAPI = {
-  getTasks: (params: any) => {
-    // 模拟异步请求
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        // 模拟数据
-        const tasks = [
-          {
-            id: 1,
-            title: '高中数学一对一辅导',
-            subject: '数学',
-            grade: '高二',
-            price: { amount: 200, unit: 'per_hour' },
-            status: 'active',
-            applications_count: 5,
-            created_at: '2024-01-10 14:30:00'
-          },
-          {
-            id: 2,
-            title: '英语口语提高训练',
-            subject: '英语',
-            grade: '高一',
-            price: { amount: 250, unit: 'per_hour' },
-            status: 'in_progress',
-            applications_count: 2,
-            created_at: '2024-01-08 09:15:00'
-          },
-          {
-            id: 3,
-            title: '物理力学专项辅导',
-            subject: '物理',
-            grade: '高三',
-            price: { amount: 220, unit: 'per_hour' },
-            status: 'completed',
-            applications_count: 3,
-            created_at: '2024-01-05 16:45:00'
-          }
-        ];
-        resolve({
-          code: 200,
-          data: {
-            list: tasks,
-            total: 3
-          }
-        });
-      }, 500);
-    });
-  },
-  getApplications: (taskId: number) => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        // 模拟数据
-        const applications = [
-          {
-            id: 1,
-            task_id: taskId,
-            applicant_id: 1001,
-            applicant_type: 'student',
-            message: '老师您好，我对您的数学辅导很感兴趣，希望能提高我的函数成绩。',
-            price_offer: 180,
-            status: 'pending',
-            created_at: '2024-01-11 09:00:00',
-            applicant: {
-              id: 1001,
-              display_name: '张三',
-              avatar: 'https://picsum.photos/200/200?random=1',
-              student_id: '2023001'
-            }
-          },
-          {
-            id: 2,
-            task_id: taskId,
-            applicant_id: 1002,
-            applicant_type: 'student',
-            message: '我需要在高考前提高数学成绩，希望老师能给予指导。',
-            price_offer: null,
-            status: 'pending',
-            created_at: '2024-01-11 10:30:00',
-            applicant: {
-              id: 1002,
-              display_name: '李四',
-              avatar: 'https://picsum.photos/200/200?random=2',
-              student_id: '2023002'
-            }
-          }
-        ];
-        resolve({
-          code: 200,
-          data: applications
-        });
-      }, 500);
-    });
-  },
-  updateTaskStatus: (taskId: number, status: string, reason?: string) => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({
-          code: 200,
-          message: '任务状态更新成功'
-        });
-      }, 500);
-    });
-  },
-  deleteTask: (taskId: number) => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({
-          code: 200,
-          message: '任务删除成功'
-        });
-      }, 500);
-    });
-  },
-  handleApplication: (applicationId: number, action: 'accept' | 'reject', message?: string) => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({
-          code: 200,
-          message: `申请${action === 'accept' ? '接受' : '拒绝'}成功`
-        });
-      }, 500);
-    });
-  }
-};
+import { teacherTaskAPI as taskAPI } from '@/api/mock/teacher-task-mock'
 
 // 组件状态
 const tasks = ref<any[]>([]);
@@ -362,7 +238,7 @@ const fetchTasks = async () => {
 // 获取任务统计
 const fetchTaskStats = async () => {
   try {
-    // 模拟数据
+    // 使用模拟统计数据
     totalTasks.value = 10;
     activeTasks.value = 5;
     inProgressTasks.value = 3;

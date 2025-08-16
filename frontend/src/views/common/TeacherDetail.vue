@@ -62,6 +62,12 @@
       <button class="back-to-list" @click="goBack">返回教师列表</button>
     </div>
 
+    <!-- 错误状态 -->
+    <div class="error-state" v-if="error">
+      <p>{{ error }}</p>
+      <button class="back-to-list" @click="goBack">返回教师列表</button>
+    </div>
+
     <!-- 教师详细内容 -->
     <div class="teacher-detail-content" v-if="teacher">
       <!-- 教师介绍 -->
@@ -239,362 +245,227 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: 'TeacherDetail',
-  data() {
-    return {
-      teacher: null,
-      reviews: [],
-      similarTeachers: [],
-      loading: true,
-      favorited: false,
-      reviewPage: 1,
-      reviewPageSize: 5,
-      totalReviews: 0,
-      showContactForm: false,
-      contactSubject: '',
-      contactMessage: '',
-      contactType: 'message',
-      submittingContact: false
-    };
-  },
-  computed: {
-    totalReviewPages() {
-      return Math.ceil(this.totalReviews / this.reviewPageSize);
+<script setup>
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useStore } from 'vuex'
+import { ElMessage } from 'element-plus'
+import { teacherDetailAPI } from '@/api/mock/teacher-detail-mock'
+
+// 路由和状态管理
+const route = useRoute()
+const router = useRouter()
+const store = useStore()
+
+// 响应式数据
+const teacher = ref(null)
+const reviews = ref([])
+const similarTeachers = ref([])
+const loading = ref(true)
+const favorited = ref(false)
+const reviewPage = ref(1)
+const reviewPageSize = ref(5)
+const totalReviews = ref(0)
+const showContactForm = ref(false)
+const contactSubject = ref('')
+const contactMessage = ref('')
+const contactType = ref('message')
+const submittingContact = ref(false)
+const error = ref(null)
+
+// 计算属性
+const totalReviewPages = computed(() => 
+  Math.ceil(totalReviews.value / reviewPageSize.value)
+)
+
+const isLoggedIn = computed(() => store.getters.isLoggedIn)
+
+// 方法定义
+const fetchTeacherDetail = async (teacherId) => {
+  loading.value = true
+  error.value = null
+  
+  try {
+    const teacherIdNum = parseInt(teacherId)
+    if (isNaN(teacherIdNum)) {
+      throw new Error('无效的教师ID')
     }
-  },
-  created() {
-    const teacherId = this.$route.params.id;
-    this.fetchTeacherDetail(teacherId);
-  },
-  methods: {
-    async fetchTeacherDetail(teacherId) {
-      this.loading = true;
-      try {
-        // 实际项目中替换为真实的API调用
-        // const response = await this.$axios.get(`/api/v1/teachers/${teacherId}`);
-        // this.teacher = response.data.data;
-        
-        // 使用模拟数据
-        this.teacher = this.getMockTeacherDetail(teacherId);
-        this.fetchReviews(teacherId);
-        this.fetchSimilarTeachers(teacherId);
-        this.checkIfFavorited(teacherId);
-      } catch (error) {
-        console.error('获取教师详情失败:', error);
-        this.$message.error('获取教师详情失败，请稍后重试');
-      } finally {
-        this.loading = false;
-      }
-    },
-    async fetchReviews(teacherId) {
-      try {
-        // 实际项目中替换为真实的API调用
-        // const response = await this.$axios.get(`/api/v1/teachers/${teacherId}/reviews`, {
-        //   params: { page: this.reviewPage, pageSize: this.reviewPageSize }
-        // });
-        // this.reviews = response.data.data.list;
-        // this.totalReviews = response.data.data.total;
-        
-        // 使用模拟数据
-        this.reviews = this.getMockReviews();
-        this.totalReviews = this.reviews.length;
-      } catch (error) {
-        console.error('获取评价列表失败:', error);
-      }
-    },
-    async fetchSimilarTeachers(teacherId) {
-      try {
-        // 实际项目中替换为真实的API调用
-        // const response = await this.$axios.get(`/api/v1/teachers/recommend`, {
-        //   params: { based_on: 'subject', page: 1, pageSize: 3 }
-        // });
-        // this.similarTeachers = response.data.data.list;
-        
-        // 使用模拟数据
-        this.similarTeachers = this.getMockSimilarTeachers(teacherId);
-      } catch (error) {
-        console.error('获取相似老师失败:', error);
-      }
-    },
-    checkIfFavorited(teacherId) {
-      // 实际项目中检查用户是否收藏了该教师
-      // 这里使用随机值模拟
-      this.favorited = Math.random() > 0.5;
-    },
-    toggleFavorite() {
-      // 检查用户是否登录
-      const isLoggedIn = this.$store.getters.isLoggedIn;
-      if (!isLoggedIn) {
-        this.$router.push('/login');
-        this.$message.warning('请先登录后收藏老师');
-        return;
-      }
 
-      // 实际项目中调用收藏/取消收藏API
-      this.favorited = !this.favorited;
-      this.$message.success(this.favorited ? '收藏成功' : '已取消收藏');
-    },
-    contactTeacher() {
-      // 检查用户是否登录
-      const isLoggedIn = this.$store.getters.isLoggedIn;
-      if (!isLoggedIn) {
-        this.$router.push('/login');
-        this.$message.warning('请先登录后联系老师');
-        return;
-      }
+    const [teacherData, reviewsData, similarData] = await Promise.all([
+      teacherDetailAPI.getTeacherDetail(teacherIdNum),
+      teacherDetailAPI.getTeacherReviews(teacherIdNum, reviewPage.value, reviewPageSize.value),
+      teacherDetailAPI.getSimilarTeachers(teacherIdNum, 3)
+    ])
 
-      // 显示联系表单
-      this.showContactForm = true;
-    },
-    submitContact() {
-      if (!this.contactMessage.trim()) {
-        this.$message.warning('请输入咨询内容');
-        return;
-      }
-
-      this.submittingContact = true;
-      
-      // 模拟提交请求
-      setTimeout(() => {
-        try {
-          // 实际项目中调用联系老师API
-          // await this.$axios.post(`/api/v1/teachers/${this.teacher.id}/contact`, {
-          //   message: this.contactMessage,
-          //   contact_type: this.contactType,
-          //   subject: this.contactSubject
-          // });
-          
-          this.$message.success('咨询已发送，老师会尽快回复您');
-          this.closeContactForm();
-        } catch (error) {
-          console.error('发送咨询失败:', error);
-          this.$message.error('发送咨询失败，请稍后重试');
-        } finally {
-          this.submittingContact = false;
-        }
-      }, 1000);
-    },
-    closeContactForm() {
-      this.showContactForm = false;
-      this.contactSubject = '';
-      this.contactMessage = '';
-      this.contactType = 'message';
-    },
-    prevReviewPage() {
-      if (this.reviewPage > 1) {
-        this.reviewPage--;
-        this.fetchReviews(this.teacher.id);
-      }
-    },
-    nextReviewPage() {
-      if (this.reviewPage < this.totalReviewPages) {
-        this.reviewPage++;
-        this.fetchReviews(this.teacher.id);
-      }
-    },
-    viewSimilarTeacher(teacherId) {
-      // 重新加载当前页面，显示相似老师的详情
-      this.$router.push({ name: 'TeacherDetail', params: { id: teacherId } });
-      this.fetchTeacherDetail(teacherId);
-    },
-    goBack() {
-      // 如果有上一页历史记录，则返回上一页，否则返回教师列表页
-      if (window.history.length > 1) {
-        this.$router.back();
-      } else {
-        this.$router.push('/teachers');
-      }
-    },
-    formatDate(dateString) {
-      if (!dateString) return '';
-      const date = new Date(dateString);
-      return date.toLocaleDateString('zh-CN');
-    },
-    // 模拟数据，实际项目中应删除
-    getMockTeacherDetail(teacherId) {
-      // 模拟教师详情数据
-      const mockTeachers = [
-        {
-          id: 1,
-          user_id: 101,
-          display_name: '张老师',
-          avatar: '',
-          subjects: ['数学', '物理'],
-          grades: ['高中'],
-          experience_years: 8,
-          education_background: '北京大学数学硕士',
-          certifications: ['高中数学教师资格证', '高中物理教师资格证', '心理咨询师二级'],
-          teaching_style: '注重基础，循序渐进，善于通过生活实例讲解抽象概念',
-          introduction: '8年高中数学教学经验，曾任重点高中数学备课组长，善于讲解难点，帮助学生建立完整的知识体系。尤其擅长函数、导数、立体几何等高考重点内容的教学。已帮助200余名学生提升数学成绩，其中30余名考入985、211高校。教学风格耐心细致，注重与学生的沟通，能够根据学生的特点制定个性化教学方案。',
-          price_range: { min: 200, max: 280, unit: 'per_hour' },
-          service_areas: [],
-          available_times: {
-            weekday: ['周一晚上', '周二晚上', '周四晚上'],
-            weekend: ['周六上午', '周六下午', '周日全天']
-          },
-          rating: { average: 4.9, count: 126 },
-          status: 'active',
-          is_verified: true,
-          created_at: '2023-01-15T08:00:00Z',
-          updated_at: '2023-12-10T14:30:00Z'
-        },
-        {
-          id: 2,
-          user_id: 102,
-          display_name: '李老师',
-          avatar: '',
-          subjects: ['英语'],
-          grades: ['初中', '高中'],
-          experience_years: 6,
-          education_background: '北京外国语大学英语专业',
-          certifications: ['英语专业八级', '高中英语教师资格证', '商务英语高级'],
-          teaching_style: '互动教学，注重听说读写全面提升，强调实际应用能力',
-          introduction: '专注于英语教学6年，曾担任某知名教育机构英语学科带头人。擅长帮助学生提高听说读写能力，尤其是口语表达和阅读理解。对于高中英语语法、词汇和写作有深入研究，能够帮助学生系统掌握英语学习方法。教学风格活泼有趣，注重互动，善于激发学生的学习兴趣。已帮助众多学生在高考、托福、雅思等考试中取得优异成绩。',
-          price_range: { min: 180, max: 250, unit: 'per_hour' },
-          service_areas: [],
-          available_times: {
-            weekday: ['周三晚上', '周五晚上'],
-            weekend: ['周六全天', '周日上午']
-          },
-          rating: { average: 4.8, count: 98 },
-          status: 'active',
-          is_verified: true,
-          created_at: '2023-03-20T10:15:00Z',
-          updated_at: '2023-11-25T16:45:00Z'
-        },
-        {
-          id: 3,
-          user_id: 103,
-          display_name: '王老师',
-          avatar: '',
-          subjects: ['语文', '历史'],
-          grades: ['初中', '高中'],
-          experience_years: 5,
-          education_background: '北京师范大学中文专业',
-          certifications: ['高中语文教师资格证', '高中历史教师资格证'],
-          teaching_style: '文学素养培养，注重阅读理解，强调写作技巧训练',
-          introduction: '5年语文教学经验，曾任某重点中学语文教师。擅长培养学生的文学素养和阅读理解能力，对于高考语文命题规律有深入研究。尤其在作文教学方面有独特的方法，能够帮助学生快速提升写作水平。同时，对于高中历史学科也有丰富的教学经验，能够将历史知识与语文学习相结合，提高学生的综合素养。教学风格严谨而不失生动，注重知识的系统性和实用性。',
-          price_range: { min: 160, max: 220, unit: 'per_hour' },
-          service_areas: [],
-          available_times: {
-            weekday: ['周二晚上', '周三晚上', '周五晚上'],
-            weekend: ['周日下午']
-          },
-          rating: { average: 4.7, count: 75 },
-          status: 'active',
-          is_verified: true,
-          created_at: '2023-05-10T09:30:00Z',
-          updated_at: '2023-12-05T11:20:00Z'
-        }
-      ];
-
-      // 根据ID查找教师
-      const teacher = mockTeachers.find(t => t.id === parseInt(teacherId));
-      return teacher || null;
-    },
-    getMockReviews() {
-      // 模拟评价数据
-      return [
-        {
-          id: 1,
-          teacher_id: 1,
-          reviewer_id: 201,
-          reviewer_name: '学生家长王先生',
-          rating: 5,
-          comment: '张老师教学非常认真负责，对孩子的数学学习帮助很大。孩子原本数学成绩在班级中等，经过三个月的辅导，现在已经进入班级前十。老师不仅教授知识，还注重学习方法的指导，孩子现在对数学学习的兴趣也提高了很多。非常感谢张老师！',
-          tags: ['认真负责', '方法有效', '提升明显'],
-          created_at: '2023-11-20T14:30:00Z'
-        },
-        {
-          id: 2,
-          teacher_id: 1,
-          reviewer_id: 202,
-          reviewer_name: '李同学',
-          rating: 5,
-          comment: '张老师的课非常生动有趣，原本觉得很难的立体几何，经过老师的讲解变得简单易懂。老师总是能用生活中的例子来解释抽象的数学概念，让我对数学产生了浓厚的兴趣。在老师的帮助下，我的数学成绩从80分提高到了120分，非常感谢！',
-          tags: ['生动有趣', '深入浅出', '成绩提升'],
-          created_at: '2023-11-15T10:20:00Z'
-        },
-        {
-          id: 3,
-          teacher_id: 1,
-          reviewer_id: 203,
-          reviewer_name: '匿名用户',
-          rating: 4,
-          comment: '张老师教学经验丰富，对高考考点把握精准。老师会根据学生的实际情况制定个性化的学习计划，讲解清晰，耐心细致。唯一的小建议是希望能增加一些实战模拟题的训练。总体来说非常满意。',
-          tags: ['经验丰富', '针对性强', '耐心细致'],
-          created_at: '2023-11-10T16:45:00Z'
-        },
-        {
-          id: 4,
-          teacher_id: 1,
-          reviewer_id: 204,
-          reviewer_name: '赵同学',
-          rating: 5,
-          comment: '张老师是我遇到过的最好的数学老师！之前我对数学完全没有信心，甚至有些抵触。但老师没有放弃我，而是从基础开始，一步步帮我建立信心。现在我不仅数学成绩提高了，对数学的兴趣也大大增加。非常感谢张老师的耐心教导！',
-          tags: ['耐心教导', '建立信心', '兴趣培养'],
-          created_at: '2023-11-05T09:15:00Z'
-        },
-        {
-          id: 5,
-          teacher_id: 1,
-          reviewer_id: 205,
-          reviewer_name: '陈同学',
-          rating: 5,
-          comment: '张老师的导数和函数讲解非常精彩，原本以为很难的知识点，经过老师的讲解变得清晰明了。老师还会教我们一些解题技巧和方法，让我们在考试中能够快速准确地答题。在老师的帮助下，我的数学高考成绩取得了138分的好成绩，非常感谢！',
-          tags: ['讲解清晰', '解题技巧', '高分突破'],
-          created_at: '2023-10-30T15:30:00Z'
-        }
-      ];
-    },
-    getMockSimilarTeachers(teacherId) {
-      // 模拟相似教师数据
-      const allTeachers = [
-        {
-          id: 4,
-          user_id: 104,
-          display_name: '刘老师',
-          avatar: '',
-          subjects: ['数学', '物理'],
-          grades: ['高中'],
-          experience_years: 6,
-          education_background: '清华大学数学博士',
-          price_range: { min: 220, max: 300, unit: 'per_hour' },
-          rating: { average: 4.8, count: 88 }
-        },
-        {
-          id: 5,
-          user_id: 105,
-          display_name: '陈老师',
-          avatar: '',
-          subjects: ['数学', '化学'],
-          grades: ['高中'],
-          experience_years: 7,
-          education_background: '复旦大学数学硕士',
-          price_range: { min: 190, max: 260, unit: 'per_hour' },
-          rating: { average: 4.7, count: 72 }
-        },
-        {
-          id: 6,
-          user_id: 106,
-          display_name: '杨老师',
-          avatar: '',
-          subjects: ['数学', '物理'],
-          grades: ['高中'],
-          experience_years: 5,
-          education_background: '上海交通大学物理博士',
-          price_range: { min: 210, max: 280, unit: 'per_hour' },
-          rating: { average: 4.9, count: 65 }
-        }
-      ];
-
-      // 排除当前教师
-      return allTeachers.filter(t => t.id !== parseInt(teacherId)).slice(0, 3);
+    teacher.value = teacherData
+    reviews.value = reviewsData.reviews
+    totalReviews.value = reviewsData.total
+    similarTeachers.value = similarData
+    
+    // 设置默认咨询科目
+    if (teacherData.subjects && teacherData.subjects.length > 0) {
+      contactSubject.value = teacherData.subjects[0]
     }
+    
+    // 检查收藏状态（模拟）
+    checkIfFavorited(teacherIdNum)
+    
+  } catch (err) {
+    console.error('获取教师详情失败:', err)
+    error.value = err.message || '获取教师详情失败，请稍后重试'
+    ElMessage.error(error.value)
+  } finally {
+    loading.value = false
   }
-};
+}
+
+const fetchReviews = async (teacherId) => {
+  try {
+    const teacherIdNum = parseInt(teacherId)
+    const data = await teacherDetailAPI.getTeacherReviews(
+      teacherIdNum, 
+      reviewPage.value, 
+      reviewPageSize.value
+    )
+    
+    reviews.value = data.reviews
+    totalReviews.value = data.total
+  } catch (err) {
+    console.error('获取评价列表失败:', err)
+    ElMessage.error('获取评价列表失败')
+  }
+}
+
+const fetchSimilarTeachers = async (teacherId) => {
+  try {
+    const teacherIdNum = parseInt(teacherId)
+    const data = await teacherDetailAPI.getSimilarTeachers(teacherIdNum, 3)
+    similarTeachers.value = data
+  } catch (err) {
+    console.error('获取相似老师失败:', err)
+    ElMessage.error('获取相似老师失败')
+  }
+}
+
+const checkIfFavorited = (teacherId) => {
+  // 实际项目中应该从API获取收藏状态
+  // 这里使用随机值模拟
+  favorited.value = Math.random() > 0.7
+}
+
+const toggleFavorite = async () => {
+  if (!isLoggedIn.value) {
+    router.push('/login')
+    ElMessage.warning('请先登录后收藏老师')
+    return
+  }
+
+  try {
+    const teacherId = parseInt(route.params.id)
+    await teacherDetailAPI.toggleFavorite(teacherId, !favorited.value)
+    favorited.value = !favorited.value
+    ElMessage.success(favorited.value ? '收藏成功' : '已取消收藏')
+  } catch (err) {
+    console.error('收藏操作失败:', err)
+    ElMessage.error('收藏操作失败，请稍后重试')
+  }
+}
+
+const contactTeacher = () => {
+  if (!isLoggedIn.value) {
+    router.push('/login')
+    ElMessage.warning('请先登录后联系老师')
+    return
+  }
+
+  showContactForm.value = true
+}
+
+const submitContact = async () => {
+  if (!contactMessage.value.trim()) {
+    ElMessage.warning('请输入咨询内容')
+    return
+  }
+
+  if (!contactSubject.value) {
+    ElMessage.warning('请选择咨询科目')
+    return
+  }
+
+  submittingContact.value = true
+  
+  try {
+    const teacherId = parseInt(route.params.id)
+    await teacherDetailAPI.submitConsultation(teacherId, {
+      subject: contactSubject.value,
+      content: contactMessage.value,
+      contactMethod: contactType.value,
+      contactInfo: '' // 实际项目中应该包含用户联系方式
+    })
+    
+    ElMessage.success('咨询已发送，老师会尽快回复您')
+    closeContactForm()
+  } catch (err) {
+    console.error('发送咨询失败:', err)
+    ElMessage.error(err.message || '发送咨询失败，请稍后重试')
+  } finally {
+    submittingContact.value = false
+  }
+}
+
+const closeContactForm = () => {
+  showContactForm.value = false
+  contactSubject.value = teacher.value?.subjects?.[0] || ''
+  contactMessage.value = ''
+  contactType.value = 'message'
+}
+
+const prevReviewPage = () => {
+  if (reviewPage.value > 1) {
+    reviewPage.value--
+    fetchReviews(route.params.id)
+  }
+}
+
+const nextReviewPage = () => {
+  if (reviewPage.value < totalReviewPages.value) {
+    reviewPage.value++
+    fetchReviews(route.params.id)
+  }
+}
+
+const viewSimilarTeacher = (teacherId) => {
+  router.push({ name: 'TeacherDetail', params: { id: teacherId } })
+}
+
+const goBack = () => {
+  if (window.history.length > 1) {
+    router.back()
+  } else {
+    router.push('/teachers')
+  }
+}
+
+const formatDate = (dateString) => {
+  if (!dateString) return ''
+  const date = new Date(dateString)
+  return date.toLocaleDateString('zh-CN')
+}
+
+// 监听路由变化
+watch(() => route.params.id, (newId) => {
+  if (newId) {
+    fetchTeacherDetail(newId)
+  }
+})
+
+// 生命周期
+onMounted(() => {
+  const teacherId = route.params.id
+  if (teacherId) {
+    fetchTeacherDetail(teacherId)
+  }
+})
 </script>
 
 <style scoped>
@@ -1274,7 +1145,8 @@ export default {
 }
 
 .loading-state,
-.empty-state {
+.empty-state,
+.error-state {
   text-align: center;
   padding: 100px 20px;
   color: #666;
@@ -1303,55 +1175,22 @@ export default {
   border: none;
   border-radius: 4px;
   cursor: pointer;
+  font-size: 1rem;
 }
 
 .back-to-list:hover {
   background-color: #3367d6;
 }
 
-@media (max-width: 768px) {
-  .teacher-basic-info {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-  
-  .name-rating {
-    flex-direction: column;
-    gap: 10px;
-  }
-  
-  .teacher-stats {
-    justify-content: center;
-    gap: 20px;
-  }
-  
-  .teacher-actions {
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-  
-  .contact-button,
-  .favorite-button {
-    max-width: none;
-  }
-  
-  .overall-rating {
-    flex-direction: column;
-    gap: 20px;
-    text-align: center;
-  }
-  
-  .teaching-features,
-  .service-areas,
-  .similar-teachers {
-    grid-template-columns: 1fr;
-  }
-  
-  .similar-teacher-card {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
+.error-state {
+  color: #e53935;
+}
+
+.error-state .back-to-list {
+  background-color: #e53935;
+}
+
+.error-state .back-to-list:hover {
+  background-color: #c62828;
 }
 </style>

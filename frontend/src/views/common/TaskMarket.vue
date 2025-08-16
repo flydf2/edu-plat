@@ -107,7 +107,13 @@
 
     <!-- 任务列表 -->
     <div class="tasks-container">
-      <div v-if="tasks.length > 0" class="task-list">
+      <div v-if="loading" class="loading-container">
+        <el-loading text="加载中..."></el-loading>
+      </div>
+      <div v-else-if="tasks.length === 0" class="empty-container">
+        <el-empty description="暂无任务数据"></el-empty>
+      </div>
+      <div v-else class="task-list">
         <el-card v-for="task in tasks" :key="task.id" class="task-card">
           <div class="task-header">
             <div class="task-title">
@@ -175,6 +181,8 @@
 import { ref, onMounted } from 'vue';
 import { Search, MapLocation, Calendar } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
+import { taskMarketAPI } from '@/api/mock/task-market-mock';
+import { ElMessage } from 'element-plus';
 
 const router = useRouter();
 
@@ -197,201 +205,12 @@ const tasks = ref([]);
 const popularTasks = ref([]);
 
 // 统计数据
-const totalTasks = ref(150);
-const activeTasks = ref(45);
-const newTasksToday = ref(8);
+const totalTasks = ref(0);
+const activeTasks = ref(0);
+const newTasksToday = ref(0);
 
-// 模拟数据初始化
-const mockTasks = [
-  {
-    id: 1,
-    user_id: 101,
-    task_type: 'tutoring_request',
-    title: '高中数学函数与导数一对一辅导',
-    description: '需要高中数学辅导，重点是函数和导数部分，希望老师有丰富的教学经验，能够针对高考进行系统辅导。',
-    subject: '数学',
-    grade: '高二',
-    location: {
-      address: '北京市朝阳区建国路88号',
-      latitude: 39.9042,
-      longitude: 116.4074
-    },
-    schedule: {
-      start_date: '2024-01-01',
-      end_date: '2024-06-30',
-      duration: 120,
-      frequency: 'weekly',
-      preferred_times: ['周六下午', '周日上午']
-    },
-    price: {
-      amount: 200,
-      unit: 'per_hour'
-    },
-    student_count: 1,
-    requirements: '有高中数学教学经验，熟悉高考考点',
-    status: 'active',
-    applications_count: 12,
-    created_at: '2024-01-15T10:30:00Z',
-    updated_at: '2024-01-15T10:30:00Z',
-    user: {
-      id: 101,
-      name: '张先生',
-      avatar: 'https://dummyimage.com/40x40/cccccc/666666.png&text=张'
-    }
-  },
-  {
-    id: 2,
-    user_id: 102,
-    task_type: 'teaching_offer',
-    title: '英语外教一对一课程',
-    description: '英国伦敦大学语言学硕士，5年教学经验，提供专业英语口语和听力训练，适合准备出国留学或提高英语实用能力的学生。',
-    subject: '英语',
-    grade: '高中',
-    location: {
-      address: '北京市海淀区中关村大街1号',
-      latitude: 39.9847,
-      longitude: 116.3055
-    },
-    schedule: {
-      start_date: '2024-01-01',
-      end_date: '2024-12-31',
-      duration: 60,
-      frequency: 'flexible',
-      preferred_times: ['周一至周五晚上', '周末全天']
-    },
-    price: {
-      amount: 350,
-      unit: 'per_hour'
-    },
-    student_count: 1,
-    requirements: '有一定英语基础，能够进行简单对话',
-    status: 'active',
-    applications_count: 23,
-    created_at: '2024-01-14T14:20:00Z',
-    updated_at: '2024-01-14T14:20:00Z',
-    user: {
-      id: 102,
-      name: 'Emma Johnson',
-      avatar: 'https://dummyimage.com/40x40/cccccc/666666.png&text=E'
-    }
-  },
-  {
-    id: 3,
-    user_id: 103,
-    task_type: 'tutoring_request',
-    title: '初中物理力学部分补课',
-    description: '孩子上初二，物理力学部分学习有困难，希望找一位有耐心的老师进行一对一辅导，帮助孩子建立物理思维。',
-    subject: '物理',
-    grade: '初二',
-    location: {
-      address: '上海市浦东新区陆家嘴环路1000号',
-      latitude: 31.2304,
-      longitude: 121.5090
-    },
-    schedule: {
-      start_date: '2024-01-20',
-      end_date: '2024-03-20',
-      duration: 90,
-      frequency: 'twice_weekly',
-      preferred_times: ['周二、周四晚上']
-    },
-    price: {
-      amount: 150,
-      unit: 'per_hour'
-    },
-    student_count: 1,
-    requirements: '有初中物理教学经验，善于与孩子沟通',
-    status: 'active',
-    applications_count: 8,
-    created_at: '2024-01-13T09:15:00Z',
-    updated_at: '2024-01-13T09:15:00Z',
-    user: {
-      id: 103,
-      name: '李女士',
-      avatar: 'https://dummyimage.com/40x40/cccccc/666666.png&text=李'
-    }
-  },
-  {
-    id: 4,
-    user_id: 104,
-    task_type: 'teaching_offer',
-    title: '高考语文作文专项辅导',
-    description: '重点高中语文教师，10年教学经验，专注高考语文作文提分，熟悉高考作文评分标准和命题规律，帮助学生快速提高作文水平。',
-    subject: '语文',
-    grade: '高三',
-    location: {
-      address: '广州市天河区天河路385号',
-      latitude: 23.1300,
-      longitude: 113.3317
-    },
-    schedule: {
-      start_date: '2024-01-01',
-      end_date: '2024-06-01',
-      duration: 120,
-      frequency: 'weekly',
-      preferred_times: ['周日上午']
-    },
-    price: {
-      amount: 220,
-      unit: 'per_hour'
-    },
-    student_count: 4,
-    requirements: '高三学生，有一定语文基础',
-    status: 'active',
-    applications_count: 16,
-    created_at: '2024-01-12T16:45:00Z',
-    updated_at: '2024-01-12T16:45:00Z',
-    user: {
-      id: 104,
-      name: '王老师',
-      avatar: 'https://dummyimage.com/40x40/cccccc/666666.png&text=王'
-    }
-  },
-  {
-    id: 5,
-    user_id: 105,
-    task_type: 'tutoring_request',
-    title: '小学奥数思维训练',
-    description: '孩子小学五年级，对数学有浓厚兴趣，希望学习奥数，培养数学思维能力和解题技巧。',
-    subject: '数学',
-    grade: '五年级',
-    location: {
-      address: '深圳市南山区科技园南区',
-      latitude: 22.5431,
-      longitude: 113.9411
-    },
-    schedule: {
-      start_date: '2024-02-01',
-      end_date: '2024-07-01',
-      duration: 60,
-      frequency: 'weekly',
-      preferred_times: ['周六上午']
-    },
-    price: {
-      amount: 180,
-      unit: 'per_hour'
-    },
-    student_count: 1,
-    requirements: '有奥数教学经验，能够激发孩子学习兴趣',
-    status: 'active',
-    applications_count: 9,
-    created_at: '2024-01-11T11:20:00Z',
-    updated_at: '2024-01-11T11:20:00Z',
-    user: {
-      id: 105,
-      name: '刘先生',
-      avatar: 'https://dummyimage.com/40x40/cccccc/666666.png&text=刘'
-    }
-  }
-];
-
-const mockPopularTasks = [
-  { id: 2, title: '英语外教一对一课程', price: { amount: 350, unit: 'per_hour' }, rank: 1 },
-  { id: 1, title: '高中数学函数与导数一对一辅导', price: { amount: 200, unit: 'per_hour' }, rank: 2 },
-  { id: 4, title: '高考语文作文专项辅导', price: { amount: 220, unit: 'per_hour' }, rank: 3 },
-  { id: 3, title: '初中物理力学部分补课', price: { amount: 150, unit: 'per_hour' }, rank: 4 },
-  { id: 5, title: '小学奥数思维训练', price: { amount: 180, unit: 'per_hour' }, rank: 5 }
-];
+// 加载状态
+const loading = ref(false);
 
 // 格式化日期
 const formatDate = (dateString) => {
@@ -497,13 +316,51 @@ const resetFilters = () => {
 };
 
 // 获取任务列表
-const fetchTasks = () => {
-  // 模拟API请求，实际项目中应调用后端接口
-  const startIndex = (currentPage.value - 1) * pageSize.value;
-  const endIndex = startIndex + pageSize.value;
-  tasks.value = mockTasks.slice(startIndex, endIndex);
-  total.value = mockTasks.length;
-  popularTasks.value = mockPopularTasks;
+const fetchTasks = async () => {
+  try {
+    loading.value = true;
+    const response = await taskMarketAPI.getTasks({
+      page: currentPage.value,
+      pageSize: pageSize.value,
+      keyword: searchKeyword.value,
+      taskType: taskType.value,
+      subject: subject.value,
+      grade: grade.value,
+      priceMin: priceMin.value ? Number(priceMin.value) : undefined,
+      priceMax: priceMax.value ? Number(priceMax.value) : undefined,
+      sortBy: sortBy.value
+    });
+    
+    tasks.value = response.data;
+    total.value = response.total;
+  } catch (error) {
+    console.error('获取任务列表失败:', error);
+    ElMessage.error('获取任务列表失败，请稍后重试');
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 获取热门任务
+const fetchPopularTasks = async () => {
+  try {
+    const response = await taskMarketAPI.getPopularTasks();
+    popularTasks.value = response.data;
+  } catch (error) {
+    console.error('获取热门任务失败:', error);
+  }
+};
+
+// 获取统计数据
+const fetchTaskStats = async () => {
+  try {
+    const response = await taskMarketAPI.getTaskStats();
+    totalTasks.value = response.data.totalTasks;
+    activeTasks.value = response.data.activeTasks;
+    newTasksToday.value = response.data.newTasksToday;
+  } catch (error) {
+    console.error('获取统计数据失败:', error);
+  }
 };
 
 // 分页处理
@@ -527,6 +384,8 @@ const viewAllHotTasks = () => {
 // 页面加载时获取数据
 onMounted(() => {
   fetchTasks();
+  fetchPopularTasks();
+  fetchTaskStats();
 });
 </script>
 

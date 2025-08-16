@@ -174,115 +174,10 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Location, Clock, Star, BookOpen, User, Message } from '@element-plus/icons-vue'
+import { Location, Clock, Star, Book, User, Message } from '@element-plus/icons-vue'
 
-// 临时声明API模块，实际开发中应替换为真实API
-const teacherAPI = {
-  getTeacherProfile: async (teacherId: number) => {
-    // 模拟API请求
-    return {
-      id: teacherId,
-      name: '张数学老师',
-      avatar: 'https://picsum.photos/200/200?random=1',
-      subject: 'math',
-      teachingMethod: 'both',
-      experience: 5,
-      hourlyRate: 150,
-      location: '北京市海淀区',
-      rating: 4.8,
-      reviewCount: 56,
-      introduction: '毕业于北京大学数学系，拥有5年高中数学教学经验，擅长高考数学冲刺辅导，尤其是几何和代数部分。注重培养学生的解题思路和数学思维能力，教学风格生动有趣，深受学生喜爱。',
-      teachingFeatures: [
-        {
-          id: 1,
-          icon: '📚',
-          title: '系统讲解',
-          description: '循序渐进，系统讲解数学知识点，帮助学生构建完整知识体系。'
-        },
-        {
-          id: 2,
-          icon: '🔍',
-          title: '真题解析',
-          description: '深入分析历年高考真题，总结解题技巧和规律。'
-        },
-        {
-          id: 3,
-          icon: '💡',
-          title: '思维训练',
-          description: '注重数学思维训练，培养学生独立解题能力。'
-        }
-      ],
-      experiences: [
-        {
-          id: 1,
-          startDate: '2018-09',
-          endDate: '至今',
-          title: '数学教师',
-          organization: '北京某重点高中',
-          description: '担任高中数学教师，负责高三数学教学工作，所带班级学生高考数学平均分达到135分以上。'
-        },
-        {
-          id: 2,
-          startDate: '2016-09',
-          endDate: '2018-08',
-          title: '数学教师',
-          organization: '北京某教育培训机构',
-          description: '担任高中数学培训教师，专注于高考数学辅导，帮助学生提高数学成绩。'
-        }
-      ],
-      reviews: [
-        {
-          id: 1,
-          studentId: 1001,
-          studentName: '李同学',
-          studentAvatar: 'https://picsum.photos/200/200?random=101',
-          rating: 5,
-          content: '张老师讲课非常清晰，解题思路很独特，帮助我解决了很多数学难题，高考数学考了142分，非常感谢张老师！',
-          createdAt: '2023-06-10T10:30:00Z',
-          reply: '感谢你的认可，看到你取得好成绩我也很开心，继续加油！'
-        },
-        {
-          id: 2,
-          studentId: 1002,
-          studentName: '王同学',
-          studentAvatar: 'https://picsum.photos/200/200?random=102',
-          rating: 4,
-          content: '张老师教学经验丰富，讲解耐心细致，我的数学成绩从90分提高到了120分，非常满意。',
-          createdAt: '2023-05-15T14:20:00Z',
-          reply: '谢谢你的反馈，继续努力，你会取得更好的成绩！'
-        },
-        {
-          id: 3,
-          studentId: 1003,
-          studentName: '赵同学',
-          studentAvatar: 'https://picsum.photos/200/200?random=103',
-          rating: 5,
-          content: '张老师的解题方法很巧妙，让我对数学产生了兴趣，不再害怕数学了，非常感谢！',
-          createdAt: '2023-04-20T09:15:00Z',
-          reply: '兴趣是最好的老师，很高兴你对数学产生了兴趣，继续保持！'
-        }
-      ],
-      courses: [
-        {
-          id: 1,
-          title: '高考数学冲刺班',
-          description: '针对高考数学进行系统复习和冲刺训练，帮助学生在高考中取得优异成绩。',
-          coverImage: 'https://picsum.photos/400/200?random=201',
-          price: 2980,
-          studentCount: 156
-        },
-        {
-          id: 2,
-          title: '高中数学几何专项突破',
-          description: '专注于高中数学几何部分的专项训练，帮助学生攻克几何难题。',
-          coverImage: 'https://picsum.photos/400/200?random=202',
-          price: 1980,
-          studentCount: 98
-        }
-      ]
-    }
-  }
-}
+// 导入teacherDetailAPI
+import { teacherDetailAPI } from '@/api/mock/index'
 
 // 类型定义
 interface Teacher {
@@ -297,13 +192,13 @@ interface Teacher {
   rating: number
   reviewCount: number
   introduction?: string
-  teachingFeatures: Array<{
+  teachingFeatures: Array<{ 
     id: number
     icon: string
     title: string
     description: string
   }>
-  experiences: Array<{
+  experiences: Array<{ 
     id: number
     startDate: string
     endDate?: string
@@ -311,7 +206,7 @@ interface Teacher {
     organization: string
     description: string
   }>
-  reviews: Array<{
+  reviews: Array<{ 
     id: number
     studentId: number
     studentName: string
@@ -321,7 +216,7 @@ interface Teacher {
     createdAt: string
     reply?: string
   }>
-  courses: Array<{
+  courses: Array<{ 
     id: number
     title: string
     description: string
@@ -331,26 +226,26 @@ interface Teacher {
   }>
 }
 
-const router = useRouter()
-const route = useRoute()
-const teacherId = Number(route.params.id || 0)
+const router = useRouter();
+const route = useRoute();
+const teacherId = Number(route.params.id || 0);
 
 // 状态定义
-const teacher = ref<Teacher>({} as Teacher)
-const loading = ref(true)
-const currentPage = ref(1)
-const pageSize = ref(5)
+const teacher = ref<Teacher>({} as Teacher);
+const loading = ref(true);
+const currentPage = ref(1);
+const pageSize = ref(5);
 
 // 格式化函数
 const formatDate = (dateString: string) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
+  if (!dateString) return '';
+  const date = new Date(dateString);
   return new Intl.DateTimeFormat('zh-CN', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
-  }).format(date)
-}
+  }).format(date);
+};
 
 const formatSubject = (subject: string) => {
   const subjectMap: Record<string, string> = {
@@ -367,58 +262,58 @@ const formatSubject = (subject: string) => {
     'music': '音乐',
     'sports': '体育',
     'other': '其他'
-  }
-  return subjectMap[subject] || subject
-}
+  };
+  return subjectMap[subject] || subject;
+};
 
 const formatTeachingMethod = (method: string) => {
   const methodMap: Record<string, string> = {
     'online': '线上教学',
     'offline': '线下教学',
     'both': '线上/线下'
-  }
-  return methodMap[method] || method
-}
+  };
+  return methodMap[method] || method;
+};
 
 // 获取教师详情
 const fetchTeacherProfile = async () => {
   try {
-    loading.value = true
-    const response = await teacherAPI.getTeacherProfile(teacherId)
-    teacher.value = response
+    loading.value = true;
+    const response = await teacherDetailAPI.getTeacherProfile(teacherId);
+    teacher.value = response;
   } catch (error: any) {
-    ElMessage.error('获取教师详情失败：' + (error.message || '未知错误'))
+    ElMessage.error('获取教师详情失败：' + (error.message || '未知错误'));
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 // 联系教师
 const contactTeacher = () => {
-  ElMessage.info('跳转到消息界面与教师联系')
+  ElMessage.info('跳转到消息界面与教师联系');
   // 实际开发中应跳转到消息界面
-}
+};
 
 // 查看课程详情
 const viewCourseDetail = (courseId: number) => {
-  router.push(`/student/course-detail/${courseId}`)
-}
+  router.push(`/student/course-detail/${courseId}`);
+};
 
 // 分页变化处理
 const handleCurrentChange = (current: number) => {
-  currentPage.value = current
+  currentPage.value = current;
   // 实际开发中应根据分页加载不同的评价数据
-}
+};
 
 // 组件挂载时执行
 onMounted(() => {
   if (teacherId) {
-    fetchTeacherProfile()
+    fetchTeacherProfile();
   } else {
-    ElMessage.error('无效的教师ID')
-    router.push('/student/order-management')
+    ElMessage.error('无效的教师ID');
+    router.push('/student/order-management');
   }
-})
+});
 </script>
 
 <style scoped lang="scss">
@@ -608,6 +503,7 @@ onMounted(() => {
         color: #303133;
         margin: 0 0 5px 0;
       }
+
       p {
         color: #606266;
         margin: 0;
@@ -621,24 +517,28 @@ onMounted(() => {
 .teaching-experiences {
   padding: 15px 0;
   .experience-item {
-    margin-bottom: 20px;
+    display: flex;
+    margin-bottom: 15px;
     &:last-child {
       margin-bottom: 0;
     }
 
     .experience-time {
+      flex-shrink: 0;
+      width: 150px;
       color: #606266;
       font-size: 14px;
-      margin-bottom: 5px;
     }
 
     .experience-details {
+      flex: 1;
       h4 {
         font-size: 16px;
         font-weight: 600;
         color: #303133;
         margin: 0 0 5px 0;
       }
+
       p {
         color: #606266;
         margin: 0 0 5px 0;
@@ -684,11 +584,10 @@ onMounted(() => {
 
         .review-rating-time {
           display: flex;
-          justify-content: space-between;
           align-items: center;
-
+          gap: 10px;
           .review-time {
-            color: #606266;
+            color: #909399;
             font-size: 14px;
           }
         }

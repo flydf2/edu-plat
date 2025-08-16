@@ -7,13 +7,45 @@ echo "🚀 启动家教平台微服务..."
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVICES_DIR="$PROJECT_ROOT/services"
 
-# 定义服务和端口
-SERVICE_NAMES=("auth-service" "user-service" "course-service" "order-service" "payment-service" "gateway-service")
-SERVICE_PORTS=(8082 8083 8084 8085 8086 8080)
+# 导入配置读取工具
+SCRIPT_DIR="$(dirname "${BASH_SOURCE[0]}")"
+source "$SCRIPT_DIR/config_reader.sh"
 
-# 获取服务端口函数
+# 初始化动态配置
+echo "📋 从 config.yaml 加载服务配置..."
+if ! init_dynamic_config; then
+    echo "⚠️  配置文件读取失败，使用默认配置"
+    # 备用静态配置
+    SERVICE_NAMES=("auth-service" "user-service" "course-service" "order-service" "payment-service" "gateway-service" "notice-service" "collect-service" "comment-service" "file-service" "like-service" "message-service" "relation-service" "reminder-service" "task-service")
+    SERVICE_PORTS=(8082 8083 8084 8085 8086 8080 8087 8088 8089 8090 8091 8092 8093 8094 8095)
+fi
+
+SERVICE_NAMES=("auth-service" "user-service" "course-service" "order-service" "payment-service" "gateway-service" "notice-service" "collect-service" "comment-service" "file-service" "like-service" "message-service" "relation-service" "reminder-service" "task-service")
+SERVICE_PORTS=(8082 8083 8084 8085 8086 8080 8087 8088 8089 8090 8091 8092 8093 8094 8095)
+
+
+#打印所有服务端口
+echo "📋 所有服务端口:"
+for i in "${!SERVICE_NAMES[@]}"; do
+    if [ "${SERVICE_NAMES[$i]}" = "$service_name" ]; then
+        echo "${SERVICE_NAMES[$i]} : ${SERVICE_PORTS[$i]}"
+        echo "-----"
+    fi
+done
+
+# 获取服务端口函数（优先使用动态配置）
 get_service_port() {
     local service_name=$1
+    
+    # 直接调用config_reader.sh获取端口（跳过动态函数检查）
+    local port=$($SCRIPT_DIR/config_reader.sh port "$service_name" 2>/dev/null)
+    
+    if [ -n "$port" ] && [ "$port" != "0" ]; then
+        echo "$port"
+        return
+    fi
+    
+    # 回退到数组查找
     for i in "${!SERVICE_NAMES[@]}"; do
         if [ "${SERVICE_NAMES[$i]}" = "$service_name" ]; then
             echo "${SERVICE_PORTS[$i]}"
@@ -81,17 +113,37 @@ start_service() {
     fi
     
     local pid=$!
-    echo "$pid" > "$LOG_DIR/$service_name.pid"
+    
+    # 创建PID文件并添加错误检查
+    if echo "$pid" > "$LOG_DIR/$service_name.pid"; then
+        echo "📝 PID文件已创建: $LOG_DIR/$service_name.pid ($pid)"
+    else
+        echo "⚠️  无法创建PID文件: $LOG_DIR/$service_name.pid"
+    fi
     
     # 等待服务启动
+    echo "⏳ 等待服务启动..."
     sleep 3
     
-    # 检查服务是否正常启动
+    # 检查服务是否正常启动 - 检查PID和端口
+    local port_occupied=0
+    if lsof -Pi :$port -sTCP:LISTEN -t >/dev/null; then
+        port_occupied=1
+    fi
+    
     if ps -p $pid > /dev/null; then
         echo "✅ $service_name 启动成功 (PID: $pid, 端口: $port)"
         return 0
+    elif [ $port_occupied -eq 1 ]; then
+        # 即使原始PID不存在，但端口被占用，说明服务可能以不同的进程运行
+        local actual_pid=$(lsof -t -i:$port)
+        echo "$actual_pid" > "$LOG_DIR/$service_name.pid"
+        echo "✅ $service_name 启动成功 (端口: $port, 实际PID: $actual_pid)"
+        return 0
     else
         echo "❌ $service_name 启动失败"
+        # 清理PID文件
+        rm -f "$LOG_DIR/$service_name.pid" 2>/dev/null
         return 1
     fi
 }
@@ -103,12 +155,22 @@ check_health() {
     
     echo "🔍 检查 $service_name 健康状态..."
     
-    # 尝试连接服务
-    if curl -s "http://localhost:$port/health" > /dev/null 2>&1; then
-        echo "✅ $service_name 健康检查通过"
+    # 尝试连接服务 - 尝试多种常见的健康检查端点路径
+    local health_endpoints=("/health" "/api/v1/health" "/api/health")
+    local success=0
+    
+    for endpoint in "${health_endpoints[@]}"; do
+        if curl -s "http://localhost:$port$endpoint" > /dev/null 2>&1; then
+            echo "✅ $service_name 健康检查通过 (端点: $endpoint)"
+            success=1
+            break
+        fi
+    done
+    
+    if [ $success -eq 1 ]; then
         return 0
     else
-        echo "⚠️  $service_name 健康检查失败"
+        echo "⚠️  $service_name 健康检查失败 (尝试了: ${health_endpoints[*]})"
         return 1
     fi
 }
@@ -192,8 +254,8 @@ show_status() {
 start_all_services() {
     echo "🚀 开始启动所有服务..."
     
-    # 启动顺序：先启动基础服务，最后启动网关
-    local start_order=("auth-service" "user-service" "course-service" "order-service" "payment-service" "gateway-service")
+    # 启动顺序：先启动基础服务，然后是业务服务，最后启动网关
+    local start_order=("auth-service" "user-service" "file-service" "course-service" "order-service" "payment-service" "collect-service" "comment-service" "like-service" "message-service" "notice-service" "relation-service" "reminder-service" "task-service" "gateway-service")
     
     for service_name in "${start_order[@]}"; do
         local port=$(get_service_port "$service_name")

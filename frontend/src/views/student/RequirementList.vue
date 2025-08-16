@@ -160,8 +160,29 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Edit, Delete, CheckCircle, CloseCircle } from '@element-plus/icons-vue'
-import { requirementAPI } from '@/api/requirement'
-import type { Requirement } from '@/api/requirement'
+import { taskAPI } from '@/api/task'
+import { TaskStatus } from '@/api/task'
+
+// 定义需求接口
+interface Requirement {
+  id: number
+  title: string
+  subject: string
+  grade: string
+  description: string
+  status: TaskStatus
+  createdAt: string
+  applications: number
+  isUrgent: boolean
+  requirements?: string
+  price?: {
+    amount: number
+    unit: string
+  }
+  location?: {
+    address: string
+  }
+}
 
 const router = useRouter()
 
@@ -277,16 +298,30 @@ const fetchRequirements = async (page: number = 1, size: number = 10, refresh: b
     const params = {
       page,
       pageSize: size,
-      keyword: searchQuery.value,
-      status: statusFilter.value,
-      startDate: dateRange.value?.[0] || '',
-      endDate: dateRange.value?.[1] || '',
-      sort: 'created_at',
-      order: 'desc'
+      status: statusFilter.value ? statusFilter.value : undefined,
+      // 注意：真实API的参数格式与模拟API不同
     }
 
-    const response = await requirementAPI.getMyRequirements(params)
-    requirements.value = response.list
+    const response = await taskAPI.getMyTasks(params)
+    // 转换Task数据为Requirement格式
+    requirements.value = response.list.map((task: any) => ({
+      id: task.id,
+      title: task.title,
+      subject: task.subject,
+      grade: task.grade,
+      description: task.description,
+      status: task.status,
+      createdAt: task.created_at,
+      applications: task.applications_count,
+      isUrgent: false, // 默认值，真实数据中可能没有这个字段
+      requirements: task.requirements,
+      price: task.price,
+      location: task.location,
+      // 为表格添加需要的字段
+      total_hours: task.schedule?.duration || 0,
+      budget_range: task.price ? `${task.price.amount} ${task.price.unit === 'per_hour' ? '元/小时' : '元/次'}` : '未设置',
+      application_count: task.applications_count
+    }))
     totalCount.value = response.total
     
     // 更新统计数据
@@ -373,7 +408,7 @@ const closeRequirement = async (requirementId: number) => {
   )
     .then(async () => {
       try {
-        await requirementAPI.updateStatus(requirementId, 'closed')
+        await taskAPI.changeTaskStatus(requirementId, { status: TaskStatus.CANCELLED, reason: '用户主动关闭' })
         ElMessage.success('需求已关闭')
         // 重新加载需求列表
         fetchRequirements(currentPage.value, pageSize.value)
@@ -399,7 +434,7 @@ const deleteRequirement = async (requirementId: number) => {
   )
     .then(async () => {
       try {
-        await requirementAPI.deleteRequirement(requirementId)
+        await taskAPI.deleteTask(requirementId)
         ElMessage.success('需求已删除')
         // 重新加载需求列表
         fetchRequirements(currentPage.value, pageSize.value)

@@ -1,8 +1,8 @@
 module github.com/edt-platform/service-edt-plat/services/order-service
 
-go 1.21
+go 1.23
 
-toolchain go1.21.4
+toolchain go1.23.12
 
 require (
 	github.com/gin-gonic/gin v1.9.1
