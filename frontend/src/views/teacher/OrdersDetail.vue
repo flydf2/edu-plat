@@ -187,113 +187,16 @@
   </el-dialog>
 </template>
 
-<script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+<script lang="ts" setup>
+import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElLoading, ElTag, ElAlert, ElButton, ElDialog, ElForm, ElFormItem, ElInput } from 'element-plus'
 import { Location } from '@element-plus/icons-vue'
-// 实际开发中应替换为真实API导入
-const taskAPI = {
-  getTaskDetail: async (taskId: number) => {
-    // 模拟API请求
-    return {
-      id: taskId,
-      title: `高中${['数学', '物理', '英语'][taskId % 3]}${['基础', '进阶', '竞赛'][(taskId + 1) % 3]}辅导`,
-      subject: ['math', 'physics', 'english'][taskId % 3],
-      difficulty: ['beginner', 'intermediate', 'advanced'][taskId % 3],
-      total_hours: 10 + Math.floor(Math.random() * 20),
-      budget_range: `${50 + Math.floor(Math.random() * 50)}-${100 + Math.floor(Math.random() * 100)}元/小时`,
-      distance: parseFloat((Math.random() * 20).toFixed(1)),
-      student_grade: `高一${taskId % 3 + 1}班`,
-      created_at: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000).toISOString(),
-      status: 'active',
-      deadline: new Date(Date.now() + Math.random() * 7 * 24 * 60 * 60 * 1000).toISOString(),
-      location: {
-        latitude: 39.9042 + Math.random() * 0.1 - 0.05,
-        longitude: 116.4074 + Math.random() * 0.1 - 0.05,
-        address: `北京市海淀区${['中关村', '五道口', '学院路', '西二旗'][taskId % 4]}${taskId + 1}号`
-      },
-      description: `<p>该任务要求教师具有丰富的教学经验，能够根据学生的学习情况制定个性化的教学计划，帮助学生提高成绩。</p>
-        <p>具体要求：</p>
-        <ul>
-          <li>有相关科目教学经验2年以上</li>
-          <li>能够制定详细的教学计划</li>
-          <li>有耐心，善于与学生沟通</li>
-          <li>能够提供相关证明材料</li>
-        </ul>
-        <p>教学内容可根据学生需求进行调整。</p>`
-    }
-  },
-  getRelatedTasks: async (taskId: number, limit: number = 5) => {
-    // 模拟API请求
-    return {
-      list: Array(limit).fill(0).map((_, index) => ({
-        id: taskId * 100 + index + 1,
-        title: `高中${['数学', '物理', '英语'][(taskId + index) % 3]}${['基础', '进阶', '竞赛'][(taskId + index + 1) % 3]}辅导`,
-        subject: ['math', 'physics', 'english'][(taskId + index) % 3],
-        difficulty: ['beginner', 'intermediate', 'advanced'][(taskId + index) % 3],
-        total_hours: 10 + Math.floor(Math.random() * 20),
-        budget_range: `${50 + Math.floor(Math.random() * 50)}-${100 + Math.floor(Math.random() * 100)}元/小时`,
-        distance: parseFloat((Math.random() * 20).toFixed(1)),
-        student_grade: `高一${(taskId + index) % 3 + 1}班`,
-        created_at: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000).toISOString(),
-        status: 'active'
-      }))
-    }
-  }
-}
 
-const applicationAPI = {
-  getApplicationByTaskId: async (taskId: number) => {
-    // 模拟API请求 - 随机返回是否已申请
-    const hasApplied = Math.random() > 0.5
-    if (hasApplied) {
-      return {
-        id: taskId * 10 + 1,
-        task_id: taskId,
-        status: ['pending', 'accepted'][Math.random() > 0.5 ? 0 : 1],
-        applied_at: new Date(Date.now() - Math.random() * 3 * 24 * 60 * 60 * 1000).toISOString()
-      }
-    }
-    return null
-  },
-  applyForTask: async (taskId: number, reason: string) => {
-    // 模拟API请求
-    return { success: true }
-  }
-}
-
-type Task = {
-  id: number
-  title: string
-  subject: string
-  difficulty: string
-  total_hours: number
-  budget_range: string
-  distance: number
-  student_grade: string
-  created_at: string
-  status: string
-  deadline?: string
-  location?: {
-    latitude: number
-    longitude: number
-    address: string
-  }
-  description?: string
-}
-
-type Application = {
-  id: number
-  task_id: number
-  status: string
-  reject_reason?: string
-  applied_at: string
-}
-
-type ApplyForm = {
-  reason: string
-}
+// 导入真实的API\import { taskAPI } from '@/api/task'
+import { applicationAPI, ApplicationStatus } from '@/api/application'
+import type { Task } from '@/api/task'
+import type { Application } from '@/api/application'
 
 const router = useRouter()
 const route = useRoute()
@@ -320,7 +223,7 @@ const currentApplication = ref<Application | null>(null)
 
 // 申请表单状态
 const applyDialogVisible = ref(false)
-const applyForm = ref<ApplyForm>({
+const applyForm = ref<{ reason: string }>({
   reason: ''
 })
 const submittingApplication = ref(false)
@@ -359,7 +262,8 @@ const statusMap: Record<string, string> = {
 const applicationStatusMap: Record<string, string> = {
   'pending': '待审核',
   'accepted': '已接受',
-  'rejected': '已拒绝'
+  'rejected': '已拒绝',
+  'cancelled': '已取消'
 }
 
 // 申请表单验证规则
@@ -427,12 +331,14 @@ const fetchOrderDetail = async () => {
     order.value = orderResponse
     
     // 获取相关推荐任务
-    const relatedTasksResponse = await taskAPI.getRelatedTasks(orderId)
-    relatedTasks.value = relatedTasksResponse.list
+    // 在真实API中，我们使用推荐接口来获取相关任务
+    const recommendedTasksResponse = await taskAPI.getRecommendedTasks({ limit: 5 })
+    relatedTasks.value = recommendedTasksResponse.list || []
     
     // 检查当前用户是否已申请此任务
-    const applicationResponse = await applicationAPI.getApplicationByTaskId(orderId)
-    currentApplication.value = applicationResponse
+    const myApplicationsResponse = await applicationAPI.getMyApplications({ page: 1, pageSize: 10 })
+    const userApplication = myApplicationsResponse.list.find(app => app.task_id === orderId)
+    currentApplication.value = userApplication || null
   } catch (err: any) {
     error.value = '获取订单详情失败：' + (err.message || '未知错误')
     ElMessage.error(error.value)
@@ -447,14 +353,18 @@ const submitApplication = async () => {
     submittingApplication.value = true
     
     // 提交申请
-    await applicationAPI.applyForTask(orderId, applyForm.value.reason)
+    await applicationAPI.createApplication({
+      task_id: orderId,
+      message: applyForm.value.reason
+    })
     
     ElMessage.success('申请提交成功')
     applyDialogVisible.value = false
     
     // 刷新申请状态
-    const applicationResponse = await applicationAPI.getApplicationByTaskId(orderId)
-    currentApplication.value = applicationResponse
+    const myApplicationsResponse = await applicationAPI.getMyApplications({ page: 1, pageSize: 10 })
+    const userApplication = myApplicationsResponse.list.find(app => app.task_id === orderId)
+    currentApplication.value = userApplication || null
   } catch (err: any) {
     ElMessage.error('申请提交失败：' + (err.message || '未知错误'))
   } finally {

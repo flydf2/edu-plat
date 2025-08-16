@@ -128,15 +128,23 @@ export const interviewAPIMock = {
   },
 
   // 获取我的面试列表
-  getMyInterviews: async (params: { page: number; pageSize: number; role?: string; status?: string }) => {
+  getMyInterviews: async (params: { page: number; pageSize: number; role?: string; status?: string; task_id?: number }) => {
     await delay(600)
     const start = (params.page - 1) * params.pageSize
     const end = start + params.pageSize
     const filtered = mockInterviews.filter(interview => {
-      if (params.role && params.status) {
-        return interview.status === params.status
+      let match = true
+      if (params.role) {
+        match = match
       }
-      return true
+      if (params.status) {
+        match = match && interview.status === params.status
+      }
+      if (params.task_id) {
+        // 在实际场景中可能需要关联任务和面试，但在这里我们简化处理
+        match = match
+      }
+      return match
     })
     return {
       list: filtered.slice(start, end),
@@ -166,8 +174,8 @@ export const interviewAPIMock = {
     return updated
   },
 
-  // 取消面试
-  cancelInterview: async (id: number, reason: string): Promise<void> => {
+  // 取消面试 - 更新参数格式以匹配调用
+  cancelInterview: async (id: number, { reason }: { reason: string }): Promise<void> => {
     await delay(400)
     const index = mockInterviews.findIndex(i => i.id === id)
     if (index === -1) {
@@ -192,5 +200,16 @@ export const interviewAPIMock = {
   getInterviewTransactions: async (interviewId: number) => {
     await delay(400)
     return mockTransactions.filter(t => t.interview_id === interviewId)
+  },
+  
+  // 添加缺失的startInterview方法
+  startInterview: async (id: number): Promise<void> => {
+    await delay(300)
+    const index = mockInterviews.findIndex(i => i.id === id)
+    if (index === -1) {
+      throw new Error('面试不存在')
+    }
+    mockInterviews[index].status = 'in_progress'
+    mockInterviews[index].updated_at = new Date().toISOString()
   }
 }

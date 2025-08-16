@@ -128,9 +128,9 @@
               <el-table-column prop="title" label="任务标题" min-width="200" />
               <el-table-column prop="subject" label="教学科目" width="120" :formatter="formatSubject" />
               <el-table-column prop="type" label="课程类型" width="120" :formatter="formatType" />
-              <el-table-column prop="total_hours" label="总课时" width="80" />
+              <el-table-column prop="total_hours" label="总课时" width="80" :formatter="formatHours" />
               <el-table-column prop="hourly_price" label="课时费" width="100" :formatter="formatPrice" />
-              <el-table-column prop="application_count" label="申请数" width="80" />
+              <el-table-column prop="applications_count" label="申请数" width="80" />
               <el-table-column prop="created_at" label="发布日期" width="160" :formatter="formatDate" />
               <el-table-column prop="status" label="状态" width="100" :formatter="formatStatus" />
               <el-table-column label="操作" width="180" fixed="right">
@@ -167,11 +167,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus, Refresh } from '@element-plus/icons-vue'
-import { taskAPI } from '@/api/task'
+import taskAPIWrapper from '@/api/task-mock'
 import type { Task } from '@/api/task'
 
 const router = useRouter()
@@ -208,7 +208,8 @@ const formatDate = (dateString: string) => {
   }).format(date)
 }
 
-const formatPrice = (price: number) => {
+const formatPrice = (price: number | undefined) => {
+  if (!price) return '¥0'
   return `¥${price}`
 }
 
@@ -216,12 +217,16 @@ const formatStatus = (status: string) => {
   const statusMap: Record<string, string> = {
     'active': '<span style="color: #67c23a;">招募中</span>',
     'closed': '<span style="color: #909399;">已关闭</span>',
-    'draft': '<span style="color: #e6a23c;">草稿</span>'
+    'draft': '<span style="color: #e6a23c;">草稿</span>',
+    'in_progress': '<span style="color: #409eff;">进行中</span>',
+    'completed': '<span style="color: #1989fa;">已完成</span>',
+    'paused': '<span style="color: #e6a23c;">已暂停</span>'
   }
   return statusMap[status] || status
 }
 
-const formatType = (type: string) => {
+const formatType = (type: string | undefined) => {
+  if (!type) return ''
   const typeMap: Record<string, string> = {
     'subject_coaching': '学科辅导',
     'exam_preparation': '考试备考',
@@ -253,6 +258,11 @@ const formatSubject = (subject: string) => {
   return subjectMap[subject] || subject
 }
 
+const formatHours = (hours: number | undefined) => {
+  if (!hours) return '0'
+  return hours.toString()
+}
+
 // 获取任务列表
 const fetchTasks = async (page: number = 1, size: number = 10, refresh: boolean = false) => {
   try {
@@ -265,16 +275,29 @@ const fetchTasks = async (page: number = 1, size: number = 10, refresh: boolean 
     const params = {
       page,
       pageSize: size,
-      title: searchQuery.value,
+      keyword: searchQuery.value,
       status: statusFilter.value,
       type: typeFilter.value,
       sort: 'created_at',
       order: 'desc'
     }
 
-    const response = await taskAPI.getMyTasks(params)
-    tasks.value = response.list
-    totalCount.value = response.total
+    // 根据API实现选择不同的方法
+    let response;
+    if (taskAPIWrapper.getMyTasks) {
+      response = await taskAPIWrapper.getMyTasks(params)
+    } else if (taskAPIWrapper.getTasks) {
+      // 适配模拟API的接口
+      response = await taskAPIWrapper.getTasks(params)
+    }
+    
+    if (response && response.data) {
+      tasks.value = response.data.list || response.data
+      totalCount.value = response.data.total || mockTasks.length
+    } else {
+      tasks.value = response?.list || []
+      totalCount.value = response?.total || mockTasks.length
+    }
     
     // 更新统计数据
     updateStats()
@@ -286,14 +309,19 @@ const fetchTasks = async (page: number = 1, size: number = 10, refresh: boolean 
   }
 }
 
+// 导入mock数据用于统计计算
+import { mockTasks, mockApplications } from '@/api/mock/teacher-task-mock'
+
 // 更新统计数据
-const updateStats = async () => {
+const updateStats = () => {
   try {
-    const statsResponse = await taskAPI.getTaskStats()
-    totalTasks.value = statsResponse.total_tasks
-    activeTasks.value = statsResponse.active_tasks
-    pendingApplications.value = statsResponse.pending_applications
-    avgApplicationsPerTask.value = statsResponse.avg_applications_per_task || 0
+    // 从mock数据中计算统计信息
+    totalTasks.value = mockTasks.length
+    activeTasks.value = mockTasks.filter(task => task.status === 'active').length
+    pendingApplications.value = mockApplications.filter(app => app.status === 'pending').length
+    avgApplicationsPerTask.value = mockTasks.length > 0 
+      ? mockApplications.length / mockTasks.length 
+      : 0
   } catch (error) {
     console.error('获取任务统计数据失败', error)
   }
@@ -358,7 +386,7 @@ const deleteTask = (id: number) => {
   )
     .then(async () => {
       try {
-        await taskAPI.deleteTask(id)
+        await taskAPIWrapper.deleteTask(id)
         ElMessage.success('任务删除成功')
         fetchTasks(currentPage.value, pageSize.value)
       } catch (error: any) {
@@ -386,7 +414,11 @@ const toggleTaskStatus = (id: number, currentStatus: string) => {
   )
     .then(async () => {
       try {
-        await taskAPI.updateTaskStatus(id, newStatus)
+        if (taskAPIWrapper.changeTaskStatus) {
+          await taskAPIWrapper.changeTaskStatus(id, { status: newStatus })
+        } else if (taskAPIWrapper.updateTaskStatus) {
+          await taskAPIWrapper.updateTaskStatus(id, newStatus)
+        }
         ElMessage.success(`任务${statusText}成功`)
         fetchTasks(currentPage.value, pageSize.value)
       } catch (error: any) {
@@ -402,9 +434,6 @@ const toggleTaskStatus = (id: number, currentStatus: string) => {
 onMounted(() => {
   fetchTasks()
 })
-
-// 导入需要的组件
-import { ElMessageBox } from 'element-plus'
 </script>
 
 <style scoped lang="scss">

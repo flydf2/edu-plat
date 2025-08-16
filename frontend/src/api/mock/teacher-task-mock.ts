@@ -210,6 +210,79 @@ export const teacherTaskAPI = {
         });
       }, 500);
     });
+  },
+  
+  // 创建任务
+  createTask: (data: any) => {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        const newTask = {
+          id: mockTasks.length + 1,
+          ...data,
+          applications_count: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          user: {
+            id: 1,
+            username: 'teacher_zhang',
+            nickname: '张老师',
+            role: 'teacher'
+          }
+        };
+        mockTasks.push(newTask);
+        resolve({
+          code: 200,
+          data: newTask,
+          message: '任务创建成功'
+        });
+      }, 500);
+    });
+  },
+  
+  // 更新任务
+  updateTask: (id: number, data: any) => {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        const taskIndex = mockTasks.findIndex(task => task.id === id);
+        if (taskIndex !== -1) {
+          mockTasks[taskIndex] = {
+            ...mockTasks[taskIndex],
+            ...data,
+            updated_at: new Date().toISOString()
+          };
+          resolve({
+            code: 200,
+            data: mockTasks[taskIndex],
+            message: '任务更新成功'
+          });
+        } else {
+          resolve({
+            code: 404,
+            message: '任务不存在'
+          });
+        }
+      }, 500);
+    });
+  },
+  
+  // 获取任务详情
+  getTaskDetail: (id: number) => {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        const task = mockTasks.find(task => task.id === id);
+        if (task) {
+          resolve({
+            code: 200,
+            data: task
+          });
+        } else {
+          resolve({
+            code: 404,
+            message: '任务不存在'
+          });
+        }
+      }, 500);
+    });
   }
 };
 

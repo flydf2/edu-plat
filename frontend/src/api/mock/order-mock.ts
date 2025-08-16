@@ -518,30 +518,7 @@ export const orderAPI = {
     await delay(300) // 模拟网络延迟
     // 在实际应用中，这里可能会生成课堂链接或重定向
     return { success: true, classroomUrl: `https://example.com/classroom/${classId}` }
-  }
-
-  // 获取教师资料
-  getTeacherProfile: async (teacherId: number) => {
-    await delay(300) // 模拟网络延迟
-    const teacher = mockTeachers.find(t => t.id === teacherId)
-    if (!teacher) {
-      throw new Error('教师不存在')
-    }
-    return teacher
   },
-
-  // 联系教师
-  contactTeacher: async (teacherId: number, content: string) => {
-    await delay(300) // 模拟网络延迟
-    return { success: true, message: '消息已发送' }
-  },
-
-  // 进入课堂
-  enterClassroom: async (classId: number) => {
-    await delay(300) // 模拟网络延迟
-    // 在实际应用中，这里可能会生成课堂链接或重定向
-    return { success: true, classroomUrl: `https://example.com/classroom/${classId}` }
-  }
 
   // 确认订单
   confirmOrder: async (id: number) => {
