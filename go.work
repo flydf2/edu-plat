@@ -2,18 +2,19 @@ go 1.23.0
 
 use (
 	./services/auth-service
-	./services/user-service
-	./services/course-service
-	./services/order-service
-	./services/payment-service
-	./services/gateway-service
-	./services/notice-service
 	./services/collect-service
 	./services/comment-service
+	./services/course-service
 	./services/file-service
+	./services/gateway-service
 	./services/like-service
 	./services/message-service
+	./services/notice-service
+	./services/order-service
+	./services/payment-service
 	./services/relation-service
 	./services/reminder-service
 	./services/task-service
+	./services/user-service
+	./test-data-generator
 )
