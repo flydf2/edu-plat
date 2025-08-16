@@ -7,24 +7,55 @@
       </div>
       <nav class="main-nav">
         <ul>
-          <li><router-link to="/admin/dashboard">仪表板</router-link></li>
-          <li><router-link to="/admin/users">用户管理</router-link></li>
-          <li><router-link to="/admin/courses">课程管理</router-link></li>
-          <li><router-link to="/admin/orders">订单管理</router-link></li>
-          <li><router-link to="/admin/reminder">日程提醒</router-link></li>
-          <li><router-link to="/admin/teacher-verify">教师审核</router-link></li>
-          <li><router-link to="/admin/analytics">数据统计</router-link></li>
-          <li><router-link to="/admin/finance">财务管理</router-link></li>
-          <li><router-link to="/admin/logs">系统日志</router-link></li>
+          <!-- 📊 系统总览 -->
+          <li class="nav-group">
+            <div class="nav-group-title">系统总览</div>
+            <div class="nav-group-content">
+              <router-link to="/admin/dashboard">管理仪表板</router-link>
+              <router-link to="/admin/analytics">数据统计</router-link>
+              <router-link to="/admin/finance">财务管理</router-link>
+            </div>
+          </li>
 
-          <li><router-link to="/admin/notifications">通知管理</router-link></li>
-          <li><router-link to="/admin/collects">收藏管理</router-link></li>
-          <li><router-link to="/admin/relations/follows">关注管理</router-link></li>
-          <li><router-link to="/admin/relations/blocks">黑名单管理</router-link></li>
-          <li><router-link to="/admin/likes">点赞管理</router-link></li>
-          <!-- 评论管理路由尚未在router/admin.js中定义 -->
+          <!-- 👥 用户管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title">用户管理</div>
+            <div class="nav-group-content">
+              <router-link to="/admin/users">用户管理</router-link>
+              <router-link to="/admin/teacher-verify">教师审核</router-link>
+            </div>
+          </li>
 
-          
+          <!-- 📚 内容管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title">内容管理</div>
+            <div class="nav-group-content">
+              <router-link to="/admin/courses">课程管理</router-link>
+              <router-link to="/admin/orders">订单管理</router-link>
+            </div>
+          </li>
+
+          <!-- 🔧 系统管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title">系统管理</div>
+            <div class="nav-group-content">
+              <router-link to="/admin/settings">系统设置</router-link>
+              <router-link to="/admin/logs">系统日志</router-link>
+              <router-link to="/admin/notifications">通知管理</router-link>
+              <router-link to="/admin/collects">收藏管理</router-link>
+              <router-link to="/admin/relations/follows">关注管理</router-link>
+              <router-link to="/admin/relations/blocks">黑名单管理</router-link>
+              <router-link to="/admin/likes">点赞管理</router-link>
+            </div>
+          </li>
+
+          <!-- 📅 运营工具 -->
+          <li class="nav-group">
+            <div class="nav-group-title">运营工具</div>
+            <div class="nav-group-content">
+              <router-link to="/admin/reminder">日程提醒</router-link>
+            </div>
+          </li>
         </ul>
       </nav>
       <div class="user-menu">
@@ -132,17 +163,55 @@ onUnmounted(() => {
       display: flex;
       list-style: none;
       gap: 20px;
+      margin: 0;
+      padding: 0;
 
-      li {
-        a {
+      .nav-group {
+        position: relative;
+        cursor: pointer;
+
+        .nav-group-title {
           color: white;
           text-decoration: none;
           padding: 8px 12px;
           border-radius: 4px;
           transition: background-color 0.3s;
+          font-size: 0.95rem;
+          white-space: nowrap;
 
           &:hover {
             background-color: rgba(255, 255, 255, 0.2);
+          }
+        }
+
+        .nav-group-content {
+          position: absolute;
+          top: 100%;
+          left: 0;
+          background-color: white;
+          color: #333;
+          border-radius: 4px;
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+          min-width: 150px;
+          z-index: 100;
+          display: none;
+          margin-top: 5px;
+        }
+
+        &:hover .nav-group-content {
+          display: block;
+        }
+
+        .nav-group-content a {
+          display: block;
+          padding: 10px 15px;
+          color: #333;
+          text-decoration: none;
+          transition: background-color 0.3s;
+          white-space: nowrap;
+
+          &:hover {
+            background-color: #f5f5f5;
           }
         }
       }

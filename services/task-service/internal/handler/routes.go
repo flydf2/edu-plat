@@ -11,6 +11,9 @@ func SetupRoutes(router *gin.Engine, authMiddleware *middleware.AuthMiddleware, 
 	root := router.Group("/")
 	healthHandler.RegisterRoutes(root)
 
+	// 注册全局中间件
+	router.Use(middleware.CorsMiddleware())
+
 	api := router.Group("/api/v1")
 	{
 		// 注册任务路由

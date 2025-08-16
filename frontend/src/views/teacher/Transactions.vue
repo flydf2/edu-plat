@@ -1,0 +1,520 @@
+<template>
+  <div class="transactions-page">
+    <div class="container">
+      <div class="page-header">
+        <div class="header-content">
+          <h1>交易管理</h1>
+        </div>
+        <p>管理已接单的教学交易</p>
+      </div>
+
+      <div class="transaction-filter-container">
+        <el-card class="filter-card">
+          <div class="search-form">
+            <el-input
+              v-model="searchQuery"
+              placeholder="搜索任务标题或交易ID"
+              class="search-input"
+              :prefix-icon="Search"
+            />
+            <el-select
+              v-model="statusFilter"
+              placeholder="交易状态"
+              class="status-select"
+            >
+              <el-option label="全部" value=""></el-option>
+              <el-option label="待开始" value="pending"></el-option>
+              <el-option label="进行中" value="in_progress"></el-option>
+              <el-option label="待确认" value="awaiting_confirmation"></el-option>
+              <el-option label="已完成" value="completed"></el-option>
+              <el-option label="已取消" value="cancelled"></el-option>
+            </el-select>
+            <el-date-picker
+              v-model="dateRange"
+              type="daterange"
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              class="date-range-picker"
+            />
+            <el-button type="primary" @click="searchTransactions">搜索</el-button>
+            <el-button @click="resetFilters">重置</el-button>
+          </div>
+        </el-card>
+      </div>
+
+      <div class="transaction-stats-container">
+        <div class="stats-grid">
+          <el-statistic
+            :value="totalRevenue"
+            :precision="0"
+            class="stat-card"
+            prefix="¥"
+          >
+            <template #label>
+              <span class="stat-label">总收入</span>
+            </template>
+          </el-statistic>
+          <el-statistic
+            :value="activeTransactions"
+            :precision="0"
+            class="stat-card"
+          >
+            <template #label>
+              <span class="stat-label">进行中交易</span>
+            </template>
+          </el-statistic>
+          <el-statistic
+            :value="pendingConfirmation"
+            :precision="0"
+            class="stat-card"
+          >
+            <template #label>
+              <span class="stat-label">待确认完成</span>
+            </template>
+          </el-statistic>
+          <el-statistic
+            :value="completedTransactions"
+            :precision="0"
+            class="stat-card"
+          >
+            <template #label>
+              <span class="stat-label">已完成交易</span>
+            </template>
+          </el-statistic>
+        </div>
+      </div>
+
+      <div class="transactions-container">
+        <el-card class="transactions-card">
+          <template #header>
+            <div class="card-header">
+              <span>交易列表</span>
+              <el-button type="text" @click="refreshTransactions" :loading="isRefreshing">
+                <el-icon><Refresh /></el-icon> 刷新
+              </el-button>
+            </div>
+          </template>
+
+          <!-- 加载状态 -->
+          <div v-if="loading" class="loading-container">
+            <el-loading :fullscreen="false" />
+            <p>加载中...</p>
+          </div>
+
+          <!-- 空状态 -->
+          <div v-else-if="transactions.length === 0" class="empty-state">
+            <el-empty description="暂无交易数据" />
+          </div>
+
+          <!-- 交易列表 -->
+          <div v-else class="transactions-table-container">
+            <el-table
+              :data="transactions"
+              style="width: 100%"
+              border
+              size="medium"
+              :row-class-name="tableRowClassName"
+            >
+              <el-table-column prop="id" label="交易ID" width="120" />
+              <el-table-column prop="task_title" label="任务标题" min-width="200" />
+              <el-table-column prop="student_name" label="学生名称" width="120" />
+              <el-table-column prop="total_amount" label="总金额" width="100" :formatter="formatCurrency" />
+              <el-table-column prop="paid_amount" label="已支付" width="100" :formatter="formatCurrency" />
+              <el-table-column prop="status" label="状态" width="100" :formatter="formatStatus" />
+              <el-table-column prop="start_date" label="开始日期" width="120" :formatter="formatDate" />
+              <el-table-column prop="end_date" label="结束日期" width="120" :formatter="formatDate" />
+              <el-table-column label="操作" width="180" fixed="right">
+                <template #default="scope">
+                  <div class="action-buttons">
+                    <el-button type="primary" size="small" @click="viewTransactionDetail(scope.row.id)">详情</el-button>
+                    <el-button type="success" size="small" @click="confirmTransactionCompletion(scope.row.id)" v-if="canConfirmCompletion(scope.row)">确认完成</el-button>
+                    <el-button type="warning" size="small" @click="contactStudent(scope.row.student_id)" v-if="canContactStudent(scope.row)">联系学生</el-button>
+                  </div>
+                </template>
+              </el-table-column>
+            </el-table>
+
+            <!-- 分页 -->
+            <div class="pagination-container">
+              <el-pagination
+                v-model:current-page="currentPage"
+                v-model:page-size="pageSize"
+                :page-sizes="[10, 20, 50, 100]"
+                layout="total, sizes, prev, pager, next, jumper"
+                :total="totalCount"
+                @size-change="handleSizeChange"
+                @current-change="handleCurrentChange"
+              />
+            </div>
+          </div>
+        </el-card>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { transactionAPI } from '@/api/transaction'
+import type { Transaction } from '@/api/transaction'
+
+const router = useRouter()
+
+// 状态定义
+const loading = ref(false)
+const isRefreshing = ref(false)
+const transactions = ref<Transaction[]>([])
+const totalCount = ref(0)
+const currentPage = ref(1)
+const pageSize = ref(10)
+
+// 搜索和筛选条件
+const searchQuery = ref('')
+const statusFilter = ref('')
+const dateRange = ref<[string, string] | null>(null)
+
+// 统计数据
+const totalRevenue = ref(0)
+const activeTransactions = ref(0)
+const pendingConfirmation = ref(0)
+const completedTransactions = ref(0)
+
+// 格式化函数
+const formatDate = (dateString: string) => {
+  if (!dateString) return ''
+  const date = new Date(dateString)
+  return new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(date)
+}
+
+const formatCurrency = (amount: number) => {
+  return `¥${amount.toFixed(2)}`
+}
+
+const formatStatus = (status: string) => {
+  const statusMap: Record<string, { text: string, color: string }> = {
+    'pending': { text: '待开始', color: '#e6a23c' },
+    'in_progress': { text: '进行中', color: '#67c23a' },
+    'awaiting_confirmation': { text: '待确认', color: '#409eff' },
+    'completed': { text: '已完成', color: '#909399' },
+    'cancelled': { text: '已取消', color: '#f56c6c' }
+  }
+  const statusInfo = statusMap[status] || { text: status, color: '#909399' }
+  return `<span style="color: ${statusInfo.color};">${statusInfo.text}</span>`
+}
+
+// 判断是否可以确认交易完成
+const canConfirmCompletion = (transaction: Transaction) => {
+  // 检查交易状态是否为待确认完成
+  return transaction.status === 'awaiting_confirmation'
+}
+
+// 判断是否可以联系学生
+const canContactStudent = (transaction: Transaction) => {
+  // 进行中和待确认状态可以联系学生
+  return transaction.status === 'in_progress' || transaction.status === 'awaiting_confirmation'
+}
+
+// 表格行样式
+const tableRowClassName = ({ row }: { row: Transaction }) => {
+  switch (row.status) {
+    case 'pending':
+      return 'row-pending'
+    case 'in_progress':
+      return 'row-in-progress'
+    case 'awaiting_confirmation':
+      return 'row-awaiting-confirmation'
+    case 'completed':
+      return 'row-completed'
+    case 'cancelled':
+      return 'row-cancelled'
+    default:
+      return ''
+  }
+}
+
+// 获取交易列表
+const fetchTransactions = async (page: number = 1, size: number = 10, refresh: boolean = false) => {
+  try {
+    if (refresh) {
+      isRefreshing.value = true
+    } else {
+      loading.value = true
+    }
+
+    const params = {
+      page,
+      pageSize: size,
+      keyword: searchQuery.value,
+      status: statusFilter.value,
+      startDate: dateRange.value?.[0] || '',
+      endDate: dateRange.value?.[1] || '',
+      sort: 'created_at',
+      order: 'desc'
+    }
+
+    const response = await transactionAPI.getTeacherTransactions(params)
+    transactions.value = response.list
+    totalCount.value = response.total
+    
+    // 更新统计数据
+    updateStats()
+  } catch (error: any) {
+    ElMessage.error('获取交易列表失败：' + (error.message || '未知错误'))
+  } finally {
+    loading.value = false
+    isRefreshing.value = false
+  }
+}
+
+// 更新统计数据
+const updateStats = () => {
+  // 计算总收入
+  totalRevenue.value = transactions.value.reduce((sum, transaction) => sum + transaction.total_amount, 0)
+  
+  // 进行中交易数量
+  activeTransactions.value = transactions.value.filter(t => t.status === 'in_progress').length
+  
+  // 待确认完成数量
+  pendingConfirmation.value = transactions.value.filter(t => t.status === 'awaiting_confirmation').length
+  
+  // 已完成交易数量
+  completedTransactions.value = transactions.value.filter(t => t.status === 'completed').length
+}
+
+// 搜索交易
+const searchTransactions = () => {
+  currentPage.value = 1
+  fetchTransactions(1, pageSize.value)
+}
+
+// 重置筛选条件
+const resetFilters = () => {
+  searchQuery.value = ''
+  statusFilter.value = ''
+  dateRange.value = null
+  currentPage.value = 1
+  fetchTransactions(1, pageSize.value)
+}
+
+// 刷新交易列表
+const refreshTransactions = () => {
+  fetchTransactions(currentPage.value, pageSize.value, true)
+}
+
+// 分页处理
+const handleSizeChange = (size: number) => {
+  pageSize.value = size
+  fetchTransactions(1, size)
+}
+
+const handleCurrentChange = (current: number) => {
+  currentPage.value = current
+  fetchTransactions(current, pageSize.value)
+}
+
+// 查看交易详情
+const viewTransactionDetail = (transactionId: number) => {
+  router.push(`/teacher/transactions/${transactionId}`)
+}
+
+// 确认交易完成
+const confirmTransactionCompletion = async (transactionId: number) => {
+  ElMessageBox.confirm(
+    '确认教学已完成？确认后交易将进入结算流程。',
+    '确认完成',
+    {
+      confirmButtonText: '确认完成',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }
+  )
+    .then(async () => {
+      try {
+        await transactionAPI.confirmCompletion(transactionId)
+        ElMessage.success('确认完成成功')
+        // 重新加载交易列表
+        fetchTransactions(currentPage.value, pageSize.value)
+      } catch (error: any) {
+        ElMessage.error('确认完成失败：' + (error.message || '未知错误'))
+      }
+    })
+    .catch(() => {
+      // 用户取消操作
+    })
+}
+
+// 联系学生
+const contactStudent = (studentId: number) => {
+  ElMessageBox.alert(
+    '功能正在开发中，敬请期待！您可以在交易详情页面查看学生联系方式。',
+    '联系学生',
+    {
+      confirmButtonText: '确定',
+      type: 'info'
+    }
+  )
+}
+
+// 组件挂载时加载数据
+onMounted(() => {
+  fetchTransactions()
+})
+</script>
+
+<style scoped lang="scss">
+.transactions-page {
+  min-height: 100vh;
+  background-color: #f5f7fa;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.page-header {
+  margin-bottom: 20px;
+  .header-content {
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      color: #303133;
+      margin: 0;
+    }
+  }
+  p {
+    font-size: 14px;
+    color: #606266;
+  }
+}
+
+.transaction-filter-container {
+  margin-bottom: 20px;
+  .filter-card {
+    background-color: white;
+    border-radius: 8px;
+  }
+  .search-form {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    padding: 15px;
+    flex-wrap: wrap;
+  }
+  .search-input {
+    width: 300px;
+  }
+  .status-select {
+    width: 180px;
+  }
+  .date-range-picker {
+    width: 280px;
+  }
+}
+
+.transaction-stats-container {
+  margin-bottom: 20px;
+  .stats-grid {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    flex: 1;
+    min-width: 200px;
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    .stat-label {
+      font-size: 14px;
+      color: #606266;
+    }
+  }
+}
+
+.transactions-container {
+  .transactions-card {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  }
+  .loading-container,
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    min-height: 300px;
+    p {
+      margin-top: 10px;
+      color: #909399;
+    }
+  }
+  .transactions-table-container {
+    .transactions-table {
+      margin-top: 10px;
+      .row-pending {
+        background-color: #fdf6ec;
+      }
+      .row-in-progress {
+        background-color: #f0f9eb;
+      }
+      .row-awaiting-confirmation {
+        background-color: #ecf5ff;
+      }
+      .row-completed {
+        background-color: #f5f5f5;
+        opacity: 0.7;
+      }
+      .row-cancelled {
+        background-color: #fef0f0;
+        opacity: 0.7;
+      }
+      .action-buttons {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+    }
+    .pagination-container {
+      margin-top: 20px;
+      display: flex;
+      justify-content: flex-end;
+      padding: 10px;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .search-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-input,
+  .status-select,
+  .date-range-picker {
+    width: 100%;
+  }
+  .stats-grid {
+    flex-direction: column;
+  }
+  .transactions-table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+</style>

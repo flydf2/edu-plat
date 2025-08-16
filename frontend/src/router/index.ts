@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import type { RouteRecordRaw } from 'vue-router'
 
 // 导入子路由模块
 import studentRoutes from './student'
@@ -7,17 +8,17 @@ import adminRoutes from './admin'
 
 // 为JS模块提供类型声明
 declare module './student' {
-  const studentRoutes: any[];
+  const studentRoutes: RouteRecordRaw[];
   export default studentRoutes;
 }
 
 declare module './teacher' {
-  const teacherRoutes: any[];
+  const teacherRoutes: RouteRecordRaw[];
   export default teacherRoutes;
 }
 
 declare module './admin' {
-  const adminRoutes: any[];
+  const adminRoutes: RouteRecordRaw[];
   export default adminRoutes;
 }
 
@@ -27,7 +28,7 @@ const baseRoutes = [
     path: '/',
     name: 'Home',
     component: () => import('../views/common/Home.vue'),
-    meta: { 
+    meta: {
       title: '首页',
       requiresAuth: false 
     }
@@ -36,7 +37,7 @@ const baseRoutes = [
     path: '/about',
     name: 'About',
     component: () => import('../views/common/About.vue'),
-    meta: { 
+    meta: {
       title: '关于我们',
       requiresAuth: false 
     }
@@ -45,29 +46,55 @@ const baseRoutes = [
     path: '/contact',
     name: 'Contact',
     component: () => import('../views/common/Contact.vue'),
-    meta: { 
+    meta: {
       title: '联系我们',
       requiresAuth: false 
     }
   },
-  // 通用登录注册路由
   {
     path: '/login',
     name: 'Login',
     component: () => import('../views/auth/Login.vue'),
-    meta: { 
+    meta: {
       title: '登录',
-      guest: true 
+      guest: true,
+      requiresAuth: false 
     }
   },
   {
     path: '/register',
     name: 'Register',
     component: () => import('../views/auth/Register.vue'),
-    meta: { 
+    meta: {
       title: '注册',
-      guest: true 
+      guest: true,
+      requiresAuth: false 
     }
+  },
+  {
+    path: '/teachers',
+    name: 'TeacherList',
+    component: () => import('../views/common/TeacherList.vue'),
+    meta: { title: '教师列表', requiresAuth: false }
+  },
+  {
+    path: '/teachers/:id',
+    name: 'TeacherDetail',
+    component: () => import('../views/common/TeacherDetail.vue'),
+    meta: { title: '教师详情', requiresAuth: false }
+  },
+  // 3. 任务广场页面
+  {
+    path: '/tasks',
+    name: 'TaskMarket',
+    component: () => import('../views/common/TaskMarket.vue'),
+    meta: { title: '任务广场', requiresAuth: false }
+  },
+  {
+    path: '/tasks/:id',
+    name: 'TaskDetail',
+    component: () => import('../views/common/TaskDetail.vue'),
+    meta: { title: '任务详情', requiresAuth: false }
   }
 ]
 

@@ -4,9 +4,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/dto"
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/service"
+	"github.com/edt-platform/service-edt-plat/services/task-service/pkg/utils"
+	"github.com/gin-gonic/gin"
 )
 
 // TaskHandler 任务处理器
@@ -587,14 +588,11 @@ func (h *TaskHandler) BatchUpdateTaskStatus(c *gin.Context) {
 
 // getUserIDFromContext 从上下文中获取用户ID
 func getUserIDFromContext(c *gin.Context) uint {
+	userID, exists := utils.GetUserIDFromContext(c)
 	// 这里应该从JWT或其他认证中间件获取用户ID
 	// 简化实现，实际应该从context中获取
-	userID, exists := c.Get("userID")
 	if !exists {
 		return 0
 	}
-	if id, ok := userID.(uint); ok {
-		return id
-	}
-	return 0
+	return uint(userID)
 }

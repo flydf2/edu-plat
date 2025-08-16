@@ -2,6 +2,56 @@
 const studentRoutes = [
   // 学生仪表板
   {
+    path: 'tasks/create',
+    name: 'StudentCreateTask',
+    component: () => import('../views/student/CreateRequirement.vue'),
+    meta: {
+      title: '发布家教需求',
+      requiresAuth: true,
+      roles: ['student']
+    }
+  },
+  {
+    path: 'tasks/apply',
+    name: 'StudentApplyTasks',
+    component: () => import('../views/student/RequirementList.vue'),
+    meta: {
+      title: '找教学任务',
+      requiresAuth: true,
+      roles: ['student']
+    }
+  },
+  {
+    path: 'transactions',
+    name: 'StudentTransactions',
+    component: () => import('../views/student/Transactions.vue'),
+    meta: {
+      title: '我的交易',
+      requiresAuth: true,
+      roles: ['student']
+    }
+  },
+  {
+    path: 'interviews',
+    name: 'StudentInterviews',
+    component: () => import('../views/student/Interviews.vue'),
+    meta: {
+      title: '面试安排',
+      requiresAuth: true,
+      roles: ['student']
+    }
+  },
+  {
+    path: 'checkin/:transactionId',
+    name: 'StudentCheckin',
+    component: () => import('../views/student/Checkin.vue'),
+    meta: {
+      title: '签到',
+      requiresAuth: true,
+      roles: ['student']
+    }
+  },
+  {
     path: 'dashboard',
     name: 'StudentDashboard',
     component: () => import('../views/student/Dashboard.vue'),
@@ -174,6 +224,36 @@ const studentRoutes = [
     component: () => import('../views/reminder/Reminder.vue'),
     meta: { 
       title: '日程提醒',
+      requiresAuth: true,
+      roles: ['student']
+    }
+  },
+  {
+    path: 'mytasks',
+    name: 'MyTasks',
+    component: () => import('../views/student/RequirementList.vue'),
+    meta: {
+      title: '我的任务',
+      requiresAuth: true,
+      roles: ['student']
+    }
+  },
+  {
+    path: 'applications',
+    name: 'MyApplications',
+    component: () => import('../views/student/OrderList.vue'),
+    meta: {
+      title: '我的申请',
+      requiresAuth: true,
+      roles: ['student']
+    }
+  },
+  {
+    path: 'tasks/:id',
+    name: 'StudentTaskDetail',
+    component: () => import('../views/common/TaskDetail.vue'),
+    meta: {
+      title: '任务详情',
       requiresAuth: true,
       roles: ['student']
     }

@@ -78,7 +78,10 @@ export const PUBLIC_ROUTES = [
   '/about',
   '/contact',
   '/login',
-  '/register'
+  '/register',
+  '/tasks',
+  '/teachers',
+  '/teachers/:id'
 ]
 
 /**
@@ -98,33 +101,23 @@ export function generateMenuItems(role) {
   const menuMap = {
     student: [
       { name: 'StudentDashboard', title: '仪表板', icon: 'Dashboard', path: '/student/dashboard' },
-      { name: 'StudentCourseList', title: '课程列表', icon: 'Reading', path: '/student/courses' },
-      { name: 'StudentOrderList', title: '我的订单', icon: 'ShoppingCart', path: '/student/orders' },
-      { name: 'StudentProgress', title: '学习进度', icon: 'TrendCharts', path: '/student/progress' },
-      { name: 'StudentMessages', title: '消息中心', icon: 'Message', path: '/student/messages' },
+      { name: 'MyTasks', title: '我的任务', icon: 'ToDoList', path: '/student/mytasks' },
+      { name: 'MyApplications', title: '我的申请', icon: 'FileSearch', path: '/student/applications' },
       { name: 'StudentProfile', title: '个人资料', icon: 'User', path: '/student/profile' }
     ],
     teacher: [
       { name: 'TeacherDashboard', title: '仪表板', icon: 'Dashboard', path: '/teacher/dashboard' },
-      { name: 'TeacherCourseManagement', title: '课程管理', icon: 'Reading', path: '/teacher/courses' },
-      { name: 'TeacherStudentManagement', title: '学生管理', icon: 'UserFilled', path: '/teacher/students' },
-      { name: 'TeacherEarnings', title: '收入统计', icon: 'Money', path: '/teacher/earnings' },
-      { name: 'TeacherAnalytics', title: '课程分析', icon: 'DataAnalysis', path: '/teacher/analytics' },
-      { name: 'TeacherMessages', title: '消息中心', icon: 'Message', path: '/teacher/messages' },
-      { name: 'TeacherProfile', title: '个人资料', icon: 'User', path: '/teacher/profile' }
+      { name: 'TeacherProfile', title: '教师资料', icon: 'User', path: '/teacher/profile' },
+      { name: 'ApplicationManagement', title: '申请管理', icon: 'FileText', path: '/teacher/applications' },
+      { name: 'MyCourses', title: '我的课程', icon: 'Reading', path: '/teacher/courses' }
     ],
     admin: [
       { name: 'AdminDashboard', title: '仪表板', icon: 'Dashboard', path: '/admin/dashboard' },
       { name: 'AdminUserManagement', title: '用户管理', icon: 'UserFilled', path: '/admin/users' },
-      { name: 'AdminCourseManagement', title: '课程管理', icon: 'Reading', path: '/admin/courses' },
-      { name: 'AdminOrderManagement', title: '订单管理', icon: 'ShoppingCart', path: '/admin/orders' },
-      { name: 'AdminAnalytics', title: '数据统计', icon: 'DataAnalysis', path: '/admin/analytics' },
-      { name: 'AdminFinance', title: '财务管理', icon: 'Money', path: '/admin/finance' },
-      { name: 'AdminMessages', title: '消息管理', icon: 'Message', path: '/admin/messages' },
-      { name: 'AdminSystemSettings', title: '系统设置', icon: 'Setting', path: '/admin/settings' },
-      { name: 'AdminLogs', title: '系统日志', icon: 'Document', path: '/admin/logs' }
+      { name: 'AdminTeacherVerify', title: '教师审核', icon: 'CheckCircle', path: '/admin/teacher-verify' },
+      { name: 'AdminSystemSettings', title: '系统设置', icon: 'Setting', path: '/admin/settings' }
     ]
   }
   
   return menuMap[role] || []
-} 
+}

@@ -13,6 +13,7 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/di"
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/handler"
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/middleware"
+	"github.com/edt-platform/service-edt-plat/services/task-service/pkg/logger"
 	"github.com/gin-gonic/gin"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -46,6 +47,11 @@ func main() {
 	r.Use(gin.Logger())
 
 	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
+
+	// 初始化日志
+	logger := logger.NewLogger(conf.Log.Level, conf.Log.Output)
+
+	r.Use(middleware.LoggingMiddleware(logger))
 
 	// 设置路由
 	handler.SetupRoutes(r, authMiddleware, container.HealthHandler, container.TaskHandler, container.ApplicationHandler)

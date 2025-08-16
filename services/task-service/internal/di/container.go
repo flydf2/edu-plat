@@ -47,4 +47,5 @@ func (c *Container) init() {
 	// 初始化处理器
 	c.TaskHandler = handler.NewTaskHandler(c.TaskService)
 	c.ApplicationHandler = handler.NewApplicationHandler(c.ApplicationService)
+
 }
