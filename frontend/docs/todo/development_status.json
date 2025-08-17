@@ -129,28 +129,28 @@
     {
       "page_path": "src/views/teacher/CreateTask.vue",
       "developing_ai": "AI-Developer-Trae",
-      "is_locked": false,
-      "is_developing": false,
-      "is_completed": false,
-      "completion_time": "2025-08-16T08:34:58.087Z",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T09:41:35.021Z",
       "completion_rate": 100
     },
     {
       "page_path": "src/views/teacher/Interviews.vue",
       "developing_ai": "AI-Developer-Trae",
-      "is_locked": false,
-      "is_developing": false,
-      "is_completed": false,
-      "completion_time": "2025-08-16T09:48:57.621Z",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T09:59:35.827Z",
       "completion_rate": 100
     },
     {
       "page_path": "src/views/teacher/Orders.vue",
       "developing_ai": "AI-Developer-Trae",
-      "is_locked": false,
-      "is_developing": false,
-      "is_completed": false,
-      "completion_time": "2025-08-16T12:35:46.442Z",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T10:04:53.030Z",
       "completion_rate": 100
     },
     {

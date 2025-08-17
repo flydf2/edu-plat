@@ -48,11 +48,11 @@
                 <el-input v-model="taskForm.title" placeholder="请输入任务标题" />
               </el-form-item>
 
-              <el-form-item label="课程类型" prop="type">
-                <el-select v-model="taskForm.type" placeholder="请选择课程类型">
-                  <el-option v-for="type in courseTypes" :key="type.value" :label="type.label" :value="type.value"></el-option>
-                </el-select>
-              </el-form-item>
+              <el-form-item label="课程类型" prop="task_type">
+    <el-select v-model="taskForm.task_type" placeholder="请选择课程类型">
+      <el-option v-for="type in courseTypes" :key="type.value" :label="type.label" :value="type.value"></el-option>
+    </el-select>
+  </el-form-item>
 
               <el-form-item label="教学科目" prop="subject">
                 <el-select v-model="taskForm.subject" placeholder="请选择教学科目">
@@ -138,7 +138,7 @@
               :disabled="loading"
             >
               <el-form-item label="教学方式" prop="teaching_method">
-                <el-select v-model="taskForm.teaching_method" placeholder="请选择教学方式">
+                <el-select v-model="taskForm.teaching_method" placeholder="请选择教学方式" @change="handleTeachingMethodChange">
                   <el-option label="线下教学" value="offline"></el-option>
                   <el-option label="线上教学" value="online"></el-option>
                   <el-option label="线上+线下" value="both"></el-option>
@@ -282,23 +282,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElDatePicker, ElCheckboxGroup, ElCheckbox, ElSlider, ElRadioGroup, ElRadio, ElUpload, ElButton, ElAlert, ElDialog, ElSteps, ElStep, ElMessage, ElMessageBox } from 'element-plus'
-const taskAPI = {
-  createTask: async (taskData: any) => {
-    // 模拟API调用
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({ success: true });
-      }, 1000);
-    });
-  }
-};
+import { taskAPI, type CreateTaskParams } from '@/api/task'
+import type { TaskType, PriceUnit } from '@/api/task'
 
 interface TaskForm {
   title: string;
-  type: string;
+  task_type: string;
   subject: string;
   level: string;
   description: string;
@@ -376,7 +368,7 @@ const timeSlots = [
 // 初始化任务表单
 const taskForm = reactive<TaskForm>({
   title: '',
-  type: '',
+  task_type: '',
   subject: '',
   level: 'beginner',
   description: '',
@@ -403,7 +395,7 @@ const step1Rules = {
     { required: true, message: '请输入任务标题', trigger: 'blur' },
     { min: 5, max: 50, message: '标题长度在5-50个字符之间', trigger: 'blur' }
   ],
-  type: [
+  task_type: [
     { required: true, message: '请选择课程类型', trigger: 'change' }
   ],
   subject: [
@@ -509,20 +501,46 @@ const prevStep = () => {
 // 保存草稿
 const saveDraft = async () => {
   try {
-    // 验证当前步骤表单
-    await taskFormRef.value.validate()
-
     loading.value = true
     errorMessage.value = ''
 
-    taskForm.status = 'draft'
-    await taskAPI.createTask(taskForm)
+    // 基础验证，确保必填字段不为空
+    if (!taskForm.title || !taskForm.task_type || !taskForm.subject) {
+      ElMessage.warning('请至少填写任务标题、类型和科目')
+      activeStep.value = 0
+      return
+    }
 
+    const draftData: CreateTaskParams = {
+      title: taskForm.title,
+      task_type: taskForm.task_type,
+      subject: taskForm.subject,
+      level: taskForm.level,
+      description: taskForm.description,
+      available_time: taskForm.available_time || [],
+      time_slots: taskForm.time_slots || [],
+      duration: taskForm.duration || 60,
+      frequency: taskForm.frequency || 'weekly',
+      teaching_method: taskForm.teaching_method,
+      location_address: taskForm.location_address,
+      location_latitude: taskForm.location_latitude || 0,
+      location_longitude: taskForm.location_longitude || 0,
+      radius: taskForm.radius || 5,
+      student_count: taskForm.student_count || 1,
+      hourly_price: taskForm.hourly_price || 0,
+      price_unit: taskForm.price_unit || 'per_hour',
+      requirements: taskForm.requirements,
+      teaching_style: taskForm.teaching_style,
+      status: 'draft'
+    }
+
+    await taskAPI.createTask(draftData)
     ElMessage.success('草稿保存成功')
-    // 跳转到任务列表页
     router.push('/teacher/tasks')
   } catch (error: any) {
-    errorMessage.value = error.message || '保存草稿失败，请重试'
+    console.error('保存草稿失败:', error)
+    errorMessage.value = error.response?.data?.message || '保存草稿失败，请稍后重试'
+    ElMessage.error(errorMessage.value)
   } finally {
     loading.value = false
   }
@@ -531,20 +549,83 @@ const saveDraft = async () => {
 // 提交任务
 const submitTask = async () => {
   try {
-    // 验证当前步骤表单
-    await taskFormRef.value.validate()
-
     loading.value = true
     errorMessage.value = ''
 
-    taskForm.status = 'active'
-    await taskAPI.createTask(taskForm)
+    // 完整验证所有步骤
+    for (let i = 0; i <= 4; i++) {
+      activeStep.value = i
+      await nextTick()
+      try {
+        await taskFormRef.value.validate()
+      } catch (error) {
+        ElMessage.error(`请完善第${i + 1}步的必填信息`)
+        return
+      }
+    }
 
+    const taskData: CreateTaskParams = {
+      title: taskForm.title.trim(),
+      task_type: taskForm.task_type,
+      subject: taskForm.subject,
+      level: taskForm.level,
+      description: taskForm.description.trim(),
+      available_time: taskForm.available_time || [],
+      time_slots: taskForm.time_slots || [],
+      duration: taskForm.duration || 60,
+      frequency: taskForm.frequency || 'weekly',
+      teaching_method: taskForm.teaching_method,
+      location_address: taskForm.location_address?.trim() || '',
+      location_latitude: taskForm.location_latitude || 0,
+      location_longitude: taskForm.location_longitude || 0,
+      radius: taskForm.radius || (taskForm.teaching_method === 'offline' ? 5 : 0),
+      student_count: Math.max(1, taskForm.student_count || 1),
+      hourly_price: Math.max(0, taskForm.hourly_price || 0),
+      price_unit: taskForm.price_unit || 'per_hour',
+      requirements: taskForm.requirements?.trim(),
+      teaching_style: taskForm.teaching_style?.trim(),
+      status: 'active'
+    }
+
+    // 线下教学时的额外验证
+    if (taskForm.teaching_method === 'offline') {
+      if (!taskData.location_address) {
+        ElMessage.warning('请选择线下教学地点')
+        activeStep.value = 2
+        return
+      }
+      if (taskData.radius <= 0) {
+        ElMessage.warning('请设置合理的教学半径')
+        activeStep.value = 2
+        return
+      }
+    }
+
+    // 价格验证
+    if (taskData.hourly_price <= 0) {
+      ElMessage.warning('请设置合理的收费标准')
+      activeStep.value = 3
+      return
+    }
+
+    await taskAPI.createTask(taskData)
     ElMessage.success('任务发布成功！')
-    // 跳转到任务列表页
     router.push('/teacher/tasks')
   } catch (error: any) {
-    errorMessage.value = error.message || '任务发布失败，请重试'
+    console.error('发布任务失败:', error)
+    
+    if (error.response?.data?.errors) {
+      const errors = error.response.data.errors
+      const errorMessages = Object.values(errors).flat().join('\n')
+      errorMessage.value = errorMessages
+      ElMessage.error('请检查表单信息')
+    } else if (error.response?.data?.message) {
+      errorMessage.value = error.response.data.message
+      ElMessage.error(errorMessage.value)
+    } else {
+      errorMessage.value = '发布任务失败，请稍后重试'
+      ElMessage.error(errorMessage.value)
+    }
   } finally {
     loading.value = false
   }
@@ -563,31 +644,100 @@ const handleExceed = (files: any[], fileList: any[]) => {
   ElMessage.warning(`当前限制选择 3 个文件，本次选择了 ${files.length} 个文件，共 ${files.length + fileList.length} 个文件`)
 }
 
-const beforeRemove = (file: any, fileList: any[]) => {
-  return ElMessageBox.confirm(`确定移除 ${file.name}？`)
+const beforeRemove = async (file: any, fileList: any[]) => {
+  try {
+    await ElMessageBox.confirm(`确定移除 ${file.name}？`)
+    return true
+  } catch {
+    return false
+  }
 }
 
 // 显示地图选择对话框
 const showMap = () => {
   mapDialogVisible.value = true
+  nextTick(() => {
+    // 初始化地图组件
+    console.log('地图对话框已打开')
+  })
 }
 
 // 确认地图选择
 const confirmMapSelection = () => {
-  // 在实际项目中，这里应该获取地图组件中的经纬度和地址信息
-  // 这里仅做简单模拟
-  if (taskForm.location_address) {
-    ElMessage.success('位置选择成功')
-  } else {
-    ElMessage.warning('请输入有效的地址')
+  if (!taskForm.location_address?.trim()) {
+    ElMessage.warning('请输入有效的教学地址')
     return
   }
+  
+  // 模拟获取经纬度（实际项目中应该从地图组件获取）
+  if (taskForm.location_address.includes('北京')) {
+    taskForm.location_latitude = 39.9042
+    taskForm.location_longitude = 116.4074
+  } else if (taskForm.location_address.includes('上海')) {
+    taskForm.location_latitude = 31.2304
+    taskForm.location_longitude = 121.4737
+  } else {
+    // 默认坐标
+    taskForm.location_latitude = 39.9042
+    taskForm.location_longitude = 116.4074
+  }
+  
+  ElMessage.success('位置选择成功')
   mapDialogVisible.value = false
+}
+
+// 监听教学方式变化
+const handleTeachingMethodChange = (method: string) => {
+  if (method === 'online') {
+    // 在线教学时清空地址信息
+    taskForm.location_address = ''
+    taskForm.location_latitude = 0
+    taskForm.location_longitude = 0
+    taskForm.radius = 0
+  } else {
+    // 线下教学时设置默认值
+    taskForm.radius = 5
+  }
+}
+
+// 重置表单
+const resetForm = () => {
+  Object.assign(taskForm, {
+    title: '',
+    task_type: '',
+    subject: '',
+    level: '',
+    description: '',
+    available_time: [],
+    time_slots: [],
+    duration: 60,
+    frequency: 'weekly',
+    teaching_method: 'offline',
+    location_address: '',
+    location_latitude: 0,
+    location_longitude: 0,
+    radius: 5,
+    student_count: 1,
+    hourly_price: 100,
+    price_unit: 'per_hour',
+    requirements: '',
+    teaching_style: ''
+  })
+  activeStep.value = 0
+  errorMessage.value = ''
+  
+  nextTick(() => {
+    taskFormRef.value?.clearValidate()
+  })
 }
 
 // 组件挂载时执行
 onMounted(() => {
-  // 可以在这里加载一些初始化数据
+  // 初始化默认值
+  taskForm.duration = 60
+  taskForm.frequency = 'weekly'
+  taskForm.price_unit = 'per_hour'
+  taskForm.hourly_price = 100
 })
 </script>
 
