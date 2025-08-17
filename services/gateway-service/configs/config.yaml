@@ -107,6 +107,14 @@ upstream:
       timeout: 30s
       retry_count: 3
 
+
+    news-service:
+      url: http://localhost:8096
+      prefix: /api/v1/news
+      health_check: /api/v1/news/health
+      timeout: 30s
+      retry_count: 3
+
     
       
 # 负载均衡配置

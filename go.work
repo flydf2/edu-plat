@@ -9,6 +9,7 @@ use (
 	./services/gateway-service
 	./services/like-service
 	./services/message-service
+	./services/news-service
 	./services/notice-service
 	./services/order-service
 	./services/payment-service

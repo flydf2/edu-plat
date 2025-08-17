@@ -3,7 +3,7 @@ package database
 import (
 	"fmt"
 
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/config"
+	"github.com/edt-platform/service-edt-plat/services/news-service/internal/config"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"

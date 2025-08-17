@@ -9,13 +9,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/file-service/pkg/database"
-	"github.com/edt-platform/service-edt-plat/services/file-service/pkg/logger"
+	"github.com/edt-platform/service-edt-plat/services/news-service/internal/config"
+	"github.com/edt-platform/service-edt-plat/services/news-service/internal/handler"
+	"github.com/edt-platform/service-edt-plat/services/news-service/internal/middleware"
+	"github.com/edt-platform/service-edt-plat/services/news-service/internal/migrations"
+	"github.com/edt-platform/service-edt-plat/services/news-service/internal/repository"
+	"github.com/edt-platform/service-edt-plat/services/news-service/internal/service"
+	"github.com/edt-platform/service-edt-plat/services/news-service/pkg/database"
+	"github.com/edt-platform/service-edt-plat/services/news-service/pkg/logger"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -39,10 +40,10 @@ func main() {
 	}
 
 	// 运行数据库迁移
-	// if err := migrations.RunMigrations(db); err != nil {
-	//	logger.Fatal("Failed to run database migrations", zap.Error(err))
-	// }
-	// logger.Info("Database migrations completed successfully")
+if err := migrations.RunMigrations(db); err != nil {
+	logger.Fatal("Failed to run database migrations", zap.Error(err))
+}
+logger.Info("Database migrations completed successfully")
 
 	// 初始化Redis
 	redisClient, err := database.NewRedisClient(conf.Redis)
@@ -54,14 +55,32 @@ func main() {
 
 	healthHandler := handler.NewHealthHandler()
 
-	// 创建文件存储库
-	fileRepo := repository.NewFileRepository(db)
+	// 创建分类存储库
+	categoryRepo := repository.NewCategoryRepository(db)
 
-	// 创建文件服务
-	fileService := service.NewFileService(fileRepo, conf.FileStorage.Directory, conf.Server.Domain)
+	// 创建标签存储库
+	tagRepo := repository.NewTagRepository(db)
 
-	// 创建文件处理器
-	fileHandler := handler.NewFileHandler(fileService)
+	// 创建新闻存储库
+	newsArticleRepo := repository.NewNewsRepository(db)
+
+	// 创建分类服务
+	categoryService := service.NewCategoryService(categoryRepo)
+
+	// 创建新闻服务
+	newsArticleService := service.NewNewsService(newsArticleRepo, categoryRepo, tagRepo)
+
+	// 创建标签服务
+	tagService := service.NewTagService(tagRepo)
+
+	// 创建分类处理器
+	categoryHandler := handler.NewCategoryHandler(categoryService)
+
+	// 创建标签处理器
+	tagHandler := handler.NewTagHandler(tagService)
+
+	// 创建新闻文章处理器
+	newsArticleHandler := handler.NewNewsArticleHandler(newsArticleService)
 
 	// 设置路由
 router := gin.Default()
@@ -69,21 +88,16 @@ router.Use(gin.Recovery())
 router.Use(middleware.CorsMiddleware())
 router.Use(middleware.LoggingMiddleware(logger))
 
-// 添加文件存储配置到上下文
-router.Use(func(c *gin.Context) {
-	c.Set("maxFileSize", conf.FileStorage.MaxFileSize)
-	c.Next()
-})
+// 由于使用URL存储文件，移除文件存储目录相关配置
 
-	// 配置静态文件服务
-	// 将 /data/upload 目录映射到 /uploads 路径
-	router.Static("/uploads", conf.FileStorage.Directory)
+	// 创建JWT认证中间件
+	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
 
-	// JWT认证中间件已在文件处理器中使用
-	// authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
 	// 注册路由
 	healthHandler.RegisterRoutes(router.Group("/api/v1"))
-	fileHandler.RegisterRoutes(router.Group("/api/v1"))
+	categoryHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
+	tagHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
+	newsArticleHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
 
 	// 启动服务器
 	srv := &http.Server{
