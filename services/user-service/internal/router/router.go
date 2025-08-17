@@ -3,6 +3,7 @@ package router
 import (
 	"net/http"
 	"time"
+
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/handler"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/middleware"
@@ -38,14 +39,19 @@ func InitRouter(cfg *config.Config, userService service.UserService, teacherServ
 		})
 	})
 
-
-// 公共路由组
-public := r.Group("/api/v1")
+	// 公共路由组
+	public := r.Group("/api/v1")
 	{
 		// 用户注册
 		public.POST("/users/register", userHandler.Register)
 		// 用户登录
 		public.POST("/users/login", userHandler.Login)
+		// 教师列表
+		public.GET("/teachers", teacherHandler.ListTeachers)
+		// 教师详情
+		public.GET("/teachers/:id", teacherHandler.GetTeacherByID)
+		public.GET("/teachers/:id/profile", teacherHandler.GetTeacherProfile)
+
 	}
 
 	// 需要认证的路由组
@@ -63,11 +69,8 @@ public := r.Group("/api/v1")
 
 		// 教师相关路由
 		auth.POST("/teachers/certification", teacherHandler.Certification)
-		auth.GET("/teachers/:id/profile", teacherHandler.GetTeacherProfile)
 		auth.PUT("/teachers/:id/profile", teacherHandler.UpdateTeacherProfile)
-		auth.GET("/teachers", teacherHandler.ListTeachers)
 		auth.PUT("/teachers/:id/verification", teacherHandler.UpdateTeacherVerificationStatus)
-		auth.GET("/teachers/:id", teacherHandler.GetTeacherByID)
 
 		// 学生相关路由
 		auth.GET("/students/:id/profile", studentHandler.GetStudentProfile)

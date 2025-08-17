@@ -392,14 +392,6 @@ func (h *TaskHandler) GetMyTasks(c *gin.Context) {
 // @Router /api/v1/tasks/stats [get]
 func (h *TaskHandler) GetTaskStats(c *gin.Context) {
 	userID := getUserIDFromContext(c)
-	if userID == 0 {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"code":    401,
-			"message": "未授权",
-		})
-		return
-	}
-
 	stats, err := h.taskService.GetTaskStats(c.Request.Context(), userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
@@ -484,13 +476,6 @@ func (h *TaskHandler) GetRecommendations(c *gin.Context) {
 	}
 
 	userID := getUserIDFromContext(c)
-	if userID == 0 {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"code":    401,
-			"message": "未授权",
-		})
-		return
-	}
 
 	tasks, err := h.taskService.GetRecommendations(c.Request.Context(), userID, limit)
 	if err != nil {

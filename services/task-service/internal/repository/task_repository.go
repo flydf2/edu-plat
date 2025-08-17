@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"math"
 
-	"gorm.io/gorm"
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/dto"
+	"github.com/edt-platform/service-edt-plat/services/task-service/internal/model"
+	"gorm.io/gorm"
 )
 
 // TaskRepository 任务仓储接口
@@ -115,29 +115,53 @@ func (r *taskRepository) GetMyTasks(ctx context.Context, userID uint, query *dto
 func (r *taskRepository) GetStats(ctx context.Context, userID uint) (*dto.TaskStatsResponse, error) {
 	var stats dto.TaskStatsResponse
 
-	// 总任务数
-	err := r.db.WithContext(ctx).Model(&model.Task{}).Where("user_id = ?", userID).Count(&stats.TotalTasks).Error
-	if err != nil {
-		return nil, err
+	var err error
+	// 增加一个userId为0的查询数据处理
+	if userID == 0 {
+		// 总任务数
+		err = r.db.WithContext(ctx).Model(&model.Task{}).Count(&stats.TotalTasks).Error
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		// 总任务数
+		err = r.db.WithContext(ctx).Model(&model.Task{}).Where("user_id = ?", userID).Count(&stats.TotalTasks).Error
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	// 活跃任务数
-	err = r.db.WithContext(ctx).Model(&model.Task{}).Where("user_id = ? AND status = ?", userID, "active").Count(&stats.ActiveTasks).Error
+	if userID == 0 {
+		err = r.db.WithContext(ctx).Model(&model.Task{}).Where("status = ?", "active").Count(&stats.ActiveTasks).Error
+	} else {
+		err = r.db.WithContext(ctx).Model(&model.Task{}).Where("user_id = ? AND status = ?", userID, "active").Count(&stats.ActiveTasks).Error
+	}
 	if err != nil {
 		return nil, err
 	}
 
 	// 已完成任务数
-	err = r.db.WithContext(ctx).Model(&model.Task{}).Where("user_id = ? AND status = ?", userID, "completed").Count(&stats.CompletedTasks).Error
+	if userID == 0 {
+		err = r.db.WithContext(ctx).Model(&model.Task{}).Where("status = ?", "completed").Count(&stats.CompletedTasks).Error
+	} else {
+		err = r.db.WithContext(ctx).Model(&model.Task{}).Where("user_id = ? AND status = ?", userID, "completed").Count(&stats.CompletedTasks).Error
+	}
 	if err != nil {
 		return nil, err
 	}
 
 	// 收到的申请数
-	err = r.db.WithContext(ctx).Model(&model.Application{}).
-		Joins("JOIN tasks ON applications.task_id = tasks.id").
-		Where("tasks.user_id = ?", userID).
-		Count(&stats.ApplicationsReceived).Error
+	if userID == 0 {
+		err = r.db.WithContext(ctx).Model(&model.Application{}).
+			Joins("JOIN tasks ON applications.task_id = tasks.id").
+			Count(&stats.ApplicationsReceived).Error
+	} else {
+		err = r.db.WithContext(ctx).Model(&model.Application{}).
+			Joins("JOIN tasks ON applications.task_id = tasks.id").
+			Where("tasks.user_id = ?", userID).
+			Count(&stats.ApplicationsReceived).Error
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -85,8 +85,8 @@ func setupRouter(cfg *config.Config, gateway *proxy.Gateway, logger *zap.Logger)
 	router.Use(middleware.CORSMiddleware(&cfg.CORS))
 
 	// JWT认证中间件
-	authMiddleware := middleware.NewAuthMiddleware(&cfg.JWT)
-	router.Use(authMiddleware.JWTAuth())
+	// authMiddleware := middleware.NewAuthMiddleware(&cfg.JWT)
+	// router.Use(authMiddleware.JWTAuth())
 
 	// 健康检查端点
 	router.GET("/health", func(c *gin.Context) {

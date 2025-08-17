@@ -15,6 +15,7 @@ func (h *TaskHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *mi
 		tasks.GET("/search", h.SearchTasks)
 		tasks.GET("/recommend", h.GetRecommendations)
 		tasks.GET("/popular", h.GetPopularTasks)
+		tasks.GET("/stats", h.GetTaskStats)
 
 		// 需要认证的路由
 		tasks.Use(authMiddleware.JWTAuth())
@@ -24,7 +25,6 @@ func (h *TaskHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *mi
 			tasks.DELETE("/:id", h.DeleteTask)
 			tasks.POST("/:id/status", h.UpdateTaskStatus)
 			tasks.GET("/my", h.GetMyTasks)
-			tasks.GET("/stats", h.GetTaskStats)
 			tasks.POST("/batch", h.BatchUpdateTaskStatus)
 		}
 	}

@@ -1,0 +1,51 @@
+server:
+  mode: debug
+  http_port: 8088
+  port: 8088
+  domain: http://localhost:8088
+
+database:
+  mysql:
+    host: localhost
+    port: 3306
+    username: root
+    password: 12345678
+    database: news_service
+    charset: utf8mb4
+    max_idle_conns: 10
+    max_open_conns: 100
+
+redis:
+  host: localhost
+  port: 6379
+  password: 
+  db: 2
+  pool_size: 10
+
+jwt:
+  secret: your-secret-key
+  expires_in: 24h
+
+log:
+  level: info
+  output: stdout
+
+# 文件存储配置
+news_storage:
+  directory: /data/upload
+  max_news_size: 52428800  # 50MB
+
+# 评论服务不需要支付配置
+# payment:
+  wechat:
+    app_id: your-wechat-appid
+    mch_id: your-wechat-mchid
+    api_key: your-wechat-api-key
+    notify_url: http://localhost:8081/api/v1/payments/callback
+  alipay:
+    app_id: your-alipay-appid
+    private_key: your-alipay-private-key
+    public_key: your-alipay-public-key
+    notify_url: http://localhost:8081/api/v1/payments/callback
+  refund:
+    notify_url: http://localhost:8081/api/v1/payments/refund/callback

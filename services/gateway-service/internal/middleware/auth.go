@@ -41,7 +41,7 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 		if authHeader == "" {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"code":      401,
-				"message":   "未提供认证token",
+				"message":   "未提供认证token-gateway",
 				"timestamp": time.Now().Format(time.RFC3339),
 			})
 			c.Abort()
@@ -52,7 +52,7 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 		if !strings.HasPrefix(authHeader, "Bearer ") {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"code":      401,
-				"message":   "认证token格式错误",
+				"message":   "认证token格式错误-gateway",
 				"timestamp": time.Now().Format(time.RFC3339),
 			})
 			c.Abort()
@@ -73,7 +73,7 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 		if err != nil || !token.Valid {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"code":      401,
-				"message":   "认证token无效",
+				"message":   "认证token无效-gateway",
 				"timestamp": time.Now().Format(time.RFC3339),
 			})
 			c.Abort()
@@ -84,7 +84,7 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 			if claims["exp"].(float64) < float64(time.Now().Unix()) {
 				c.JSON(http.StatusUnauthorized, gin.H{
 					"code":    401,
-					"message": "token已过期",
+					"message": "token已过期-gateway",
 				})
 				c.Abort()
 				return

@@ -16,5 +16,4 @@ use (
 	./services/reminder-service
 	./services/task-service
 	./services/user-service
-	./test-data-generator
 )

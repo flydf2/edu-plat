@@ -6,16 +6,16 @@ import (
 
 // CreateTaskRequest 创建任务请求
 type CreateTaskRequest struct {
-	TaskType     string          `json:"task_type" binding:"required,oneof=tutoring_request teaching_offer"`
-	Title        string          `json:"title" binding:"required,min=2,max=255"`
-	Description  string          `json:"description" binding:"required,min=10,max=2000"`
-	Subject      string          `json:"subject" binding:"required,min=1,max=50"`
-	Grade        string          `json:"grade" binding:"required,min=1,max=20"`
-	Location     LocationDTO     `json:"location" binding:"required"`
-	Schedule     ScheduleDTO     `json:"schedule" binding:"required"`
-	Price        PriceDTO        `json:"price" binding:"required"`
-	StudentCount int             `json:"student_count" binding:"min=1,max=10"`
-	Requirements string          `json:"requirements" binding:"max=1000"`
+	TaskType     string      `json:"task_type" binding:"required,oneof=tutoring_request teaching_offer"`
+	Title        string      `json:"title" binding:"required,min=2,max=255"`
+	Description  string      `json:"description" binding:"required,min=10,max=2000"`
+	Subject      string      `json:"subject" binding:"required,min=1,max=50"`
+	Grade        string      `json:"grade" binding:"required,min=1,max=20"`
+	Location     LocationDTO `json:"location" binding:"required"`
+	Schedule     ScheduleDTO `json:"schedule" binding:"required"`
+	Price        PriceDTO    `json:"price" binding:"required"`
+	StudentCount int         `json:"student_count" binding:"min=1,max=10"`
+	Requirements string      `json:"requirements" binding:"max=1000"`
 }
 
 // UpdateTaskRequest 更新任务请求
@@ -27,7 +27,7 @@ type UpdateTaskRequest struct {
 	Location     *LocationDTO `json:"location,omitempty"`
 	Schedule     *ScheduleDTO `json:"schedule,omitempty"`
 	Price        *PriceDTO    `json:"price,omitempty"`
-	StudentCount *int        `json:"student_count,omitempty" binding:"omitempty,min=1,max=10"`
+	StudentCount *int         `json:"student_count,omitempty" binding:"omitempty,min=1,max=10"`
 	Requirements *string      `json:"requirements,omitempty" binding:"omitempty,max=1000"`
 }
 
@@ -39,21 +39,21 @@ type UpdateTaskStatusRequest struct {
 
 // TaskQuery 任务查询参数
 type TaskQuery struct {
-	Page       int     `form:"page" binding:"min=1"`
-	PageSize   int     `form:"pageSize" binding:"min=1,max=100"`
-	TaskType   string  `form:"task_type,omitempty" binding:"omitempty,oneof=tutoring_request teaching_offer"`
-	Subject    string  `form:"subject,omitempty"`
-	Grade      string  `form:"grade,omitempty"`
-	PriceMin   float64 `form:"price_min,omitempty" binding:"min=0"`
-	PriceMax   float64 `form:"price_max,omitempty" binding:"min=0"`
-	Latitude   float64 `form:"lat,omitempty"`
-	Longitude  float64 `form:"lng,omitempty"`
-	Radius     int     `form:"radius,omitempty" binding:"min=1,max=50000"`
-	Status     string  `form:"status,omitempty" binding:"omitempty,oneof=active paused completed cancelled"`
-	UserID     uint    `form:"user_id,omitempty"`
-	Keyword    string  `form:"keyword,omitempty" binding:"max=100"`
-	SortBy     string  `form:"sort_by,omitempty" binding:"omitempty,oneof=created_at price distance"`
-	SortOrder  string  `form:"sort_order,omitempty" binding:"omitempty,oneof=asc desc"`
+	Page      int     `form:"page" binding:"min=1"`
+	PageSize  int     `form:"pageSize" binding:"min=1,max=100"`
+	TaskType  string  `form:"task_type,omitempty" binding:"omitempty,oneof=tutoring_request teaching_offer"`
+	Subject   string  `form:"subject,omitempty"`
+	Grade     string  `form:"grade,omitempty"`
+	PriceMin  float64 `form:"price_min,omitempty" binding:"min=0"`
+	PriceMax  float64 `form:"price_max,omitempty" binding:"min=0"`
+	Latitude  float64 `form:"lat,omitempty"`
+	Longitude float64 `form:"lng,omitempty"`
+	Radius    int     `form:"radius,omitempty" binding:"min=0,max=50000"`
+	Status    string  `form:"status,omitempty" binding:"omitempty,oneof=active paused completed cancelled"`
+	UserID    uint    `form:"user_id,omitempty"`
+	Keyword   string  `form:"keyword,omitempty" binding:"max=100"`
+	SortBy    string  `form:"sort_by,omitempty" binding:"omitempty,oneof=created_at price distance"`
+	SortOrder string  `form:"sort_order,omitempty" binding:"omitempty,oneof=asc desc"`
 }
 
 // LocationDTO 地理位置DTO
@@ -66,11 +66,11 @@ type LocationDTO struct {
 
 // ScheduleDTO 时间安排DTO
 type ScheduleDTO struct {
-	StartDate     time.Time `json:"start_date" binding:"required"`
-	EndDate       time.Time `json:"end_date" binding:"required"`
-	Duration      int       `json:"duration" binding:"required,min=30,max=480"`
-	Frequency     string    `json:"frequency" binding:"required,oneof=weekly daily monthly once"`
-	PreferredTimes []string `json:"preferred_times" binding:"max=20"`
+	StartDate      time.Time `json:"start_date" binding:"required"`
+	EndDate        time.Time `json:"end_date" binding:"required"`
+	Duration       int       `json:"duration" binding:"required,min=30,max=480"`
+	Frequency      string    `json:"frequency" binding:"required,oneof=weekly daily monthly once"`
+	PreferredTimes []string  `json:"preferred_times" binding:"max=20"`
 }
 
 // PriceDTO 价格DTO
@@ -81,40 +81,40 @@ type PriceDTO struct {
 
 // TaskResponse 任务响应
 type TaskResponse struct {
-	ID              uint            `json:"id"`
-	UserID          uint            `json:"user_id"`
-	TaskType        string          `json:"task_type"`
-	Title           string          `json:"title"`
-	Description     string          `json:"description"`
-	Subject         string          `json:"subject"`
-	Grade           string          `json:"grade"`
-	Location        LocationDTO     `json:"location"`
-	Schedule        ScheduleDTO     `json:"schedule"`
-	Price           PriceDTO        `json:"price"`
-	StudentCount    int             `json:"student_count"`
-	Requirements    string          `json:"requirements"`
-	Status          string          `json:"status"`
+	ID                uint          `json:"id"`
+	UserID            uint          `json:"user_id"`
+	TaskType          string        `json:"task_type"`
+	Title             string        `json:"title"`
+	Description       string        `json:"description"`
+	Subject           string        `json:"subject"`
+	Grade             string        `json:"grade"`
+	Location          LocationDTO   `json:"location"`
+	Schedule          ScheduleDTO   `json:"schedule"`
+	Price             PriceDTO      `json:"price"`
+	StudentCount      int           `json:"student_count"`
+	Requirements      string        `json:"requirements"`
+	Status            string        `json:"status"`
 	ApplicationsCount int           `json:"applications_count"`
-	CreatedAt       time.Time       `json:"created_at"`
-	UpdatedAt       time.Time       `json:"updated_at"`
-	User            *UserResponse   `json:"user,omitempty"`
+	CreatedAt         time.Time     `json:"created_at"`
+	UpdatedAt         time.Time     `json:"updated_at"`
+	User              *UserResponse `json:"user,omitempty"`
 }
 
 // TaskListResponse 任务列表响应
 type TaskListResponse struct {
-	List  []TaskResponse `json:"list"`
-	Total int64          `json:"total"`
-	Page  int            `json:"page"`
-	PageSize int         `json:"pageSize"`
+	List     []TaskResponse `json:"list"`
+	Total    int64          `json:"total"`
+	Page     int            `json:"page"`
+	PageSize int            `json:"pageSize"`
 }
 
 // TaskStatsResponse 任务统计响应
 type TaskStatsResponse struct {
-	TotalTasks         int64   `json:"total_tasks"`
-	ActiveTasks        int64   `json:"active_tasks"`
-	CompletedTasks     int64   `json:"completed_tasks"`
-	ApplicationsReceived int64 `json:"applications_received"`
-	SuccessRate        float64 `json:"success_rate"`
+	TotalTasks           int64   `json:"total_tasks"`
+	ActiveTasks          int64   `json:"active_tasks"`
+	CompletedTasks       int64   `json:"completed_tasks"`
+	ApplicationsReceived int64   `json:"applications_received"`
+	SuccessRate          float64 `json:"success_rate"`
 }
 
 // BatchTaskActionRequest 批量任务操作请求
@@ -126,8 +126,8 @@ type BatchTaskActionRequest struct {
 
 // CreateApplicationRequest 创建申请请求
 type CreateApplicationRequest struct {
-	TaskID    uint    `json:"task_id" binding:"required"`
-	Message   string  `json:"message" binding:"required,min=10,max=1000"`
+	TaskID     uint     `json:"task_id" binding:"required"`
+	Message    string   `json:"message" binding:"required,min=10,max=1000"`
 	PriceOffer *float64 `json:"price_offer,omitempty" binding:"omitempty,min=0,max=10000"`
 }
 
@@ -149,10 +149,10 @@ type ApplicationResponse struct {
 
 // ApplicationListResponse 申请列表响应
 type ApplicationListResponse struct {
-	List  []ApplicationResponse `json:"list"`
-	Total int64               `json:"total"`
-	Page  int                 `json:"page"`
-	PageSize int              `json:"pageSize"`
+	List     []ApplicationResponse `json:"list"`
+	Total    int64                 `json:"total"`
+	Page     int                   `json:"page"`
+	PageSize int                   `json:"pageSize"`
 }
 
 // ApplicationQuery 申请查询参数

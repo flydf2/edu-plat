@@ -40,7 +40,7 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 		if authHeader == "" {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"code":      401,
-				"task":      "未提供认证token",
+				"task":      "未提供认证token-task",
 				"timestamp": time.Now().Format(time.RFC3339),
 			})
 			c.Abort()
@@ -51,7 +51,7 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 		if !strings.HasPrefix(authHeader, "Bearer ") {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"code":      401,
-				"task":      "认证token格式错误",
+				"task":      "认证token格式错误-task",
 				"timestamp": time.Now().Format(time.RFC3339),
 			})
 			c.Abort()
