@@ -164,7 +164,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Calendar, Clock, VideoPlay, Phone, User } from '@element-plus/icons-vue'
 import { interviewAPI } from '@/api/interview'
-import type { Interview } from '@/api/interview'
+import type { Interview, InterviewStatus, MeetingPlatform } from '@/api/interview'
 
 const router = useRouter()
 

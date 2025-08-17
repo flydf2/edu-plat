@@ -278,13 +278,16 @@
 </template>
 
 <script setup lang="ts">
+// 导入语句修复
 import { ref, computed, onMounted, reactive } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { ElUpload, UploadFile } from 'element-plus'
-import { Calendar, Clock, MapPin, FileText, Star, User, DollarSign, BookOpen, Upload } from '@element-plus/icons-vue'
+import { ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElDatePicker, ElTimePicker, ElSlider, ElCheckboxGroup, ElCheckbox, ElRadioGroup, ElRadio, ElButton, ElMessage, ElMessageBox, ElUpload, ElTag, ElProgress, ElIcon } from 'element-plus'
+import type { UploadFile } from 'element-plus'
+import { Map, Document, DollarSign, BookOpen } from '@element-plus/icons-vue'
+import { format } from 'date-fns'
+import { router } from '@/router'
 import { orderAPI } from '@/api/order'
 import type { OrderStatus } from '@/api/order'
+import { requirementAPI } from '@/api/mock/requirement-mock'
 
 // 科目数据
 const subjects = [
@@ -521,20 +524,20 @@ const submitOrder = async () => {
     if (confirmResult === 'confirm') {
       isSubmitting.value = true
 
-      // 准备提交数据
+      // 准备提交数据，匹配CreateOrderParams接口
       const submitData = {
-        ...formData,
-        availableTime: weekDays
-          .filter(day => day.selected)
-          .map(day => ({
-            day: day.value,
-            startTime: day.startTime,
-            endTime: day.endTime
-          }))
+        course_id: 1, // 暂时使用默认值，实际应根据选择的课程获取
+        price: formData.hourlyRate * formData.totalHours,
+        quantity: formData.totalHours,
+        course_name: `${formatSubject(formData.subject)}${formatDifficulty(formData.difficulty)}家教课程`,
+        teacher_name: '待匹配教师', // 暂时使用默认值，实际应根据匹配结果获取
+        payment_method: 'wechat', // 默认微信支付，实际应提供支付方式选择
+        teacher_id: 0 // 暂时使用默认值，实际应根据匹配结果获取
       }
 
       try {
         const response = await orderAPI.createOrder(submitData)
+        // 修复响应类型问题 - 正确处理API响应
         ElMessage.success('订单提交成功！订单编号：' + (response?.data?.orderId || '未知编号'))
         router.push('/student/order-management')
       } catch (error: any) {
@@ -555,20 +558,29 @@ const saveAsDraft = async () => {
 
     // 准备草稿数据
     const draftData = {
-      ...formData,
-      availableTime: weekDays
-        .filter(day => day.selected)
-        .map(day => ({
-          day: day.value,
-          startTime: day.startTime,
-          endTime: day.endTime
-        })),
-      draft: true
+      title: `${formatSubject(formData.subject)}${formatDifficulty(formData.difficulty)}家教需求`,
+      subject: formData.subject,
+      difficulty: formData.difficulty,
+      grade: 'grade_12', // 默认值，实际应根据需求选择
+      totalHours: formData.totalHours,
+      lessonDuration: 60, // 默认值，实际应根据需求选择
+      startDate: formData.startDate,
+      location: '未指定', // 实际应根据教学方式和用户输入设置
+      locationInfo: {},
+      budgetRange: `${formData.hourlyRate}-${formData.hourlyRate}`,
+      teacherGender: formData.teacherGender,
+      teacherExperience: formData.teacherExperience,
+      learningGoals: formData.teachingGoal,
+      difficulties: formData.detailedRequirements,
+      additionalRequirements: `教学方式: ${formatTeachingMethod(formData.teachingMethod)}`,
+      contactName: '学生用户', // 实际应从用户信息中获取
+      contactPhone: '13800138000', // 实际应从用户信息中获取
+      status: 'draft' as const
     }
 
     try {
-      const response = await orderAPI.saveDraft(draftData)
-      ElMessage.success('草稿保存成功！草稿编号：' + (response?.data?.draftId || '未知编号'))
+      const response = await requirementAPI.saveDraft(draftData)
+      ElMessage.success('草稿保存成功！草稿编号：' + response.id)
       router.push('/student/order-management')
     } catch (error: any) {
       ElMessage.error('草稿保存失败：' + (error.message || '未知错误'))

@@ -77,19 +77,96 @@ node scripts/development_status_manager.js [选项] [参数]
 
 1. 页面能够正常运行，没有语法错误
 2. 页面实现了基本的功能逻辑
-3. 页面使用了模拟数据进行完整演示
+3. 页面**必须使用真实的API接口数据**进行完整演示，不再使用模拟数据
 4. 页面布局和样式符合项目要求
 5. 代码结构清晰，有适当的注释
 
-## 8. 注意事项
+## 8. API接口使用规范
+
+### 8.1 基本API调用流程
+
+1. **导入API模块**：从 `@/api/` 目录导入所需的API服务模块
+2. **调用API函数**：使用导入的API函数进行数据请求
+3. **处理响应数据**：根据API返回的数据更新页面状态
+4. **错误处理**：妥善处理API调用过程中可能出现的错误
+
+### 8.2 API模块结构
+
+项目中的API模块采用统一的结构：
+
+- 每个功能领域有独立的API模块文件（如 `order.ts`, `user.ts`, `course.ts` 等）
+- 每个API模块导出：
+  - 相关数据接口定义
+  - API请求函数
+  - 状态枚举（如适用）
+
+### 8.3 API调用示例
+
+```javascript
+// 导入API模块
+import { getUserList } from '@/api/user'
+
+// 在组件中调用API
+const fetchUsers = async () => {
+  try {
+    // 显示加载状态
+    loading.value = true
+    
+    // 调用API获取数据
+    const res = await getUserList({
+      page: 1,
+      pageSize: 10,
+      keyword: searchKeyword.value
+    })
+    
+    // 处理响应数据
+    users.value = res.data.list
+    total.value = res.data.total
+  } catch (error) {
+    // 错误处理
+    console.error('获取用户列表失败:', error)
+  } finally {
+    // 隐藏加载状态
+    loading.value = false
+  }
+}
+
+// 组件挂载时调用API
+onMounted(() => {
+  fetchUsers()
+})
+```
+
+### 8.4 统一请求处理
+
+项目使用 `@/utils/request.ts` 提供的统一请求工具进行API调用，该工具包含：
+
+- 请求和响应拦截器
+- Token认证处理
+- 错误处理机制
+- 请求超时和重试配置
+
+### 8.5 API接口文档
+
+API接口的详细信息可在 `docs/todo-api/` 目录下的文档中查看：
+
+- `common-api.md` - 公共功能API
+- `course-management-api.md` - 课程管理API
+- `order-management-api.md` - 订单管理API
+- `user-management-api.md` - 用户管理API
+
+## 9. 注意事项
 
 - 请在开始开发前先使用工具锁定页面，避免多AI同时开发同一页面
 - 请定期更新开发进度，以便其他开发者了解项目状态
 - 开发完成后，请及时标记页面为完成状态
 - 如果需要放弃开发某页面，请释放该页面，以便其他AI编辑器可以继续开发
 - 所有修改记录会自动保存在 `development_status_report.md` 文件中
+- **开发时必须使用真实API接口数据，禁止使用模拟数据**
+- 确保API调用有完善的错误处理机制
+- 合理使用加载状态提示，提升用户体验
 
-## 9. 自定义开发AI标识
+## 10. 自定义开发AI标识
 
 如果你需要自定义开发AI标识，可以修改 `development_status_manager.js` 文件中的以下行：
 
@@ -100,7 +177,7 @@ const DEVELOPING_AI = 'AI-Developer-Trae';
 
 将 `'AI-Developer-Trae'` 替换为你想要的标识名称。
 
-## 10. 示例场景
+## 11. 示例场景
 
 ### 场景1：选择并开始开发一个页面
 
@@ -112,7 +189,7 @@ node scripts/development_status_manager.js 1
 node scripts/development_status_manager.js 2 3
 
 # 开始开发 src/views/student/Checkin.vue
-# ... 开发过程 ...
+# ... 开发过程（使用真实API接口）...
 
 # 更新完成率为50%
 node scripts/development_status_manager.js 4 1 50

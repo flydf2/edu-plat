@@ -185,10 +185,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox, ElForm, ElFormItem } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { requirementAPI } from '@/api/requirement'
+import type { Requirement, RequirementStatus, LocationInfo } from '@/api/requirement'
 import type { FormInstance, FormRules } from 'element-plus'
 
 const router = useRouter()
@@ -198,7 +199,7 @@ const submitting = ref(false)
 const formRef = ref<FormInstance>()
 
 // 表单数据
-const form = ref({
+const form = ref<Partial<Requirement>>({
   title: '',
   subject: '',
   difficulty: 'intermediate',
@@ -207,7 +208,7 @@ const form = ref({
   lessonDuration: 60,
   startDate: '',
   location: '',
-  locationInfo: null as any,
+  locationInfo: null as LocationInfo | null,
   budgetRange: '100-150',
   teacherGender: 'any',
   teacherExperience: 'any',
@@ -216,7 +217,7 @@ const form = ref({
   additionalRequirements: '',
   contactName: '',
   contactPhone: '',
-  status: 'active'
+  status: RequirementStatus.ACTIVE
 })
 
 // 表单验证规则
@@ -291,7 +292,13 @@ const handleSubmit = async () => {
     submitting.value = true
     
     // 提交需求
-    await requirementAPI.createRequirement(form.value)
+    const data = {
+      ...form.value,
+      user_id: 1, // 实际应用中应从用户登录信息中获取
+      status: RequirementStatus.ACTIVE
+    } as Requirement
+    
+    await requirementAPI.createRequirement(data)
     
     ElMessage.success('需求发布成功！我们将为您匹配合适的教师。')
     
@@ -312,10 +319,13 @@ const handleSubmit = async () => {
 const handleSaveDraft = async () => {
   try {
     // 保存为草稿
-    await requirementAPI.saveDraft({
+    const data = {
       ...form.value,
-      status: 'draft'
-    })
+      user_id: 1, // 实际应用中应从用户登录信息中获取
+      status: RequirementStatus.DRAFT
+    } as Requirement
+    
+    await requirementAPI.saveDraft(data)
     
     ElMessage.success('草稿保存成功')
     

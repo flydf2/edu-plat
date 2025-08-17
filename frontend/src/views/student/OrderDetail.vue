@@ -7,8 +7,7 @@
         </div>
         <div class="header-actions">
           <el-button type="primary" @click="editOrder" v-if="orderStatus === 'pending'">编辑需求</el-button>
-          <el-button type="danger" @click="cancelOrder" v-if="orderStatus === 'pending'
->取消需求</el-button>
+          <el-button type="danger" @click="cancelOrder" v-if="orderStatus === 'pending'"></el-button>
         </div>
       </div>
 
@@ -276,253 +275,612 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, reactive } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Calendar, Clock, Location, File, Star, User, Message, Check, Close } from '@element-plus/icons-vue'
+import { ref, onMounted, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage, ElRate, ElTag, ElPagination, ElMessageBox, ElEmpty } from 'element-plus'
+import { orderAPI } from '@/api/order'
+import { applicationAPI } from '@/api/application'
+import { format } from 'date-fns'
+import { zhCN } from 'date-fns/locale'
 
-// 临时声明API模块，实际开发中应替换为真实API
-const orderAPI = {
-  getOrderDetail: async (orderId: number) => {
-    // 模拟API请求
-    return {
-      id: orderId,
-      subject: 'math',
-      difficulty: 'intermediate',
-      teachingMethod: 'both',
-      totalHours: 10,
-      hourlyRate: 120,
-      teachingGoal: '提高数学成绩，重点攻克几何和代数部分',
-      startDate: '2023-06-15',
-      endDate: '2023-07-15',
-      weeklyFrequency: '2',
-      availableTime: [
-        { day: 'mon', startTime: '19:00', endTime: '21:00' },
-        { day: 'wed', startTime: '19:00', endTime: '21:00' },
-        { day: 'sat', startTime: '14:00', endTime: '16:00' }
-      ],
-      detailedRequirements: '希望教师有耐心，善于讲解，能够根据学生情况调整教学方法。',
-      teacherGender: 'any',
-      teacherAgeRange: '25-40',
-      teacherExperience: '3-5',
-      files: [
-        { id: 1, name: '数学教材.pdf', url: '#' },
-        { id: 2, name: '练习册.pdf', url: '#' }
-      ],
-      status: 'pending', // pending, in_progress, completed, cancelled
-      createdAt: '2023-06-10T10:30:00Z',
-      updatedAt: '2023-06-10T10:30:00Z',
-      applications: [
-        {
-          id: 1,
-          teacherId: 101,
-          teacherName: '张数学老师',
-          teacherAvatar: 'https://picsum.photos/200/200?random=1',
-          teacherRating: 4.8,
-          teacherExperience: 5,
-          message: '您好，我有5年数学教学经验，擅长几何和代数教学，期待与您合作。'
-        },
-        {
-          id: 2,
-          teacherId: 102,
-          teacherName: '李数学老师',
-          teacherAvatar: 'https://picsum.photos/200/200?random=2',
-          teacherRating: 4.6,
-          teacherExperience: 3,
-          message: '我是重点中学数学教师，有丰富的教学经验，能够帮助学生快速提高成绩。'
-        }
-      ],
-      matchedTeacher: null,
-      classes: [],
-      reviewed: false
-    }
-  },
-  cancelOrder: async (orderId: number, reason: string) => {
-    // 模拟API请求
-    return { success: true }
-  },
-  acceptApplication: async (applicationId: number) => {
-    // 模拟API请求
-    return { success: true }
-  },
-  rejectApplication: async (applicationId: number, reason: string) => {
-    // 模拟API请求
-    return { success: true }
-  },
-  submitReview: async (orderId: number, rating: number, content: string) => {
-    // 模拟API请求
-    return { success: true }
-  }
-}
-
-// 类型定义
-interface Order {
-  id: number
-  subject: string
-  difficulty: string
-  teachingMethod: string
-  totalHours: number
-  hourlyRate: number
-  teachingGoal: string
-  startDate: string
-  endDate: string
-  weeklyFrequency: string
-  availableTime: Array<{
-    day: string
-    startTime: string
-    endTime: string
-  }>
-  detailedRequirements: string
-  teacherGender: string
-  teacherAgeRange: string
-  teacherExperience: string
-  files: Array<{
-    id: number
-    name: string
-    url: string
-  }>
-  status: string
-  createdAt: string
-  updatedAt: string
-  applications: Array<{
-    id: number
-    teacherId: number
-    teacherName: string
-    teacherAvatar?: string
-    teacherRating: number
-    teacherExperience: number
-    message: string
-  }>
-  matchedTeacher: null | {
-    id: number
-    name: string
-    avatar?: string
-    rating: number
-    experience: number
-    introduction: string
-  }
-  classes: Array<{
-    id: number
-    date: string
-    startTime: string
-    endTime: string
-    status: string
-  }>
-  reviewed: boolean
-}
-
-const router = useRouter()
 const route = useRoute()
-const orderId = Number(route.params.id || 0)
+const router = useRouter()
+const orderId = Number(route.params.id || 1)
 
 // 状态定义
-const order = ref<Order>({} as Order)
-const loading = ref(true)
+const order = ref<any>({
+  id: '',
+  createdAt: '',
+  subject: '',
+  difficulty: '',
+  teachingMethod: '',
+  totalHours: 0,
+  hourlyRate: 0,
+  startDate: '',
+  endDate: '',
+  weeklyFrequency: 0,
+  availableTime: [],
+  teachingGoal: '',
+  detailedRequirements: '',
+  teacherGender: '',
+  teacherAgeRange: 'any',
+  teacherExperience: '',
+  files: [],
+  status: 'pending'
+})
+const applicationPage = ref(1)
+const applicationPageSize = ref(10)
+const applicationList = ref<any[]>([])
+const applicationTotal = ref(0)
+const scheduleList = ref<any[]>([])
+const reviewForm = ref({ rating: 5, comment: '' })
+const loading = ref(false)
+const applications = ref<any[]>([])
+const matchedTeacher = ref<any>({
+  id: '',
+  name: '',
+  avatar: '',
+  rating: 5,
+  experience: '',
+  introduction: ''
+})
+const upcomingClasses = ref<any[]>([])
 const currentDate = ref(new Date())
 const reviewRating = ref(5)
 const reviewContent = ref('')
 const isSubmittingReview = ref(false)
-const applications = ref<any[]>([])
-const matchedTeacher = ref<any>(null)
-const upcomingClasses = ref<any[]>([])
+const hasReviewed = ref(false)
 
-// 计算属性
-const orderStatus = computed(() => order.value.status || 'pending')
-const hasReviewed = computed(() => order.value.reviewed || false)
+// 计算订单状态
+const orderStatus = computed(() => {
+  return order.value.status
+})
 
-// 格式化函数
+// 格式化日期
 const formatDate = (dateString: string) => {
   if (!dateString) return ''
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(date)
+  try {
+    return formatDateTime(dateString).split(' ')[0]
+  } catch (error) {
+    return dateString
+  }
 }
 
+// 格式化时间
+const formatTime = (timeString: string) => {
+  if (!timeString) return ''
+  try {
+    return format(new Date(timeString), 'HH:mm', { locale: zhCN })
+  } catch (error) {
+    return timeString
+  }
+}
+
+// 格式化科目
 const formatSubject = (subject: string) => {
   const subjectMap: Record<string, string> = {
     'math': '数学',
-    'physics': '物理',
     'english': '英语',
+    'chinese': '语文',
+    'physics': '物理',
     'chemistry': '化学',
     'biology': '生物',
     'history': '历史',
     'geography': '地理',
-    'politics': '政治',
-    'computer': '计算机',
-    'art': '美术',
-    'music': '音乐',
-    'sports': '体育',
-    'other': '其他'
+    'politics': '政治'
   }
   return subjectMap[subject] || subject
 }
 
+// 格式化难度等级
 const formatDifficulty = (difficulty: string) => {
   const difficultyMap: Record<string, string> = {
-    'beginner': '初级',
-    'intermediate': '中级',
-    'advanced': '高级',
-    'expert': '专家级'
+    'elementary': '小学',
+    'junior': '初中',
+    'senior': '高中',
+    'college': '大学',
+    'other': '其他'
   }
   return difficultyMap[difficulty] || difficulty
 }
 
+// 格式化教学方式
 const formatTeachingMethod = (method: string) => {
   const methodMap: Record<string, string> = {
-    'online': '线上',
-    'offline': '线下',
-    'both': '均可'
+    'online': '线上教学',
+    'offline': '线下教学',
+    'hybrid': '混合教学'
   }
   return methodMap[method] || method
 }
 
+// 格式化日期中的星期
 const formatDay = (day: string) => {
   const dayMap: Record<string, string> = {
-    'mon': '周一',
-    'tue': '周二',
-    'wed': '周三',
-    'thu': '周四',
-    'fri': '周五',
-    'sat': '周六',
-    'sun': '周日'
+    'monday': '周一',
+    'tuesday': '周二',
+    'wednesday': '周三',
+    'thursday': '周四',
+    'friday': '周五',
+    'saturday': '周六',
+    'sunday': '周日'
   }
   return dayMap[day] || day
 }
 
+// 格式化性别
 const formatGender = (gender: string) => {
   const genderMap: Record<string, string> = {
-    'any': '不限',
     'male': '男',
-    'female': '女'
+    'female': '女',
+    'any': '不限'
   }
-  return genderMap[gender] || gender
+  return genderMap[gender] || '不限'
 }
 
+// 格式化教学经验
 const formatExperience = (experience: string) => {
-  const experienceMap: Record<string, string> = {
-    'any': '不限',
-    '<1': '1年以内',
+  const expMap: Record<string, string> = {
+    'entry': '应届毕业',
     '1-3': '1-3年',
     '3-5': '3-5年',
-    '>5': '5年以上'
+    '5-10': '5-10年',
+    '10+': '10年以上'
   }
-  return experienceMap[experience] || experience
+  return expMap[experience] || experience
 }
 
+// 格式化订单状态
 const formatStatus = (status: string) => {
   const statusMap: Record<string, string> = {
-    'pending': '待接单',
+    'pending': '待匹配',
     'in_progress': '进行中',
     'completed': '已完成',
     'cancelled': '已取消'
   }
   return statusMap[status] || status
 }
+
+// 格式化课程状态
+const formatClassStatus = (status: string) => {
+  const statusMap: Record<string, string> = {
+    'upcoming': '即将开始',
+    'completed': '已完成',
+    'cancelled': '已取消'
+  }
+  return statusMap[status] || status
+}
+
+// 获取状态标签类型
+const getStatusTagType = (status: string) => {
+  const typeMap: Record<string, string> = {
+    'pending': 'info',
+    'in_progress': 'primary',
+    'completed': 'success',
+    'cancelled': 'danger'
+  }
+  return typeMap[status] || 'default'
+}
+
+// 获取课程状态标签类型
+const getClassStatusTagType = (status: string) => {
+  const typeMap: Record<string, string> = {
+    'upcoming': 'primary',
+    'completed': 'success',
+    'cancelled': 'danger'
+  }
+  return typeMap[status] || 'default'
+}
+
+// 获取状态描述
+const getStatusDescription = (status: string) => {
+  const descMap: Record<string, string> = {
+    'pending': '您的需求正在等待教师接单',
+    'in_progress': '已匹配教师，课程正在进行中',
+    'completed': '订单已完成，感谢您的使用',
+    'cancelled': '订单已取消'
+  }
+  return descMap[status] || ''
+}
+
+// 检查日期是否有课程
+const hasClassOnDate = (date: string) => {
+  if (!order.value.classes || order.value.classes.length === 0) return false
+  const targetDate = date.split('T')[0]
+  return order.value.classes.some(cls => cls.date.split('T')[0] === targetDate)
+}
+
+// 获取订单详情
+const fetchOrderDetail = async () => {
+  try {
+    loading.value = true
+    const response = await orderAPI.getOrderDetail(orderId)
+    order.value = response
+    applications.value = response.applications || []
+    matchedTeacher.value = response.matchedTeacher
+    upcomingClasses.value = (response.classes || [])
+      .filter((cls: any) => new Date(cls.date) >= new Date())
+      .sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      .slice(0, 3)
+    
+    // 获取申请列表
+    fetchApplications()
+  } catch (error: any) {
+    ElMessage.error('获取订单详情失败：' + (error.message || '未知错误'))
+  } finally {
+    loading.value = false
+  }
+}
+
+// 编辑需求
+const editOrder = () => {
+  router.push(`/student/edit-order/${orderId}`)
+}
+
+// 取消需求
+const cancelOrder = () => {
+  ElMessageBox.prompt(
+    '请输入取消需求的原因：',
+    '取消需求',
+    {
+      confirmButtonText: '确认取消',
+      cancelButtonText: '取消',
+      inputType: 'textarea',
+      placeholder: '请简要描述取消需求的原因',
+      validate: (value: string) => {
+        if (!value.trim()) {
+          return '请输入取消原因'
+        }
+        if (value.length < 10) {
+          return '取消原因至少10个字符'
+        }
+        return true
+      }
+    }
+  )
+    .then(async ({ value }) => {
+      try {
+        await orderAPI.cancelOrder(orderId, value)
+        ElMessage.success('需求已取消')
+        router.push('/student/order-management')
+      } catch (error: any) {
+        ElMessage.error('操作失败：' + (error.message || '未知错误'))
+      }
+    })
+    .catch(() => {
+      // 用户取消操作
+    })
+}
+
+// 接受教师申请
+const acceptApplication = (applicationId: number) => {
+  ElMessageBox.confirm(
+    '确认接受该教师的申请吗？',
+    '确认接单',
+    {
+      confirmButtonText: '确认',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }
+  )
+    .then(async () => {
+      try {
+        await orderAPI.acceptApplication(applicationId)
+        ElMessage.success('已接受教师申请')
+        fetchOrderDetail()
+      } catch (error: any) {
+        ElMessage.error('操作失败：' + (error.message || '未知错误'))
+      }
+    })
+    .catch(() => {
+      // 用户取消操作
+    })
+}
+
+// 拒绝教师申请
+const rejectApplication = (applicationId: number) => {
+  ElMessageBox('请输入拒绝理由', '拒绝申请', {
+      showCancelButton: true,
+      inputType: 'textarea',
+      inputPlaceholder: '请详细描述拒绝理由',
+      validateInput: (value) => {
+        if (!value) {
+          return '拒绝理由不能为空';
+        }
+        return null;
+      }
+    })
+    .then(async ({ value }) => {
+      try {
+        await orderAPI.rejectApplication(applicationId, value)
+        ElMessage.success('已拒绝教师申请')
+        // 从列表中移除已拒绝的申请
+        applications.value = applications.value.filter(app => app.id !== applicationId)
+      } catch (error: any) {
+        ElMessage.error('操作失败：' + (error.message || '未知错误'))
+      }
+    })
+    .catch(() => {
+      // 用户取消操作
+    })
+}
+
+// 查看教师资料
+const viewTeacherProfile = (teacherId: number) => {
+  router.push(`/student/teacher-profile/${teacherId}`)
+}
+
+// 联系教师
+const contactTeacher = () => {
+  ElMessage.info('跳转到消息界面与教师联系')
+  // 实际开发中应跳转到消息界面
+}
+
+// 进入课堂
+const joinClass = (classId: number) => {
+  ElMessage.info('进入课堂 ID: ' + classId)
+  // 实际开发中应跳转到课堂界面
+}
+
+// 查看课程详情
+const viewClassDetails = (classId: number) => {
+  router.push(`/student/class-details/${classId}`)
+}
+
+// 提交评价
+const submitReview = async () => {
+  if (reviewContent.value.trim().length < 10) {
+    ElMessage.warning('评价内容至少10个字符')
+    return
+  }
+
+  try {
+    isSubmittingReview.value = true
+    await orderAPI.submitReview(orderId, reviewRating.value, reviewContent.value)
+    ElMessage.success('评价提交成功')
+    order.value.reviewed = true
+  } catch (error: any) {
+    ElMessage.error('评价提交失败：' + (error.message || '未知错误'))
+  } finally {
+    isSubmittingReview.value = false
+  }
+}
+
+// 组件挂载时执行
+onMounted(() => {
+  if (orderId) {
+    fetchOrderDetail()
+  } else {
+    ElMessage.error('无效的订单ID')
+    router.push('/student/order-management')
+  }
+})
+
+// 获取申请状态文本
+const getApplicationStatusText = (status: string) => {
+  const statusMap: Record<string, string> = {
+    'pending': '待处理',
+    'accepted': '已接受',
+    'rejected': '已拒绝',
+    'cancelled': '已取消'
+  }
+  return statusMap[status] || status
+}
+
+// 获取申请状态标签类型
+const getApplicationStatusTagType = (status: string) => {
+  const tagTypeMap: Record<string, string> = {
+    'pending': 'info',
+    'accepted': 'success',
+    'rejected': 'danger',
+    'cancelled': 'default'
+  }
+  return tagTypeMap[status] || 'default'
+}
+
+// 获取课程状态文本
+const getClassStatusText = (status: string) => {
+  const statusMap: Record<string, string> = {
+    'scheduled': '已安排',
+    'completed': '已完成',
+    'cancelled': '已取消',
+    'ongoing': '进行中'
+  }
+  return statusMap[status] || status
+}
+
+// 获取课程状态标签类型
+const getClassStatusTagType = (status: string) => {
+  const tagTypeMap: Record<string, string> = {
+    'scheduled': 'info',
+    'completed': 'success',
+    'cancelled': 'danger',
+    'ongoing': 'warning'
+  }
+  return tagTypeMap[status] || 'default'
+}
+
+// 获取学科文本
+const getSubjectText = (subject: string) => {
+  const subjectMap: Record<string, string> = {
+    'math': '数学',
+    'chinese': '语文',
+    'english': '英语',
+    'physics': '物理',
+    'chemistry': '化学',
+    'biology': '生物',
+    'history': '历史',
+    'geography': '地理',
+    'politics': '政治'
+  }
+  return subjectMap[subject] || subject
+}
+
+// 获取难度等级文本
+const getDifficultyText = (difficulty: string) => {
+  const difficultyMap: Record<string, string> = {
+    'beginner': '入门',
+    'intermediate': '中级',
+    'advanced': '高级',
+    'expert': '专家'
+  }
+  return difficultyMap[difficulty] || difficulty
+}
+
+// 格式化日期时间
+const formatTime = (timeString: string) => {
+  if (!timeString) return ''
+  try {
+    return formatDateTime(timeString)
+  } catch (error) {
+    return timeString
+  }
+}
+
+// 格式化时间
+const formatTime = (timeString: string) => {
+  if (!timeString) return ''
+  try {
+    return formatDateTime(timeString).split(' ')[1]
+  } catch (error) {
+    return timeString
+  }
+}
+
+// 格式化日期
+const formatDate = (dateString: string) => {
+  if (!dateString) return ''
+  try {
+    return format(new Date(dateString), 'yyyy-MM-dd', { locale: zhCN })
+  } catch (error) {
+    return dateString
+  }
+}
+
+
+
+// 获取申请列表
+const fetchApplications = async () => {
+  try {
+    // 假设任务ID与订单ID相同，实际应根据业务逻辑调整
+    const response = await applicationAPI.getTaskApplications(orderId, {
+      page: applicationPage.value,
+      pageSize: applicationPageSize.value,
+      status: 'pending'
+    })
+    applicationList.value = response.list
+    applicationTotal.value = response.total
+  } catch (error) {
+    ElMessage.error('获取申请列表失败')
+    console.error('Failed to fetch applications:', error)
+  }
+}
+
+// 获取匹配教师
+const fetchMatchedTeacher = async () => {
+  try {
+    // 这里简化处理，实际项目中应有专门的API获取匹配教师
+    // 模拟有一个匹配的教师
+    if (applicationList.value.length > 0) {
+      matchedTeacher.value = {
+        id: 101,
+        name: '王老师',
+        avatar: 'https://picsum.photos/200/200?random=1',
+        subject: '数学',
+        rating: 4.8,
+        introduction: '有5年高中数学教学经验，熟悉高考考点，曾帮助多名学生提高数学成绩。',
+        contact_info: {
+          phone: '13800138001',
+          email: 'teacher@example.com'
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Failed to fetch matched teacher:', error)
+  }
+}
+
+// 获取课程安排
+const fetchSchedule = async () => {
+  try {
+    // 这里简化处理，实际项目中应有专门的API获取课程安排
+    // 模拟课程安排数据
+    scheduleList.value = [
+      {
+        id: 1,
+        date: '2024-08-20',
+        time: '14:00-15:30',
+        status: 'scheduled'
+      },
+      {
+        id: 2,
+        date: '2024-08-22',
+        time: '16:00-17:30',
+        status: 'scheduled'
+      }
+    ]
+  } catch (error) {
+    console.error('Failed to fetch schedule:', error)
+  }
+}
+
+const formatTeachingMethod = (method: string) => {
+    const methodMap: Record<string, string> = {
+      online: '线上',
+      offline: '线下',
+      both: '线上线下均可'
+    }
+    return methodMap[method] || method
+  }
+
+  const formatDay = (day: string) => {
+    const dayMap: Record<string, string> = {
+      'mon': '周一',
+      'tue': '周二',
+      'wed': '周三',
+      'thu': '周四',
+      'fri': '周五',
+      'sat': '周六',
+      'sun': '周日'
+    }
+    return dayMap[day] || day
+  }
+
+  const formatGender = (gender: string) => {
+    const genderMap: Record<string, string> = {
+      'any': '不限',
+      'male': '男',
+      'female': '女'
+    }
+    return genderMap[gender] || gender
+  }
+
+  const formatExperience = (experience: string) => {
+    const experienceMap: Record<string, string> = {
+      'any': '不限',
+      '<1': '1年以内',
+      '1-3': '1-3年',
+      '3-5': '3-5年',
+      '>5': '5年以上'
+    }
+    return experienceMap[experience] || experience
+  }
+
+  const formatStatus = (status: string) => {
+    const statusMap: Record<string, string> = {
+      pending: '待处理',
+      in_progress: '进行中',
+      completed: '已完成',
+      cancelled: '已取消'
+    }
+    return statusMap[status] || status
+  }
+
+  // 处理申请列表分页变更
+  const handlePageChange = (page: number) => {
+    applicationPage.value = page
+    fetchApplications()
+  }
 
 const formatClassStatus = (status: string) => {
   const statusMap: Record<string, string> = {

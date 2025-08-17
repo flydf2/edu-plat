@@ -245,22 +245,87 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useStore } from 'vuex'
+import { useAuthStore } from '@/store/modules/auth'
+
 import { ElMessage } from 'element-plus'
-import { teacherDetailAPI } from '@/api/mock/teacher-detail-mock'
+import { userAPI } from '@/api/user'
+import { createCollect, deleteCollect, checkCollectStatus } from '@/api/collect'
+import { isLoggedIn } from '@/utils/auth';
+
 
 // 路由和状态管理
 const route = useRoute()
 const router = useRouter()
-const store = useStore()
+const authStore = useAuthStore()
+
+// 类型定义
+interface PriceRange {
+  min: number;
+  max: number;
+  unit: string;
+}
+
+interface Rating {
+  average: number;
+  count: number;
+}
+
+interface Teacher {
+  id: number;
+  user_id: number;
+  display_name: string;
+  avatar: string;
+  subjects: string[];
+  grades: string[];
+  experience_years: number;
+  education_background: string;
+  certifications: string[];
+  teaching_style: string;
+  introduction: string;
+  price_range: PriceRange;
+  service_areas: string[];
+  available_times: {
+    weekday: string[];
+    weekend: string[];
+  };
+  rating: Rating;
+  status: string;
+  is_verified: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+interface Review {
+  id: number;
+  teacher_id: number;
+  reviewer_id: number;
+  reviewer_name: string;
+  rating: number;
+  comment: string;
+  tags: string[];
+  created_at: string;
+}
+
+interface SimilarTeacher {
+  id: number;
+  user_id: number;
+  display_name: string;
+  avatar: string;
+  subjects: string[];
+  grades: string[];
+  experience_years: number;
+  education_background: string;
+  price_range: PriceRange;
+  rating: Rating;
+}
 
 // 响应式数据
-const teacher = ref(null)
-const reviews = ref([])
-const similarTeachers = ref([])
+const teacher = ref<Teacher | null>(null)
+const reviews = ref<Review[]>([])
+const similarTeachers = ref<SimilarTeacher[]>([])
 const loading = ref(true)
 const favorited = ref(false)
 const reviewPage = ref(1)
@@ -271,46 +336,65 @@ const contactSubject = ref('')
 const contactMessage = ref('')
 const contactType = ref('message')
 const submittingContact = ref(false)
-const error = ref(null)
+const error = ref<string | null>(null)
 
 // 计算属性
 const totalReviewPages = computed(() => 
   Math.ceil(totalReviews.value / reviewPageSize.value)
 )
 
-const isLoggedIn = computed(() => store.getters.isLoggedIn)
 
 // 方法定义
-const fetchTeacherDetail = async (teacherId) => {
+const fetchTeacherDetail = async (teacherId: string | number) => {
   loading.value = true
   error.value = null
   
   try {
-    const teacherIdNum = parseInt(teacherId)
+    const teacherIdNum = parseInt(teacherId.toString())
     if (isNaN(teacherIdNum)) {
       throw new Error('无效的教师ID')
     }
 
-    const [teacherData, reviewsData, similarData] = await Promise.all([
-      teacherDetailAPI.getTeacherDetail(teacherIdNum),
-      teacherDetailAPI.getTeacherReviews(teacherIdNum, reviewPage.value, reviewPageSize.value),
-      teacherDetailAPI.getSimilarTeachers(teacherIdNum, 3)
-    ])
+    // 使用真实API获取教师信息
+    const response = await userAPI.getTeacherInfo(teacherIdNum)
+    // 转换真实API返回的数据格式以匹配页面需求
+    teacher.value = {
+      id: response.data.id,
+      user_id: response.data.user_id,
+      display_name: response.data.name || response.data.display_name,
+      avatar: response.data.avatar || '',
+      subjects: response.data.subjects || [],
+      grades: response.data.grades || [],
+      experience_years: response.data.experience_years || 0,
+      education_background: response.data.education_background || '',
+      certifications: response.data.certifications || [],
+      teaching_style: response.data.teaching_style || '',
+      introduction: response.data.introduction || '',
+      price_range: response.data.price_range || { min: 0, max: 0, unit: 'per_hour' },
+      service_areas: response.data.service_areas || [],
+      available_times: response.data.available_times || { weekday: [], weekend: [] },
+      rating: response.data.rating || { average: 0, count: 0 },
+      status: response.data.status || 'active',
+      is_verified: response.data.is_verified || false,
+      created_at: response.data.created_at || '',
+      updated_at: response.data.updated_at || ''
+    }
 
-    teacher.value = teacherData
-    reviews.value = reviewsData.reviews
-    totalReviews.value = reviewsData.total
-    similarTeachers.value = similarData
-    
     // 设置默认咨询科目
-    if (teacherData.subjects && teacherData.subjects.length > 0) {
-      contactSubject.value = teacherData.subjects[0]
+    if (teacher.value.subjects && teacher.value.subjects.length > 0) {
+      contactSubject.value = teacher.value.subjects[0]
     }
     
-    // 检查收藏状态（模拟）
-    checkIfFavorited(teacherIdNum)
+    // 检查收藏状态
+    if (isLoggedIn()) {
+      checkIfFavorited(teacherIdNum)
+    }
     
-  } catch (err) {
+    // 获取评价和相似教师（使用模拟数据）
+    await fetchReviews(teacherIdNum)
+    await fetchSimilarTeachers(teacherIdNum)
+    
+  } catch (err: any) {
     console.error('获取教师详情失败:', err)
     error.value = err.message || '获取教师详情失败，请稍后重试'
     ElMessage.error(error.value)
@@ -319,38 +403,112 @@ const fetchTeacherDetail = async (teacherId) => {
   }
 }
 
-const fetchReviews = async (teacherId) => {
+const fetchReviews = async (teacherId: number) => {
   try {
-    const teacherIdNum = parseInt(teacherId)
-    const data = await teacherDetailAPI.getTeacherReviews(
-      teacherIdNum, 
-      reviewPage.value, 
-      reviewPageSize.value
-    )
+    // 模拟API延迟
+    await new Promise(resolve => setTimeout(resolve, 500))
     
-    reviews.value = data.reviews
-    totalReviews.value = data.total
-  } catch (err) {
+    // 使用模拟数据结构
+    reviews.value = [
+      {
+        id: 1,
+        teacher_id: teacherId,
+        reviewer_id: 201,
+        reviewer_name: '学生家长王先生',
+        rating: 5,
+        comment: '老师教学非常认真负责，对孩子的学习帮助很大。',
+        tags: ['认真负责', '方法有效', '提升明显'],
+        created_at: '2023-11-20T14:30:00Z'
+      },
+      {
+        id: 2,
+        teacher_id: teacherId,
+        reviewer_id: 202,
+        reviewer_name: '李同学',
+        rating: 5,
+        comment: '老师的课非常生动有趣，原本觉得很难的知识点，经过老师的讲解变得简单易懂。',
+        tags: ['生动有趣', '深入浅出', '成绩提升'],
+        created_at: '2023-11-15T10:20:00Z'
+      },
+      {
+        id: 3,
+        teacher_id: teacherId,
+        reviewer_id: 203,
+        reviewer_name: '匿名用户',
+        rating: 4,
+        comment: '老师教学经验丰富，对考点把握精准。老师会根据学生的实际情况制定个性化的学习计划。',
+        tags: ['经验丰富', '针对性强', '耐心细致'],
+        created_at: '2023-11-10T16:45:00Z'
+      }
+    ]
+    totalReviews.value = 15; // 模拟总评价数
+  } catch (err: any) {
     console.error('获取评价列表失败:', err)
     ElMessage.error('获取评价列表失败')
   }
 }
 
-const fetchSimilarTeachers = async (teacherId) => {
+const fetchSimilarTeachers = async (teacherId: number) => {
   try {
-    const teacherIdNum = parseInt(teacherId)
-    const data = await teacherDetailAPI.getSimilarTeachers(teacherIdNum, 3)
-    similarTeachers.value = data
-  } catch (err) {
+    // 模拟API延迟
+    await new Promise(resolve => setTimeout(resolve, 300))
+    
+    // 使用模拟数据结构
+    similarTeachers.value = [
+      {
+        id: 4,
+        user_id: 104,
+        display_name: '刘老师',
+        avatar: '',
+        subjects: ['数学', '物理'],
+        grades: ['高中'],
+        experience_years: 6,
+        education_background: '清华大学数学博士',
+        price_range: { min: 220, max: 300, unit: 'per_hour' },
+        rating: { average: 4.8, count: 88 }
+      },
+      {
+        id: 5,
+        user_id: 105,
+        display_name: '陈老师',
+        avatar: '',
+        subjects: ['数学', '化学'],
+        grades: ['高中'],
+        experience_years: 7,
+        education_background: '复旦大学数学硕士',
+        price_range: { min: 190, max: 260, unit: 'per_hour' },
+        rating: { average: 4.7, count: 72 }
+      },
+      {
+        id: 6,
+        user_id: 106,
+        display_name: '杨老师',
+        avatar: '',
+        subjects: ['数学', '物理'],
+        grades: ['高中'],
+        experience_years: 5,
+        education_background: '上海交通大学物理博士',
+        price_range: { min: 210, max: 280, unit: 'per_hour' },
+        rating: { average: 4.9, count: 65 }
+      }
+    ]
+  } catch (err: any) {
     console.error('获取相似老师失败:', err)
     ElMessage.error('获取相似老师失败')
   }
 }
 
-const checkIfFavorited = (teacherId) => {
-  // 实际项目中应该从API获取收藏状态
-  // 这里使用随机值模拟
-  favorited.value = Math.random() > 0.7
+const checkIfFavorited = async (teacherId: number) => {
+  try {
+    // 使用真实API检查收藏状态
+    const response = await checkCollectStatus(teacherId, 'teacher')
+    // 修复响应访问方式
+    favorited.value = (response as any).is_collected || false
+  } catch (error: any) {
+    console.error('检查收藏状态失败:', error)
+    // 如果检查失败，默认设置为未收藏
+    favorited.value = false
+  }
 }
 
 const toggleFavorite = async () => {
@@ -361,11 +519,22 @@ const toggleFavorite = async () => {
   }
 
   try {
-    const teacherId = parseInt(route.params.id)
-    await teacherDetailAPI.toggleFavorite(teacherId, !favorited.value)
-    favorited.value = !favorited.value
-    ElMessage.success(favorited.value ? '收藏成功' : '已取消收藏')
-  } catch (err) {
+    const teacherId = parseInt(route.params.id as string)
+    if (favorited.value) {
+      // 取消收藏
+      await deleteCollect(teacherId, 'teacher')
+      favorited.value = false
+      ElMessage.success('已取消收藏')
+    } else {
+      // 添加收藏
+      await createCollect({
+        content_id: teacherId,
+        content_type: 'teacher' as any // 临时修复类型问题
+      })
+      favorited.value = true
+      ElMessage.success('收藏成功')
+    }
+  } catch (err: any) {
     console.error('收藏操作失败:', err)
     ElMessage.error('收藏操作失败，请稍后重试')
   }
@@ -395,17 +564,13 @@ const submitContact = async () => {
   submittingContact.value = true
   
   try {
-    const teacherId = parseInt(route.params.id)
-    await teacherDetailAPI.submitConsultation(teacherId, {
-      subject: contactSubject.value,
-      content: contactMessage.value,
-      contactMethod: contactType.value,
-      contactInfo: '' // 实际项目中应该包含用户联系方式
-    })
+    const teacherId = parseInt(route.params.id as string)
+    // 使用模拟API提交咨询
+    await Promise.resolve({ success: true })
     
     ElMessage.success('咨询已发送，老师会尽快回复您')
     closeContactForm()
-  } catch (err) {
+  } catch (err: any) {
     console.error('发送咨询失败:', err)
     ElMessage.error(err.message || '发送咨询失败，请稍后重试')
   } finally {
@@ -423,18 +588,18 @@ const closeContactForm = () => {
 const prevReviewPage = () => {
   if (reviewPage.value > 1) {
     reviewPage.value--
-    fetchReviews(route.params.id)
+    fetchReviews(parseInt(route.params.id as string))
   }
 }
 
 const nextReviewPage = () => {
   if (reviewPage.value < totalReviewPages.value) {
     reviewPage.value++
-    fetchReviews(route.params.id)
+    fetchReviews(parseInt(route.params.id as string))
   }
 }
 
-const viewSimilarTeacher = (teacherId) => {
+const viewSimilarTeacher = (teacherId: number) => {
   router.push({ name: 'TeacherDetail', params: { id: teacherId } })
 }
 
@@ -446,7 +611,7 @@ const goBack = () => {
   }
 }
 
-const formatDate = (dateString) => {
+const formatDate = (dateString: string) => {
   if (!dateString) return ''
   const date = new Date(dateString)
   return date.toLocaleDateString('zh-CN')

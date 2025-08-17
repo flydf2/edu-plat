@@ -150,7 +150,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { transactionAPI } from '@/api/transaction'
+import { transactionAPI, TransactionStatus } from '@/api/transaction'
 import type { Transaction } from '@/api/transaction'
 import type { FormInstance, FormRules } from 'element-plus'
 
@@ -276,24 +276,32 @@ const handleSubmit = async () => {
       .then(async () => {
         submitting.value = true
         
-        // 提交完成确认
-        await transactionAPI.confirmCompletion(Number(transactionId.value), {
-          actual_hours: form.value.actualHours,
-          summary: form.value.summary,
-          student_rating: form.value.rating,
-          student_comment: form.value.comment
-        })
-        
-        ElMessage.success('课程已成功完成')
-        
-        // 跳转回交易详情页或交易列表页
-        router.push(`/teacher/transactions/${transactionId.value}`)
+        try {
+          // 提交完成确认，更新交易状态为已完成
+          await transactionAPI.updateTransactionStatus(Number(transactionId.value), {
+            status: TransactionStatus.COMPLETED,
+            note: `课程已完成，实际课时：${form.value.actualHours}，总结：${form.value.summary}，学生评价：${form.value.rating}分，评价内容：${form.value.comment}`
+          })
+          
+          // 提交学生评价
+          await transactionAPI.submitReview(Number(transactionId.value), {
+            rating: form.value.rating,
+            comment: form.value.comment,
+            anonymous: false
+          })
+          
+          ElMessage.success('课程已成功完成')
+          
+          // 跳转回交易详情页
+          router.push(`/teacher/transactions/${transactionId.value}`)
+        } catch (error: any) {
+          ElMessage.error('提交失败：' + (error.message || '未知错误'))
+        } finally {
+          submitting.value = false
+        }
       })
       .catch(() => {
         // 用户取消操作
-      })
-      .finally(() => {
-        submitting.value = false
       })
   } catch (error) {
     // 表单验证失败或其他错误

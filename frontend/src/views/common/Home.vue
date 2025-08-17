@@ -15,6 +15,16 @@
               了解更多
             </el-button>
           </div>
+          
+          <!-- 快速链接区域 -->
+          <div class="quick-links">
+            <p class="quick-links-title">快速导航：</p>
+            <el-link type="primary" href="/teachers" target="_self">教师列表</el-link>
+            <el-link type="primary" href="/tasks" target="_self">任务广场</el-link>
+            <el-link type="primary" href="/about" target="_self">关于我们</el-link>
+            <el-link type="primary" href="/contact" target="_self">联系我们</el-link>
+            <el-link type="primary" href="/login" target="_self">用户登录</el-link>
+          </div>
         </div>
         <div class="hero-image">
           <img src="" alt="在线教育" />
@@ -113,6 +123,30 @@ const learnMore = () => {
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 20px;
+}
+
+.quick-links {
+  margin-top: 40px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.quick-links-title {
+  margin: 0;
+  color: white;
+  opacity: 0.9;
+}
+
+.quick-links .el-link {
+  color: white;
+  border-bottom: 1px dashed white;
+}
+
+.quick-links .el-link:hover {
+  color: rgba(255, 255, 255, 0.8);
+  border-bottom-color: rgba(255, 255, 255, 0.8);
 }
 
 .hero-section {
@@ -263,4 +297,4 @@ const learnMore = () => {
     }
   }
 }
-</style> 
+</style>

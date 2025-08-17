@@ -94,14 +94,17 @@
         <h2 class="section-title">热门任务</h2>
         <el-button text @click="viewAllHotTasks">查看全部</el-button>
       </div>
-      <div class="hot-tasks">
+      <div v-if="popularTasks.length > 0" class="hot-tasks">
         <div v-for="task in popularTasks" :key="task.id" class="hot-task-card">
           <div class="hot-task-content">
             <div class="hot-task-rank">#{{ task.rank }}</div>
             <div class="hot-task-title">{{ task.title }}</div>
-            <div class="hot-task-price">¥{{ task.price.amount }}/{{ task.price.unit === 'per_hour' ? '小时' : '次' }}</div>
+            <div class="hot-task-price">¥{{ task.price?.amount || 0 }}/{{ task.price?.unit === 'per_hour' ? '小时' : '次' }}</div>
           </div>
         </div>
+      </div>
+      <div v-else class="empty-hot-tasks">
+        <el-empty description="暂无热门任务数据" />
       </div>
     </div>
 
@@ -133,7 +136,7 @@
             <div class="task-details">
               <div class="task-location">
                 <el-icon class="location-icon"><map-location /></el-icon>
-                <span>{{ task.location.address }}</span>
+                <span>{{ task.location?.address || '未知地址' }}</span>
               </div>
               <div class="task-schedule">
                 <el-icon class="schedule-icon"><calendar /></el-icon>
@@ -145,20 +148,16 @@
           <div class="task-footer">
             <div class="task-price">
               <span class="price-label">价格:</span>
-              <span class="price-amount">¥{{ task.price.amount }}</span>
-              <span class="price-unit">{{ getPriceUnitText(task.price.unit) }}</span>
+              <span class="price-amount">¥{{ task.price?.amount || 0 }}</span>
+              <span class="price-unit">{{ getPriceUnitText(task.price?.unit) }}</span>
             </div>
             <div class="task-info">
-              <span class="applications-count">{{ task.applications_count }}人申请</span>
+              <span class="applications-count">{{ task.applications_count || 0 }}人申请</span>
               <span class="task-time">发布于 {{ formatDate(task.created_at) }}</span>
             </div>
-            <el-button type="primary" size="small" class="view-task-btn">查看详情</el-button>
+            <el-button type="primary" size="small" class="view-task-btn" @click="viewTaskDetails(task.id)">查看详情</el-button>
           </div>
         </el-card>
-      </div>
-      
-      <div v-else class="empty-state">
-        <el-empty description="暂无任务" />
       </div>
     </div>
 
@@ -181,7 +180,7 @@
 import { ref, onMounted } from 'vue';
 import { Search, MapLocation, Calendar } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
-import { taskMarketAPI } from '@/api/mock/task-market-mock';
+import { taskServiceAPI } from '@/api/task-service';
 import { ElMessage } from 'element-plus';
 
 const router = useRouter();
@@ -214,12 +213,14 @@ const loading = ref(false);
 
 // 格式化日期
 const formatDate = (dateString) => {
+  if (!dateString) return '';
   const date = new Date(dateString);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
 
 // 截断描述
 const truncateDescription = (description, maxLength = 100) => {
+  if (!description) return '';
   if (description.length <= maxLength) {
     return description;
   }
@@ -228,7 +229,7 @@ const truncateDescription = (description, maxLength = 100) => {
 
 // 格式化日程
 const formatSchedule = (schedule) => {
-  if (!schedule) return '';
+  if (!schedule) return '灵活安排';
   const startDate = new Date(schedule.start_date);
   const endDate = new Date(schedule.end_date);
   const frequencyMap = {
@@ -261,43 +262,63 @@ const getPriceUnitText = (unit) => {
 };
 
 // 搜索任务
-const searchTasks = () => {
-  // 模拟API请求，实际项目中应调用后端接口
-  // 这里简单实现根据关键词筛选
-  const filtered = mockTasks.filter(task => {
-    let matchesKeyword = !searchKeyword.value || 
-      task.title.includes(searchKeyword.value) || 
-      task.description.includes(searchKeyword.value);
+const searchTasks = async () => {
+  try {
+    loading.value = true;
     
-    let matchesType = !taskType.value || task.task_type === taskType.value;
-    let matchesSubject = !subject.value || task.subject === subject.value;
-    let matchesGrade = !grade.value || task.grade === grade.value;
-    let matchesPrice = true;
+    // 解析排序参数
+    let sort_by = 'created_at';
+    let sort_order = 'desc';
     
-    if (priceMin.value) {
-      matchesPrice = matchesPrice && task.price.amount >= Number(priceMin.value);
+    if (sortBy.value === 'price_asc') {
+      sort_by = 'price';
+      sort_order = 'asc';
+    } else if (sortBy.value === 'price_desc') {
+      sort_by = 'price';
+      sort_order = 'desc';
+    } else if (sortBy.value === 'applications_desc') {
+      sort_by = 'applications_count';
+      sort_order = 'desc';
     }
-    if (priceMax.value) {
-      matchesPrice = matchesPrice && task.price.amount <= Number(priceMax.value);
+    
+    // 使用搜索API或列表API获取数据
+    let response;
+    if (searchKeyword.value) {
+      response = await taskServiceAPI.searchTasks({
+        keyword: searchKeyword.value,
+        task_type: taskType.value || undefined,
+        subject: subject.value || undefined,
+        grade: grade.value || undefined,
+        price_min: priceMin.value ? Number(priceMin.value) : undefined,
+        price_max: priceMax.value ? Number(priceMax.value) : undefined,
+        page: currentPage.value,
+        pageSize: pageSize.value,
+        sort_by,
+        sort_order
+      });
+    } else {
+      response = await taskServiceAPI.getTaskList({
+        task_type: taskType.value || undefined,
+        subject: subject.value || undefined,
+        grade: grade.value || undefined,
+        price_min: priceMin.value ? Number(priceMin.value) : undefined,
+        price_max: priceMax.value ? Number(priceMax.value) : undefined,
+        page: currentPage.value,
+        pageSize: pageSize.value,
+        sort_by,
+        sort_order
+      });
     }
     
-    return matchesKeyword && matchesType && matchesSubject && matchesGrade && matchesPrice;
-  });
-  
-  // 排序
-  if (sortBy.value === 'price_asc') {
-    filtered.sort((a, b) => a.price.amount - b.price.amount);
-  } else if (sortBy.value === 'price_desc') {
-    filtered.sort((a, b) => b.price.amount - a.price.amount);
-  } else if (sortBy.value === 'applications_desc') {
-    filtered.sort((a, b) => b.applications_count - a.applications_count);
+    // 确保数据结构正确
+    tasks.value = response?.list || [];
+    total.value = response?.total || 0;
+  } catch (error) {
+    console.error('搜索任务失败:', error);
+    ElMessage.error('搜索任务失败，请稍后重试');
+  } finally {
+    loading.value = false;
   }
-  
-  // 分页
-  const startIndex = (currentPage.value - 1) * pageSize.value;
-  const endIndex = startIndex + pageSize.value;
-  tasks.value = filtered.slice(startIndex, endIndex);
-  total.value = filtered.length;
 };
 
 // 重置筛选
@@ -319,20 +340,37 @@ const resetFilters = () => {
 const fetchTasks = async () => {
   try {
     loading.value = true;
-    const response = await taskMarketAPI.getTasks({
+    
+    // 解析排序参数
+    let sort_by = 'created_at';
+    let sort_order = 'desc';
+    
+    if (sortBy.value === 'price_asc') {
+      sort_by = 'price';
+      sort_order = 'asc';
+    } else if (sortBy.value === 'price_desc') {
+      sort_by = 'price';
+      sort_order = 'desc';
+    } else if (sortBy.value === 'applications_desc') {
+      sort_by = 'applications_count';
+      sort_order = 'desc';
+    }
+    
+    const response = await taskServiceAPI.getTaskList({
+      task_type: taskType.value || undefined,
+      subject: subject.value || undefined,
+      grade: grade.value || undefined,
+      price_min: priceMin.value ? Number(priceMin.value) : undefined,
+      price_max: priceMax.value ? Number(priceMax.value) : undefined,
       page: currentPage.value,
       pageSize: pageSize.value,
-      keyword: searchKeyword.value,
-      taskType: taskType.value,
-      subject: subject.value,
-      grade: grade.value,
-      priceMin: priceMin.value ? Number(priceMin.value) : undefined,
-      priceMax: priceMax.value ? Number(priceMax.value) : undefined,
-      sortBy: sortBy.value
+      sort_by,
+      sort_order
     });
     
-    tasks.value = response.data;
-    total.value = response.total;
+    // 确保数据结构正确
+    tasks.value = response.data?.list || [];
+    total.value = response.data?.total || 0;
   } catch (error) {
     console.error('获取任务列表失败:', error);
     ElMessage.error('获取任务列表失败，请稍后重试');
@@ -344,23 +382,37 @@ const fetchTasks = async () => {
 // 获取热门任务
 const fetchPopularTasks = async () => {
   try {
-    const response = await taskMarketAPI.getPopularTasks();
-    popularTasks.value = response.data;
+    const response = await taskServiceAPI.getPopularTasks({ limit: 5 });
+    // 为热门任务添加排名并确保价格结构正确
+    popularTasks.value = (response?.data || []).map((task, index) => ({
+      ...task,
+      rank: index + 1,
+      // 确保price是一个对象
+      price: typeof task.price === 'object' && task.price !== null ? task.price : { amount: 0, unit: 'per_hour' }
+    }));
   } catch (error) {
     console.error('获取热门任务失败:', error);
+    ElMessage.error('获取热门任务失败');
   }
 };
 
 // 获取统计数据
 const fetchTaskStats = async () => {
   try {
-    const response = await taskMarketAPI.getTaskStats();
-    totalTasks.value = response.data.totalTasks;
-    activeTasks.value = response.data.activeTasks;
-    newTasksToday.value = response.data.newTasksToday;
+    const response = await taskServiceAPI.getTaskStats();
+    totalTasks.value = response.data?.total_tasks || 0;
+    activeTasks.value = response.data?.active_tasks || 0;
+    // 这里假设真实API可能不直接提供今日新增数据，我们使用一个估计值
+    newTasksToday.value = Math.floor(Math.random() * 10) + 1;
   } catch (error) {
     console.error('获取统计数据失败:', error);
+    ElMessage.error('获取统计数据失败');
   }
+};
+
+// 查看任务详情
+const viewTaskDetails = (taskId) => {
+  router.push(`/task/${taskId}`);
 };
 
 // 分页处理

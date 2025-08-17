@@ -332,6 +332,7 @@ const fetchTransactions = async (page: number = 1, size: number = 10, refresh: b
       transaction_id: `TX${transaction.id}`,
       task_title: transaction.task?.title || '未知课程',
       teacher_name: transaction.teacher?.name || '未知教师',
+      teacher_id: transaction.teacher?.id || 0,
       total_amount: transaction.price?.amount || 0,
       status: mapTransactionStatus(transaction.status),
       start_date: transaction.schedule?.start_time || '',

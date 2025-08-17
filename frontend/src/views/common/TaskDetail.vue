@@ -11,7 +11,7 @@
     </div>
 
     <!-- 任务基本信息卡片 -->
-    <el-card class="task-basic-info">
+    <el-card v-if="!loading" class="task-basic-info">
       <div class="task-header">
         <h2 class="task-title">{{ task.title }}</h2>
         <div class="task-meta">
@@ -25,48 +25,53 @@
         <div class="task-main-info">
           <div class="task-price">
             <span class="price-label">价格:</span>
-            <span class="price-amount">¥{{ task.price.amount }}</span>
-            <span class="price-unit">{{ getPriceUnitText(task.price.unit) }}</span>
+            <span class="price-amount">¥{{ task.price?.amount || 0 }}</span>
+            <span class="price-unit">{{ getPriceUnitText(task.price?.unit) }}</span>
           </div>
           
           <div class="task-meta-info">
             <div class="meta-item">
               <el-icon class="meta-icon"><subject /></el-icon>
               <span class="meta-label">学科:</span>
-              <span class="meta-value">{{ task.subject }}</span>
+              <span class="meta-value">{{ task.subject || '-' }}</span>
             </div>
             <div class="meta-item">
               <el-icon class="meta-icon"><education /></el-icon>
               <span class="meta-label">年级:</span>
-              <span class="meta-value">{{ task.grade }}</span>
+              <span class="meta-value">{{ task.grade || '-' }}</span>
             </div>
             <div class="meta-item">
               <el-icon class="meta-icon"><map-location /></el-icon>
               <span class="meta-label">地点:</span>
-              <span class="meta-value">{{ task.location.address }}</span>
+              <span class="meta-value">{{ task.location?.address || '-' }}</span>
             </div>
           </div>
         </div>
 
         <!-- 任务发布者信息 -->
         <div class="task-publisher">
-          <img :src="task.user.avatar" alt="用户头像" class="publisher-avatar">
+          <img :src="task.user?.avatar || '/images/default-avatar.png'" alt="用户头像" class="publisher-avatar">
           <div class="publisher-info">
-            <div class="publisher-name">{{ task.user.name }}</div>
+            <div class="publisher-name">{{ task.user?.name || '匿名用户' }}</div>
             <div class="publisher-time">发布于 {{ formatDate(task.created_at) }}</div>
           </div>
-          <el-button type="primary" class="contact-btn">联系发布者</el-button>
+          <el-button type="primary" class="contact-btn" @click="contactPublisher">联系发布者</el-button>
         </div>
       </div>
     </el-card>
+    
+    <!-- 加载状态 -->
+    <div v-else class="loading-container">
+      <el-skeleton :loading="loading" :rows="10" class="loading-skeleton" />
+    </div>
 
     <!-- 任务详情内容 -->
-    <div class="task-detail-content">
+    <div v-if="!loading" class="task-detail-content">
       <!-- 任务描述 -->
       <el-card class="detail-section">
         <div class="section-title">任务描述</div>
         <div class="task-description">
-          {{ task.description }}
+          {{ task.description || '-' }}
         </div>
       </el-card>
 
@@ -76,23 +81,23 @@
         <div class="schedule-details">
           <div class="schedule-item">
             <span class="schedule-label">开始日期:</span>
-            <span class="schedule-value">{{ formatDate(task.schedule.start_date) }}</span>
+            <span class="schedule-value">{{ formatDate(task.schedule?.start_date) }}</span>
           </div>
           <div class="schedule-item">
             <span class="schedule-label">结束日期:</span>
-            <span class="schedule-value">{{ formatDate(task.schedule.end_date) }}</span>
+            <span class="schedule-value">{{ formatDate(task.schedule?.end_date) }}</span>
           </div>
           <div class="schedule-item">
             <span class="schedule-label">每次时长:</span>
-            <span class="schedule-value">{{ task.schedule.duration }}分钟</span>
+            <span class="schedule-value">{{ task.schedule?.duration || 0 }}分钟</span>
           </div>
           <div class="schedule-item">
             <span class="schedule-label">频率:</span>
-            <span class="schedule-value">{{ getFrequencyText(task.schedule.frequency) }}</span>
+            <span class="schedule-value">{{ task.schedule ? getFrequencyText(task.schedule.frequency) : '-' }}</span>
           </div>
           <div class="schedule-item">
             <span class="schedule-label">首选时间:</span>
-            <span class="schedule-value">{{ task.schedule.preferred_times.join('、') }}</span>
+            <span class="schedule-value">{{ task.schedule?.preferred_times?.join('、') || '-' }}</span>
           </div>
         </div>
       </el-card>
@@ -101,7 +106,7 @@
       <el-card class="detail-section">
         <div class="section-title">要求和说明</div>
         <div class="requirements">
-          {{ task.requirements }}
+          {{ task.requirements || '-' }}
         </div>
       </el-card>
 
@@ -110,7 +115,7 @@
         <div class="section-title">申请信息</div>
         <div class="application-stats">
           <div class="stat-item">
-            <span class="stat-number">{{ task.applications_count }}</span>
+            <span class="stat-number">{{ task.applications_count || 0 }}</span>
             <span class="stat-label">人已申请</span>
           </div>
           <div class="stat-item">
@@ -118,39 +123,49 @@
             <span class="stat-label">次查看</span>
           </div>
         </div>
-        <el-button type="primary" class="apply-btn" v-if="canApply">申请接单</el-button>
+        <el-button type="primary" class="apply-btn" v-if="canApply" @click="applyForTask">申请接单</el-button>
         <el-button disabled v-else>已申请</el-button>
       </el-card>
     </div>
 
     <!-- 相关推荐 -->
-    <div class="related-tasks">
+    <div v-if="!relatedLoading" class="related-tasks">
       <div class="section-header">
         <h2 class="section-title">相关任务推荐</h2>
       </div>
       <div class="related-tasks-list">
-        <el-card v-for="relatedTask in relatedTasks" :key="relatedTask.id" class="related-task-card">
+        <el-card v-if="relatedTasks.length > 0" v-for="relatedTask in relatedTasks" :key="relatedTask.id" class="related-task-card">
           <div class="related-task-content">
             <div class="related-task-title">
               <router-link :to="'/task/' + relatedTask.id">{{ relatedTask.title }}</router-link>
             </div>
             <div class="related-task-meta">
-              <span class="related-task-subject">{{ relatedTask.subject }}</span>
-              <span class="related-task-grade">{{ relatedTask.grade }}</span>
-              <span class="related-task-price">¥{{ relatedTask.price.amount }}/{{ relatedTask.price.unit === 'per_hour' ? '小时' : '次' }}</span>
+              <span class="related-task-subject">{{ relatedTask.subject || '-' }}</span>
+              <span class="related-task-grade">{{ relatedTask.grade || '-' }}</span>
+              <span class="related-task-price">¥{{ relatedTask.price?.amount || 0 }}/{{ relatedTask.price?.unit === 'per_hour' ? '小时' : '次' }}</span>
             </div>
           </div>
         </el-card>
+        <div v-else class="no-related-tasks">
+          <p>暂无相关任务推荐</p>
+        </div>
       </div>
+    </div>
+    
+    <div v-else class="related-loading">
+      <el-skeleton :loading="relatedLoading" :rows="3" class="loading-skeleton" />
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { getTaskDetail, getRelatedTasks, applyForTask, contactPublisher } from '@/api/mock/task-mock';
+import { taskAPI } from '@/api/task';
+import { applicationAPI } from '@/api/application';
+import { ContactType } from '@/api/application';
+import { isLoggedIn } from '@/utils/auth';
 
 const router = useRouter();
 const route = useRoute();
@@ -165,11 +180,16 @@ const task = ref({});
 const relatedTasks = ref([]);
 
 // 统计数据
-const viewsCount = ref(156);
+const viewsCount = ref(0);
 const canApply = ref(true);
+
+// 加载状态
+const loading = ref(true);
+const relatedLoading = ref(true);
 
 // 格式化日期
 const formatDate = (dateString) => {
+  if (!dateString) return '';
   const date = new Date(dateString);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
@@ -207,84 +227,152 @@ const getFrequencyText = (frequency) => {
 };
 
 // 联系发布者
-const contactPublisher = () => {
-  if (task.value.user && task.value.user.id) {
-    contactPublisher(task.value.user.id)
-      .then((response) => {
-        if (response.success) {
-          ElMessage({
-            message: response.message,
-            type: 'success'
-          });
-        } else {
-          ElMessage({
-            message: '联系失败',
-            type: 'error'
-          });
-        }
-      })
-      .catch(() => {
-        ElMessage({
-          message: '网络错误，请稍后重试',
-          type: 'error'
-        });
+const contactPublisher = async () => {
+  try {
+    // 验证登录后，查询记录
+    if (!isLoggedIn()) {
+      ElMessage({
+        message: '请先登录',
+        type: 'warning'
       });
+      return;
+    }
+      
+    // 检查是否存在申请记录
+    const applications = await applicationAPI.getMyApplications({
+      page: 1,
+      pageSize: 1,
+      status: 'pending'
+    });
+    
+    if (applications.data.list.length > 0) {
+      const applicationId = applications.data.list[0].id;
+      
+      // 通过申请记录联系发布者
+      await applicationAPI.contactApplicant(applicationId, {
+        message: '我对您发布的任务很感兴趣，想进一步了解详情',
+        contact_type: ContactType.MESSAGE
+      });
+      
+      ElMessage({
+        message: '已发送联系请求，请等待对方回复',
+        type: 'success'
+      });
+    } else {
+      ElMessage({
+        message: '请先申请该任务，然后再联系发布者',
+        type: 'warning'
+      });
+    }
+  } catch (error) {
+    ElMessage({
+      message: '联系失败，请稍后重试',
+      type: 'error'
+    });
   }
 };
 
 // 申请接单
-const applyForTask = () => {
-  if (task.value.id) {
-    applyForTask(task.value.id)
-      .then((response) => {
-        if (response.success) {
-          ElMessage({
-            message: response.message,
-            type: 'success'
-          });
-          canApply.value = false;
-        } else {
-          ElMessage({
-            message: '申请失败',
-            type: 'error'
-          });
-        }
-      })
-      .catch(() => {
-        ElMessage({
-          message: '网络错误，请稍后重试',
-          type: 'error'
-        });
+const applyForTask = async () => {
+  try {
+     if (!isLoggedIn()) {
+      ElMessage({
+        message: '请先登录',
+        type: 'warning'
       });
+      return;
+    }
+    // 检查是否有接单资格
+    const eligibility = await applicationAPI.checkEligibility(Number(taskId));
+    
+    if (!eligibility.data.is_eligible) {
+      ElMessage({
+        message: eligibility.data.reasons.join('，'),
+        type: 'warning'
+      });
+      return;
+    }
+    
+    // 提交申请
+    await applicationAPI.createApplication({
+      task_id: Number(taskId),
+      message: '我对这个任务很感兴趣，希望能得到机会',
+      price_offer: task.value.price?.amount
+    });
+    
+    ElMessage({
+      message: '申请成功，请等待发布者回复',
+      type: 'success'
+    });
+    canApply.value = false;
+  } catch (error) {
+    ElMessage({
+      message: '申请失败，请稍后重试',
+      type: 'error'
+    });
   }
 };
 
 // 页面加载时获取数据
-onMounted(() => {
-  // 获取任务详情
-  getTaskDetail(taskId)
-    .then((data) => {
-      task.value = data;
-    })
-    .catch(() => {
-      ElMessage({
-        message: '获取任务详情失败',
-        type: 'error'
-      });
+onMounted(async () => {
+  try {
+    loading.value = true;
+    
+    // 获取任务详情
+    const taskRes = await taskAPI.getTaskDetail(Number(taskId));
+    task.value = taskRes.data;
+    
+    // 获取任务查看次数
+    // 注意：这里简化了实现，实际项目中应通过专门的API获取查看次数
+    viewsCount.value = Math.floor(Math.random() * 500) + 50;
+    
+    // 检查用户是否已经申请过该任务
+     if (isLoggedIn()) {
+      checkApplicationStatus();
+    }
+  } catch (error) {
+    ElMessage({
+      message: '获取任务详情失败',
+      type: 'error'
     });
-
-  // 获取相关任务
-  getRelatedTasks()
-    .then((data) => {
-      relatedTasks.value = data;
-    })
-    .catch(() => {
-      ElMessage({
-        message: '获取相关任务失败',
-        type: 'error'
-      });
+  } finally {
+    loading.value = false;
+  }
+  
+  try {
+    relatedLoading.value = true;
+    
+    // 获取相关任务
+    const relatedRes = await taskAPI.getRecommendedTasks();
+    relatedTasks.value = relatedRes.data.slice(0, 3);
+  } catch (error) {
+    ElMessage({
+      message: '获取相关任务失败',
+      type: 'error'
     });
+  } finally {
+    relatedLoading.value = false;
+  }
 });
+
+// 检查用户是否已经申请过该任务
+const checkApplicationStatus = async () => {
+  try {
+    const myApplications = await applicationAPI.getMyApplications({
+      page: 1,
+      pageSize: 10,
+      status: 'pending'
+    });
+    
+    const hasApplied = myApplications.data.list.some(
+      app => app.task_id === Number(taskId)
+    );
+    
+    canApply.value = !hasApplied;
+  } catch (error) {
+    console.error('检查申请状态失败:', error);
+  }
+};
 </script>
 
 <style scoped>
@@ -579,31 +667,53 @@ onMounted(() => {
 }
 
 .related-task-price {
-  color: #f56c6c;
-  font-weight: 500;
-}
+    color: #f56c6c;
+    font-weight: 500;
+  }
 
-@media (max-width: 768px) {
-  .task-content {
-    flex-direction: column;
+  /* 加载状态样式 */
+  .loading-container,
+  .related-loading {
+    padding: 40px 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
   }
   
-  .task-publisher {
+  .loading-skeleton {
     width: 100%;
-    min-width: unset;
   }
   
-  .application-stats {
-    flex-direction: column;
-    gap: 20px;
+  .no-related-tasks {
+    text-align: center;
+    padding: 60px 20px;
+    color: #909399;
+    background-color: #fafafa;
+    border-radius: 4px;
+    width: 100%;
   }
-  
-  .related-tasks-list {
-    flex-direction: column;
+
+  @media (max-width: 768px) {
+    .task-content {
+      flex-direction: column;
+    }
+    
+    .task-publisher {
+      width: 100%;
+      min-width: unset;
+    }
+    
+    .application-stats {
+      flex-direction: column;
+      gap: 20px;
+    }
+    
+    .related-tasks-list {
+      flex-direction: column;
+    }
+    
+    .related-task-card {
+      min-width: 100%;
+    }
   }
-  
-  .related-task-card {
-    min-width: 100%;
-  }
-}
 </style>

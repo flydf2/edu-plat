@@ -273,13 +273,10 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, MapPin, Clock, Tag, Star } from '@element-plus/icons-vue'
 // 导入真实的订单API
-import { orderAPI } from '@/api/order'
+import { orderAPI, Order, OrderStatus, LessonRecord } from '@/api/order'
 
-// 订单类型定义
-interface Order {
-  id: number
-  order_no: string
-  user_id: number
+// 扩展订单接口以适应页面显示需求
+interface ExtendedOrder extends Order {
   teacher_name?: string
   teacher_avatar?: string
   teacher_rating?: number
@@ -288,37 +285,17 @@ interface Order {
   difficulty?: string
   total_hours?: number
   hourly_rate?: number
-  total_price?: number
-  status: string
-  paid: boolean
-  created_at: string
   reviewed?: boolean
   review_rating?: number
   review_content?: string
-  schedule?: Array<{
-    date: string
-    start_time: string
-    end_time: string
-    status: string
-  }>
-  items?: Array<{
-    id: number
-    order_id: number
-    course_id: number
-    course_title: string
-    course_cover: string
-    price: number
-    quantity: number
-    created_at: string
-    updated_at: string
-  }>
+  schedule?: LessonRecord[]
 }
 
-interface Schedule {
-  date: string
-  start_time: string
-  end_time: string
-  status: string
+// 课时状态映射
+const sessionStatusMap: Record<string, string> = {
+  'completed': '已完成',
+  'upcoming': '待上课',
+  'cancelled': '已取消'
 }
 
 const router = useRouter()
@@ -326,14 +303,14 @@ const router = useRouter()
 // 状态定义
 const loading = ref(false)
 const isRefreshing = ref(false)
-const orders = ref<Order[]>([])
+const orders = ref<ExtendedOrder[]>([])
 const totalCount = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(10)
 const searchQuery = ref('')
-const statusFilter = ref('')
+const statusFilter = ref<OrderStatus>('')
 const detailDialogVisible = ref(false)
-const selectedOrder = ref<Order | null>(null)
+const selectedOrder = ref<ExtendedOrder | null>(null)
 const reviewDialogVisible = ref(false)
 const reviewRating = ref(5)
 const reviewContent = ref('')
@@ -357,6 +334,26 @@ const formatDate = (dateString: string) => {
     minute: '2-digit'
   }).format(date)
 }
+
+// 获取日期部分
+const getDatePart = (dateString: string) => {
+  if (!dateString) return ''
+  const date = new Date(dateString)
+  return new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(date)
+}
+
+// 获取时间部分
+const getTimePart = (dateString: string) => {
+  if (!dateString) return ''
+  const date = new Date(dateString)
+  return new Intl.DateTimeFormat('zh-CN', {
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(date)
 
 const formatSubject = (subject: string) => {
   const subjectMap: Record<string, string> = {
@@ -398,12 +395,7 @@ const formatStatus = (status: string) => {
 }
 
 const formatSessionStatus = (status: string) => {
-  const statusMap: Record<string, string> = {
-    'completed': '已完成',
-    'upcoming': '待上课',
-    'cancelled': '已取消'
-  }
-  return statusMap[status] || status
+  return sessionStatusMap[status] || status
 }
 
 const formatPrice = (price: number) => {
@@ -452,21 +444,28 @@ const fetchOrders = async (page: number = 1, size: number = 10, refresh: boolean
     }
 
     const response = await orderAPI.getOrderList(params)
-    // 处理真实API返回的数据，适配页面显示
-    orders.value = response.list.map((order: any) => ({
-      ...order,
-      id: order.id,
-      teacher_name: order.teacher_name || '未知教师',
-      subject: order.subject || '未知科目',
-      total_hours: order.total_hours || 0,
-      hourly_rate: order.hourly_rate || 0,
-      total_price: order.total_amount || 0,
-      status: order.status,
-      paid: order.status !== 'pending',
-      created_at: order.created_at,
-      reviewed: false, // 真实API中可能没有此字段
-      schedule: order.schedule || []
-    }))
+    // 处理API返回的数据，适配页面显示
+    orders.value = response.list.map((order: Order) => {
+      // 尝试获取课时记录
+      let lessons: LessonRecord[] = []
+      try {
+        // 注意：这是一个同步操作的尝试，实际项目中应该在获取订单后异步获取课时记录
+        // 为了避免过多的API调用，这里只是简单地设置空数组
+        lessons = []
+      } catch (error) {
+        console.error('获取课时记录失败:', error)
+      }
+
+      return {
+        ...order,
+        teacher_name: order.items?.[0]?.course_title ? `教师_${order.id}` : '未知教师',
+        subject: order.items?.[0]?.course_title || '未知科目',
+        total_hours: 0,
+        hourly_rate: order.items?.[0]?.price || 0,
+        reviewed: false,
+        schedule: lessons
+      } as ExtendedOrder
+    })
     totalCount.value = response.total
   } catch (error: any) {
     ElMessage.error('获取订单列表失败：' + (error.message || '未知错误'))

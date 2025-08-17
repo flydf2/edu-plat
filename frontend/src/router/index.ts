@@ -2,55 +2,94 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
 // 导入子路由模块
+// @ts-ignore - 忽略JavaScript模块的类型检查
 import studentRoutes from './student'
+// @ts-ignore - 忽略JavaScript模块的类型检查
 import teacherRoutes from './teacher'
+// @ts-ignore - 忽略JavaScript模块的类型检查
 import adminRoutes from './admin'
 
-// 为JS模块提供类型声明
-declare module './student' {
-  const studentRoutes: RouteRecordRaw[];
-  export default studentRoutes;
+// 基础路由 - 使用公共布局
+const baseRoute = {
+  path: '',
+  name: 'CommonLayout',
+  component: () => import('../layout/CommonLayout.vue'),
+  children: [
+    {
+      path: '/',
+      name: 'Home',
+      component: () => import('../views/common/Home.vue'),
+      meta: {
+        title: '首页',
+        requiresAuth: false 
+      }
+    },
+    {
+      path: '/news',
+      name: 'NewsList',
+      component: () => import('../views/common/NewsList.vue'),
+      meta: {
+        title: '新闻资讯',
+        requiresAuth: false 
+      }
+    },
+    {
+      path: '/news/:id',
+      name: 'NewsDetail',
+      component: () => import('../views/common/NewsDetail.vue'),
+      meta: {
+        title: '新闻详情',
+        requiresAuth: false 
+      }
+    },
+    {
+      path: '/about',
+      name: 'About',
+      component: () => import('../views/common/About.vue'),
+      meta: {
+        title: '关于我们',
+        requiresAuth: false 
+      }
+    },
+    {
+      path: '/contact',
+      name: 'Contact',
+      component: () => import('../views/common/Contact.vue'),
+      meta: {
+        title: '联系我们',
+        requiresAuth: false 
+      }
+    },
+    {
+      path: '/teachers',
+      name: 'TeacherList',
+      component: () => import('../views/common/TeacherList.vue'),
+      meta: { title: '教师列表', requiresAuth: false }
+    },
+    {
+      path: '/teachers/:id',
+      name: 'TeacherDetail',
+      component: () => import('../views/common/TeacherDetail.vue'),
+      meta: { title: '教师详情', requiresAuth: false }
+    },
+    // 任务广场页面
+    {
+      path: '/tasks',
+      name: 'TaskMarket',
+      component: () => import('../views/common/TaskMarket.vue'),
+      meta: { title: '任务广场', requiresAuth: false }
+    },
+    {
+      path: '/task/:id',
+      name: 'TaskDetail',
+      component: () => import('../views/common/TaskDetail.vue'),
+      meta: { title: '任务详情', requiresAuth: false }
+    }
+  ]
 }
 
-declare module './teacher' {
-  const teacherRoutes: RouteRecordRaw[];
-  export default teacherRoutes;
-}
-
-declare module './admin' {
-  const adminRoutes: RouteRecordRaw[];
-  export default adminRoutes;
-}
-
-// 基础路由
-const baseRoutes = [
-  {
-    path: '/',
-    name: 'Home',
-    component: () => import('../views/common/Home.vue'),
-    meta: {
-      title: '首页',
-      requiresAuth: false 
-    }
-  },
-  {
-    path: '/about',
-    name: 'About',
-    component: () => import('../views/common/About.vue'),
-    meta: {
-      title: '关于我们',
-      requiresAuth: false 
-    }
-  },
-  {
-    path: '/contact',
-    name: 'Contact',
-    component: () => import('../views/common/Contact.vue'),
-    meta: {
-      title: '联系我们',
-      requiresAuth: false 
-    }
-  },
+// 认证相关路由（不使用公共布局）
+const authRoutes = [
   {
     path: '/login',
     name: 'Login',
@@ -70,31 +109,6 @@ const baseRoutes = [
       guest: true,
       requiresAuth: false 
     }
-  },
-  {
-    path: '/teachers',
-    name: 'TeacherList',
-    component: () => import('../views/common/TeacherList.vue'),
-    meta: { title: '教师列表', requiresAuth: false }
-  },
-  {
-    path: '/teachers/:id',
-    name: 'TeacherDetail',
-    component: () => import('../views/common/TeacherDetail.vue'),
-    meta: { title: '教师详情', requiresAuth: false }
-  },
-  // 3. 任务广场页面
-  {
-    path: '/tasks',
-    name: 'TaskMarket',
-    component: () => import('../views/common/TaskMarket.vue'),
-    meta: { title: '任务广场', requiresAuth: false }
-  },
-  {
-    path: '/tasks/:id',
-    name: 'TaskDetail',
-    component: () => import('../views/common/TaskDetail.vue'),
-    meta: { title: '任务详情', requiresAuth: false }
   }
 ]
 
@@ -149,7 +163,8 @@ const notFoundRoute = {
 
 // 合并所有路由
 const routes = [
-  ...baseRoutes,
+  baseRoute,
+  ...authRoutes,
   studentRoute,
   teacherRoute,
   adminRoute,
