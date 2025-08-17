@@ -3,7 +3,7 @@
     <!-- 顶部导航栏 -->
     <header class="navbar">
       <div class="logo">
-        <router-link to="/">家教平台</router-link>
+        <router-link to="/home">家教平台</router-link>
       </div>
       <nav class="main-nav">
         <ul>

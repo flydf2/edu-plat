@@ -1,6 +1,6 @@
 /**
  * 新闻API
- * 文档地址: /System/Volumes/Data/webcode/service-edt-plat/frontend/docs/api/news_api.md
+ * 文档地址: /System/Volumes/Data/webcode/service-edt-plat/frontend/docs/api/news-service_api.md
  */
 import type {
   GetNewsParams,
@@ -10,99 +10,22 @@ import type {
   UpdateNewsRequest,
   NewsResponse,
   DeleteNewsResponse,
-  HealthCheckResponse,
-  News
+  HealthCheckResponse
 } from '@/types/news';
-import { NewsCategory } from '@/types/news';
+import type {
+  CategoryResponse,
+  CategoryListResponse,
+  CreateCategoryRequest,
+  UpdateCategoryRequest,
+  TagResponse,
+  TagListResponse,
+  CreateTagRequest,
+  UpdateTagRequest,
+  DeleteTagResponse,
+  SearchNewsParams,
+  LikeNewsParams
+} from '@/types/common';
 import request from '@/utils/request';
-
-// 模拟数据生成函数
-const generateMockNews = (id: number): News => {
-  const categories = Object.values(NewsCategory);
-  const category = categories[Math.floor(Math.random() * categories.length)];
-  const titles = [
-    '教育平台全新升级公告',
-    '2023年度教育行业发展趋势分析',
-    '如何有效提升在线学习效率',
-    '平台用户协议更新说明',
-    '数据隐私保护政策解读',
-    '最新行业研究报告发布',
-    '常见问题解答：账号安全篇',
-    '在线教育的未来发展方向'
-  ];
-  const title = titles[Math.floor(Math.random() * titles.length)];
-  const authors = ['教育专家', '平台管理员', '行业分析师', '技术团队', '内容编辑'];
-  const author = authors[Math.floor(Math.random() * authors.length)];
-  const sources = ['官方发布', '行业研究中心', '平台数据部', '合作伙伴提供'];
-  const source = sources[Math.floor(Math.random() * sources.length)];
-  const tags = ['教育', '在线学习', '平台公告', '行业动态', '用户指南', '技术更新', '数据分析'];
-  
-  // 随机选择3-5个标签
-  const selectedTags = [...tags].sort(() => 0.5 - Math.random()).slice(0, Math.floor(Math.random() * 3) + 3);
-  
-  // 生成随机日期（过去3个月内）
-  const now = new Date();
-  const randomDays = Math.floor(Math.random() * 90);
-  const publishDate = new Date(now.getTime() - randomDays * 24 * 60 * 60 * 1000);
-  const createdDate = new Date(publishDate.getTime() - Math.floor(Math.random() * 7) * 24 * 60 * 60 * 1000);
-  
-  // 格式化日期
-  const formatDate = (date: Date) => {
-    return date.toISOString().split('T')[0];
-  };
-  
-  return {
-    id,
-    title,
-    content: `<p>这是一篇关于${title}的详细内容。本文将深入探讨相关主题，为读者提供有价值的信息和见解。</p><p>随着教育行业的不断发展，我们面临着许多新的机遇和挑战。通过本文，您将了解到最新的行业动态和最佳实践。</p><h3>主要内容概述</h3><ul><li>行业最新趋势分析</li><li>实用技巧和方法分享</li><li>常见问题解答</li><li>未来发展预测</li></ul><p>我们希望本文能够为您提供有价值的参考，帮助您更好地理解和应对当前教育领域的各种问题。</p><p>如有任何疑问或建议，欢迎随时联系我们的客服团队。</p>`,
-    summary: `本文主要讨论了${title}的相关内容，包括最新趋势、实用技巧和未来发展方向。`,
-    category,
-    is_published: true,
-    publish_date: formatDate(publishDate),
-    created_at: formatDate(createdDate),
-    updated_at: formatDate(new Date()),
-    views: Math.floor(Math.random() * 10000),
-    cover_image: `https://picsum.photos/id/${id + 10}/800/450`,
-    images: [
-      { id: 1, url: `https://picsum.photos/id/${id + 20}/800/500`, alt: '新闻图片1', order: 1 },
-      { id: 2, url: `https://picsum.photos/id/${id + 30}/800/500`, alt: '新闻图片2', order: 2 }
-    ],
-    files: [
-      { id: 1, name: '相关研究报告.pdf', url: '#', size: 2048, type: 'application/pdf' },
-      { id: 2, name: '数据统计表格.xlsx', url: '#', size: 1024, type: 'application/vnd.ms-excel' }
-    ],
-    tags: selectedTags,
-    external_links: ['https://example.com/related-news-1', 'https://example.com/related-news-2'],
-    author_name: author,
-    data_source: source
-  };
-};
-
-// 生成模拟新闻列表
-const generateMockNewsList = (params?: GetNewsParams): GetNewsResponse => {
-  const page = params?.page || 1;
-  const pageSize = params?.pageSize || 10;
-  const total = 50; // 模拟总共有50条新闻
-  const list: News[] = [];
-  
-  // 生成当前页的新闻数据
-  for (let i = 0; i < pageSize; i++) {
-    const id = (page - 1) * pageSize + i + 1;
-    if (id <= total) {
-      list.push(generateMockNews(id));
-    }
-  }
-  
-  return {
-    total,
-    page,
-    pageSize,
-    list
-  };
-};
-
-// 模拟API延迟
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
  * 健康检查
@@ -112,58 +35,55 @@ export const healthCheck = async () => {
   return request.get<HealthCheckResponse>('/api/v1/health');
 };
 
+// 分类管理 API
+
 /**
- * 获取新闻列表
- * @param params 查询参数
- * @returns 新闻列表
+ * 创建分类
+ * @param data 分类数据
+ * @returns 创建结果
  */
-export const getNewsList = async (params?: GetNewsParams) => {
-  // 使用模拟数据代替实际API调用
-  await delay(500); // 模拟网络延迟
-  
-  // 根据参数过滤模拟数据
-  let mockData = generateMockNewsList(params);
-  
-  // 应用关键词过滤
-  if (params?.keyword) {
-    const keyword = params.keyword.toLowerCase();
-    mockData.list = mockData.list.filter(news => 
-      news.title.toLowerCase().includes(keyword) || 
-      news.content.toLowerCase().includes(keyword) || 
-      news.summary.toLowerCase().includes(keyword)
-    );
-    mockData.total = mockData.list.length;
-  }
-  
-  // 应用分类过滤
-  if (params?.category) {
-    mockData.list = mockData.list.filter(news => news.category === params.category);
-    mockData.total = mockData.list.length;
-  }
-  
-  // 应用发布状态过滤
-  if (params?.published !== undefined) {
-    mockData.list = mockData.list.filter(news => news.is_published === params.published);
-    mockData.total = mockData.list.length;
-  }
-  
-  return mockData;
+export const createCategory = async (data: CreateCategoryRequest) => {
+  return request.post<CategoryResponse>('/api/v1/categories', data);
 };
 
 /**
- * 获取新闻详情
- * @param id 新闻ID
- * @returns 新闻详情
+ * 获取分类列表
+ * @param params 查询参数
+ * @returns 分类列表
  */
-export const getNewsDetail = async (id: number) => {
-  // 使用模拟数据代替实际API调用
-  await delay(300); // 模拟网络延迟
-  
-  const mockNews = generateMockNews(id);
-  return {
-    data: mockNews
-  };
+export const getCategoryList = async (params?: { page?: number; pageSize?: number; status?: number }) => {
+  return request.get<CategoryListResponse>('/api/v1/categories', { params });
 };
+
+/**
+ * 获取分类详情
+ * @param id 分类ID
+ * @returns 分类详情
+ */
+export const getCategoryDetail = async (id: number) => {
+  return request.get<CategoryResponse>(`/api/v1/categories/${id}`);
+};
+
+/**
+ * 更新分类
+ * @param id 分类ID
+ * @param data 分类数据
+ * @returns 更新结果
+ */
+export const updateCategory = async (id: number, data: UpdateCategoryRequest) => {
+  return request.put<CategoryResponse>(`/api/v1/categories/${id}`, data);
+};
+
+/**
+ * 删除分类
+ * @param id 分类ID
+ * @returns 删除结果
+ */
+export const deleteCategory = async (id: number) => {
+  return request.delete<{ code: number; message: string; data: null }>(`/api/v1/categories/${id}`);
+};
+
+// 新闻管理 API
 
 /**
  * 创建新闻
@@ -175,12 +95,69 @@ export const createNews = async (data: CreateNewsRequest) => {
 };
 
 /**
+ * 获取新闻列表
+ * @param params 查询参数
+ * @returns 新闻列表
+ */
+export const getNewsList = async (params?: GetNewsParams) => {
+  return request.get<GetNewsResponse>('/api/v1/news', { params });
+};
+
+/**
+ * 获取新闻详情
+ * @param id 新闻ID
+ * @returns 新闻详情
+ */
+export const getNewsDetail = async (id: number) => {
+  return request.get<GetNewsDetailResponse>(`/api/v1/news/${id}`);
+};
+
+/**
+ * 获取热门新闻
+ * @param params 查询参数
+ * @returns 热门新闻列表
+ */
+export const getHotNews = async (params?: { limit?: number }) => {
+  return request.get<NewsResponse[]>(`/api/v1/news/hot`, { params });
+};
+
+/**
+ * 获取分类下的新闻
+ * @param categoryId 分类ID
+ * @param params 查询参数
+ * @returns 分类下的新闻列表
+ */
+export const getNewsByCategory = async (categoryId: number, params?: { page?: number; pageSize?: number }) => {
+  return request.get<GetNewsResponse>(`/api/v1/news/category/${categoryId}`, { params });
+};
+
+/**
+ * 获取标签下的新闻
+ * @param tagId 标签ID
+ * @param params 查询参数
+ * @returns 标签下的新闻列表
+ */
+export const getNewsByTag = async (tagId: number, params?: { page?: number; pageSize?: number }) => {
+  return request.get<GetNewsResponse>(`/api/v1/news/tag/${tagId}`, { params });
+};
+
+/**
+ * 搜索新闻
+ * @param params 搜索参数
+ * @returns 搜索结果
+ */
+export const searchNews = async (params: SearchNewsParams) => {
+  return request.get<GetNewsResponse>(`/api/v1/news/search`, { params });
+};
+
+/**
  * 更新新闻
+ * @param id 新闻ID
  * @param data 新闻数据
  * @returns 更新结果
  */
-export const updateNews = async (data: UpdateNewsRequest) => {
-  return request.put<NewsResponse>(`/api/v1/news/${data.id}`, data);
+export const updateNews = async (id: number, data: UpdateNewsRequest) => {
+  return request.put<NewsResponse>(`/api/v1/news/${id}`, data);
 };
 
 /**
@@ -190,6 +167,34 @@ export const updateNews = async (data: UpdateNewsRequest) => {
  */
 export const deleteNews = async (id: number) => {
   return request.delete<DeleteNewsResponse>(`/api/v1/news/${id}`);
+};
+
+/**
+ * 获取推荐新闻
+ * @param params 查询参数
+ * @returns 推荐新闻列表
+ */
+export const getFeaturedNews = async (params?: { limit?: number }) => {
+  return request.get<NewsResponse[]>(`/api/v1/news/featured`, { params });
+};
+
+/**
+ * 更新新闻浏览量
+ * @param id 新闻ID
+ * @returns 操作结果
+ */
+export const updateNewsView = async (id: number) => {
+  return request.put<{ code: number; message: string; data: null }>(`/api/v1/news/${id}/view`);
+};
+
+/**
+ * 更新新闻点赞数
+ * @param id 新闻ID
+ * @param params 操作参数
+ * @returns 操作结果
+ */
+export const updateNewsLike = async (id: number, params?: LikeNewsParams) => {
+  return request.put<{ code: number; message: string; data: null }>(`/api/v1/news/${id}/like`, { params });
 };
 
 /**
@@ -210,11 +215,50 @@ export const unpublishNews = async (id: number) => {
   return request.put<NewsResponse>(`/api/v1/news/${id}/unpublish`);
 };
 
+// 标签管理 API
+
 /**
- * 增加新闻浏览量
- * @param id 新闻ID
- * @returns 操作结果
+ * 创建标签
+ * @param data 标签数据
+ * @returns 创建结果
  */
-export const incrementNewsViews = async (id: number) => {
-  return request.put<{ success: boolean }>(`/api/v1/news/${id}/views`);
+export const createTag = async (data: CreateTagRequest) => {
+  return request.post<TagResponse>('/api/v1/tags', data);
+};
+
+/**
+ * 获取标签列表
+ * @param params 查询参数
+ * @returns 标签列表
+ */
+export const getTagList = async (params?: { page?: number; pageSize?: number; keyword?: string }) => {
+  return request.get<TagListResponse>('/api/v1/tags', { params });
+};
+
+/**
+ * 获取标签详情
+ * @param id 标签ID
+ * @returns 标签详情
+ */
+export const getTagDetail = async (id: number) => {
+  return request.get<TagResponse>(`/api/v1/tags/${id}`);
+};
+
+/**
+ * 更新标签
+ * @param id 标签ID
+ * @param data 标签数据
+ * @returns 更新结果
+ */
+export const updateTag = async (id: number, data: UpdateTagRequest) => {
+  return request.put<TagResponse>(`/api/v1/tags/${id}`, data);
+};
+
+/**
+ * 删除标签
+ * @param id 标签ID
+ * @returns 删除结果
+ */
+export const deleteTag = async (id: number) => {
+  return request.delete<DeleteTagResponse>(`/api/v1/tags/${id}`);
 };

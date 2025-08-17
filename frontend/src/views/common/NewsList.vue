@@ -174,8 +174,8 @@ const fetchNews = async () => {
     };
     
     const response = await getNewsList(params);
-    newsList.value = response.list;
-    totalCount.value = response.total;
+    newsList.value = response.data.list;
+    totalCount.value = response.data.total;
   } catch (error) {
     ElMessage.error('获取新闻列表失败');
     console.error('获取新闻列表失败:', error);
@@ -195,7 +195,7 @@ const fetchHotNews = async () => {
       // sortBy: 'views',
       // sortOrder: 'desc'
     });
-    hotNews.value = response.list;
+    hotNews.value = response.data.list;
   } catch (error) {
     console.error('获取热门新闻失败:', error);
     // 不影响主流程

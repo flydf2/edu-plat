@@ -13,6 +13,7 @@ type Migration interface {
 // AllMigrations 所有迁移脚本列表
 var AllMigrations = []Migration{
 	&CreateFileTables{}, // 文件表迁移
+	&CreateCollectTables{}, // 收藏表迁移
 }
 
 // Up 执行所有迁移

@@ -49,14 +49,9 @@ func main() {
 
 	log.Println("Successfully connected to collect_service database")
 
-	// 运行文件表迁移
+	// 运行所有迁移
 	if err := migrations.Up(db); err != nil {
-		log.Fatalf("File table migration failed: %v", err)
-	}
-
-	// 运行消息服务迁移
-	if err := migrations.RuncollectMigrations(db); err != nil {
-		log.Fatalf("collect migration failed: %v", err)
+		log.Fatalf("Migration failed: %v", err)
 	}
 
 	fmt.Println("Migration completed successfully")

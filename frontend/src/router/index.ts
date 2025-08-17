@@ -25,6 +25,15 @@ const baseRoute = {
       }
     },
     {
+      path: '/home',
+      name: 'Home',
+      component: () => import('../views/common/Home.vue'),
+      meta: {
+        title: '首页',
+        requiresAuth: false 
+      }
+    },
+    {
       path: '/news',
       name: 'NewsList',
       component: () => import('../views/common/NewsList.vue'),

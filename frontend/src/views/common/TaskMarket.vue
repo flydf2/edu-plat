@@ -1,9 +1,12 @@
 <template>
   <div class="task-market-container">
-    <!-- 页面标题 -->
-    <div class="page-header">
-      <h1 class="page-title">任务广场</h1>
-      <p class="page-subtitle">发现最新的家教需求和教学机会</p>
+    <!-- 页面标题 - 增强版 -->
+    <div class="hero-section">
+      <div class="header-content">
+        <h1 class="page-title">任务广场</h1>
+        <p class="page-subtitle">发现最新的家教需求和教学机会</p>
+        <div class="header-brief">连接教育供需，赋能优质教学</div>
+      </div>
     </div>
 
     <!-- 筛选和搜索区域 -->
@@ -108,70 +111,175 @@
       </div>
     </div>
 
-    <!-- 任务列表 -->
-    <div class="tasks-container">
-      <div v-if="loading" class="loading-container">
-        <el-loading text="加载中..."></el-loading>
-      </div>
-      <div v-else-if="tasks.length === 0" class="empty-container">
-        <el-empty description="暂无任务数据"></el-empty>
-      </div>
-      <div v-else class="task-list">
-        <el-card v-for="task in tasks" :key="task.id" class="task-card">
-          <div class="task-header">
-            <div class="task-title">
-              <router-link :to="'/task/' + task.id">{{ task.title }}</router-link>
-            </div>
-            <div class="task-meta">
-              <span v-if="task.task_type === 'tutoring_request'" class="task-type-tag request">家教需求</span>
-              <span v-else class="task-type-tag offer">教学提供</span>
-              <span class="task-subject">{{ task.subject }}</span>
-              <span class="task-grade">{{ task.grade }}</span>
-              <span class="task-status">{{ getStatusText(task.status) }}</span>
-            </div>
+    <!-- 左右分栏布局 - 教师入口和学生入口 -->
+    <div class="main-content-layout">
+      <!-- 教师入口板块 - 展示学生发布的任务 -->
+      <div class="section-container teacher-section">
+        <div class="section-header">
+          <div class="section-icon teacher-icon">👨🏫</div>
+          <h2 class="section-title">教师入口</h2>
+        </div>
+        <p class="section-subtitle">适合教师的任务机会</p>
+        
+        <!-- 教师任务分类 -->
+        <div class="category-tabs">
+          <div :class="['category-tab', activeTeacherCategory === 'seedling' ? 'active' : '']" @click="switchTeacherCategory('seedling')">
+            青苗计划
           </div>
-          
-          <div class="task-content">
-            <div class="task-description">{{ truncateDescription(task.description) }}</div>
-            <div class="task-details">
-              <div class="task-location">
-                <el-icon class="location-icon"><map-location /></el-icon>
-                <span>{{ task.location?.address || '未知地址' }}</span>
-              </div>
-              <div class="task-schedule">
-                <el-icon class="schedule-icon"><calendar /></el-icon>
-                <span>{{ formatSchedule(task.schedule) }}</span>
-              </div>
-            </div>
+          <div :class="['category-tab', activeTeacherCategory === 'oneToOne' ? 'active' : '']" @click="switchTeacherCategory('oneToOne')">
+            1对1上门家教辅导
           </div>
-          
-          <div class="task-footer">
-            <div class="task-price">
-              <span class="price-label">价格:</span>
-              <span class="price-amount">¥{{ task.price?.amount || 0 }}</span>
-              <span class="price-unit">{{ getPriceUnitText(task.price?.unit) }}</span>
-            </div>
-            <div class="task-info">
-              <span class="applications-count">{{ task.applications_count || 0 }}人申请</span>
-              <span class="task-time">发布于 {{ formatDate(task.created_at) }}</span>
-            </div>
-            <el-button type="primary" size="small" class="view-task-btn" @click="viewTaskDetails(task.id)">查看详情</el-button>
-          </div>
-        </el-card>
-      </div>
-    </div>
+        </div>
 
-    <!-- 分页控件 -->
-    <div class="pagination-container">
-      <el-pagination
-        v-model:current-page="currentPage"
-        v-model:page-size="pageSize"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-      />
+        <!-- 教师任务列表 -->
+        <div class="tasks-container">
+          <div v-if="teacherTasksLoading" class="loading-container">
+            <el-loading text="加载中..."></el-loading>
+          </div>
+          <div v-else-if="teacherTasks.length === 0" class="empty-container">
+            <el-empty description="暂无教师任务数据"></el-empty>
+          </div>
+          <div v-else class="task-list">
+            <el-card v-for="task in teacherTasks" :key="task.id" class="task-card">
+              <div class="task-header">
+                <div class="task-title">
+                  <router-link :to="'/task/' + task.id">{{ task.title }}</router-link>
+                </div>
+                <div class="task-meta">
+                  <span class="task-type-tag request">家教需求</span>
+                  <span class="task-subject">{{ task.subject }}</span>
+                  <span class="task-grade">{{ task.grade }}</span>
+                  <span class="task-status">{{ getStatusText(task.status) }}</span>
+                </div>
+              </div>
+              
+              <div class="task-content">
+                <div class="task-description">{{ truncateDescription(task.description) }}</div>
+                <div class="task-details">
+                  <div class="task-location">
+                    <el-icon class="location-icon"><map-location /></el-icon>
+                    <span>{{ task.location?.address || '未知地址' }}</span>
+                  </div>
+                  <div class="task-schedule">
+                    <el-icon class="schedule-icon"><calendar /></el-icon>
+                    <span>{{ formatSchedule(task.schedule) }}</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="task-footer">
+                <div class="task-price">
+                  <span class="price-label">价格:</span>
+                  <span class="price-amount">¥{{ task.price?.amount || 0 }}</span>
+                  <span class="price-unit">{{ getPriceUnitText(task.price?.unit) }}</span>
+                </div>
+                <div class="task-info">
+                  <span class="applications-count">{{ task.applications_count || 0 }}人申请</span>
+                  <span class="task-time">发布于 {{ formatDate(task.created_at) }}</span>
+                </div>
+                <el-button type="primary" size="small" class="view-task-btn" @click="viewTaskDetails(task.id)">查看详情</el-button>
+              </div>
+            </el-card>
+          </div>
+        </div>
+
+        <!-- 教师任务分页 -->
+        <div class="pagination-container">
+          <el-pagination
+            v-model:current-page="teacherCurrentPage"
+            v-model:page-size="teacherPageSize"
+            :page-sizes="[10, 20, 50, 100]"
+            layout="total, sizes, prev, pager, next, jumper"
+            :total="teacherTotal"
+            @size-change="handleTeacherSizeChange"
+            @current-change="handleTeacherCurrentChange"
+          />
+        </div>
+      </div>
+
+      <!-- 学生入口板块 - 展示老师发布的任务 -->
+      <div class="section-container student-section">
+        <div class="section-header">
+          <div class="section-icon student-icon">🧑🎓</div>
+          <h2 class="section-title">学生入口</h2>
+        </div>
+        <p class="section-subtitle">适合学生的学习机会</p>
+        
+        <!-- 学生任务分类 -->
+        <div class="category-tabs">
+          <div :class="['category-tab', activeStudentCategory === 'breakCocoon' ? 'active' : '']" @click="switchStudentCategory('breakCocoon')">
+            破茧计划
+          </div>
+          <div :class="['category-tab', activeStudentCategory === 'talent' ? 'active' : '']" @click="switchStudentCategory('talent')">
+            千里马常有而伯乐不常有
+          </div>
+        </div>
+
+        <!-- 学生任务列表 -->
+        <div class="tasks-container">
+          <div v-if="studentTasksLoading" class="loading-container">
+            <el-loading text="加载中..."></el-loading>
+          </div>
+          <div v-else-if="studentTasks.length === 0" class="empty-container">
+            <el-empty description="暂无学生任务数据"></el-empty>
+          </div>
+          <div v-else class="task-list">
+            <el-card v-for="task in studentTasks" :key="task.id" class="task-card">
+              <div class="task-header">
+                <div class="task-title">
+                  <router-link :to="'/task/' + task.id">{{ task.title }}</router-link>
+                </div>
+                <div class="task-meta">
+                  <span class="task-type-tag offer">教学提供</span>
+                  <span class="task-subject">{{ task.subject }}</span>
+                  <span class="task-grade">{{ task.grade }}</span>
+                  <span class="task-status">{{ getStatusText(task.status) }}</span>
+                </div>
+              </div>
+              
+              <div class="task-content">
+                <div class="task-description">{{ truncateDescription(task.description) }}</div>
+                <div class="task-details">
+                  <div class="task-location">
+                    <el-icon class="location-icon"><map-location /></el-icon>
+                    <span>{{ task.location?.address || '未知地址' }}</span>
+                  </div>
+                  <div class="task-schedule">
+                    <el-icon class="schedule-icon"><calendar /></el-icon>
+                    <span>{{ formatSchedule(task.schedule) }}</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="task-footer">
+                <div class="task-price">
+                  <span class="price-label">价格:</span>
+                  <span class="price-amount">¥{{ task.price?.amount || 0 }}</span>
+                  <span class="price-unit">{{ getPriceUnitText(task.price?.unit) }}</span>
+                </div>
+                <div class="task-info">
+                  <span class="applications-count">{{ task.applications_count || 0 }}人申请</span>
+                  <span class="task-time">发布于 {{ formatDate(task.created_at) }}</span>
+                </div>
+                <el-button type="primary" size="small" class="view-task-btn" @click="viewTaskDetails(task.id)">查看详情</el-button>
+              </div>
+            </el-card>
+          </div>
+        </div>
+
+        <!-- 学生任务分页 -->
+        <div class="pagination-container">
+          <el-pagination
+            v-model:current-page="studentCurrentPage"
+            v-model:page-size="studentPageSize"
+            :page-sizes="[10, 20, 50, 100]"
+            layout="total, sizes, prev, pager, next, jumper"
+            :total="studentTotal"
+            @size-change="handleStudentSizeChange"
+            @current-change="handleStudentCurrentChange"
+          />
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -194,13 +302,23 @@ const priceMin = ref('');
 const priceMax = ref('');
 const sortBy = ref('created_at_desc');
 
-// 分页数据
-const currentPage = ref(1);
-const pageSize = ref(20);
-const total = ref(0);
+// 教师任务数据
+const teacherTasks = ref([]);
+const teacherCurrentPage = ref(1);
+const teacherPageSize = ref(10);
+const teacherTotal = ref(0);
+const teacherTasksLoading = ref(false);
+const activeTeacherCategory = ref('seedling'); // 'seedling' 或 'oneToOne'
 
-// 任务数据
-const tasks = ref([]);
+// 学生任务数据
+const studentTasks = ref([]);
+const studentCurrentPage = ref(1);
+const studentPageSize = ref(10);
+const studentTotal = ref(0);
+const studentTasksLoading = ref(false);
+const activeStudentCategory = ref('breakCocoon'); // 'breakCocoon' 或 'talent'
+
+// 热门任务数据
 const popularTasks = ref([]);
 
 // 统计数据
@@ -208,7 +326,7 @@ const totalTasks = ref(0);
 const activeTasks = ref(0);
 const newTasksToday = ref(0);
 
-// 加载状态
+// 通用加载状态
 const loading = ref(false);
 
 // 格式化日期
@@ -281,38 +399,29 @@ const searchTasks = async () => {
       sort_order = 'desc';
     }
     
-    // 使用搜索API或列表API获取数据
-    let response;
-    if (searchKeyword.value) {
-      response = await taskServiceAPI.searchTasks({
+    // 搜索时同时更新教师和学生任务
+    await Promise.all([
+      fetchTeacherTasks({
         keyword: searchKeyword.value,
-        task_type: taskType.value || undefined,
+        task_type: 'tutoring_request',
         subject: subject.value || undefined,
         grade: grade.value || undefined,
         price_min: priceMin.value ? Number(priceMin.value) : undefined,
         price_max: priceMax.value ? Number(priceMax.value) : undefined,
-        page: currentPage.value,
-        pageSize: pageSize.value,
         sort_by,
         sort_order
-      });
-    } else {
-      response = await taskServiceAPI.getTaskList({
-        task_type: taskType.value || undefined,
+      }),
+      fetchStudentTasks({
+        keyword: searchKeyword.value,
+        task_type: 'teaching_offer',
         subject: subject.value || undefined,
         grade: grade.value || undefined,
         price_min: priceMin.value ? Number(priceMin.value) : undefined,
         price_max: priceMax.value ? Number(priceMax.value) : undefined,
-        page: currentPage.value,
-        pageSize: pageSize.value,
         sort_by,
         sort_order
-      });
-    }
-    
-    // 确保数据结构正确
-    tasks.value = response?.list || [];
-    total.value = response?.total || 0;
+      })
+    ]);
   } catch (error) {
     console.error('搜索任务失败:', error);
     ElMessage.error('搜索任务失败，请稍后重试');
@@ -330,52 +439,96 @@ const resetFilters = () => {
   priceMin.value = '';
   priceMax.value = '';
   sortBy.value = 'created_at_desc';
-  currentPage.value = 1;
+  
+  // 重置分页
+  teacherCurrentPage.value = 1;
+  studentCurrentPage.value = 1;
   
   // 重新加载数据
-  fetchTasks();
+  fetchAllTasks();
 };
 
-// 获取任务列表
-const fetchTasks = async () => {
+// 获取教师任务列表
+const fetchTeacherTasks = async (params = {}) => {
   try {
-    loading.value = true;
+    teacherTasksLoading.value = true;
+    
+    // 根据分类添加特定筛选条件
+    const categoryParams = activeTeacherCategory.value === 'seedling' 
+      ? { special_tag: 'seedling_program' } 
+      : { teaching_type: 'one_on_one_home_tutoring' };
     
     // 解析排序参数
-    let sort_by = 'created_at';
-    let sort_order = 'desc';
+    let sort_by = params.sort_by || 'created_at';
+    let sort_order = params.sort_order || 'desc';
     
-    if (sortBy.value === 'price_asc') {
-      sort_by = 'price';
-      sort_order = 'asc';
-    } else if (sortBy.value === 'price_desc') {
-      sort_by = 'price';
-      sort_order = 'desc';
-    } else if (sortBy.value === 'applications_desc') {
-      sort_by = 'applications_count';
-      sort_order = 'desc';
-    }
-    
-    const response = await taskServiceAPI.getTaskList({
-      task_type: taskType.value || undefined,
-      subject: subject.value || undefined,
-      grade: grade.value || undefined,
-      price_min: priceMin.value ? Number(priceMin.value) : undefined,
-      price_max: priceMax.value ? Number(priceMax.value) : undefined,
-      page: currentPage.value,
-      pageSize: pageSize.value,
+    // 构建查询参数
+    const queryParams = {
+      task_type: 'tutoring_request', // 教师任务只显示家教需求
+      subject: params.subject || subject.value || undefined,
+      grade: params.grade || grade.value || undefined,
+      price_min: params.price_min || (priceMin.value ? Number(priceMin.value) : undefined),
+      price_max: params.price_max || (priceMax.value ? Number(priceMax.value) : undefined),
+      keyword: params.keyword, // 可选搜索关键词
+      page: teacherCurrentPage.value,
+      pageSize: teacherPageSize.value,
       sort_by,
-      sort_order
-    });
+      sort_order,
+      ...categoryParams
+    };
+    
+    const response = await taskServiceAPI.getTaskList(queryParams);
     
     // 确保数据结构正确
-    tasks.value = response.data?.list || [];
-    total.value = response.data?.total || 0;
+    teacherTasks.value = response.data?.list || [];
+    teacherTotal.value = response.data?.total || 0;
   } catch (error) {
-    console.error('获取任务列表失败:', error);
-    ElMessage.error('获取任务列表失败，请稍后重试');
+    console.error('获取教师任务列表失败:', error);
+    ElMessage.error('获取教师任务列表失败，请稍后重试');
   } finally {
-    loading.value = false;
+    teacherTasksLoading.value = false;
+  }
+};
+
+// 获取学生任务列表
+const fetchStudentTasks = async (params = {}) => {
+  try {
+    studentTasksLoading.value = true;
+    
+    // 根据分类添加特定筛选条件
+    const categoryParams = activeStudentCategory.value === 'breakCocoon' 
+      ? { special_tag: 'break_cocoon_program' } 
+      : { special_tag: 'talent_discovery' };
+    
+    // 解析排序参数
+    let sort_by = params.sort_by || 'created_at';
+    let sort_order = params.sort_order || 'desc';
+    
+    // 构建查询参数
+    const queryParams = {
+      task_type: 'teaching_offer', // 学生任务只显示教学提供
+      subject: params.subject || subject.value || undefined,
+      grade: params.grade || grade.value || undefined,
+      price_min: params.price_min || (priceMin.value ? Number(priceMin.value) : undefined),
+      price_max: params.price_max || (priceMax.value ? Number(priceMax.value) : undefined),
+      keyword: params.keyword, // 可选搜索关键词
+      page: studentCurrentPage.value,
+      pageSize: studentPageSize.value,
+      sort_by,
+      sort_order,
+      ...categoryParams
+    };
+    
+    const response = await taskServiceAPI.getTaskList(queryParams);
+    
+    // 确保数据结构正确
+    studentTasks.value = response.data?.list || [];
+    studentTotal.value = response.data?.total || 0;
+  } catch (error) {
+    console.error('获取学生任务列表失败:', error);
+    ElMessage.error('获取学生任务列表失败，请稍后重试');
+  } finally {
+    studentTasksLoading.value = false;
   }
 };
 
@@ -415,15 +568,40 @@ const viewTaskDetails = (taskId) => {
   router.push(`/task/${taskId}`);
 };
 
-// 分页处理
-const handleSizeChange = (size) => {
-  pageSize.value = size;
-  fetchTasks();
+// 教师任务分页处理
+const handleTeacherSizeChange = (size) => {
+  teacherPageSize.value = size;
+  fetchTeacherTasks();
 };
 
-const handleCurrentChange = (current) => {
-  currentPage.value = current;
-  fetchTasks();
+const handleTeacherCurrentChange = (current) => {
+  teacherCurrentPage.value = current;
+  fetchTeacherTasks();
+};
+
+// 学生任务分页处理
+const handleStudentSizeChange = (size) => {
+  studentPageSize.value = size;
+  fetchStudentTasks();
+};
+
+const handleStudentCurrentChange = (current) => {
+  studentCurrentPage.value = current;
+  fetchStudentTasks();
+};
+
+// 切换教师分类
+const switchTeacherCategory = (category) => {
+  activeTeacherCategory.value = category;
+  teacherCurrentPage.value = 1;
+  fetchTeacherTasks();
+};
+
+// 切换学生分类
+const switchStudentCategory = (category) => {
+  activeStudentCategory.value = category;
+  studentCurrentPage.value = 1;
+  fetchStudentTasks();
 };
 
 // 查看全部热门任务
@@ -433,11 +611,26 @@ const viewAllHotTasks = () => {
   searchTasks();
 };
 
+// 同时获取所有任务数据
+const fetchAllTasks = async () => {
+  try {
+    loading.value = true;
+    await Promise.all([
+      fetchTeacherTasks(),
+      fetchStudentTasks(),
+      fetchPopularTasks(),
+      fetchTaskStats()
+    ]);
+  } catch (error) {
+    console.error('获取任务数据失败:', error);
+  } finally {
+    loading.value = false;
+  }
+};
+
 // 页面加载时获取数据
 onMounted(() => {
-  fetchTasks();
-  fetchPopularTasks();
-  fetchTaskStats();
+  fetchAllTasks();
 });
 </script>
 
@@ -460,84 +653,185 @@ onMounted(() => {
   color: #333;
 }
 
-.page-subtitle {
-  font-size: 16px;
-  color: #666;
-}
+/* 页面标题 - 增强版 */
+    .hero-section {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 60px 20px;
+      border-radius: 12px;
+      margin-bottom: 30px;
+      color: white;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
 
-.filter-section {
-  background-color: #f8f9fa;
-  padding: 20px;
-  border-radius: 8px;
-  margin-bottom: 20px;
-}
+    .hero-section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: radial-gradient(circle at 25% 25%, rgba(255,255,255,0.15) 0%, transparent 50%);
+      z-index: 1;
+    }
 
-.filter-row {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 15px;
-  flex-wrap: wrap;
-}
+    .header-content {
+      position: relative;
+      z-index: 2;
+    }
 
-.filter-row:last-child {
-  margin-bottom: 0;
-}
+    .page-title {
+      font-size: 42px;
+      font-weight: bold;
+      margin-bottom: 15px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
 
-.search-input {
-  flex: 1;
-  min-width: 200px;
-}
+    .page-subtitle {
+      font-size: 20px;
+      color: rgba(255, 255, 255, 0.9);
+      margin-bottom: 10px;
+    }
 
-.price-range {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+    .header-brief {
+      font-size: 16px;
+      color: rgba(255, 255, 255, 0.8);
+      margin-top: 5px;
+      font-weight: 500;
+    }
 
-.price-input {
-  width: 80px;
-}
+    /* 筛选和搜索区域 */
+    .filter-section {
+      background-color: #f8f9fa;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 30px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
 
-.stats-cards {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 30px;
-}
+    .filter-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
 
-.stat-card {
-  flex: 1;
-  text-align: center;
-  padding: 20px 0;
-}
+    .filter-row:last-child {
+      margin-bottom: 0;
+    }
 
-.stat-number {
-  font-size: 28px;
-  font-weight: bold;
-  color: #409eff;
-  margin-bottom: 5px;
-}
+    .search-input {
+      flex: 1;
+      min-width: 200px;
+    }
 
-.stat-label {
-  font-size: 14px;
-  color: #666;
-}
+    .price-range {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
-.section-container {
-  margin-bottom: 30px;
-}
+    .price-input {
+      width: 80px;
+    }
 
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 15px;
-}
+    /* 统计卡片 */
+    .stats-cards {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
 
-.section-title {
-  font-size: 20px;
-  font-weight: bold;
-  color: #333;
-}
+    .stat-card {
+      flex: 1;
+      text-align: center;
+      padding: 25px 0;
+      border-radius: 8px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .stat-number {
+      font-size: 32px;
+      font-weight: bold;
+      color: #409eff;
+      margin-bottom: 8px;
+    }
+
+    .stat-label {
+      font-size: 16px;
+      color: #666;
+    }
+
+    /* 主要内容布局 */
+    .main-content-layout {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 30px;
+    }
+
+    /* 板块容器 */
+    .section-container {
+      flex: 1;
+      border-radius: 12px;
+      padding: 24px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    /* 教师板块样式 */
+    .teacher-section {
+      background: linear-gradient(135deg, #e6f7ff 0%, #f0f9ff 100%);
+      border: 1px solid #d9ecff;
+    }
+
+    .teacher-section:hover {
+      box-shadow: 0 6px 20px rgba(56, 161, 243, 0.15);
+    }
+
+    /* 学生板块样式 */
+    .student-section {
+      background: linear-gradient(135deg, #f6ffed 0%, #f0f9ff 100%);
+      border: 1px solid #e1f3d8;
+    }
+
+    .student-section:hover {
+      box-shadow: 0 6px 20px rgba(82, 196, 26, 0.15);
+    }
+
+    /* 板块标题 */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .section-icon {
+      font-size: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .section-title {
+      font-size: 28px;
+      font-weight: bold;
+      color: #333;
+      margin: 0;
+    }
+
+    .teacher-section .section-title {
+      color: #1890ff;
+    }
+
+    .student-section .section-title {
+      color: #52c41a;
+    }
 
 .hot-tasks {
   display: flex;
