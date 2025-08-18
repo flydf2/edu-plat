@@ -29,14 +29,16 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),
-      'element-plus/es/components/chart/style/css': 'element-plus/es/components/chart/style',
-      'element-plus/es/components/line/style/css': 'element-plus/es/components/line/style',
-      'element-plus/es/components/bar/style/css': 'element-plus/es/components/bar/style',
-      'element-plus/es/components/x-axis/style/css': 'element-plus/es/components/x-axis/style',
-      'element-plus/es/components/y-axis/style/css': 'element-plus/es/components/y-axis/style',
-      'element-plus/es/components/tooltip/style/css': 'element-plus/es/components/tooltip/style',
-      'element-plus/es/components/legend/style/css': 'element-plus/es/components/legend/style',
-      'element-plus/es/components/loading-spinner/style/css': 'element-plus/es/components/loading/style',
+      // 修复Tooltip组件样式导入路径
+      'element-plus/es/components/tooltip/style': 'element-plus/es/components/tooltip/style/index.mjs',
+      'element-plus/es/components/tooltip/style/css': 'element-plus/es/components/tooltip/style/css.mjs',
+      // 修复Loading组件样式导入路径问题
+      'element-plus/es/components/loading-spinner/style/css': 'element-plus/es/components/loading/style/index.mjs',
+      'element-plus/es/components/loading/style': 'element-plus/es/components/loading/style/index.mjs',
+      'element-plus/es/components/loading/style/css': 'element-plus/es/components/loading/style/css.mjs',
+      'element-plus/es/components/loading/style/index': 'element-plus/es/components/loading/style/index.mjs',
+      'element-plus/es/components/loading/style/index/css': 'element-plus/es/components/loading/style/index.mjs',
+      // Base组件样式
       'element-plus/es/components/base/style/css': 'element-plus/theme-chalk/base.css',
       // FullCalendar CSS aliases
       '@fullcalendar/core/main.css': 'https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.19/main.min.css',

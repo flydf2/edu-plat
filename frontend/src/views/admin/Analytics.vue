@@ -36,7 +36,7 @@
             {{ (stats.studentCount / stats.totalUsers * 100).toFixed(1) }}% 占比
           </p>
         </div>
-        <el-icon class="stat-icon"><Users /></el-icon>
+        <el-icon class="stat-icon"><UserFilled /></el-icon>
       </el-card>
 
       <el-card class="stat-card">
@@ -128,8 +128,8 @@
           <el-table-column prop="courses" label="课程数" width="100"></el-table-column>
           <el-table-column prop="progress" label="完成进度" width="120">
             <template #default="scope">
-              <el-progress :percentage="scope.row.progress" :show-text="false" size="small" stroke-width="8" />
-              <span class="progress-text">{{ scope.row.progress }}%</span>
+              <el-progress :percentage="Number(scope.row.progress)" :show-text="false" size="small" stroke-width="8" />
+              <span class="progress-text">{{ Number(scope.row.progress) }}%</span>
             </template>
           </el-table-column>
           <el-table-column prop="lastActive" label="最后活跃时间"></el-table-column>
@@ -150,7 +150,7 @@
             <template #default="scope">
               <div class="rating-container">
                 <span class="rating-score">{{ scope.row.rating }}</span>
-                <el-rate v-model="scope.row.rating" disabled :max="5" show-score="false" :precision="0.1" class="rating-stars" />
+                <el-rate v-model="scope.row.rating" disabled :max="5" :show-score="false" :precision="0.1" class="rating-stars" />
               </div>
             </template>
           </el-table-column>
@@ -164,7 +164,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { ElCard, ElTable, ElTableColumn, ElSelect, ElOption, ElProgress, ElRate, ElLoading } from 'element-plus';
 import * as echarts from 'echarts';
-import { User, Users, Briefcase, BookOpen, ShoppingCart, Money, DataAnalysis } from '@element-plus/icons-vue';
+
 import adminAnalyticsMockAPI from '@/api/mock/admin-analytics-mock';
 import type { AnalyticsResponse, AdminAnalyticsStats, ActivityData, CategoryDistribution, RevenueTrend, StudentActivityRank, TeacherActivityRank } from '@/api/mock/admin-analytics-mock';
 
@@ -242,7 +242,7 @@ const fetchAnalyticsData = async () => {
 const initActivityChart = () => {
   const chartDom = document.querySelector('.chart-container .chart-card:nth-child(1) .chart');
   if (chartDom) {
-    activityChart = echarts.init(chartDom);
+    activityChart = echarts.init(chartDom as HTMLElement);
   }
 };
 
@@ -250,7 +250,7 @@ const initActivityChart = () => {
 const initCategoryChart = () => {
   const chartDom = document.querySelector('.chart-container .chart-card:nth-child(2) .chart');
   if (chartDom) {
-    categoryChart = echarts.init(chartDom);
+    categoryChart = echarts.init(chartDom as HTMLElement);
   }
 };
 
@@ -258,7 +258,7 @@ const initCategoryChart = () => {
 const initRevenueChart = () => {
   const chartDom = document.querySelector('.chart-container .chart-card:nth-child(3) .chart');
   if (chartDom) {
-    revenueChart = echarts.init(chartDom);
+    revenueChart = echarts.init(chartDom as HTMLElement);
   }
 };
 
@@ -266,7 +266,7 @@ const initRevenueChart = () => {
 const initStudentActivityChart = () => {
   const chartDom = document.querySelector('.chart-container .chart-card:nth-child(4) .chart');
   if (chartDom) {
-    studentActivityChart = echarts.init(chartDom);
+    studentActivityChart = echarts.init(chartDom as HTMLElement);
   }
 };
 

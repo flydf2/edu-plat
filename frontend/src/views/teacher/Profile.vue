@@ -315,76 +315,17 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElForm, ElUpload } from 'element-plus'
 import { User, Upload } from '@element-plus/icons-vue'
 
-declare interface Education {
-  degree: string
-  school: string
-  major: string
-  graduationYear: string
-  gpa?: string
-  honors?: string[]
-}
+// 替换原有的接口定义
+import type { TeacherInfo } from '@/types/teacher'
 
-declare interface Certificate {
-  name: string
-  issuer: string
-  issueDate: string
-  expiryDate?: string
-  credentialId?: string
-  imageUrl?: string
-}
-
-declare interface Award {
-  name: string
-  issuer: string
-  year: string
-  description?: string
-}
-
-declare interface TeachingExperience {
-  position: string
-  institution: string
-  duration: string
-  description: string
-  achievements?: string[]
-}
-
-declare interface TeacherInfo {
-  real_name: string
-  avatar_url: string
-  email: string
-  phone: string
-  location: string
-  bio: string
-  education: string
-  major: string
-  university: string
-  experience_years: number
-  hourly_rate: number
-  subjects: string[]
-  // 新增丰富信息
-  educationDetails: Education[]
-  certificates: Certificate[]
-  awards: Award[]
-  teachingHistory: TeachingExperience[]
-  skills: string[]
-  languages: string[]
-  research_interests: string[]
-  publications: any[]
-  linkedin?: string
-  website?: string
-  wechat?: string
-  certificate_urls: string[]
-  teaching_philosophy: string
-  teaching_style: string
-}
-
-declare interface PasswordForm {
+// 保留组件特有的类型
+interface PasswordForm {
   oldPassword: string
   newPassword: string
   confirmPassword: string
 }
 
-declare interface CourseStats {
+interface CourseStats {
   courseName: string
   students: number
   completionRate: number

@@ -425,20 +425,6 @@ onUnmounted(() => {
 })
 </script>
 
-<script>
-import { onUnmounted } from 'vue'
-
-export default {
-  name: 'StudentProgress',
-  components: {
-    Reading,
-    Check,
-    Clock,
-    Trophy
-  }
-}
-</script>
-
 <style scoped>
 .student-progress {
   padding: 20px;

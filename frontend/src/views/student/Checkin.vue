@@ -174,8 +174,8 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Scan, Map as MapIcon, CheckCircle, CloseCircle } from '@element-plus/icons-vue'
-import { Location, Key } from '@element-plus/icons-vue'
+// 图标通过 unplugin-vue-components 自动导入
+// import { Scan, Map as MapIcon, CheckCircle, CloseCircle, Location, Key } from '@element-plus/icons-vue'
 
 // 临时声明以避免编译错误
 declare module '@/api' {

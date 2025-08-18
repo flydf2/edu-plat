@@ -36,7 +36,7 @@
               <span>{{ formatDate(newsDetail.updated_at, true) }}</span>
             </span>
             <span class="meta-item">
-              <el-tag :type="newsDetail.is_published ? 'success' : 'warning'>
+              <el-tag :type="newsDetail.is_published ? 'success' : 'warning'">
                 {{ newsDetail.is_published ? '已发布' : '未发布' }}
               </el-tag>
             </span>

@@ -113,7 +113,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, User, Money, Star, View } from '@element-plus/icons-vue'
 import { courseAPI } from '@/api/course'
 import { commentAPI } from '@/api/comment'
-import type { Chapter as ApiChapter, Student as ApiStudent } from '@/api/course'
+import type { Course, Chapter, Lesson } from '@/types/teacher'
 import type { Comment as ApiComment } from '@/api/comment'
 
 // 基础组件
@@ -138,39 +138,6 @@ const ChapterEditDialog = defineAsyncComponent(() =>
 )
 
 // 类型定义
-interface Course {
-  id: number
-  title: string
-  description: string
-  cover: string
-  price: number
-  studentCount: number
-  rating: number | null
-  status: 'draft' | 'published' | 'offline'
-  chapters: Chapter[]
-  totalEarnings: number
-  viewCount: number
-}
-
-interface Chapter {
-  id: number
-  title: string
-  description?: string
-  lessons?: Lesson[]
-  videoCount?: number
-  duration?: string
-  order?: number
-}
-
-interface Lesson {
-  id: number
-  title: string
-  description?: string
-  duration: number
-  video_url?: string
-  order?: number
-}
-
 interface Student {
   id: number
   name: string
@@ -301,7 +268,7 @@ const loadCourseChapters = async () => {
 const loadCourseStudents = async () => {
   try {
     const studentsResponse = await courseAPI.getCourseStudents(courseId.value)
-    const apiStudents: ApiStudent[] = studentsResponse.data.list
+    const apiStudents: any[] = studentsResponse.data.list
     
     students.value = apiStudents.map(student => ({
       id: student.id,

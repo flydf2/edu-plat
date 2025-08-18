@@ -309,7 +309,8 @@
 <script lang="ts" setup>
 import { ref, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Map, Refresh, Clock, CheckCircle, CloseCircle } from '@element-plus/icons-vue'
+// 图标通过 unplugin-vue-components 自动导入
+// import { Map, Refresh, Clock, CheckCircle, CloseCircle } from '@element-plus/icons-vue'
 import { applicationAPI } from '@/api/application'
 import { taskAPI } from '@/api/task'
 import type { Application, ApplicationStatus } from '@/api/application'

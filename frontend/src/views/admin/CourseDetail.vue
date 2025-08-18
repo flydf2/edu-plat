@@ -73,8 +73,8 @@
           </div>
         </template>
 
-        <el-accordion v-model="activeChapter" class="chapter-accordion">
-          <el-accordion-item
+        <el-collapse v-model="activeChapter" class="chapter-accordion">
+    <el-collapse-item
             v-for="chapter in chapters"
             :key="chapter.id"
             :title="`${chapter.sort_order}. ${chapter.title}`"
@@ -97,8 +97,8 @@
                 </template>
               </el-table-column>
             </el-table>
-          </el-accordion-item>
-        </el-accordion>
+          </el-collapse-item>
+  </el-collapse>
       </el-card>
 
       <el-card class="mt-4" v-else>

@@ -9,7 +9,7 @@
 
       <!-- 加载状态 -->
       <div v-if="loading" class="loading-container">
-        <el-loading-spinner size="large"></el-loading-spinner>
+        <el-loading size="large"></el-loading>
         <p>加载中...</p>
       </div>
 
@@ -135,14 +135,14 @@
         <!-- 申请人列表 -->
         <el-card class="applications-card">
           <div class="card-header">
-            <h3>申请者列表 ({{ applications.length }})</h3>
+            <h3>申请者列表 ({{ totalApplications }})</h3>
             <el-select v-model="applicationStatusFilter" placeholder="筛选状态" @change="filterApplications">
               <el-option label="全部" value=""></el-option>
               <el-option v-for="status in applicationStatuses" :key="status" :label="statusMap[status] || status" :value="status"></el-option>
             </el-select>
           </div>
           
-          <el-table v-loading="loadingApplications" :data="filteredApplications" style="width: 100%">
+          <el-table v-loading="applicationsLoading" :data="applications" style="width: 100%">
             <el-table-column prop="applicant.display_name" label="申请人" width="180">
               <template slot-scope="scope">
                 <div class="applicant-info">
@@ -186,7 +186,7 @@
         <!-- 面试安排 -->
         <el-card v-if="interviews.length > 0" class="interviews-card">
           <h3>面试安排</h3>
-          <el-table v-loading="loadingInterviews" :data="interviews" style="width: 100%">
+          <el-table v-loading="interviewsLoading" :data="interviews" style="width: 100%">
             <el-table-column prop="student.display_name" label="学生" width="180">
               <template slot-scope="scope">
                 <div class="student-info">
@@ -215,7 +215,8 @@
                 <el-button v-if="scope.row.status === 'scheduled'" @click="startInterview(scope.row.id)" type="primary" size="small">开始面试</el-button>
                 <el-button @click="viewInterviewDetail(scope.row.id)" type="text" size="small">详情</el-button>
                 <el-button v-if="scope.row.status === 'scheduled'" @click="cancelInterview(scope.row.id)" type="danger" size="small">取消</el-button>
-            </template>
+              </template>
+            </el-table-column>
           </el-table>
         </el-card>
       </div>
@@ -226,55 +227,14 @@
 <script lang="ts">
 import { defineComponent, ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import * as taskAPI from '@/api/task'
-import * as applicationAPI from '@/api/application'
-import * as interviewAPI from '@/api/interview'
-import { ElMessage, ElConfirm, ElPrompt } from 'element-plus'
+import { taskAPI } from '@/api/task'
+import { applicationAPI } from '@/api/application'
+import { interviewAPI } from '@/api/interview'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { usePagination } from '@/composables/teacher/usePagination'
+import type { Task, Application } from '@/types/teacher'
 
-// 类型定义
-interface Task {
-  id: number
-  title: string
-  description: string
-  subject: string
-  grade: string
-  status: string
-  price: {
-    amount: number
-    unit: string
-  }
-  created_at: string
-  location: {
-    address: string
-    area?: string
-  }
-  schedule: {
-    start_date: string
-    end_date: string
-    duration: number
-    frequency: string
-    preferred_times: string[]
-  }
-  student_count: number
-  learning_objectives?: string
-}
-
-interface Application {
-  id: number
-  task_id: number
-  applicant_id: number
-  applicant_type: string
-  message: string
-  price_offer?: number
-  status: string
-  created_at: string
-  applicant: {
-    id: number
-    display_name: string
-    avatar: string
-  }
-}
-
+// 替换原有的接口定义
 interface Interview {
   id: number
   student: {
@@ -299,10 +259,6 @@ export default defineComponent({
     const loading = ref(false)
     const error = ref('')
     const task = ref<Task | null>(null)
-    const applications = ref<Application[]>([])
-    const interviews = ref<Interview[]>([])
-    const loadingApplications = ref(false)
-    const loadingInterviews = ref(false)
     const applicationStatusFilter = ref('')
 
     // 映射表
@@ -422,10 +378,10 @@ export default defineComponent({
         task.value = response
         
         // 获取申请列表
-        await fetchApplications()
+        await loadApplications()
         
         // 获取面试安排
-        await fetchInterviews()
+        await loadInterviews()
       } catch (err) {
         error.value = err instanceof Error ? err.message : '获取任务详情失败'
         ElMessage.error(error.value)
@@ -434,36 +390,34 @@ export default defineComponent({
       }
     }
 
-    const fetchApplications = async () => {
-      loadingApplications.value = true
-      try {
-        const response = await applicationAPI.getTaskApplications(taskId)
-        applications.value = response
-      } catch (err) {
-        ElMessage.error('获取申请列表失败')
-      } finally {
-        loadingApplications.value = false
-      }
-    }
+    const {
+      loading: applicationsLoading,
+      data: applications,
+      total: totalApplications,
+      currentPage: applicationsPage,
+      pageSize: applicationsPageSize,
+      loadData: loadApplications
+    } = usePagination<Application>((params) => 
+      applicationAPI.getTaskApplications(Number(route.params.id), params)
+    )
 
-    const fetchInterviews = async () => {
-      loadingInterviews.value = true
-      try {
-        const response = await interviewAPI.getMyInterviews({ page: 1, pageSize: 10, task_id: taskId, role: 'interviewer' })
-        interviews.value = response.list
-      } catch (err) {
-        ElMessage.error('获取面试安排失败')
-      } finally {
-        loadingInterviews.value = false
-      }
-    }
+    const {
+      loading: interviewsLoading,
+      data: interviews,
+      total: totalInterviews,
+      currentPage: interviewsPage,
+      pageSize: interviewsPageSize,
+      loadData: loadInterviews
+    } = usePagination<Interview>((params) =>
+      interviewAPI.getMyInterviews({...params, task_id: Number(route.params.id), role: 'interviewer'})
+    )
 
     const editTask = () => {
       router.push(`/teacher/tasks/edit/${taskId}`)
     }
 
     const deleteTask = () => {
-      ElConfirm('确定要删除此任务吗？删除后无法恢复。', '确认删除', {
+      ElMessageBox.confirm('确定要删除此任务吗？删除后无法恢复。', '确认删除', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         type: 'warning'
@@ -482,7 +436,7 @@ export default defineComponent({
 
     const toggleTaskStatus = async (status: 'active' | 'pause') => {
       try {
-        await taskAPI.updateTaskStatus(taskId, status)
+        await taskAPI.changeTaskStatus(taskId, { status: status === 'active' ? 'active' : 'paused' })
         ElMessage.success(`任务已${status === 'active' ? '恢复' : '暂停'}`)
         // 重新获取任务详情
         await fetchTaskDetail()
@@ -496,16 +450,16 @@ export default defineComponent({
     }
 
     const acceptApplication = async (applicationId: number) => {
-      ElConfirm('确定要接受此申请吗？', '确认接受', {
+      ElMessageBox.confirm('确定要接受此申请吗？', '确认接受', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         type: 'primary'
       }).then(async () => {
         try {
-          await applicationAPI.handleApplication(applicationId, 'accept')
+          await applicationAPI.handleApplication(applicationId, { action: 'accept' })
           ElMessage.success('申请接受成功')
           // 重新获取申请列表
-          await fetchApplications()
+          await loadApplications()
         } catch (err) {
           ElMessage.error('申请接受失败')
         }
@@ -515,7 +469,7 @@ export default defineComponent({
     }
 
     const rejectApplication = async (applicationId: number) => {
-      ElPrompt('请输入拒绝理由', '拒绝申请', {
+      ElMessageBox.prompt('请输入拒绝理由', '拒绝申请', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         inputValidator: (value: string) => {
@@ -523,12 +477,12 @@ export default defineComponent({
             return '请输入拒绝理由'
           }
         }
-      }).then(async (reason) => {
+      }).then(async ({ value }) => {
         try {
-          await applicationAPI.handleApplication(applicationId, 'reject', reason)
+          await applicationAPI.handleApplication(applicationId, { action: 'reject', message: value })
           ElMessage.success('申请拒绝成功')
           // 重新获取申请列表
-          await fetchApplications()
+          await loadApplications()
         } catch (err) {
           ElMessage.error('申请拒绝失败')
         }
@@ -538,7 +492,7 @@ export default defineComponent({
     }
 
     const contactStudent = async (applicationId: number) => {
-      ElPrompt('请输入联系信息', '联系学生', {
+      ElMessageBox.prompt('请输入联系信息', '联系学生', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         inputValidator: (value: string) => {
@@ -546,9 +500,9 @@ export default defineComponent({
             return '请输入联系信息'
           }
         }
-      }).then(async (message) => {
+      }).then(async ({ value }) => {
         try {
-          await applicationAPI.contactApplicant(applicationId, { message, contact_type: 'message' })
+          await applicationAPI.contactApplicant(applicationId, { message: value, contact_type: 'message' })
           ElMessage.success('联系信息已发送')
         } catch (err) {
           ElMessage.error('发送失败')
@@ -577,7 +531,7 @@ export default defineComponent({
     }
 
     const cancelInterview = async (interviewId: number) => {
-      ElPrompt('请输入取消理由', '取消面试', {
+      ElMessageBox.prompt('请输入取消理由', '取消面试', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         inputValidator: (value: string) => {
@@ -585,12 +539,12 @@ export default defineComponent({
             return '请输入取消理由'
           }
         }
-      }).then(async (reason) => {
+      }).then(async ({ value }) => {
         try {
-          await interviewAPI.cancelInterview(interviewId, { reason })
+          await interviewAPI.cancelInterview(interviewId, { reason: value })
           ElMessage.success('面试已取消')
           // 重新获取面试安排
-          await fetchInterviews()
+          await loadInterviews()
         } catch (err) {
           ElMessage.error('取消面试失败')
         }
@@ -615,9 +569,15 @@ export default defineComponent({
       task,
       applications,
       interviews,
-      loadingApplications,
-      loadingInterviews,
+      applicationsLoading,
+      interviewsLoading,
       applicationStatusFilter,
+      totalApplications,
+      applicationsPage,
+      applicationsPageSize,
+      totalInterviews,
+      interviewsPage,
+      interviewsPageSize,
       statusMap,
       subjectMap,
       gradeMap,
@@ -627,8 +587,8 @@ export default defineComponent({
       applicationStatuses,
       filteredApplications,
       fetchTaskDetail,
-      fetchApplications,
-      fetchInterviews,
+      loadApplications,
+      loadInterviews,
       editTask,
       deleteTask,
       toggleTaskStatus,
