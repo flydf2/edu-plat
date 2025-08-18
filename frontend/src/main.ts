@@ -37,13 +37,13 @@ app.use(ElementPlus, {
 })
 
 // 全局错误处理
-app.config.errorHandler = (err, vm, info) => {
+app.config.errorHandler = (err, _vm, info) => {
   console.error('全局错误捕获:', err, info)
   // 这里可以添加错误上报逻辑
 }
 
 // 全局警告处理
-app.config.warnHandler = (msg, vm, trace) => {
+app.config.warnHandler = (msg, _vm, trace) => {
   console.warn('全局警告:', msg, trace)
 }
 

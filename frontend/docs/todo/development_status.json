@@ -1,130 +1,175 @@
 {
   "pages": [
     {
-      "page_path": "src/views/common/TaskDetail.vue",
+      "page_path": "src/views/admin/Analytics.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T01:32:52.234Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T12:59:39.071Z",
+      "completion_rate": 100
     },
     {
-      "page_path": "src/views/common/TaskMarket.vue",
+      "page_path": "src/views/admin/CourseDetail.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T01:53:39.636Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T13:19:37.265Z",
+      "completion_rate": 100
     },
     {
-      "page_path": "src/views/common/TeacherDetail.vue",
+      "page_path": "src/views/admin/CourseManagement.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T02:15:11.775Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T13:20:21.517Z",
+      "completion_rate": 100
     },
     {
-      "page_path": "src/views/common/TeacherList.vue",
+      "page_path": "src/views/admin/Dashboard.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T08:34:38.213Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T12:43:09.879Z",
+      "completion_rate": 100
     },
     {
-      "page_path": "src/views/student/Checkin.vue",
+      "page_path": "src/views/admin/Finance.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T14:43:43.032Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:20:35.701Z",
+      "completion_rate": 100
     },
     {
-      "page_path": "src/views/student/CreateOrder.vue",
+      "page_path": "src/views/admin/Logs.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T15:12:17.685Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:29:00.240Z",
+      "completion_rate": 100
     },
     {
-      "page_path": "src/views/student/CreateRequirement.vue",
+      "page_path": "src/views/admin/Messages.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T15:19:21.474Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:25:07.932Z",
+      "completion_rate": 100
     },
     {
-      "page_path": "src/views/student/Interviews.vue",
+      "page_path": "src/views/admin/NewsDetail.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T08:19:32.361Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:30:21.562Z",
+      "completion_rate": 100
     },
     {
-      "page_path": "src/views/student/OrderDetail.vue",
+      "page_path": "src/views/admin/NewsEdit.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T08:35:29.788Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:33:33.075Z",
+      "completion_rate": 100
     },
     {
-      "page_path": "src/views/student/OrderManagement.vue",
+      "page_path": "src/views/admin/NewsManagement.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T09:17:06.247Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:43:08.069Z",
+      "completion_rate": 100
     },
     {
-      "page_path": "src/views/student/RequirementList.vue",
+      "page_path": "src/views/admin/OrderDetail.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T09:27:08.812Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:38:54.715Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/admin/OrderManagement.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:45:32.677Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/admin/SystemSettings.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:51:10.148Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/admin/TeacherVerify.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:51:41.026Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/admin/UserDetail.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:58:13.108Z",
+      "completion_rate": 100
+    },
+    {
+      "page_path": "src/views/admin/UserManagement.vue",
+      "developing_ai": "AI-Developer-Trae",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T15:12:44.156Z",
+      "completion_rate": 100
     },
     {
       "page_path": "src/views/student/TeacherProfile.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T15:08:49.320Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:29:52.290Z",
+      "completion_rate": 100
     },
     {
       "page_path": "src/views/student/Transactions.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T09:34:08.378Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:44:14.835Z",
+      "completion_rate": 100
     },
     {
       "page_path": "src/views/teacher/CompleteCourse.vue",
       "developing_ai": "AI-Developer-Trae",
       "is_locked": true,
       "is_developing": true,
-      "is_completed": false,
-      "completion_time": "2025-08-16T14:56:13.062Z",
-      "completion_rate": 10
+      "is_completed": true,
+      "completion_time": "2025-08-17T15:26:34.708Z",
+      "completion_rate": 100
     },
     {
       "page_path": "src/views/teacher/CreateTask.vue",
@@ -156,55 +201,55 @@
     {
       "page_path": "src/views/teacher/OrdersDetail.vue",
       "developing_ai": "AI-Developer-Trae",
-      "is_locked": false,
-      "is_developing": false,
-      "is_completed": false,
-      "completion_time": "2025-08-16T15:00:03.209Z",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T13:32:13.888Z",
       "completion_rate": 100
     },
     {
       "page_path": "src/views/teacher/TaskDetail.vue",
       "developing_ai": "AI-Developer-Trae",
-      "is_locked": false,
-      "is_developing": false,
-      "is_completed": false,
-      "completion_time": "2025-08-16T14:52:05.722Z",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:11:55.388Z",
       "completion_rate": 100
     },
     {
       "page_path": "src/views/teacher/TaskEdit.vue",
       "developing_ai": "AI-Developer-Trae",
-      "is_locked": false,
-      "is_developing": false,
-      "is_completed": false,
-      "completion_time": "2025-08-16T14:06:19.535Z",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T14:16:58.114Z",
       "completion_rate": 100
     },
     {
       "page_path": "src/views/teacher/TaskList.vue",
       "developing_ai": "AI-Developer-Trae",
-      "is_locked": false,
-      "is_developing": false,
+      "is_locked": true,
+      "is_developing": true,
       "is_completed": false,
       "completion_time": "2025-08-16T14:44:59.548Z",
-      "completion_rate": 100
+      "completion_rate": 10
     },
     {
       "page_path": "src/views/teacher/TaskManagement.vue",
       "developing_ai": "AI-Developer-Trae",
-      "is_locked": false,
-      "is_developing": false,
-      "is_completed": false,
-      "completion_time": "2025-08-16T01:44:34.174Z",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T15:19:52.822Z",
       "completion_rate": 100
     },
     {
       "page_path": "src/views/teacher/Transactions.vue",
       "developing_ai": "AI-Developer-Trae",
-      "is_locked": false,
-      "is_developing": false,
-      "is_completed": false,
-      "completion_time": "2025-08-16T15:04:43.131Z",
+      "is_locked": true,
+      "is_developing": true,
+      "is_completed": true,
+      "completion_time": "2025-08-17T15:27:43.645Z",
       "completion_rate": 100
     }
   ]

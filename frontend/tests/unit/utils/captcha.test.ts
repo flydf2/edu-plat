@@ -1,5 +1,5 @@
-import { authAPI } from '@/api/auth'
-import { describe, it, expect } from 'vitest'
+import { authAPI } from '../../src/api/auth'
+import { describe, it, expect, vi } from 'vitest'
 import axios from 'axios'
 import type { Mock } from 'vitest'
 
@@ -13,13 +13,8 @@ const mockCaptchaResponse = {
 
 describe('Captcha API', () => {
   it('should fetch captcha successfully', async () => {
-    // 模拟axios.get返回值
-    (axios.get as Mock).mockResolvedValueOnce({
-      data: mockCaptchaResponse,
-      config: {
-        url: '/api/v1/auth/captcha'
-      }
-    })
+    // 模拟axios.get返回值（由于authRequest响应拦截器直接返回response.data，这里直接返回数据）
+    (axios.get as Mock).mockResolvedValueOnce(mockCaptchaResponse)
 
     // 调用getCaptcha函数
     const result = await authAPI.getCaptcha()
@@ -32,12 +27,7 @@ describe('Captcha API', () => {
 
   it('should handle captcha response without code field', async () => {
     // 模拟axios.get返回值（没有code字段）
-    (axios.get as Mock).mockResolvedValueOnce({
-      data: mockCaptchaResponse,
-      config: {
-        url: '/api/v1/auth/captcha'
-      }
-    })
+    (axios.get as Mock).mockResolvedValueOnce(mockCaptchaResponse)
 
     // 调用getCaptcha函数
     const result = await authAPI.getCaptcha()

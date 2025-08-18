@@ -20,10 +20,11 @@
             class="avatar-uploader"
             action="#"
             :show-file-list="false"
-            :on-success="handleLogoUpload"
+            :auto-upload="true"
+            :http-request="handleLogoUpload"
             :before-upload="beforeLogoUpload"
           >
-            <img v-if="siteSettings.siteLogo" :src="siteSettings.siteLogo" class="avatar" />
+            <img v-if="siteSettings.siteLogo" :src="siteSettings.siteLogo" class="avatar" alt="站点Logo" />
             <div v-else class="uploader-icon">
               <el-icon><Plus /></el-icon>
               <div class="upload-text">上传Logo</div>
@@ -102,79 +103,17 @@
 <script>
 import { Setting, Plus, Check, AlertCircle } from '@element-plus/icons-vue'
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
-
-// 模拟API请求
-const mockApi = {
-  // 获取系统设置
-  getSystemSettings: () => {
-    return new Promise(resolve => {
-      setTimeout(() => {
-        resolve({
-          siteSettings: {
-            siteName: 'EDT平台',
-            siteDescription: '教育辅导平台系统',
-            siteLogo: 'https://picsum.photos/200/200',
-            allowRegistration: true
-          },
-          securitySettings: {
-            sessionTimeout: 30,
-            passwordPolicy: 'medium',
-            loginAttempts: 5
-          },
-          emailSettings: {
-            smtpServer: 'smtp.example.com',
-            smtpPort: 587,
-            senderEmail: 'noreply@example.com',
-            smtpUsername: 'noreply@example.com',
-            smtpPassword: 'password',
-            useTLS: true
-          }
-        })
-      }, 500)
-    })
-  },
-  // 保存站点设置
-  saveSiteSettings: (settings) => {
-    return new Promise(resolve => {
-      setTimeout(() => {
-        resolve({ success: true })
-      }, 500)
-    })
-  },
-  // 保存安全设置
-  saveSecuritySettings: (settings) => {
-    return new Promise(resolve => {
-      setTimeout(() => {
-        resolve({ success: true })
-      }, 500)
-    })
-  },
-  // 保存邮件设置
-  saveEmailSettings: (settings) => {
-    return new Promise(resolve => {
-      setTimeout(() => {
-        resolve({ success: true })
-      }, 500)
-    })
-  },
-  // 测试邮件连接
-  testEmailConnection: (settings) => {
-    return new Promise(resolve => {
-      setTimeout(() => {
-        resolve({ success: true })
-      }, 1000)
-    })
-  }
-}
+import { ElMessage, ElForm } from 'element-plus'
+  import systemAPIWrapper from '@/api/system-wrapper'
+  import { SiteSettings as SiteSettingsType, SecuritySettings as SecuritySettingsType, EmailSettings as EmailSettingsType } from '@/types/system'
 
 export default {
   name: 'AdminSystemSettings',
   components: { Setting, Plus, Check, AlertCircle },
   setup() {
-    const siteForm = ref(null)
-    const securityForm = ref(null)
-    const emailForm = ref(null)
+    const siteForm = ref()
+  const securityForm = ref()
+  const emailForm = ref()
 
     const siteSettings = reactive({
       siteName: '',
@@ -201,46 +140,58 @@ export default {
     // 页面加载时获取系统设置
     onMounted(async () => {
       try {
-        // 注意：实际开发中应替换为真实API调用
-        const response = await mockApi.getSystemSettings()
-        Object.assign(siteSettings, response.siteSettings)
-        Object.assign(securitySettings, response.securitySettings)
-        Object.assign(emailSettings, response.emailSettings)
+        const response = await systemAPIWrapper.getSystemSettings()
+        if (response.success && response.data) {
+          Object.assign(siteSettings, response.data.siteSettings)
+          Object.assign(securitySettings, response.data.securitySettings)
+          Object.assign(emailSettings, response.data.emailSettings)
+        } else {
+          ElMessage.error('获取系统设置失败')
+        }
       } catch (error) {
-        ElMessage.error('获取系统设置失败: ' + error.message)
+        ElMessage.error('获取系统设置失败')
       }
     })
 
     // 保存站点设置
     const saveSiteSettings = async () => {
       try {
-        // 注意：实际开发中应替换为真实API调用
-        await mockApi.saveSiteSettings(siteSettings)
-        ElMessage.success('站点设置保存成功')
+        const response = await systemAPIWrapper.saveSiteSettings(siteSettings)
+        if (response.success) {
+          ElMessage.success(response.message || '站点设置保存成功')
+        } else {
+          ElMessage.error(response.message || '保存站点设置失败')
+        }
       } catch (error) {
-        ElMessage.error('保存站点设置失败: ' + error.message)
+        ElMessage.error('保存站点设置失败')
       }
     }
 
     // 保存安全设置
     const saveSecuritySettings = async () => {
       try {
-        // 注意：实际开发中应替换为真实API调用
-        await mockApi.saveSecuritySettings(securitySettings)
-        ElMessage.success('安全设置保存成功')
+        const response = await systemAPIWrapper.saveSecuritySettings(securitySettings)
+        if (response.success) {
+          ElMessage.success(response.message || '安全设置保存成功')
+        } else {
+          ElMessage.error(response.message || '保存安全设置失败')
+        }
       } catch (error) {
-        ElMessage.error('保存安全设置失败: ' + error.message)
+        ElMessage.error('保存安全设置失败')
       }
     }
 
     // 保存邮件设置
     const saveEmailSettings = async () => {
       try {
-        // 注意：实际开发中应替换为真实API调用
-        await mockApi.saveEmailSettings(emailSettings)
-        ElMessage.success('邮件设置保存成功')
+        const response = await systemAPIWrapper.saveEmailSettings(emailSettings)
+        if (response.success) {
+          ElMessage.success(response.message || '邮件设置保存成功')
+        } else {
+          ElMessage.error(response.message || '保存邮件设置失败')
+        }
       } catch (error) {
-        ElMessage.error('保存邮件设置失败: ' + error.message)
+        ElMessage.error('保存邮件设置失败')
       }
     }
 
@@ -248,23 +199,31 @@ export default {
     const testEmailSettings = async () => {
       try {
         ElMessage({ message: '正在测试邮件连接...', type: 'info' })
-        // 注意：实际开发中应替换为真实API调用
-        const response = await mockApi.testEmailConnection(emailSettings)
+        const response = await systemAPIWrapper.testEmailConnection(emailSettings)
         if (response.success) {
-          ElMessage.success('邮件连接测试成功')
+          ElMessage.success(response.message || '邮件连接测试成功')
         } else {
-          ElMessage.error('邮件连接测试失败')
+          ElMessage.error(response.message || '邮件连接测试失败')
         }
       } catch (error) {
-        ElMessage.error('测试邮件连接失败: ' + error.message)
+        ElMessage.error('测试邮件连接失败')
       }
     }
 
     // 处理Logo上传
-    const handleLogoUpload = (response, file, fileList) => {
-      // 模拟上传成功
-      siteSettings.siteLogo = URL.createObjectURL(file.raw)
-      ElMessage.success('Logo上传成功')
+    const handleLogoUpload = async (file) => {
+      try {
+        const response = await systemAPIWrapper.uploadLogo(file)
+        if (response.success && response.data) {
+          siteSettings.siteLogo = response.data.url
+          ElMessage.success(response.message || 'Logo上传成功')
+        } else {
+          ElMessage.error(response.message || 'Logo上传失败')
+        }
+      } catch (error) {
+        ElMessage.error('Logo上传失败')
+      }
+      return false // 阻止默认上传行为
     }
 
     // 上传前检查

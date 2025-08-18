@@ -9,6 +9,8 @@ import { teacherListAPI } from './teacher-list-mock'
 import { checkinAPI } from './checkin-mock'
 import { orderAPI } from './order-mock'
 import { requirementAPI } from './requirement-mock'
+import systemAPIMock from './system-mock'
+import { userAPIMock } from './user-mock'
 
 // 导出模拟API实例
 export {
@@ -19,7 +21,9 @@ export {
   taskMarketAPI,
   teacherDetailAPI,
   orderAPI,
-  requirementAPI
+  requirementAPI,
+  systemAPIMock,
+  userAPIMock
 }
 
 // 统一导出所有模拟API
@@ -33,5 +37,7 @@ export default {
   teacherList: teacherListAPI,
   checkin: checkinAPI,
   order: orderAPI,
-  requirement: requirementAPI
+  requirement: requirementAPI,
+  system: systemAPIMock,
+  user: userAPIMock
 }

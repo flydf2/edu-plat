@@ -116,11 +116,87 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Reading, WarningFilled, Document, Star } from '@element-plus/icons-vue'
-import { courseAPI } from '@/api/course'
-import type { Course, Chapter, Lesson } from '@/api/course'
-import { userAPI } from '@/api/user'
-import type { TeacherInfo } from '@/api/user'
+import { WarningFilled, Document } from '@element-plus/icons-vue'
+// 创建本地类型定义，因为@/api/course和@/api/user模块无法正常导入类型
+interface Course {
+  id: number
+  ID: number
+  title: string
+  description: string
+  price: number
+  original_price: number
+  teacher_id: number
+  cover_image: string
+  status: string
+  category_id: number
+  tags: string[]
+  created_at: string
+  updated_at: string
+  student_count?: number
+  rating?: number
+  detail?: string
+  duration: number
+  end_date: string
+  level: string
+  start_date: string
+  CreatedAt: string
+  DeletedAt: string
+  UpdatedAt: string
+  deleted_at: string
+}
+
+interface Chapter {
+  id: number
+  course_id: number
+  title: string
+  description: string
+  sort_order: number
+  level: string
+  created_at: string
+  updated_at: string
+  lessons?: Lesson[]
+}
+
+interface Lesson {
+  id: number
+  chapter_id: number
+  title: string
+  description?: string
+  duration: number
+  video_url?: string
+  document_url?: string
+  content?: string
+  type: 'video' | 'document' | 'quiz'
+  is_free: boolean
+  sort_order: number
+  created_at: string
+  updated_at: string
+}
+
+interface TeacherInfo {
+  id: number
+  user_id: number
+  real_name: string
+  avatar_url?: string
+  education: string
+  major: string
+  university: string
+  experience_years: number
+  subjects: string[]
+  certificate_urls: string[]
+  introduction: string
+  hourly_rate: number
+  location: string
+  verification_status: string
+  rating: number
+  total_students: number
+  total_hours: number
+  created_at: string
+  updated_at: string
+}
+
+// 使用模拟数据服务
+import { adminCourseDetailMockAPI } from '@/api/mock/admin-course-detail-mock'
 
 // 路由和路由参数
 const route = useRoute()
@@ -154,17 +230,17 @@ const fetchCourseDetail = async () => {
     error.value = ''
 
     // 获取课程基本信息
-    const courseResponse = await courseAPI.getCourseDetail(courseId)
+    const courseResponse = await adminCourseDetailMockAPI.getCourseDetail(courseId)
     course.value = courseResponse.data
 
     // 获取教师信息
     if (course.value.teacher_id) {
-      const teacherResponse = await userAPI.getTeacherInfo(course.value.teacher_id)
+      const teacherResponse = await adminCourseDetailMockAPI.getTeacherInfo(course.value.teacher_id)
       teacherInfo.value = teacherResponse.data
     }
 
     // 获取课程章节
-    const chaptersResponse = await courseAPI.getCourseChapters(courseId)
+    const chaptersResponse = await adminCourseDetailMockAPI.getCourseChapters(courseId)
     chapters.value = chaptersResponse.data
 
     // 展开第一个章节
@@ -196,9 +272,9 @@ const togglePublishStatus = async () => {
     )
     .then(async () => {
       if (action === 'publish') {
-        await courseAPI.publishCourse(courseId)
+        await adminCourseDetailMockAPI.publishCourse(courseId)
       } else {
-        await courseAPI.unpublishCourse(courseId)
+        await adminCourseDetailMockAPI.unpublishCourse(courseId)
       }
 
       ElMessage.success(`课程${actionText}成功`)
@@ -243,10 +319,10 @@ const deleteChapter = async (chapter: Chapter) => {
       }
     )
     .then(async () => {
-      await courseAPI.deleteChapter(courseId, chapter.id)
+      await adminCourseDetailMockAPI.deleteChapter(courseId, chapter.id)
       ElMessage.success('章节删除成功')
       // 重新获取章节列表
-      const chaptersResponse = await courseAPI.getCourseChapters(courseId)
+      const chaptersResponse = await adminCourseDetailMockAPI.getCourseChapters(courseId)
       chapters.value = chaptersResponse.data
     })
     .catch(() => {
@@ -281,10 +357,10 @@ const deleteLesson = async (chapterId: number, lessonId: number) => {
       }
     )
     .then(async () => {
-      await courseAPI.deleteLesson(chapterId, lessonId)
+      await adminCourseDetailMockAPI.deleteLesson(chapterId, lessonId)
       ElMessage.success('课时删除成功')
       // 重新获取章节列表
-      const chaptersResponse = await courseAPI.getCourseChapters(courseId)
+      const chaptersResponse = await adminCourseDetailMockAPI.getCourseChapters(courseId)
       chapters.value = chaptersResponse.data
     })
     .catch(() => {

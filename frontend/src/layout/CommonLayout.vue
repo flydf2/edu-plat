@@ -8,11 +8,9 @@
       <nav class="main-nav">
         <ul>
           <li><router-link to="/home">首页</router-link></li>
-          <li><router-link to="/news">新闻动态</router-link></li>
-          <li><router-link to="/about">关于我们</router-link></li>
-          <li><router-link to="/contact">联系我们</router-link></li>
-          <li><router-link to="/teachers">教师列表</router-link></li>
           <li><router-link to="/tasks">任务广场</router-link></li>
+          <li><router-link to="/teachers">教师列表</router-link></li>
+          <li><router-link to="/news">新闻动态</router-link></li>
         </ul>
       </nav>
       <!-- 认证区域：根据登录状态显示不同内容 -->

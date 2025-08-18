@@ -81,6 +81,7 @@ export interface UserInfo {
   birth_date?: string
   status: string
   created_at: string
+  updated_at?: string
 }
 
 // 更新用户信息参数接口
@@ -348,6 +349,80 @@ export const userAPI = {
     return userRequest<null>({
       url: `/api/v1/courses/${courseId}/favorite`,
       method: 'post'
+    });
+  },
+
+  // 获取待审核教师认证申请列表
+  getPendingTeacherCertifications: (params: {
+    page: number,
+    pageSize: number,
+    query?: string
+  }) => {
+    return userRequest<{
+      items: Array<{
+        id: number,
+        name: string,
+        email: string,
+        phone: string,
+        subjects: string[],
+        applyTime: string,
+        status: string
+      }>,
+      total: number
+    }>({
+      url: '/api/v1/teachers/certifications/pending',
+      method: 'get',
+      params
+    });
+  },
+
+  // 获取教师认证详情
+  getTeacherCertificationDetails: (teacherId: number) => {
+    return userRequest<{
+      id: number,
+      name: string,
+      email: string,
+      phone: string,
+      idCard: string,
+      education: string,
+      school: string,
+      major: string,
+      graduationDate: string,
+      subjects: string[],
+      teachingExperience: string,
+      personalStatement: string,
+      certificates: Array<{name: string; url: string}>,
+      applyTime: string,
+      status: string
+    }>({
+      url: `/api/v1/teachers/${teacherId}/certification`,
+      method: 'get'
+    });
+  },
+
+  // 批准教师认证
+  approveTeacherCertification: (teacherId: number) => {
+    return userRequest<null>({
+      url: `/api/v1/teachers/${teacherId}/certification/approve`,
+      method: 'put'
+    });
+  },
+
+  // 拒绝教师认证
+  rejectTeacherCertification: (teacherId: number, data: { reason: string }) => {
+    return userRequest<null>({
+      url: `/api/v1/teachers/${teacherId}/certification/reject`,
+      method: 'put',
+      data
+    });
+  },
+
+  // 更新用户状态
+  updateUserStatus: (userId: number, data: { status: string }) => {
+    return userRequest<null>({
+      url: `/api/v1/users/${userId}/status`,
+      method: 'put',
+      data
     });
   }
 }

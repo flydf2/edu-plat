@@ -1,16 +1,16 @@
 import { defineStore } from 'pinia'
-import { authAPI, type LoginParams, type LoginResult } from '@/api/auth'
+import { authAPI, type LoginParams } from '@/api/auth'
 import { userAPI } from '@/api/user'
 
 export interface UserInfo {
-  id: string
+  id: string | number
   username: string
   email: string
-  phone: string
-  role: 'student' | 'teacher' | 'admin'
-  avatar: string
+  phone?: string
+  role: string
+  avatar?: string
   created_at: string
-  updated_at: string
+  updated_at?: string
 }
 
 interface AuthState {

@@ -54,9 +54,15 @@ $border-radius-lg: 6px;
 $border-radius-xl: 8px;
 
 // 阴影
-$box-shadow-light: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.04);
-$box-shadow-base: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.12);
-$box-shadow-dark: 0 4px 8px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.12);
+$box-shadow-light:
+  0 2px 4px rgba(0, 0, 0, 0.12),
+  0 0 6px rgba(0, 0, 0, 0.04);
+$box-shadow-base:
+  0 2px 4px rgba(0, 0, 0, 0.12),
+  0 0 6px rgba(0, 0, 0, 0.12);
+$box-shadow-dark:
+  0 4px 8px rgba(0, 0, 0, 0.12),
+  0 0 6px rgba(0, 0, 0, 0.12);
 
 // Z-index 层级
 $z-index-dropdown: 1000;
@@ -85,4 +91,4 @@ $container-xxl: 1320px;
 // 过渡动画
 $transition-base: all 0.3s ease;
 $transition-fast: all 0.2s ease;
-$transition-slow: all 0.5s ease; 
+$transition-slow: all 0.5s ease;

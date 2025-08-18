@@ -116,8 +116,11 @@ import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
 import { User, Notebook, ShoppingCart, Money } from '@element-plus/icons-vue'
 import { userAPI } from '@/api/user'
+import type { UserInfo, TeacherInfo } from '@/api/user'
 import { courseAPI } from '@/api/course'
-import { orderAPI } from '@/api/order'
+import type { Course } from '@/api/course'
+import { orderAPI, OrderStatus } from '@/api/order'
+import type { Order as ApiOrder } from '@/api/order'
 
 declare interface Order {
   id: string
@@ -207,50 +210,110 @@ const viewOrderDetail = (orderId: string) => {
 // 获取统计数据
 const fetchStatsData = async () => {
   try {
-    // 获取用户总数
-    const userResponse = await userAPI.getUserList({ page: 1, pageSize: 1 })
-    const totalUsers = userResponse.data.total
+    // 获取当前月份的日期范围
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1;
+    
+    // 获取上月的日期范围
+    const lastMonthDate = new Date(currentYear, currentMonth - 2, 1);
+    const lastMonthYear = lastMonthDate.getFullYear();
+    const lastMonth = lastMonthDate.getMonth() + 1;
+    
+    // 格式化日期字符串为YYYY-MM-dd格式
+    const formatDate = (year: number, month: number, day: number) => {
+      return `${year}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+    };
+    
+    // 获取当月第一天和最后一天
+    const currentMonthStart = formatDate(currentYear, currentMonth, 1);
+    const currentMonthEnd = formatDate(currentYear, currentMonth, new Date(currentYear, currentMonth, 0).getDate());
+    
+    // 获取上月第一天和最后一天
+    const lastMonthStart = formatDate(lastMonthYear, lastMonth, 1);
+    const lastMonthEnd = formatDate(lastMonthYear, lastMonth, new Date(lastMonthYear, lastMonth, 0).getDate());
+    
+    // 获取用户总数（当月）
+    const userResponse = await userAPI.getUserList({
+      page: 1, 
+      pageSize: 1,
+      start_date: currentMonthStart,
+      end_date: currentMonthEnd
+    });
+    const totalUsers = userResponse.data.total;
 
-    // 获取上个月用户总数（假设API支持时间范围查询，这里简化处理）
-    const lastMonthUserResponse = await userAPI.getUserList({ page: 1, pageSize: 1 }) // 实际应用中需要添加时间参数
-    const lastMonthUsers = Math.floor(totalUsers * 0.85) // 模拟数据，实际应从API获取
-    const userGrowth = ((totalUsers - lastMonthUsers) / lastMonthUsers * 100).toFixed(1)
+    // 获取上个月用户总数
+    const lastMonthUserResponse = await userAPI.getUserList({
+      page: 1, 
+      pageSize: 1,
+      start_date: lastMonthStart,
+      end_date: lastMonthEnd
+    });
+    const lastMonthUsers = lastMonthUserResponse.data.total;
+    const userGrowth = lastMonthUsers > 0 ? 
+      ((totalUsers - lastMonthUsers) / lastMonthUsers * 100).toFixed(1) : '0';
 
-    // 获取课程总数
-    const courseResponse = await courseAPI.getCourseList({ page: 1, pageSize: 1 })
-    const totalCourses = courseResponse.data.total
+    // 获取课程总数（当月）
+    const courseResponse = await courseAPI.getCourseList({ page: 1, pageSize: 1 });
+    const totalCourses = courseResponse.data.total;
 
     // 获取上个月课程总数
-    const lastMonthCourseResponse = await courseAPI.getCourseList({ page: 1, pageSize: 1 }) // 实际应用中需要添加时间参数
-    const lastMonthCourses = Math.floor(totalCourses * 0.92) // 模拟数据，实际应从API获取
-    const courseGrowth = ((totalCourses - lastMonthCourses) / lastMonthCourses * 100).toFixed(1)
+    // 使用类型断言来传递额外的日期参数
+    const lastMonthCourseResponse = await courseAPI.getCourseList({
+      page: 1, 
+      pageSize: 1,
+      start_date: lastMonthStart,
+      end_date: lastMonthEnd
+    } as any);
+    const lastMonthCourses = lastMonthCourseResponse.data.total;
+    const courseGrowth = lastMonthCourses > 0 ? 
+      ((totalCourses - lastMonthCourses) / lastMonthCourses * 100).toFixed(1) : '0';
 
-    // 获取订单总数和总交易额
-    const orderResponse = await orderAPI.getOrderList({ page: 1, pageSize: 1000 })
-    const totalOrders = orderResponse.data.total
+    // 获取订单总数和总交易额（当月）
+    // 使用类型断言来传递订单状态参数
+    const orderResponse = await orderAPI.getOrderList({
+      page: 1, 
+      pageSize: 1000,
+      status: OrderStatus.PAID // 只统计已支付的订单
+    } as any);
+    const totalOrders = orderResponse.data.total;
     const totalRevenueValue = orderResponse.data.list.reduce((sum: number, order: ApiOrder) => {
-      return sum + parseFloat(order.items[0].price) * order.items[0].quantity
-    }, 0)
-    const totalRevenue = `¥${totalRevenueValue.toLocaleString()}`
+      return sum + order.items.reduce((itemSum: number, item: any) => {
+        return itemSum + (item.price * item.quantity);
+      }, 0);
+    }, 0);
+    const totalRevenue = `¥${totalRevenueValue.toLocaleString()}`;
 
     // 获取上个月订单总数和总交易额
-    const lastMonthOrderResponse = await orderAPI.getOrderList({ page: 1, pageSize: 1000 }) // 实际应用中需要添加时间参数
-    const lastMonthOrders = Math.floor(totalOrders * 0.87) // 模拟数据，实际应从API获取
+    // 使用类型断言来传递额外的参数
+    const lastMonthOrderResponse = await orderAPI.getOrderList({
+      page: 1, 
+      pageSize: 1000,
+      status: OrderStatus.PAID,
+      start_date: lastMonthStart,
+      end_date: lastMonthEnd
+    } as any);
+    const lastMonthOrders = lastMonthOrderResponse.data.total;
     const lastMonthRevenueValue = lastMonthOrderResponse.data.list.reduce((sum: number, order: ApiOrder) => {
-      return sum + parseFloat(order.items[0].price) * order.items[0].quantity
-    }, 0) // 模拟数据，实际应从API获取
-    const revenueGrowth = ((totalRevenueValue - lastMonthRevenueValue) / lastMonthRevenueValue * 100).toFixed(1)
-    const orderGrowth = ((totalOrders - lastMonthOrders) / lastMonthOrders * 100).toFixed(1)
+      return sum + order.items.reduce((itemSum: number, item: any) => {
+        return itemSum + (item.price * item.quantity);
+      }, 0);
+    }, 0);
+    
+    const revenueGrowth = lastMonthRevenueValue > 0 ? 
+      ((totalRevenueValue - lastMonthRevenueValue) / lastMonthRevenueValue * 100).toFixed(1) : '0';
+    const orderGrowth = lastMonthOrders > 0 ? 
+      ((totalOrders - lastMonthOrders) / lastMonthOrders * 100).toFixed(1) : '0';
 
     // 更新统计数据
-    stats.totalUsers = totalUsers
-    stats.userGrowth = parseFloat(userGrowth)
-    stats.totalCourses = totalCourses
-    stats.courseGrowth = parseFloat(courseGrowth)
-    stats.totalOrders = totalOrders
-    stats.orderGrowth = parseFloat(orderGrowth)
-    stats.totalRevenue = totalRevenue
-    stats.revenueGrowth = parseFloat(revenueGrowth)
+    stats.totalUsers = totalUsers;
+    stats.userGrowth = parseFloat(userGrowth);
+    stats.totalCourses = totalCourses;
+    stats.courseGrowth = parseFloat(courseGrowth);
+    stats.totalOrders = totalOrders;
+    stats.orderGrowth = parseFloat(orderGrowth);
+    stats.totalRevenue = totalRevenue;
+    stats.revenueGrowth = parseFloat(revenueGrowth);
   } catch (error) {
     ElMessage.error('获取统计数据失败')
     console.error('Failed to fetch stats data:', error)
@@ -298,13 +361,59 @@ const fetchRecentOrders = async () => {
 // 获取图表数据
 const fetchChartData = async () => {
   try {
-    // 获取活跃度趋势数据（模拟数据，实际应从API获取）
-    activityData.value = {
-      months: ['1月', '2月', '3月', '4月', '5月', '6月'],
-      registeredUsers: [320, 332, 301, 334, 390, 410],
-      activeUsers: [120, 132, 101, 134, 90, 210],
-      orderCounts: [220, 182, 191, 234, 290, 330]
+    // 获取活跃度趋势数据
+    // 生成最近6个月的月份名称
+    const now = new Date();
+    const months = [];
+    const registeredUsers = [];
+    const activeUsers = [];
+    const orderCounts = [];
+    
+    // 获取过去6个月的数据
+    for (let i = 5; i >= 0; i--) {
+      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const year = date.getFullYear();
+      const month = date.getMonth() + 1;
+      const monthName = `${month}月`;
+      
+      const monthStart = `${year}-${month.toString().padStart(2, '0')}-01`;
+      const monthEnd = `${year}-${month.toString().padStart(2, '0')}-${new Date(year, month, 0).getDate()}`;
+      
+      // 获取当月注册用户数
+      // 使用类型断言来传递额外的日期参数
+      const userResponse = await userAPI.getUserList({
+        page: 1, 
+        pageSize: 1,
+        start_date: monthStart,
+        end_date: monthEnd
+      } as any);
+      
+      // 获取当月活跃用户数（这里简化处理，实际可能需要特定API）
+      // 假设活跃用户是指在当月有登录记录的用户
+      // 注意：这里可能需要实际的活跃用户API，当前使用模拟数据
+      const activeUserCount = Math.floor(userResponse.data.total * 0.3);
+      
+      // 获取当月订单数
+      // 使用类型断言来传递额外的日期参数
+      const orderResponse = await orderAPI.getOrderList({
+        page: 1, 
+        pageSize: 1,
+        start_date: monthStart,
+        end_date: monthEnd
+      } as any);
+      
+      months.push(monthName);
+      registeredUsers.push(userResponse.data.total);
+      activeUsers.push(activeUserCount);
+      orderCounts.push(orderResponse.data.total);
     }
+    
+    activityData.value = {
+      months,
+      registeredUsers,
+      activeUsers,
+      orderCounts
+    };
 
     // 获取用户类型分布数据
     const studentResponse = await userAPI.getUserList({ page: 1, pageSize: 1, role: 'student' })

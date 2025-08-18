@@ -1,26 +1,225 @@
-import type {
-  TaskResponse,
-  TaskListResponse,
-  CreateTaskRequest,
-  UpdateTaskRequest,
-  TaskQueryParams,
-  TaskStatsResponse,
-  ApplicationResponse,
-  ApplicationListResponse,
-  CreateApplicationRequest,
-  HandleApplicationRequest,
-  ApplicationQueryParams,
-  TaskType,
-  TaskStatus,
-  ApplicationStatus,
-  InterviewStatus,
-  InterviewType,
-  PriceUnit,
-  LocationType,
-  TransactionType,
-  TransactionStatus,
-  PaymentMethod
-} from '@/api/task-service'
+// 定义所需的枚举类型
+export enum TaskType {
+  TUTORING_REQUEST = 'TUTORING_REQUEST',
+  TEACHING_OFFER = 'TEACHING_OFFER'
+}
+
+export enum TaskStatus {
+  ACTIVE = 'ACTIVE',
+  PAUSED = 'PAUSED',
+  CANCELLED = 'CANCELLED',
+  COMPLETED = 'COMPLETED'
+}
+
+export enum ApplicationStatus {
+  PENDING = 'PENDING',
+  ACCEPTED = 'ACCEPTED',
+  REJECTED = 'REJECTED',
+  CANCELLED = 'CANCELLED'
+}
+
+export enum InterviewStatus {
+  PENDING = 'PENDING',
+  SCHEDULED = 'SCHEDULED',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED'
+}
+
+export enum InterviewType {
+  ONLINE = 'ONLINE',
+  OFFLINE = 'OFFLINE'
+}
+
+export enum PriceUnit {
+  PER_HOUR = 'per_hour',
+  PER_SESSION = 'per_session',
+  TOTAL = 'total'
+}
+
+export enum LocationType {
+  ONLINE = 'ONLINE',
+  OFFLINE = 'OFFLINE'
+}
+
+export enum TransactionType {
+  TUTORING = 'TUTORING',
+  COURSE = 'COURSE'
+}
+
+export enum TransactionStatus {
+  CONFIRMED = 'CONFIRMED',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+  PENDING = 'PENDING'
+}
+
+export enum PaymentMethod {
+  WECHAT = 'WECHAT',
+  ALIPAY = 'ALIPAY',
+  BANK_TRANSFER = 'BANK_TRANSFER'
+}
+
+// 定义所需的接口
+export interface TaskResponse {
+  id: number;
+  user_id: number;
+  task_type: TaskType | string;
+  title: string;
+  description: string;
+  subject: string;
+  grade: string;
+  location: {
+    address: string;
+    latitude: number;
+    longitude: number;
+    radius?: number;
+  };
+  schedule: {
+    start_date: string;
+    end_date: string;
+    duration: number;
+    frequency: string;
+    preferred_times: string[];
+  };
+  price: {
+    amount: number;
+    unit: PriceUnit | string;
+  };
+  student_count: number;
+  requirements: string;
+  status: TaskStatus | string;
+  applications_count: number;
+  created_at: string;
+  updated_at: string;
+  user: {
+    id: number;
+    username: string;
+    email: string;
+    phone: string;
+    avatar: string;
+    role: string;
+  };
+}
+
+export interface TaskListResponse {
+  list: TaskResponse[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface CreateTaskRequest {
+  task_type: TaskType;
+  title: string;
+  description: string;
+  subject: string;
+  grade: string;
+  location: {
+    address: string;
+    latitude: number;
+    longitude: number;
+    radius?: number;
+  };
+  schedule: {
+    start_date: string;
+    end_date: string;
+    duration: number;
+    frequency: string;
+    preferred_times: string[];
+  };
+  price: {
+    amount: number;
+    unit: PriceUnit;
+  };
+  student_count: number;
+  requirements: string;
+}
+
+export interface UpdateTaskRequest {
+  title?: string;
+  description?: string;
+  subject?: string;
+  grade?: string;
+  location?: {
+    address: string;
+    latitude: number;
+    longitude: number;
+    radius?: number;
+  };
+  schedule?: {
+    start_date: string;
+    end_date: string;
+    duration: number;
+    frequency: string;
+    preferred_times: string[];
+  };
+  price?: {
+    amount: number;
+    unit: PriceUnit;
+  };
+  student_count?: number;
+  requirements?: string;
+}
+
+export interface TaskQueryParams {
+  page?: number;
+  pageSize?: number;
+  status?: TaskStatus;
+  task_type?: TaskType;
+  subject?: string;
+  grade?: string;
+  location?: string;
+  price_min?: number;
+  price_max?: number;
+  keyword?: string;
+  sort_by?: string;
+  sort_order?: 'asc' | 'desc';
+}
+
+export interface TaskStatsResponse {
+  total_tasks: number;
+  active_tasks: number;
+  completed_tasks: number;
+  applications_received: number;
+  interviews_scheduled: number;
+  transactions_created: number;
+  success_rate: number;
+}
+
+export interface ApplicationResponse {
+  id: number;
+  task_id: number;
+  applicant_id: number;
+  applicant_type: string;
+  message: string;
+  price_offer?: number;
+  status: ApplicationStatus | string;
+  contact_count: number;
+  created_at: string;
+  updated_at: string;
+  task: TaskResponse;
+  applicant: {
+    id: number;
+    username: string;
+    email: string;
+    phone: string;
+    avatar: string;
+    role: string;
+  };
+}
+
+export interface ApplicationListResponse {
+  list: ApplicationResponse[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface ApplicationQueryParams {
+  page?: number;
+  pageSize?: number;
+  status?: ApplicationStatus;
+}
 
 // 模拟任务数据
 const mockTasks: TaskResponse[] = [
@@ -198,6 +397,8 @@ const mockTaskStats: TaskStatsResponse = {
   active_tasks: 15,
   completed_tasks: 8,
   applications_received: 42,
+  interviews_scheduled: 12,
+  transactions_created: 8,
   success_rate: 0.85
 }
 

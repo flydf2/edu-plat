@@ -12,8 +12,6 @@
             <div class="nav-group-title" @click="toggleNavGroup('overview')">系统总览</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'overview' }">
               <router-link to="/admin/dashboard">管理仪表板</router-link>
-              <router-link to="/admin/analytics">数据统计</router-link>
-              <router-link to="/admin/finance">财务管理</router-link>
             </div>
           </li>
 
@@ -31,7 +29,29 @@
             <div class="nav-group-title" @click="toggleNavGroup('content')">内容管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'content' }">
               <router-link to="/admin/courses">课程管理</router-link>
+              <router-link to="/admin/news">新闻管理</router-link>
+            </div>
+          </li>
+
+          <!-- 📚 财务管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('finance')">财务管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'finance' }">
+              <router-link to="/admin/finance">财务管理</router-link>
               <router-link to="/admin/orders">订单管理</router-link>
+            </div>
+          </li>
+          
+          <!-- 🔧 社区管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('community')">社区管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'community' }">
+              <router-link to="/admin/messages">消息会话管理</router-link>
+              <router-link to="/admin/notifications">通知管理</router-link>
+              <router-link to="/admin/collects">收藏管理</router-link>
+              <router-link to="/admin/relations/follows">关注管理</router-link>
+              <router-link to="/admin/relations/blocks">黑名单管理</router-link>
+              <router-link to="/admin/likes">点赞管理</router-link>
             </div>
           </li>
 
@@ -41,11 +61,6 @@
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'system' }">
               <router-link to="/admin/settings">系统设置</router-link>
               <router-link to="/admin/logs">系统日志</router-link>
-              <router-link to="/admin/notifications">通知管理</router-link>
-              <router-link to="/admin/collects">收藏管理</router-link>
-              <router-link to="/admin/relations/follows">关注管理</router-link>
-              <router-link to="/admin/relations/blocks">黑名单管理</router-link>
-              <router-link to="/admin/likes">点赞管理</router-link>
             </div>
           </li>
 

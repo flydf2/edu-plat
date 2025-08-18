@@ -35,23 +35,27 @@
               <h2>{{ order.title }}</h2>
               <div class="order-tags">
                 <el-tag>{{ formatSubject(order.subject) }}</el-tag>
-                <el-tag>{{ formatDifficulty(order.difficulty) }}</el-tag>
-                <el-tag v-if="order.status === 'active'" type="success">招募中</el-tag>
+                <el-tag>{{ order.grade }}</el-tag>
+                <el-tag v-if="order.status === TaskStatus.ACTIVE" type="success">招募中</el-tag>
                 <el-tag v-else type="info">{{ formatStatus(order.status) }}</el-tag>
               </div>
             </div>
             <div class="order-meta">
               <div class="meta-item">
-                <span class="meta-label">总课时：</span>
-                <span class="meta-value">{{ order.total_hours }} 小时</span>
+                <span class="meta-label">单次课时：</span>
+                <span class="meta-value">{{ order.schedule?.duration || 0 }} 小时</span>
               </div>
               <div class="meta-item">
-                <span class="meta-label">预算范围：</span>
-                <span class="meta-value">{{ order.budget_range }}</span>
+                <span class="meta-label">预算：</span>
+                <span class="meta-value">{{ order.price?.amount || 0 }}{{ formatPriceUnit(order.price?.unit) }}</span>
               </div>
               <div class="meta-item">
                 <span class="meta-label">学生年级：</span>
-                <span class="meta-value">{{ order.student_grade }}</span>
+                <span class="meta-value">{{ order.grade }}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">学生人数：</span>
+                <span class="meta-value">{{ order.student_count }} 人</span>
               </div>
               <div class="meta-item">
                 <span class="meta-label">发布时间：</span>
@@ -59,7 +63,7 @@
               </div>
               <div class="meta-item">
                 <span class="meta-label">申请截止：</span>
-                <span class="meta-value">{{ order.deadline ? formatDate(order.deadline) : '暂无' }}</span>
+                <span class="meta-value">{{ order.schedule?.end_date ? formatDate(order.schedule.end_date) : '暂无' }}</span>
               </div>
             </div>
           </div>
@@ -106,15 +110,15 @@
                 <span class="status-label">申请状态：</span>
                 <span class="status-value" :class="currentApplication.status">
                   {{ applicationStatusMap[currentApplication.status] || currentApplication.status }}
-                </span>
-              </div>
-              <div class="status-item" v-if="currentApplication.reject_reason">
-                <span class="status-label">拒绝原因：</span>
-                <span class="status-value reject-reason">{{ currentApplication.reject_reason }}</span>
-              </div>
-              <div class="status-item">
-                <span class="status-label">申请时间：</span>
-                <span class="status-value">{{ formatDate(currentApplication.applied_at) }}</span>
+              </span>
+            </div>
+            <div class="status-item" v-if="currentApplication.reject_reason">
+              <span class="status-label">拒绝原因：</span>
+              <span class="status-value reject-reason">{{ currentApplication.reject_reason || '-' }}</span>
+            </div>
+            <div class="status-item">
+              <span class="status-label">申请时间：</span>
+              <span class="status-value">{{ currentApplication.applied_at ? formatDate(currentApplication.applied_at) : '-' }}</span>
               </div>
             </div>
             <div v-else-if="canApplyForOrder(order)" class="apply-section">
@@ -123,7 +127,7 @@
             </div>
             <div v-else class="cannot-apply-section">
               <p class="cannot-apply-hint">
-                {{ !canApplyForOrder(order) ? '该任务已关闭招募或已过申请截止日期' : '您已申请过此任务' }}
+                {{ !canApplyForOrder(order) ? '该任务已关闭招募' : '您已申请过此任务' }}
               </p>
             </div>
           </div>
@@ -141,9 +145,9 @@
                   <h4 class="task-card-title">{{ task.title }}</h4>
                   <div class="task-card-meta">
                     <span class="task-card-subject">{{ formatSubject(task.subject) }}</span>
-                    <span class="task-card-distance">{{ task.distance.toFixed(1) }} km</span>
+                    <span class="task-card-distance">{{ task.distance ? task.distance.toFixed(1) : '0.0' }} km</span>
                   </div>
-                  <div class="task-card-budget">{{ task.budget_range }}</div>
+                  <div class="task-card-budget">{{ task.price_range || '-' }}</div>
                 </div>
               </el-card>
             </div>
@@ -193,7 +197,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElLoading, ElTag, ElAlert, ElButton, ElDialog, ElForm, ElFormItem, ElInput } from 'element-plus'
 import { Location } from '@element-plus/icons-vue'
 
-// 导入真实的API\import { taskAPI } from '@/api/task'
+// 导入真实的API
+import { taskAPI, TaskStatus, TaskType, PriceUnit } from '@/api/task'
 import { applicationAPI, ApplicationStatus } from '@/api/application'
 import type { Task } from '@/api/task'
 import type { Application } from '@/api/application'
@@ -202,24 +207,64 @@ const router = useRouter()
 const route = useRoute()
 const orderId = Number(route.params.id)
 
+// 暴露给模板的常量
+defineExpose({
+  TaskStatus,
+  ApplicationStatus
+})
+
+// 定义扩展的Task接口，添加额外的自定义属性
+interface ExtendedTask extends Task {
+  distance?: number
+}
+
+// 定义扩展的Application接口，添加额外的自定义属性
+interface ExtendedApplication extends Application {
+  reject_reason?: string
+  applied_at?: string
+}
+
 // 状态定义
 const loading = ref(false)
 const error = ref('')
-const order = ref<Task>({
+const order = ref<ExtendedTask>({
   id: 0,
+  user_id: 0,
+  task_type: TaskType.TUTORING_REQUEST,
   title: '',
   subject: '',
-  difficulty: '',
-  total_hours: 0,
-  budget_range: '',
-  distance: 0,
-  student_grade: '',
+  grade: '',
+  location: {
+    address: '',
+    latitude: 0,
+    longitude: 0
+  },
+  schedule: {
+    start_date: '',
+    end_date: '',
+    duration: 0,
+    frequency: '',
+    preferred_times: []
+  },
+  price: {
+    amount: 0,
+    unit: PriceUnit.PER_HOUR
+  },
+  student_count: 0,
+  requirements: '',
+  status: TaskStatus.ACTIVE,
+  applications_count: 0,
   created_at: '',
-  status: '',
+  updated_at: '',
+  user: {
+    id: 0,
+    username: '',
+    role: ''
+  },
   description: '暂无任务描述'
 })
-const relatedTasks = ref<Task[]>([])
-const currentApplication = ref<Application | null>(null)
+const relatedTasks = ref<ExtendedTask[]>([])
+const currentApplication = ref<ExtendedApplication | null>(null)
 
 // 申请表单状态
 const applyDialogVisible = ref(false)
@@ -246,17 +291,16 @@ const subjectMap: Record<string, string> = {
   'other': '其他'
 }
 
-const difficultyMap: Record<string, string> = {
-  'beginner': '初级',
-  'intermediate': '中级',
-  'advanced': '高级',
-  'expert': '专家级'
-}
-
 const statusMap: Record<string, string> = {
   'active': '招募中',
   'closed': '已关闭',
   'draft': '草稿'
+}
+
+const priceUnitMap: Record<string, string> = {
+  'per_hour': '/小时',
+  'per_session': '/次',
+  'total': ''
 }
 
 const applicationStatusMap: Record<string, string> = {
@@ -291,23 +335,20 @@ const formatSubject = (subject: string) => {
   return subjectMap[subject] || subject
 }
 
-const formatDifficulty = (difficulty: string) => {
-  return difficultyMap[difficulty] || difficulty
-}
-
 const formatStatus = (status: string) => {
   return statusMap[status] || status
+}
+
+// 格式化价格单位
+const formatPriceUnit = (unit?: string) => {
+  if (!unit) return ''
+  return priceUnitMap[unit] || ''
 }
 
 // 判断是否可以申请某个任务
 const canApplyForOrder = (order: Task) => {
   // 检查任务状态是否为招募中
-  if (order.status !== 'active') {
-    return false
-  }
-  
-  // 检查是否已超过申请时间
-  if (order.deadline && new Date(order.deadline) < new Date()) {
+  if (order.status !== TaskStatus.ACTIVE) {
     return false
   }
   
@@ -328,16 +369,20 @@ const fetchOrderDetail = async () => {
     
     // 获取订单详情
     const orderResponse = await taskAPI.getTaskDetail(orderId)
-    order.value = orderResponse
+    order.value = orderResponse.data as ExtendedTask
     
     // 获取相关推荐任务
     // 在真实API中，我们使用推荐接口来获取相关任务
-    const recommendedTasksResponse = await taskAPI.getRecommendedTasks({ limit: 5 })
-    relatedTasks.value = recommendedTasksResponse.list || []
+    const recommendedTasksResponse = await taskAPI.getRecommendedTasks()
+    // 从响应数据中提取list属性
+    const responseData = recommendedTasksResponse as unknown as { list: ExtendedTask[]; total: number }
+    relatedTasks.value = responseData.list || []
     
     // 检查当前用户是否已申请此任务
-    const myApplicationsResponse = await applicationAPI.getMyApplications({ page: 1, pageSize: 10 })
-    const userApplication = myApplicationsResponse.list.find(app => app.task_id === orderId)
+    const myApplicationsResponse = await applicationAPI.getMyApplications({ page: 1, pageSize: 10, status: ApplicationStatus.PENDING })
+    // 从响应数据中提取list属性
+    const applicationsData = myApplicationsResponse as unknown as { list: ExtendedApplication[]; total: number }
+    const userApplication = applicationsData.list.find((app: ExtendedApplication) => app.task_id === orderId)
     currentApplication.value = userApplication || null
   } catch (err: any) {
     error.value = '获取订单详情失败：' + (err.message || '未知错误')
@@ -362,8 +407,10 @@ const submitApplication = async () => {
     applyDialogVisible.value = false
     
     // 刷新申请状态
-    const myApplicationsResponse = await applicationAPI.getMyApplications({ page: 1, pageSize: 10 })
-    const userApplication = myApplicationsResponse.list.find(app => app.task_id === orderId)
+    const myApplicationsResponse = await applicationAPI.getMyApplications({ page: 1, pageSize: 10, status: ApplicationStatus.PENDING })
+    // 从响应数据中提取list属性
+    const applicationsData = myApplicationsResponse as unknown as { list: ExtendedApplication[]; total: number }
+    const userApplication = applicationsData.list.find((app: ExtendedApplication) => app.task_id === orderId)
     currentApplication.value = userApplication || null
   } catch (err: any) {
     ElMessage.error('申请提交失败：' + (err.message || '未知错误'))

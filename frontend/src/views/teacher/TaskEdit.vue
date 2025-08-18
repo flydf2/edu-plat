@@ -136,7 +136,7 @@
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
 import { useRouter, useRoute } from 'vue-router';
-import { taskAPIWrapper } from '../../api/task-mock';
+import * as taskAPI from '../../api/task';
 import type { TaskStatus, TaskType } from '../../api/task';
 
 const router = useRouter();
@@ -204,14 +204,10 @@ const taskRules = {
 const loadTaskData = async () => {
   if (taskId) {
     try {
-      const response = await taskAPIWrapper.getTaskDetail(Number(taskId));
-      if (response.code === 200) {
-        Object.assign(taskForm, response.data);
-        // 将tags数组转换为字符串
-        tagsStr.value = taskForm.tags.join(',');
-      } else {
-        ElMessage.error(response.message || '加载任务数据失败');
-      }
+      const response = await taskAPI.getTaskDetail(Number(taskId));
+      Object.assign(taskForm, response);
+      // 将tags数组转换为字符串
+      tagsStr.value = taskForm.tags.join(',');
     } catch (error) {
       ElMessage.error('加载任务数据失败');
     }
@@ -233,18 +229,14 @@ const handleSubmit = async () => {
       let response;
       if (taskId) {
         // 更新任务
-        response = await taskAPIWrapper.updateTask(Number(taskId), taskForm);
+        response = await taskAPI.updateTask(Number(taskId), taskForm);
       } else {
         // 创建任务
-        response = await taskAPIWrapper.createTask(taskForm);
+        response = await taskAPI.createTask(taskForm);
       }
       
-      if (response.code === 200) {
-        ElMessage.success(response.message || (taskId ? '任务更新成功' : '任务创建成功'));
-        router.push('/teacher/tasks');
-      } else {
-        ElMessage.error(response.message || '操作失败');
-      }
+      ElMessage.success(taskId ? '任务更新成功' : '任务创建成功');
+      router.push('/teacher/tasks');
     } catch (error) {
       ElMessage.error('操作失败');
     }

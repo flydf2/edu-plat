@@ -9,6 +9,14 @@ export default [
     }
   },
   {
+    path: 'analytics',
+    name: 'AdminAnalytics',
+    component: () => import('../views/admin/Analytics.vue'),
+    meta: {
+      title: '数据分析'
+    }
+  },
+  {
     path: 'news',
     name: 'NewsManagement',
     component: () => import('../views/admin/NewsManagement.vue'),
@@ -41,11 +49,75 @@ export default [
     }
   },
   {
+    path: 'users/detail/:id',
+    name: 'AdminUserDetail',
+    component: () => import('../views/admin/UserDetail.vue'),
+    meta: {
+      title: '用户详情'
+    }
+  },
+  {
     path: 'teacher-verify',
     name: 'AdminTeacherVerify',
     component: () => import('../views/admin/TeacherVerify.vue'),
     meta: {
       title: '教师审核'
+    }
+  },
+  {
+    path: 'courses',
+    name: 'AdminCourseManagement',
+    component: () => import('../views/admin/CourseManagement.vue'),
+    meta: {
+      title: '课程管理'
+    }
+  },
+  {
+    path: 'courses/detail/:id',
+    name: 'AdminCourseDetail',
+    component: () => import('../views/admin/CourseDetail.vue'),
+    meta: {
+      title: '课程详情'
+    }
+  },
+  {
+    path: 'orders',
+    name: 'AdminOrderManagement',
+    component: () => import('../views/admin/OrderManagement.vue'),
+    meta: {
+      title: '订单管理'
+    }
+  },
+  {
+    path: 'orders/detail/:id',
+    name: 'AdminOrderDetail',
+    component: () => import('../views/admin/OrderDetail.vue'),
+    meta: {
+      title: '订单详情'
+    }
+  },
+  {
+    path: 'finance',
+    name: 'AdminFinance',
+    component: () => import('../views/admin/Finance.vue'),
+    meta: {
+      title: '财务管理'
+    }
+  },
+  {
+    path: 'logs',
+    name: 'AdminLogs',
+    component: () => import('../views/admin/Logs.vue'),
+    meta: {
+      title: '系统日志'
+    }
+  },
+  {
+    path: 'messages',
+    name: 'AdminMessages',
+    component: () => import('../views/admin/Messages.vue'),
+    meta: {
+      title: '消息管理'
     }
   },
   {

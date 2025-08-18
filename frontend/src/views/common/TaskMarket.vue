@@ -379,55 +379,24 @@ const getPriceUnitText = (unit) => {
   return unitMap[unit] || '';
 };
 
-// 搜索任务
-const searchTasks = async () => {
-  try {
-    loading.value = true;
-    
-    // 解析排序参数
-    let sort_by = 'created_at';
-    let sort_order = 'desc';
-    
-    if (sortBy.value === 'price_asc') {
-      sort_by = 'price';
-      sort_order = 'asc';
-    } else if (sortBy.value === 'price_desc') {
-      sort_by = 'price';
-      sort_order = 'desc';
-    } else if (sortBy.value === 'applications_desc') {
-      sort_by = 'applications_count';
-      sort_order = 'desc';
-    }
-    
-    // 搜索时同时更新教师和学生任务
-    await Promise.all([
-      fetchTeacherTasks({
-        keyword: searchKeyword.value,
-        task_type: 'tutoring_request',
-        subject: subject.value || undefined,
-        grade: grade.value || undefined,
-        price_min: priceMin.value ? Number(priceMin.value) : undefined,
-        price_max: priceMax.value ? Number(priceMax.value) : undefined,
-        sort_by,
-        sort_order
-      }),
-      fetchStudentTasks({
-        keyword: searchKeyword.value,
-        task_type: 'teaching_offer',
-        subject: subject.value || undefined,
-        grade: grade.value || undefined,
-        price_min: priceMin.value ? Number(priceMin.value) : undefined,
-        price_max: priceMax.value ? Number(priceMax.value) : undefined,
-        sort_by,
-        sort_order
-      })
-    ]);
-  } catch (error) {
-    console.error('搜索任务失败:', error);
-    ElMessage.error('搜索任务失败，请稍后重试');
-  } finally {
-    loading.value = false;
-  }
+// 搜索任务 - 跳转到搜索结果页面
+const searchTasks = () => {
+  // 构建查询参数
+  const queryParams = {
+    keyword: searchKeyword.value,
+    taskType: taskType.value,
+    subject: subject.value,
+    grade: grade.value,
+    priceMin: priceMin.value,
+    priceMax: priceMax.value,
+    sortBy: sortBy.value
+  };
+  
+  // 跳转到搜索结果页面
+  router.push({
+    name: 'TaskSearchResult',
+    query: queryParams
+  });
 };
 
 // 重置筛选

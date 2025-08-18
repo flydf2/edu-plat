@@ -47,7 +47,11 @@
         border
       >
         <el-table-column prop="timestamp" label="时间" width="180"></el-table-column>
-        <el-table-column prop="level" label="级别" width="80"></el-table-column>
+        <el-table-column prop="level" label="级别" width="80">
+          <template #default="scope">
+            {{ formatLogLevel(scope.row) }}
+          </template>
+        </el-table-column>
         <el-table-column prop="service" label="服务" width="120"></el-table-column>
         <el-table-column prop="message" label="消息" width="300"></el-table-column>
         <el-table-column prop="file" label="文件" width="200"></el-table-column>
@@ -84,35 +88,28 @@
 import { Document, Search, Refresh, InfoFilled, AlertFilled, ErrorFilled, FatalErrorFilled, DebugFilled } from '@element-plus/icons-vue'
 import { ref, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import axios from 'axios'
+import * as logAPI from '../../api/log';
 
+// 响应式数据
 export default {
   name: 'AdminLogs',
-  components: { Document, Search, Refresh, InfoFilled, AlertFilled, ErrorFilled, FatalErrorFilled, DebugFilled },
-  filters: {
-    prettyJson(value) {
-      if (!value) return ''
-      try {
-        return JSON.stringify(value, null, 2)
-      } catch (e) {
-        return value
-      }
+  data() {
+    return {
+      logsData: [],
+      loading: false,
+      currentPage: 1,
+      pageSize: 20,
+      total: 0,
+      logLevel: '',
+      service: '',
+      dateRange: null,
+      dialogVisible: false,
+      selectedLog: null
     }
   },
-  setup() {
-    const logsData = ref([])
-    const loading = ref(false)
-    const currentPage = ref(1)
-    const pageSize = ref(10)
-    const total = ref(0)
-    const logLevel = ref('')
-    const service = ref('')
-    const dateRange = ref([])
-    const dialogVisible = ref(false)
-    const selectedLog = ref({})
-
+  methods: {
     // 格式化日志级别显示
-    const formatLogLevel = (row) => {
+    formatLogLevel(row) {
       const levelMap = {
         debug: { text: 'DEBUG', icon: <DebugFilled size={16} />, color: '#909399' },
         info: { text: 'INFO', icon: <InfoFilled size={16} />, color: '#4096ff' },
@@ -127,118 +124,105 @@ export default {
           <span style={{ marginLeft: '4px' }}>{levelInfo.text}</span>
         </span>
       )
-    }
+    },
 
     // 获取日志数据
-    const fetchLogs = () => {
-      loading.value = true
+    async fetchLogs() {
+      this.loading = true
 
       // 构建查询参数
       const params = {
-        page: currentPage.value,
-        pageSize: pageSize.value
+        page: this.currentPage,
+        pageSize: this.pageSize
       }
 
-      if (logLevel.value) {
-        params.level = logLevel.value
+      if (this.logLevel) {
+        params.level = this.logLevel
       }
 
-      if (service.value) {
-        params.service = service.value
+      if (this.service) {
+        params.service = this.service
       }
 
-      if (dateRange.value && dateRange.value.length === 2) {
-        params.startDate = dateRange.value[0]
-        params.endDate = dateRange.value[1]
+      if (this.dateRange && this.dateRange.length === 2) {
+        params.startDate = this.dateRange[0]
+        params.endDate = this.dateRange[1]
       }
 
-      // 模拟API请求
-      setTimeout(() => {
-        // 这里应该是真实API请求
-        // 基于项目API设计规范，假设日志API位于/admin路径下
-        // axios.get('/api/v1/admin/logs', { params })
-        //   .then(response => {
-        //     logsData.value = response.data.items
-        //     total.value = response.data.total
-        //   })
-        //   .catch(error => {
-        //     ElMessage.error('获取日志失败: ' + error.message)
-        //   })
-        //   .finally(() => {
-        //     loading.value = false
-        //   })
+      try {
+        const response = await logAPI.getAdminLogs(params);
+        this.logsData = response.items || [];
+        this.total = response.total || 0;
+      } catch (error) {
+        ElMessage.error('获取日志失败: ' + (error.message || '未知错误'));
+        // 使用模拟数据作为后备
+        this.generateMockData();
+      } finally {
+        this.loading = false;
+      }
+    },
 
-        // 模拟数据
-        const mockData = Array.from({ length: pageSize.value }, (_, index) => ({
-          id: (currentPage.value - 1) * pageSize.value + index + 1,
-          timestamp: new Date(Date.now() - Math.random() * 86400000 * 7).toISOString(),
-          level: ['debug', 'info', 'warn', 'error', 'fatal'][Math.floor(Math.random() * 5)],
-          service: ['auth-service', 'user-service', 'course-service', 'order-service', 'payment-service'][Math.floor(Math.random() * 5)],
-          message: `这是一条${['调试', '信息', '警告', '错误', '致命'][Math.floor(Math.random() * 5)]}日志消息 ${index + 1}`,
-          file: `service/${['auth', 'user', 'course', 'order', 'payment'][Math.floor(Math.random() * 5)]}/main.go`,
-          line: Math.floor(Math.random() * 1000) + 1,
-          details: {
-            trace: `stack trace ${index + 1}`,
-            context: `请求上下文信息 ${index + 1}`,
-            user: `用户ID: ${Math.floor(Math.random() * 10000)}`,
-            ip: `192.168.1.${Math.floor(Math.random() * 255)}`
-          }
-        }))
-
-        logsData.value = mockData
-        total.value = 100 // 模拟总条数
-        loading.value = false
-      }, 500)
-    }
-
-    // 重置筛选条件
-    const resetFilters = () => {
-      logLevel.value = ''
-      service.value = ''
-      dateRange.value = []
-      currentPage.value = 1
-      fetchLogs()
-    }
+    // 生成模拟数据（作为API不可用时的后备）
+    generateMockData() {
+      const mockData = Array.from({ length: this.pageSize }, (_, index) => ({
+        id: (this.currentPage - 1) * this.pageSize + index + 1,
+        timestamp: new Date(Date.now() - Math.random() * 86400000 * 7).toISOString(),
+        level: ['debug', 'info', 'warn', 'error', 'fatal'][Math.floor(Math.random() * 5)],
+        service: ['auth-service', 'user-service', 'course-service', 'order-service', 'payment-service'][Math.floor(Math.random() * 5)],
+        message: `这是一条${['调试', '信息', '警告', '错误', '致命'][Math.floor(Math.random() * 5)]}日志消息 ${index + 1}`,
+        file: `service/${['auth', 'user', 'course', 'order', 'payment'][Math.floor(Math.random() * 5)]}/main.go`,
+        line: Math.floor(Math.random() * 1000) + 1,
+        details: {
+          trace: `stack trace ${index + 1}`,
+          context: `请求上下文信息 ${index + 1}`,
+          user: `用户ID: ${Math.floor(Math.random() * 10000)}`
+        }
+      }));
+      this.logsData = mockData;
+      this.total = 100; // 模拟总数据量
+    },
 
     // 查看日志详情
-    const viewLogDetail = (log) => {
-      selectedLog.value = log
-      dialogVisible.value = true
-    }
+    viewLogDetail(log) {
+      this.selectedLog = log;
+      this.dialogVisible = true;
+    },
 
-    // 分页处理
-    const handleSizeChange = (size) => {
-      pageSize.value = size
-      fetchLogs()
-    }
+    // 重置筛选条件
+    resetFilters() {
+      this.logLevel = '';
+      this.service = '';
+      this.dateRange = null;
+      this.currentPage = 1;
+      this.fetchLogs();
+    },
 
-    const handleCurrentChange = (current) => {
-      currentPage.value = current
-      fetchLogs()
-    }
+    // 分页大小变化
+    handleSizeChange(size) {
+      this.pageSize = size;
+      this.fetchLogs();
+    },
 
-    // 页面加载时获取日志
-    onMounted(() => {
-      fetchLogs()
-    })
-
-    return {
-      logsData,
-      loading,
-      currentPage,
-      pageSize,
-      total,
-      logLevel,
-      service,
-      dateRange,
-      dialogVisible,
-      selectedLog,
-      fetchLogs,
-      resetFilters,
-      viewLogDetail,
-      handleSizeChange,
-      handleCurrentChange
+    // 当前页码变化
+    handleCurrentChange(current) {
+      this.currentPage = current;
+      this.fetchLogs();
     }
+  },
+  // 自定义过滤器
+  filters: {
+    prettyJson(value) {
+      if (!value) return '';
+      try {
+        return JSON.stringify(value, null, 2);
+      } catch (e) {
+        return String(value);
+      }
+    }
+  },
+  // 页面加载时获取日志
+  mounted() {
+    this.fetchLogs();
   }
 }
 </script>

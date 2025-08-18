@@ -207,7 +207,7 @@
             </el-table-column>
             <el-table-column prop="status" label="状态" width="100">
               <template slot-scope="scope">
-                <el-tag :type="getStatusTagType(scope.row.status)">{{ interviewStatusMap[scope.row.status] || scope.row.status }}</el-tag?>
+                <el-tag :type="getStatusTagType(scope.row.status)">{{ interviewStatusMap[scope.row.status] || scope.row.status }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="180" fixed="right">
@@ -215,7 +215,7 @@
                 <el-button v-if="scope.row.status === 'scheduled'" @click="startInterview(scope.row.id)" type="primary" size="small">开始面试</el-button>
                 <el-button @click="viewInterviewDetail(scope.row.id)" type="text" size="small">详情</el-button>
                 <el-button v-if="scope.row.status === 'scheduled'" @click="cancelInterview(scope.row.id)" type="danger" size="small">取消</el-button>
-            </template> 	d
+            </template>
           </el-table>
         </el-card>
       </div>
@@ -226,9 +226,9 @@
 <script lang="ts">
 import { defineComponent, ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import taskAPIWrapper from '@/api/task-mock'
-import applicationAPIWrapper from '@/api/application-mock'
-import interviewAPIWrapper from '@/api/interview-mock'
+import * as taskAPI from '@/api/task'
+import * as applicationAPI from '@/api/application'
+import * as interviewAPI from '@/api/interview'
 import { ElMessage, ElConfirm, ElPrompt } from 'element-plus'
 
 // 类型定义
@@ -418,7 +418,7 @@ export default defineComponent({
       loading.value = true
       error.value = ''
       try {
-        const response = await taskAPIWrapper.getTaskDetail(taskId)
+        const response = await taskAPI.getTaskDetail(taskId)
         task.value = response
         
         // 获取申请列表
@@ -437,7 +437,7 @@ export default defineComponent({
     const fetchApplications = async () => {
       loadingApplications.value = true
       try {
-        const response = await applicationAPIWrapper.getTaskApplications(taskId)
+        const response = await applicationAPI.getTaskApplications(taskId)
         applications.value = response
       } catch (err) {
         ElMessage.error('获取申请列表失败')
@@ -449,7 +449,7 @@ export default defineComponent({
     const fetchInterviews = async () => {
       loadingInterviews.value = true
       try {
-        const response = await interviewAPIWrapper.getMyInterviews({ page: 1, pageSize: 10, task_id: taskId, role: 'interviewer' })
+        const response = await interviewAPI.getMyInterviews({ page: 1, pageSize: 10, task_id: taskId, role: 'interviewer' })
         interviews.value = response.list
       } catch (err) {
         ElMessage.error('获取面试安排失败')
@@ -469,7 +469,7 @@ export default defineComponent({
         type: 'warning'
       }).then(async () => {
         try {
-          await taskAPIWrapper.deleteTask(taskId)
+          await taskAPI.deleteTask(taskId)
           ElMessage.success('任务删除成功')
           router.push('/teacher/tasks')
         } catch (err) {
@@ -482,7 +482,7 @@ export default defineComponent({
 
     const toggleTaskStatus = async (status: 'active' | 'pause') => {
       try {
-        await taskAPIWrapper.updateTaskStatus(taskId, status)
+        await taskAPI.updateTaskStatus(taskId, status)
         ElMessage.success(`任务已${status === 'active' ? '恢复' : '暂停'}`)
         // 重新获取任务详情
         await fetchTaskDetail()
@@ -502,7 +502,7 @@ export default defineComponent({
         type: 'primary'
       }).then(async () => {
         try {
-          await applicationAPIWrapper.handleApplication(applicationId, 'accept')
+          await applicationAPI.handleApplication(applicationId, 'accept')
           ElMessage.success('申请接受成功')
           // 重新获取申请列表
           await fetchApplications()
@@ -525,7 +525,7 @@ export default defineComponent({
         }
       }).then(async (reason) => {
         try {
-          await applicationAPIWrapper.handleApplication(applicationId, 'reject', reason)
+          await applicationAPI.handleApplication(applicationId, 'reject', reason)
           ElMessage.success('申请拒绝成功')
           // 重新获取申请列表
           await fetchApplications()
@@ -548,7 +548,7 @@ export default defineComponent({
         }
       }).then(async (message) => {
         try {
-          await applicationAPIWrapper.contactApplicant(applicationId, { message, contact_type: 'message' })
+          await applicationAPI.contactApplicant(applicationId, { message, contact_type: 'message' })
           ElMessage.success('联系信息已发送')
         } catch (err) {
           ElMessage.error('发送失败')
@@ -568,7 +568,7 @@ export default defineComponent({
 
     const startInterview = async (interviewId: number) => {
       try {
-        await interviewAPIWrapper.startInterview(interviewId)
+        await interviewAPI.startInterview(interviewId)
         ElMessage.success('面试已开始')
         // 这里可以打开会议链接
       } catch (err) {
@@ -587,7 +587,7 @@ export default defineComponent({
         }
       }).then(async (reason) => {
         try {
-          await interviewAPIWrapper.cancelInterview(interviewId, { reason })
+          await interviewAPI.cancelInterview(interviewId, { reason })
           ElMessage.success('面试已取消')
           // 重新获取面试安排
           await fetchInterviews()
@@ -851,11 +851,11 @@ export default defineComponent({
 /* 响应式适配 */
 @media (max-width: 768px) {
   .task-details-row {
-  flex:direction:  column;
+    flex-direction: column;
   }
   
   .task-basic-info {
-    flex-direction:  column;
+    flex-direction: column;
     align-items: flex-start;
     gap: 10px;
   }

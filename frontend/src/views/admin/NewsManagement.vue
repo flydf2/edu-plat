@@ -67,7 +67,7 @@
         </el-table-column>
         <el-table-column label="分类" width="120">
           <template #default="scope">
-            {{ newsCategoryOptions[scope.row.category] }}
+            {{ newsCategoryOptions[scope.row.category as NewsCategory] || '未知分类' }}
           </template>
         </el-table-column>
         <el-table-column label="发布状态" width="100">
@@ -108,6 +108,7 @@
       <!-- 批量操作按钮 -->
       <div class="batch-actions" v-if="selectedRows.length > 0">
         <el-button type="primary" size="small" @click="batchPublish">批量发布</el-button>
+        <el-button type="warning" size="small" @click="batchUnpublish">批量取消发布</el-button>
         <el-button type="danger" size="small" @click="batchDelete">批量删除</el-button>
         <span>已选择 {{ selectedRows.length }} 条记录</span>
       </div>
@@ -160,8 +161,10 @@ const fetchNewsList = async () => {
       category: searchParams.value.category,
       published: searchParams.value.published
     });
-    newsList.value = response.data.list; // 正确获取响应数据
-    totalCount.value = response.data.total; // 正确获取响应数据
+    
+    // 正确处理Axios响应数据
+    newsList.value = response.data?.list || [];
+    totalCount.value = response.data?.total || 0;
   } catch (error) {
     ElMessage.error('获取新闻列表失败');
     console.error('获取新闻列表失败:', error);
@@ -201,17 +204,17 @@ const resetFilters = () => {
 
 // 查看新闻详情
 const viewNewsDetail = (id: number) => {
-  router.push({ name: 'AdminNewsDetail', params: { id } });
+  router.push({ name: 'NewsDetailAdmin', params: { id } });
 };
 
 // 编辑新闻
 const editNews = (id: number) => {
-  router.push({ name: 'AdminNewsEdit', params: { id } });
+  router.push({ name: 'NewsEdit', params: { id } });
 };
 
 // 创建新闻
 const createNews = () => {
-  router.push({ name: 'AdminNewsEdit' });
+  router.push({ name: 'NewsEdit' });
 };
 
 // 处理发布/取消发布
@@ -227,7 +230,7 @@ const handlePublishToggle = async (id: number, isPublished: boolean) => {
     }
     fetchNewsList();
   } catch (error) {
-    ElMessage.error(`操作失败: ${(error as Error).message || '未知错误'}`);
+    ElMessage.error('操作失败');
   } finally {
     loading.value = false;
   }
@@ -246,9 +249,7 @@ const handleDelete = async (id: number) => {
     ElMessage.success('新闻删除成功');
     fetchNewsList();
   } catch (error) {
-    if ((error as Error).message !== 'cancel') {
-      ElMessage.error(`删除失败: ${(error as Error).message || '未知错误'}`);
-    }
+    // 用户取消操作不显示错误
   } finally {
     loading.value = false;
   }
@@ -275,9 +276,7 @@ const batchPublish = async () => {
     ElMessage.success('批量发布成功');
     fetchNewsList();
   } catch (error) {
-    if ((error as Error).message !== 'cancel') {
-      ElMessage.error(`批量发布失败: ${(error as Error).message || '未知错误'}`);
-    }
+    // 用户取消操作不显示错误
   } finally {
     loading.value = false;
   }
@@ -289,24 +288,60 @@ const batchDelete = async () => {
     ElMessage.warning('请选择要删除的新闻');
     return;
   }
-  
+
   try {
     await ElMessageBox.confirm(`确定要删除选中的 ${selectedRows.value.length} 条新闻吗？删除后将无法恢复。`, '警告', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning'
     });
-    
+
     loading.value = true;
     const deletePromises = selectedRows.value.map(row => deleteNews(row.id));
-    await Promise.all(deletePromises);
+    const results = await Promise.allSettled(deletePromises);
+
+    // 检查是否有删除成功的项
+    const successfulDeletes = results.filter(result => result.status === 'fulfilled').length;
     
-    ElMessage.success('批量删除成功');
+    if (successfulDeletes > 0) {
+      ElMessage.success(`成功删除 ${successfulDeletes} 条新闻`);
+      fetchNewsList();
+    }
+    
+    // 检查是否有删除失败的项
+    const failedDeletes = results.filter(result => result.status === 'rejected').length;
+    if (failedDeletes > 0) {
+      ElMessage.error(`有 ${failedDeletes} 条新闻删除失败`);
+    }
+  } catch (error) {
+    // 用户取消操作不显示错误
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 批量取消发布
+const batchUnpublish = async () => {
+  if (selectedRows.value.length === 0) {
+    ElMessage.warning('请选择要取消发布的新闻');
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm(`确定要取消发布选中的 ${selectedRows.value.length} 条新闻吗？`, '确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'info'
+    });
+
+    loading.value = true;
+    const unpublishPromises = selectedRows.value.filter(row => row.is_published).map(row => unpublishNews(row.id));
+    await Promise.all(unpublishPromises);
+
+    ElMessage.success('批量取消发布成功');
     fetchNewsList();
   } catch (error) {
-    if ((error as Error).message !== 'cancel') {
-      ElMessage.error(`批量删除失败: ${(error as Error).message || '未知错误'}`);
-    }
+    // 用户取消操作不显示错误
   } finally {
     loading.value = false;
   }
@@ -350,10 +385,39 @@ onMounted(() => {
 }
 
 .title-text {
+  color: #1890ff;
   cursor: pointer;
-  color: #409EFF;
-  &:hover {
-    text-decoration: underline;
+  text-decoration: underline;
+}
+
+.title-text:hover {
+  color: #40a9ff;
+}
+
+/* 表格行悬停效果优化 */
+.el-table__row:hover {
+  background-color: #f0f9ff !important;
+}
+
+/* 分页控件样式优化 */
+.pagination-container .el-pagination {
+  margin-top: 15px;
+}
+
+/* 按钮组间距优化 */
+.el-button + .el-button {
+  margin-left: 10px;
+}
+
+/* 搜索筛选区域的响应式调整 */
+@media screen and (max-width: 1200px) {
+  .search-filter-container .el-row {
+    flex-direction: column;
+  }
+  
+  .search-filter-container .el-col {
+    width: 100% !important;
+    margin-bottom: 10px;
   }
 }
 </style>

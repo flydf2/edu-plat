@@ -87,6 +87,13 @@ export interface Transaction {
   task: Task
   teacher: UserInfo
   student: UserInfo
+  // 为了组件中能直接使用这些字段
+  task_title?: string
+  student_name?: string
+  total_amount?: number
+  paid_amount?: number
+  start_date?: string
+  end_date?: string
 }
 
 // 创建交易参数接口
@@ -175,6 +182,23 @@ export interface TransactionHistory {
 }
 
 export const transactionAPI = {
+  // 获取教师交易列表
+  getTeacherTransactions: (params: {
+    page: number
+    pageSize: number
+    keyword?: string
+    status?: string
+    startDate?: string
+    endDate?: string
+    sort?: string
+    order?: string
+  }) => {
+    return request<{ list: Transaction[], total: number }>({
+      url: '/api/v1/transactions/teacher',
+      method: 'get',
+      params
+    })
+  },
   // 创建交易
   createTransaction: (data: CreateTransactionParams) => {
     return request<Transaction>({

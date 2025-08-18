@@ -40,9 +40,9 @@
               <h4>教师信息</h4>
               <div class="info-grid">
                 <div class="info-item"><span class="label">学历：</span>{{ teacherInfo?.education }}</div>
-                <div class="info-item"><span class="label">教学经验：</span>{{ teacherInfo?.teaching_experience }}</div>
-                <div class="info-item"><span class="label">专业：</span>{{ teacherInfo?.specialty }}</div>
-                <div class="info-item"><span class="label">认证状态：</span><el-tag :type="certificationStatusTagType[teacherInfo?.certification_status || '']">{{ certificationStatusMap[teacherInfo?.certification_status || ''] }}</el-tag></div>
+                <div class="info-item"><span class="label">教学经验：</span>{{ teacherInfo?.experience_years }}</div>
+                <div class="info-item"><span class="label">专业：</span>{{ teacherInfo?.major }}</div>
+                <div class="info-item"><span class="label">认证状态：</span><el-tag :type="certificationStatusTagType[teacherInfo?.verification_status || '']">{{ certificationStatusMap[teacherInfo?.verification_status || ''] }}</el-tag></div>
               </div>
               <div class="info-item full-width"><span class="label">简介：</span>{{ teacherInfo?.introduction }}</div>
             </div>
@@ -93,8 +93,8 @@
       <div class="action-buttons" v-if="!loading">
         <el-button v-if="userInfo?.status === 'active'" type="danger" @click="updateUserStatus('inactive')">禁用用户</el-button>
         <el-button v-else type="success" @click="updateUserStatus('active')">启用用户</el-button>
-        <el-button v-if="userInfo?.role === 'teacher' && teacherInfo?.certification_status === 'pending'" type="success" @click="verifyTeacher">通过认证</el-button>
-        <el-button v-if="userInfo?.role === 'teacher' && teacherInfo?.certification_status === 'pending'" type="danger" @click="rejectTeacher">拒绝认证</el-button>
+        <el-button v-if="userInfo?.role === 'teacher' && teacherInfo?.verification_status === 'pending'" type="success" @click="verifyTeacher">通过认证</el-button>
+        <el-button v-if="userInfo?.role === 'teacher' && teacherInfo?.verification_status === 'pending'" type="danger" @click="rejectTeacher">拒绝认证</el-button>
       </div>
     </el-card>
   </div>
@@ -254,7 +254,7 @@ const getStudentAverageScore = async () => {
 // 更新用户状态
 const updateUserStatus = async (status: string) => {
   try {
-    // 这里简化处理，实际项目中可能需要调用专门的API
+    await userAPI.updateUserStatus(userId.value, { status })
     userInfo.value!.status = status
     ElMessage.success(`用户已${status === 'active' ? '启用' : '禁用'}`)
   } catch (error) {
@@ -268,7 +268,7 @@ const verifyTeacher = async () => {
   try {
     await userAPI.updateTeacherVerificationStatus(userId.value, { status: 'approved' })
     if (teacherInfo.value) {
-      teacherInfo.value.certification_status = 'approved'
+      teacherInfo.value.verification_status = 'approved'
     }
     ElMessage.success('教师认证已通过')
   } catch (error) {
@@ -282,7 +282,7 @@ const rejectTeacher = async () => {
   try {
     await userAPI.updateTeacherVerificationStatus(userId.value, { status: 'rejected' })
     if (teacherInfo.value) {
-      teacherInfo.value.certification_status = 'rejected'
+      teacherInfo.value.verification_status = 'rejected'
     }
     ElMessage.success('已拒绝教师认证')
   } catch (error) {

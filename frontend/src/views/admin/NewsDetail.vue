@@ -10,7 +10,11 @@
         </div>
       </template>
       
-      <div v-if="newsDetail" class="news-content">
+      <div v-if="loading" class="loading-container">
+        <el-loading v-loading="loading" element-loading-text="加载中..." />
+      </div>
+      
+      <div v-else-if="newsDetail" class="news-content">
         <!-- 新闻基本信息 -->
         <div class="news-header">
           <h1 class="news-title">{{ newsDetail.title }}</h1>
@@ -32,15 +36,66 @@
               <span>{{ formatDate(newsDetail.updated_at, true) }}</span>
             </span>
             <span class="meta-item">
-              <el-tag :type="newsDetail.is_published ? 'success' : 'warning'">
+              <el-tag :type="newsDetail.is_published ? 'success' : 'warning'>
                 {{ newsDetail.is_published ? '已发布' : '未发布' }}
               </el-tag>
             </span>
           </div>
         </div>
         
+        <!-- 新闻标签 -->
+        <div v-if="newsDetail.tags && newsDetail.tags.length > 0" class="news-tags">
+          <span class="tag-label">标签：</span>
+          <el-tag v-for="tag in newsDetail.tags" :key="tag" size="small" style="margin-right: 8px;">
+            {{ tag }}
+          </el-tag>
+        </div>
+        
+        <!-- 封面图片 -->
+        <div v-if="newsDetail.cover_image" class="news-cover">
+          <img :src="newsDetail.cover_image" alt="封面图片" class="cover-image">
+        </div>
+        
         <!-- 新闻内容 -->
         <div class="news-body" v-html="newsDetail.content"></div>
+        
+        <!-- 新闻图片集 -->
+        <div v-if="newsDetail.images && newsDetail.images.length > 0" class="news-image-gallery">
+          <h3 class="gallery-title">图片集</h3>
+          <div class="image-grid">
+            <el-image 
+              v-for="image in newsDetail.images" 
+              :key="image.id"
+              :src="image.url"
+              :alt="image.alt || '新闻图片'"
+              class="gallery-image"
+              :preview-src-list="[image.url]"
+            />
+          </div>
+        </div>
+        
+        <!-- 新闻附件 -->
+        <div v-if="newsDetail.files && newsDetail.files.length > 0" class="news-attachments">
+          <h3 class="attachments-title">附件</h3>
+          <el-table :data="newsDetail.files" style="width: 100%">
+            <el-table-column prop="name" label="文件名"></el-table-column>
+            <el-table-column prop="type" label="文件类型"></el-table-column>
+            <el-table-column prop="size" label="文件大小" :formatter="formatFileSize"></el-table-column>
+            <el-table-column label="操作">
+              <template #default="scope">
+                <el-button type="text" @click="downloadFile(scope.row.url, scope.row.name)">
+                  <i class="el-icon-download"></i> 下载
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+        
+        <!-- 作者和来源信息 -->
+        <div class="news-source-info">
+          <p><span class="info-label">作者：</span>{{ newsDetail.author_name || '平台管理员' }}</p>
+          <p><span class="info-label">来源：</span>{{ newsDetail.data_source || '官方发布' }}</p>
+        </div>
         
         <!-- 操作按钮 -->
         <div class="news-actions">
@@ -50,11 +105,6 @@
           </el-button>
           <el-button type="danger" @click="handleDelete">删除</el-button>
         </div>
-      </div>
-      
-      <!-- 加载中 -->
-      <div v-else-if="loading" class="loading-container">
-        <el-loading v-loading="loading" element-loading-text="加载中..." />
       </div>
       
       <!-- 加载失败 -->
@@ -70,9 +120,9 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { getNewsDetail, deleteNews, publishNews, unpublishNews, incrementNewsViews } from '@/api/news';
+import { getNewsDetail, deleteNews, publishNews, unpublishNews } from '@/api/news';
 import { NewsCategory } from '@/types/news';
-import type { News } from '@/types/news';
+import type { News, NewsFile } from '@/types/news';
 
 const router = useRouter();
 const route = useRoute();
@@ -97,129 +147,114 @@ const newsCategoryOptions = {
 };
 
 // 格式化日期
-const formatDate = (dateString: string, showTime: boolean = false) => {
+function formatDate(dateString: string | undefined, showTime = false) {
   if (!dateString) return '';
+  const date = new Date(dateString);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
   
-  try {
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString;
-    
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    
-    if (showTime) {
-      const hours = String(date.getHours()).padStart(2, '0');
-      const minutes = String(date.getMinutes()).padStart(2, '0');
-      const seconds = String(date.getSeconds()).padStart(2, '0');
-      return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-    }
-    
-    return `${year}-${month}-${day}`;
-  } catch (error) {
-    console.error('日期格式化失败:', error);
-    return dateString;
+  if (showTime) {
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
   }
-};
+  
+  return `${year}-${month}-${day}`;
+}
+
+// 格式化文件大小
+function formatFileSize(row: NewsFile) {
+  if (!row.size) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(row.size) / Math.log(k));
+  return parseFloat((row.size / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+// 下载文件
+function downloadFile(url: string, fileName: string) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
 
 // 加载新闻详情
-const loadNewsDetail = async () => {
+async function loadNewsDetail() {
   if (!newsId.value) {
     ElMessage.error('无效的新闻ID');
-    router.push('/admin/news');
     return;
   }
   
   try {
     loading.value = true;
-    const response = await getNewsDetail(newsId.value);
-    newsDetail.value = response;
-    
-    // 增加浏览量
-    try {
-      await incrementNewsViews(newsId.value);
-      // 更新本地浏览量
-      if (newsDetail.value) {
-        newsDetail.value.views += 1;
-      }
-    } catch (error) {
-      console.error('增加浏览量失败:', error);
-      // 不影响主流程
-    }
+    const res = await getNewsDetail(newsId.value);
+    newsDetail.value = res.data;
   } catch (error) {
     ElMessage.error('加载新闻详情失败');
-    console.error('加载新闻详情失败:', error);
-    newsDetail.value = null;
   } finally {
     loading.value = false;
   }
-};
+}
 
 // 编辑新闻
-const editNews = () => {
-  if (newsId.value) {
-    router.push({ name: 'AdminNewsEdit', params: { id: newsId.value } });
-  }
-};
+function editNews() {
+  if (!newsId.value) return;
+  router.push({ name: 'NewsEdit', params: { id: newsId.value } });
+}
 
 // 返回列表
-const backToList = () => {
-  router.push('/admin/news');
-};
+function backToList() {
+  router.push({ name: 'NewsList' });
+}
 
-// 处理发布/取消发布
-const handlePublishToggle = async () => {
+// 切换发布状态
+async function handlePublishToggle() {
   if (!newsId.value || !newsDetail.value) return;
   
   try {
-    loading.value = true;
-    if (newsDetail.value.is_published) {
-      await unpublishNews(newsId.value);
-      newsDetail.value.is_published = false;
-      ElMessage.success('新闻取消发布成功');
-    } else {
-      await publishNews(newsId.value);
-      newsDetail.value.is_published = true;
-      ElMessage.success('新闻发布成功');
-    }
+    const action = newsDetail.value.is_published ? unpublishNews : publishNews;
+    await action(newsId.value);
+    newsDetail.value.is_published = !newsDetail.value.is_published;
+    ElMessage.success(newsDetail.value.is_published ? '发布成功' : '取消发布成功');
   } catch (error) {
-    ElMessage.error(`操作失败: ${(error as Error).message || '未知错误'}`);
-  } finally {
-    loading.value = false;
+    ElMessage.error('操作失败');
   }
-};
+}
 
-// 处理删除
-const handleDelete = async () => {
+// 删除新闻
+async function handleDelete() {
   if (!newsId.value) return;
   
   try {
-    await ElMessageBox.confirm('确定要删除这条新闻吗？删除后将无法恢复。', '警告', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    });
+    await ElMessageBox.confirm(
+      '确定要删除这条新闻吗？此操作不可撤销。',
+      '删除确认',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    );
     
-    loading.value = true;
     await deleteNews(newsId.value);
-    ElMessage.success('新闻删除成功');
-    router.push('/admin/news');
+    ElMessage.success('删除成功');
+    backToList();
   } catch (error) {
-    if ((error as Error).message !== 'cancel') {
-      ElMessage.error(`删除失败: ${(error as Error).message || '未知错误'}`);
-    }
-  } finally {
-    loading.value = false;
+    // 用户取消操作
   }
-};
+}
 
-// 组件挂载时加载新闻详情
+// 页面加载时获取新闻详情
 onMounted(() => {
   loadNewsDetail();
 });
 </script>
 
-<style lang="scss" scoped>
+<style scoped>
 .news-detail-container {
   padding: 20px;
 }
@@ -231,21 +266,18 @@ onMounted(() => {
 }
 
 .news-content {
-  max-width: 800px;
-  margin: 0 auto;
+  padding: 20px 0;
 }
 
 .news-header {
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #e4e7ed;
+  margin-bottom: 20px;
 }
 
 .news-title {
   font-size: 24px;
-  font-weight: 600;
+  font-weight: bold;
   margin-bottom: 16px;
-  color: #303133;
+  line-height: 1.5;
 }
 
 .news-meta {
@@ -259,75 +291,98 @@ onMounted(() => {
 .meta-item {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+}
+
+.news-tags {
+  margin-bottom: 20px;
+  padding: 15px;
+  background-color: #f5f7fa;
+  border-radius: 4px;
+}
+
+.tag-label {
+  font-weight: bold;
+  margin-right: 10px;
+}
+
+.news-cover {
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.cover-image {
+  max-width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+  border-radius: 4px;
 }
 
 .news-body {
-  font-size: 16px;
+  margin-bottom: 20px;
   line-height: 1.8;
-  color: #303133;
-  padding: 16px 0;
-  
-  // 正文样式
-  p {
-    margin-bottom: 16px;
-  }
-  
-  h2 {
-    font-size: 20px;
-    margin: 24px 0 16px;
-    color: #303133;
-  }
-  
-  h3 {
-    font-size: 18px;
-    margin: 20px 0 14px;
-    color: #303133;
-  }
-  
-  ul, ol {
-    margin-left: 24px;
-    margin-bottom: 16px;
-  }
-  
-  li {
-    margin-bottom: 8px;
-  }
-  
-  img {
-    max-width: 100%;
-    height: auto;
-    margin: 16px 0;
-  }
-  
-  a {
-    color: #409EFF;
-    text-decoration: none;
-    &:hover {
-      text-decoration: underline;
-    }
-  }
+  font-size: 16px;
+}
+
+.news-body img {
+  max-width: 100%;
+  height: auto;
+}
+
+.news-image-gallery {
+  margin-bottom: 20px;
+}
+
+.gallery-title {
+  margin-bottom: 15px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.gallery-image {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.news-attachments {
+  margin-bottom: 20px;
+}
+
+.attachments-title {
+  margin-bottom: 15px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.news-source-info {
+  margin-bottom: 20px;
+  padding: 15px;
+  background-color: #f5f7fa;
+  border-radius: 4px;
+}
+
+.info-label {
+  font-weight: bold;
+  margin-right: 5px;
 }
 
 .news-actions {
-  margin-top: 32px;
   display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  padding-top: 16px;
-  border-top: 1px solid #e4e7ed;
+  gap: 10px;
+  margin-top: 20px;
 }
 
 .loading-container,
 .error-container {
-  padding: 60px 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.error-container {
-  min-height: 300px;
+  padding: 40px 0;
+  text-align: center;
 }
 </style>

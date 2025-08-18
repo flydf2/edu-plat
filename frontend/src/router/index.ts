@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import type { RouteRecordRaw } from 'vue-router'
+
 
 // 导入子路由模块
 // @ts-ignore - 忽略JavaScript模块的类型检查
@@ -87,6 +87,12 @@ const baseRoute = {
       name: 'TaskMarket',
       component: () => import('../views/common/TaskMarket.vue'),
       meta: { title: '任务广场', requiresAuth: false }
+    },
+    {
+      path: '/task-search',
+      name: 'TaskSearchResult',
+      component: () => import('../views/common/TaskSearchResult.vue'),
+      meta: { title: '任务搜索结果', requiresAuth: false }
     },
     {
       path: '/task/:id',
@@ -184,17 +190,17 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior(to, from, savedPosition) {
+  scrollBehavior(_to, _from, savedPosition) {
     if (savedPosition) {
       return savedPosition
     } else {
       return { top: 0 }
     }
-  }
+  },
 })
 
 // 全局前置守卫
-router.beforeEach((to, from, next) => {
+router.beforeEach((to, _from, next) => {
   // 设置页面标题
   const title = to.meta.title
   document.title = title ? `${title} - 家教平台` : '家教平台'
