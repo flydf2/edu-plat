@@ -1,13 +1,13 @@
 <template>
   <div class="admin-finance">
-    <h2>财务管理</h2>
+    <h2>支付付款管理</h2>
     
-    <!-- 财务概览 -->
+    <!-- 支付付款概览 -->
     <div class="finance-overview">
       <el-card>
         <template #header>
           <div class="card-header">
-            <span>财务概览</span>
+            <span>支付付款概览</span>
           </div>
         </template>
         <div class="overview-stats">
@@ -114,7 +114,7 @@ import { orderAPI, OrderStatus } from '@/api/order'
 import type { Transaction, TransactionStats } from '@/api/transaction'
 import * as echarts from 'echarts'
 
-// 财务统计数据
+// 支付付款统计数据
 const totalIncome = ref(0)
 const totalTransactions = ref(0)
 const completedTransactions = ref(0)
@@ -218,7 +218,7 @@ async function updateChartData() {
   }
 }
 
-// 获取财务概览数据
+// 获取支付付款概览数据
 async function fetchFinanceOverview() {
   try {
     const res = await transactionAPI.getTransactionStats({})
@@ -227,7 +227,7 @@ async function fetchFinanceOverview() {
     completedTransactions.value = res.data.completed_transactions
     successRate.value = Math.round(res.data.success_rate * 100)
   } catch (error) {
-    ElMessage.error('获取财务概览数据失败')
+    ElMessage.error('获取支付付款概览数据失败')
   }
 }
 

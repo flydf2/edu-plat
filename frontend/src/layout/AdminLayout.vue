@@ -37,8 +37,8 @@
           <li class="nav-group">
             <div class="nav-group-title" @click="toggleNavGroup('finance')">财务管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'finance' }">
-              <router-link to="/admin/finance">财务管理</router-link>
               <router-link to="/admin/orders">订单管理</router-link>
+              <router-link to="/admin/payment">支付管理</router-link>
             </div>
           </li>
           
@@ -46,12 +46,10 @@
           <li class="nav-group">
             <div class="nav-group-title" @click="toggleNavGroup('community')">社区管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'community' }">
-              <router-link to="/admin/messages">消息会话管理</router-link>
-              <router-link to="/admin/notifications">通知管理</router-link>
+              <router-link to="/admin/messages">消息聊天会话管理</router-link>
               <router-link to="/admin/collects">收藏管理</router-link>
-              <router-link to="/admin/relations/follows">关注管理</router-link>
-              <router-link to="/admin/relations/blocks">黑名单管理</router-link>
               <router-link to="/admin/likes">点赞管理</router-link>
+              <router-link to="/admin/relations">关注/黑名单统计</router-link>
             </div>
           </li>
 
@@ -69,6 +67,10 @@
             <div class="nav-group-title" @click="toggleNavGroup('operations')">运营工具</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'operations' }">
               <router-link to="/admin/reminder">日程提醒</router-link>
+              <router-link to="/admin/specials">专题管理</router-link>
+              <router-link to="/admin/activities">活动管理</router-link>
+              <router-link to="/admin/announcements">公告管理</router-link>
+              <router-link to="/admin/notifications">通知管理</router-link>
             </div>
           </li>
         </ul>

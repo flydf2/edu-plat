@@ -104,8 +104,8 @@
 import { Setting, Plus, Check, AlertCircle } from '@element-plus/icons-vue'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElForm } from 'element-plus'
-  import systemAPIWrapper from '@/api/system-wrapper'
-  import { SiteSettings as SiteSettingsType, SecuritySettings as SecuritySettingsType, EmailSettings as EmailSettingsType } from '@/types/system'
+import systemAPIWrapper from '@/api/system-wrapper'
+import { SiteSettings, SecuritySettings, EmailSettings } from '@/types/system'
 
 export default {
   name: 'AdminSystemSettings',
