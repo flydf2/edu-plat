@@ -22,5 +22,5 @@ type StudentProfile struct {
 
 // TableName 设置表名
 func (StudentProfile) TableName() string {
-	return "student_profiles"
+	return "user_service_student_profiles"
 }

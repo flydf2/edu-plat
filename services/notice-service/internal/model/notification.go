@@ -35,5 +35,5 @@ type Notification struct {
 
 // TableName 设置表名
 func (n *Notification) TableName() string {
-	return "notifications"
+	return "notice_service_notifications"
 }

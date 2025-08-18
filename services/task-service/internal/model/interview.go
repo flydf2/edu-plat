@@ -39,5 +39,5 @@ type Interview struct {
 
 // TableName 设置表名
 func (Interview) TableName() string {
-	return "interviews"
+	return "task_service_interviews"
 }

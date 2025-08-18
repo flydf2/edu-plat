@@ -36,7 +36,7 @@ type Reminder struct {
 
 // TableName 设置表名
 func (Reminder) TableName() string {
-	return "reminders"
+	return "reminder_service_reminders"
 }
 
 // ReminderParticipant 日程参与者模型
@@ -56,7 +56,7 @@ type ReminderParticipant struct {
 
 // TableName 设置表名
 func (ReminderParticipant) TableName() string {
-	return "reminder_participants"
+	return "reminder_service_reminder_participants"
 }
 
 // ReminderAttachment 日程附件模型
@@ -76,7 +76,7 @@ type ReminderAttachment struct {
 
 // TableName 设置表名
 func (ReminderAttachment) TableName() string {
-	return "reminder_attachments"
+	return "reminder_service_reminder_attachments"
 }
 
 // ReminderException 日程例外模型
@@ -95,5 +95,5 @@ type ReminderException struct {
 
 // TableName 设置表名
 func (ReminderException) TableName() string {
-	return "reminder_exceptions"
+	return "reminder_service_reminder_exceptions"
 }

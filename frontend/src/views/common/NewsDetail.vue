@@ -37,7 +37,7 @@
           </div>
           
           <!-- 新闻内容 -->
-          <div class="news-content" v-html="currentNews.content"></div>
+          <div class="news-content" v-html="renderedContent"></div>
           
           <!-- 多图展示 -->
           <div class="news-gallery" v-if="currentNews.images && currentNews.images.length > 0">
@@ -160,6 +160,8 @@ import { ElMessage } from 'element-plus';
 import { getNewsDetail, getNewsList, getHotNews } from '@/api/news';
 import { NewsCategory } from '@/types/news';
 import type { News, GetNewsParams } from '@/types/news';
+// 导入marked库用于markdown解析
+import { marked } from 'marked';
 
 const router = useRouter();
 const route = useRoute();
@@ -182,9 +184,35 @@ const latestNews = ref<SimpleNewsItem[]>([]);
 const categoryCounts = ref<Record<string, number>>({});
 
 // 当前分类
-const currentCategory = computed(() => {
-  return currentNews.value?.category || '';
-});
+  const currentCategory = computed(() => {
+    return currentNews.value?.category || '';
+  });
+
+  // 处理新闻内容的渲染 - 支持markdown格式
+  const renderedContent = computed(() => {
+    if (!currentNews.value?.content) {
+      return '';
+    }
+
+    // 检查内容是否可能是markdown格式
+    // 通过简单规则判断：是否包含常见markdown语法但不是HTML标签
+    const isMarkdown = /(^#{1,6}\s+|^\*\s+|^-\s+|^\d+\.\s+|`{3}|\[.+\]\(.+\)|\*\*|__|<\!--)/.test(currentNews.value.content)
+      && !/<\/?[a-z][\s\S]*>/i.test(currentNews.value.content);
+
+    if (isMarkdown) {
+      try {
+        // 解析markdown为HTML
+        return marked(currentNews.value.content);
+      } catch (error) {
+        console.error('Markdown解析失败:', error);
+        // 解析失败时返回原始内容
+        return currentNews.value.content;
+      }
+    }
+
+    // 非markdown内容直接返回
+    return currentNews.value.content;
+  });
 
 // 新闻分类选项
 const newsCategoryOptions = {
@@ -1013,6 +1041,56 @@ onMounted(() => {
     .sidebar {
       width: 280px;
     }
+  }
+  
+  /* Markdown 特定样式增强 */
+  .news-content pre {
+    background-color: #f5f5f5;
+    padding: 16px;
+    border-radius: 4px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  
+  .news-content code {
+    background-color: #f5f5f5;
+    padding: 2px 4px;
+    border-radius: 3px;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 14px;
+  }
+  
+  .news-content blockquote {
+    border-left: 4px solid #409EFF;
+    padding: 12px 16px;
+    margin: 16px 0;
+    background-color: #f0f9ff;
+    color: #606266;
+  }
+  
+  .news-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+  }
+  
+  .news-content th,
+  .news-content td {
+    padding: 8px 12px;
+    border: 1px solid #e4e7ed;
+    text-align: left;
+  }
+  
+  .news-content th {
+    background-color: #f5f7fa;
+    font-weight: 600;
+  }
+  
+  .news-content tr:nth-child(even) {
+    background-color: #fafafa;
   }
   
   @media (max-width: 992px) {

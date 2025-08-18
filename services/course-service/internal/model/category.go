@@ -23,5 +23,5 @@ type Category struct {
 
 // TableName 设置表名
 func (Category) TableName() string {
-	return "categories"
+	return "course_service_categories"
 }

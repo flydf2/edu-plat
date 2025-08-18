@@ -25,5 +25,5 @@ type Review struct {
 
 // TableName 设置表名
 func (Review) TableName() string {
-	return "reviews"
+	return "task_service_reviews"
 }

@@ -26,5 +26,5 @@ type CheckinRecord struct {
 
 // TableName 设置表名
 func (CheckinRecord) TableName() string {
-	return "checkin_records"
+	return "task_service_checkin_records"
 }

@@ -32,10 +32,10 @@ type LoginLog struct {
 
 // TableName 设置表名
 func (AuthToken) TableName() string {
-	return "auth_tokens"
+	return "auth_service_auth_tokens"
 }
 
 // TableName 设置表名
 func (LoginLog) TableName() string {
-	return "login_logs"
+	return "auth_service_login_logs"
 }

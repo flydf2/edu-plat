@@ -26,5 +26,5 @@ type Payment struct {
 
 // TableName 设置表名
 func (Payment) TableName() string {
-	return "payments"
+	return "task_service_payments"
 }

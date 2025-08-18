@@ -31,7 +31,6 @@ type Refund struct {
 }
 
 // TableName 设置表名
-
 func (Refund) TableName() string {
-	return "refunds"
+	return "order_service_refunds"
 }

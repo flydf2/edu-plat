@@ -81,21 +81,21 @@ type MessageReadReceipt struct {
 
 // TableName 设置表名
 func (m *Message) TableName() string {
-	return "messages"
+	return "message_service_messages"
 }
 
 func (c *Chat) TableName() string {
-	return "chats"
+	return "message_service_chats"
 }
 
 func (cm *ChatMember) TableName() string {
-	return "chat_members"
+	return "message_service_chat_members"
 }
 
 func (u *User) TableName() string {
-	return "users"
+	return "user_service_users"
 }
 
 func (mrr *MessageReadReceipt) TableName() string {
-	return "message_read_receipts"
+	return "message_service_message_read_receipts"
 }

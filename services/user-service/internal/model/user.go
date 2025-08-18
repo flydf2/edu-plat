@@ -24,5 +24,5 @@ type User struct {
 
 // TableName 设置表名
 func (User) TableName() string {
-	return "users"
+	return "user_service_users"
 }

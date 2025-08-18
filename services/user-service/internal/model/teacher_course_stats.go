@@ -16,5 +16,5 @@ type TeacherCourseStats struct {
 
 // TableName 设置表名
 func (TeacherCourseStats) TableName() string {
-	return "teacher_course_stats"
+	return "user_service_teacher_course_stats"
 }

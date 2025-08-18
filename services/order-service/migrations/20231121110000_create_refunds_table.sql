@@ -1,5 +1,5 @@
 -- 创建退款表
-CREATE TABLE refunds (
+CREATE TABLE order_service_refunds (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     order_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
@@ -16,5 +16,5 @@ CREATE TABLE refunds (
     INDEX idx_refunds_status (status),
     INDEX idx_refunds_transaction_id (transaction_id),
     -- 添加外键约束到订单表
-    CONSTRAINT fk_refunds_order_id FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+    CONSTRAINT fk_refunds_order_id FOREIGN KEY (order_id) REFERENCES order_service_orders(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

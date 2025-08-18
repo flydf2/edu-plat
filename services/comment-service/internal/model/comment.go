@@ -39,10 +39,10 @@ type RatingSummary struct {
 
 // TableName 设置表名
 func (Comment) TableName() string {
-	return "comments"
+	return "comment_service_comments"
 }
 
 // TableName 设置表名
 func (RatingSummary) TableName() string {
-	return "rating_summaries"
+	return "comment_service_rating_summaries"
 }

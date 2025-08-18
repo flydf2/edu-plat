@@ -175,5 +175,5 @@ func (t *TeachingHistory) Scan(value interface{}) error {
 
 // TableName 设置表名
 func (TeacherProfile) TableName() string {
-	return "teacher_profiles"
+	return "user_service_teacher_profiles"
 }

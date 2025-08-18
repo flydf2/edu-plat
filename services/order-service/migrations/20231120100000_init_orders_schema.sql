@@ -1,5 +1,5 @@
 -- 创建订单表
-CREATE TABLE IF NOT EXISTS orders (
+CREATE TABLE IF NOT EXISTS order_service_orders (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
     course_id BIGINT NOT NULL,
@@ -19,8 +19,8 @@ CREATE TABLE IF NOT EXISTS orders (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 创建索引
-CREATE INDEX idx_orders_user_id ON orders(user_id);
-CREATE INDEX idx_orders_course_id ON orders(course_id);
-CREATE INDEX idx_orders_status ON orders(status);
-CREATE INDEX idx_orders_payment_status ON orders(payment_status);
-CREATE INDEX idx_orders_created_at ON orders(created_at);
+CREATE INDEX idx_orders_user_id ON order_service_orders(user_id);
+CREATE INDEX idx_orders_course_id ON order_service_orders(course_id);
+CREATE INDEX idx_orders_status ON order_service_orders(status);
+CREATE INDEX idx_orders_payment_status ON order_service_orders(payment_status);
+CREATE INDEX idx_orders_created_at ON order_service_orders(created_at);

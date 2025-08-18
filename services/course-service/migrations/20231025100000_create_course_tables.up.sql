@@ -1,4 +1,4 @@
-CREATE TABLE `courses` (
+CREATE TABLE `course_service_courses` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `title` varchar(255) NOT NULL,
   `description` text,
@@ -18,7 +18,7 @@ CREATE TABLE `courses` (
   KEY `idx_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE `chapters` (
+CREATE TABLE `course_service_chapters` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `course_id` bigint(20) NOT NULL,
   `title` varchar(255) NOT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE `chapters` (
   KEY `idx_sort_order` (`sort_order`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE `lessons` (
+CREATE TABLE `course_service_lessons` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `chapter_id` bigint(20) NOT NULL,
   `title` varchar(255) NOT NULL,
@@ -49,7 +49,7 @@ CREATE TABLE `lessons` (
   KEY `idx_sort_order` (`sort_order`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE `enrollments` (
+CREATE TABLE `course_service_enrollments` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `user_id` bigint(20) NOT NULL,
   `course_id` bigint(20) NOT NULL,

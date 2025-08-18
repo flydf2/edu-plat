@@ -19,5 +19,5 @@ type Blacklist struct {
 
 // TableName 设置表名
 func (b *Blacklist) TableName() string {
-	return "blacklists"
+	return "relation_service_blacklists"
 }

@@ -73,7 +73,7 @@ type Enrollment struct {
 
 // TableName 设置表名
 func (Course) TableName() string {
-	return "courses"
+	return "course_service_courses"
 }
 func (t *Course) BeforeCreate(tx *gorm.DB) (err error) {
 	if t.Status == "" {
@@ -102,15 +102,15 @@ func (t *Course) BeforeUpdate(tx *gorm.DB) (err error) {
 
 // TableName 设置表名
 func (Chapter) TableName() string {
-	return "chapters"
+	return "course_service_chapters"
 }
 
 // TableName 设置表名
 func (Lesson) TableName() string {
-	return "lessons"
+	return "course_service_lessons"
 }
 
 // TableName 设置表名
 func (Enrollment) TableName() string {
-	return "enrollments"
+	return "course_service_enrollments"
 }

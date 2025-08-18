@@ -315,7 +315,7 @@ func (r *courseRepository) GetStudentAverageScore(ctx context.Context, studentID
 
 	// 假设存在score_records表，存储学生的成绩记录
 	// 查询学生的平均成绩
-	query := r.db.WithContext(ctx).Table("score_records").
+	query := r.db.WithContext(ctx).Table("course_service_score_records").
 		Select("COALESCE(AVG(score), 0) as average_score").
 		Where("student_id = ?", studentID)
 

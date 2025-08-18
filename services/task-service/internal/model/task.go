@@ -138,19 +138,19 @@ type User struct {
 
 // TableName 设置表名
 func (t *Task) TableName() string {
-	return "tasks"
+	return "task_service_tasks"
 }
 
 func (a *Application) TableName() string {
-	return "applications"
+	return "task_service_applications"
 }
 
 func (t *TaskTransaction) TableName() string {
-	return "transactions"
+	return "task_service_transactions"
 }
 
 func (c *TaskCheckinRecord) TableName() string {
-	return "checkin_records"
+	return "task_service_checkin_records"
 }
 
 func (u *User) TableName() string {

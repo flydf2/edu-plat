@@ -39,5 +39,5 @@ type Transaction struct {
 
 // TableName 设置表名
 func (Transaction) TableName() string {
-	return "transactions"
+	return "task_service_transactions"
 }

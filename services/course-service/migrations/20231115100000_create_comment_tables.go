@@ -10,7 +10,7 @@ import (
 func CreateCommentTables(tx *gorm.DB) error {
 	// 创建评论表
 	if err := tx.WithContext(context.Background()).Exec(`
-		CREATE TABLE IF NOT EXISTS comments (
+		CREATE TABLE IF NOT EXISTS course_service_comments (
 			id BIGINT AUTO_INCREMENT PRIMARY KEY,
 			course_id BIGINT NOT NULL,
 			user_id BIGINT NOT NULL,
@@ -29,7 +29,7 @@ func CreateCommentTables(tx *gorm.DB) error {
 
 	// 创建评分汇总表
 	if err := tx.WithContext(context.Background()).Exec(`
-		CREATE TABLE IF NOT EXISTS rating_summaries (
+		CREATE TABLE IF NOT EXISTS course_service_rating_summaries (
 			id BIGINT AUTO_INCREMENT PRIMARY KEY,
 			course_id BIGINT NOT NULL UNIQUE,
 			average DECIMAL(3,2) NOT NULL,
@@ -51,11 +51,11 @@ func CreateCommentTables(tx *gorm.DB) error {
 
 // DropCommentTables 删除评论相关表
 func DropCommentTables(tx *gorm.DB) error {
-	if err := tx.WithContext(context.Background()).Exec("DROP TABLE IF EXISTS comments").Error; err != nil {
+	if err := tx.WithContext(context.Background()).Exec("DROP TABLE IF EXISTS course_service_comments").Error; err != nil {
 		return err
 	}
 
-	if err := tx.WithContext(context.Background()).Exec("DROP TABLE IF EXISTS rating_summaries").Error; err != nil {
+	if err := tx.WithContext(context.Background()).Exec("DROP TABLE IF EXISTS course_service_rating_summaries").Error; err != nil {
 		return err
 	}
 

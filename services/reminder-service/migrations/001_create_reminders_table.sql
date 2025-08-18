@@ -1,5 +1,5 @@
 -- 创建日程表
-CREATE TABLE IF NOT EXISTS reminders (
+CREATE TABLE IF NOT EXISTS reminder_service_reminders (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(255) NOT NULL COMMENT '日程标题',
     description TEXT COMMENT '日程描述',
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS reminders (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='日程表';
 
 -- 创建日程参与者表
-CREATE TABLE IF NOT EXISTS reminder_participants (
+CREATE TABLE IF NOT EXISTS reminder_service_reminder_participants (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     reminder_id BIGINT NOT NULL COMMENT '日程ID',
     user_id BIGINT NOT NULL COMMENT '参与者用户ID',
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS reminder_participants (
     response_note TEXT COMMENT '回复备注',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (reminder_id) REFERENCES reminders(id) ON DELETE CASCADE,
+    FOREIGN KEY (reminder_id) REFERENCES reminder_service_reminders(id) ON DELETE CASCADE,
     UNIQUE KEY uk_reminder_user (reminder_id, user_id),
     INDEX idx_user_id (user_id),
     INDEX idx_status (status),
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS reminder_participants (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='日程参与者表';
 
 -- 创建日程附件表
-CREATE TABLE IF NOT EXISTS reminder_attachments (
+CREATE TABLE IF NOT EXISTS reminder_service_reminder_attachments (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     reminder_id BIGINT NOT NULL COMMENT '日程ID',
     file_name VARCHAR(255) NOT NULL COMMENT '文件名',
@@ -54,14 +54,14 @@ CREATE TABLE IF NOT EXISTS reminder_attachments (
     file_type VARCHAR(100) COMMENT '文件类型',
     uploaded_by BIGINT NOT NULL COMMENT '上传者ID',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (reminder_id) REFERENCES reminders(id) ON DELETE CASCADE,
+    FOREIGN KEY (reminder_id) REFERENCES reminder_service_reminders(id) ON DELETE CASCADE,
     INDEX idx_reminder_id (reminder_id),
     INDEX idx_uploaded_by (uploaded_by),
     INDEX idx_file_type (file_type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='日程附件表';
 
 -- 创建日程例外表(用于处理重复日程的特殊情况)
-CREATE TABLE IF NOT EXISTS reminder_exceptions (
+CREATE TABLE IF NOT EXISTS reminder_service_reminder_exceptions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     reminder_id BIGINT NOT NULL COMMENT '原始日程ID',
     exception_date DATE NOT NULL COMMENT '例外日期',
@@ -69,26 +69,26 @@ CREATE TABLE IF NOT EXISTS reminder_exceptions (
     new_start_time DATETIME COMMENT '新的开始时间',
     new_end_time DATETIME COMMENT '新的结束时间',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (reminder_id) REFERENCES reminders(id) ON DELETE CASCADE,
+    FOREIGN KEY (reminder_id) REFERENCES reminder_service_reminders(id) ON DELETE CASCADE,
     UNIQUE KEY uk_reminder_date (reminder_id, exception_date),
     INDEX idx_exception_date (exception_date),
     INDEX idx_is_cancelled (is_cancelled)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='日程例外表';
 
 -- 插入测试数据
-INSERT INTO reminders (title, description, start_time, end_time, created_by, location, priority) VALUES
+INSERT INTO reminder_service_reminders (title, description, start_time, end_time, created_by, location, priority) VALUES
 ('团队会议', '每周一团队例会', DATE_ADD(NOW(), INTERVAL 1 DAY), DATE_ADD(NOW(), INTERVAL 1 DAY) + INTERVAL 1 HOUR, 1, '会议室A', 'high'),
 ('项目评审', '项目进度评审会议', DATE_ADD(NOW(), INTERVAL 2 DAY), DATE_ADD(NOW(), INTERVAL 2 DAY) + INTERVAL 2 HOUR, 1, '会议室B', 'medium'),
 ('客户演示', '向客户演示产品功能', DATE_ADD(NOW(), INTERVAL 3 DAY), DATE_ADD(NOW(), INTERVAL 3 DAY) + INTERVAL 1.5 HOUR, 1, '演示厅', 'urgent');
 
 -- 插入测试参与者
-INSERT INTO reminder_participants (reminder_id, user_id, role, status) VALUES
+INSERT INTO reminder_service_reminder_participants (reminder_id, user_id, role, status) VALUES
 (1, 2, 'attendee', 'accepted'),
 (1, 3, 'attendee', 'pending'),
 (2, 2, 'organizer', 'accepted'),
 (3, 3, 'attendee', 'accepted');
 
 -- 插入测试附件
-INSERT INTO reminder_attachments (reminder_id, file_name, file_url, file_size, file_type, uploaded_by) VALUES
+INSERT INTO reminder_service_reminder_attachments (reminder_id, file_name, file_url, file_size, file_type, uploaded_by) VALUES
 (1, '会议议程.pdf', 'https://example.com/files/meeting-agenda.pdf', 102400, 'application/pdf', 1),
 (2, '项目文档.docx', 'https://example.com/files/project-docs.docx', 204800, 'application/docx', 1);

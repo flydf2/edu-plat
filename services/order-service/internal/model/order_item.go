@@ -20,5 +20,5 @@ type OrderItem struct {
 
 // TableName 设置表名
 func (OrderItem) TableName() string {
-	return "order_items"
+	return "order_service_order_items"
 }

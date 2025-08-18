@@ -17,5 +17,5 @@ func (m *CreateNotificationTables) Up(db *gorm.DB) error {
 // Down 回滚迁移
 func (m *CreateNotificationTables) Down(db *gorm.DB) error {
 	// 删除通知表
-	return db.Migrator().DropTable("notifications")
+	return db.Migrator().DropTable("notice_service_notifications")
 }

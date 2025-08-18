@@ -25,5 +25,5 @@ type ScoreRecord struct {
 
 // TableName 设置表名
 func (ScoreRecord) TableName() string {
-	return "score_records"
+	return "course_service_score_records"
 }

@@ -6,8 +6,8 @@ import (
 	"gorm.io/gorm"
 )
 
-// task 收藏模型
-type task struct {
+// Collect 收藏模型
+type Collect struct {
 	ID          uint           `gorm:"primarykey" json:"id"`
 	UserID      uint           `gorm:"index:idx_user_content" json:"user_id"`              // 用户ID
 	ContentID   uint           `gorm:"index:idx_user_content" json:"content_id"`           // 内容ID
@@ -18,6 +18,6 @@ type task struct {
 }
 
 // TableName 设置表名
-func (c *task) TableName() string {
-	return "tasks"
+func (c *Collect) TableName() string {
+	return "task_service_collects"
 }

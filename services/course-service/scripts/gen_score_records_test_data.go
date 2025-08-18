@@ -69,11 +69,11 @@ func main() {
 // 添加索引
 func addIndexes(db *gorm.DB) {
 	indexes := []string{
-		"ALTER TABLE score_records ADD INDEX idx_student_id (student_id)",
-		"ALTER TABLE score_records ADD INDEX idx_course_id (course_id)",
-		"ALTER TABLE score_records ADD INDEX idx_lesson_id (lesson_id)",
-		"ALTER TABLE score_records ADD INDEX idx_type (type)",
-		"ALTER TABLE score_records ADD UNIQUE INDEX idx_student_course_lesson (student_id, course_id, lesson_id)",
+		"ALTER TABLE course_service_score_records ADD INDEX idx_student_id (student_id)",
+		"ALTER TABLE course_service_score_records ADD INDEX idx_course_id (course_id)",
+		"ALTER TABLE course_service_score_records ADD INDEX idx_lesson_id (lesson_id)",
+		"ALTER TABLE course_service_score_records ADD INDEX idx_type (type)",
+		"ALTER TABLE course_service_score_records ADD UNIQUE INDEX idx_student_course_lesson (student_id, course_id, lesson_id)",
 	}
 
 	for _, sql := range indexes {

@@ -18,5 +18,5 @@ type Follow struct {
 
 // TableName 设置表名
 func (Follow) TableName() string {
-	return "follows"
+	return "relation_service_follows"
 }

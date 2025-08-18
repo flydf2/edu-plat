@@ -19,5 +19,5 @@ type Collect struct {
 
 // TableName 设置表名
 func (c *Collect) TableName() string {
-	return "collects"
+	return "collect_service_collects"
 }

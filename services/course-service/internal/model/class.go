@@ -20,3 +20,8 @@ type Class struct {
 	// 关联关系
 	Course *Course `gorm:"foreignKey:CourseID" json:"course,omitempty"`
 }
+
+// TableName 指定表名
+func (c *Class) TableName() string {
+	return "course_service_classes"
+}

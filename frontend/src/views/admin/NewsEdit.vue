@@ -35,7 +35,7 @@
         </el-form-item>
         
         <el-form-item label="发布状态" prop="is_published">
-          <el-switch v-model="newsForm.is_published" active-text="已发布" inactive-text="未发布" />
+          <el-switch v-model="newsForm.is_published" active-text="已发布" inactive-text="未发布" />        
         </el-form-item>
         
         <el-form-item label="发布日期" prop="publish_date" v-if="newsForm.is_published">
@@ -49,16 +49,14 @@
         
         <el-form-item label="新闻内容" prop="content">
           <div class="editor-container">
-            <el-input
-              v-model="newsForm.content"
-              type="textarea"
-              placeholder="请输入新闻内容"
-              :rows="15"
-              class="content-editor"
+            <!-- 使用支持Markdown的富文本编辑器 -->
+            <QuillEditor
+              v-model:content="newsForm.content"
+              :options="editorOptions"
+              class="markdown-editor"
             />
-            <!-- 实际项目中可以替换为富文本编辑器，如TinyMCE、Quill等 -->
             <div class="editor-tip">
-              <small>提示：内容支持HTML格式，可直接输入HTML标签进行格式化。</small>
+              <small>提示：内容支持Markdown格式，可使用Markdown语法进行格式化。</small>
             </div>
           </div>
         </el-form-item>
@@ -76,6 +74,8 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ElMessage, ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElSwitch, ElDatePicker, ElButton } from 'element-plus';
+import { QuillEditor } from '@vueup/vue-quill';
+import '@vueup/vue-quill/dist/vue-quill.snow.css';
 import { createNews, updateNews, getNewsDetail } from '@/api/news';
 import { NewsCategory } from '@/types/news';
 import type { News, CreateNewsRequest, UpdateNewsRequest } from '@/types/news';
@@ -149,7 +149,7 @@ const loadNewsDetail = async () => {
   try {
     const response = await getNewsDetail(newsId.value);
     // 填充表单数据
-    Object.assign(newsForm, response);
+    Object.assign(newsForm, response.data);
     // 格式化日期
     if (newsForm.publish_date) {
       // 确保日期格式正确
@@ -188,7 +188,7 @@ const submitForm = async () => {
     
     if (newsId.value) {
       // 更新新闻
-      await updateNews(submitData as UpdateNewsRequest);
+      await updateNews(newsId.value, submitData as UpdateNewsRequest);
       ElMessage.success('新闻更新成功');
     } else {
       // 创建新闻
@@ -210,6 +210,29 @@ const submitForm = async () => {
 // 取消表单
 const cancelForm = () => {
   router.push('/admin/news');
+};
+
+// 编辑器配置
+const editorOptions = {
+  theme: 'snow',
+  modules: {
+    toolbar: [
+      ['bold', 'italic', 'underline', 'strike'],
+      ['blockquote', 'code-block'],
+      [{ header: 1 }, { header: 2 }],
+      [{ list: 'ordered' }, { list: 'bullet' }],
+      [{ script: 'sub' }, { script: 'super' }],
+      [{ indent: '-1' }, { indent: '+1' }],
+      [{ direction: 'rtl' }],
+      [{ size: ['small', false, 'large', 'huge'] }],
+      [{ header: [1, 2, 3, 4, 5, 6, false] }],
+      [{ color: [] }, { background: [] }],
+      [{ font: [] }],
+      [{ align: [] }],
+      ['clean'],
+      ['link', 'image', 'video']
+    ]
+  }
 };
 
 // 组件挂载时，如果是编辑模式，加载新闻详情
@@ -244,8 +267,57 @@ onMounted(() => {
   font-size: 14px;
 }
 
+/* Markdown编辑器样式 */
+.markdown-editor {
+  min-height: 300px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+}
+
+/* Quill编辑器特定样式 */
+.ql-editor {
+  min-height: 300px;
+  font-size: 14px;
+}
+
 .editor-tip {
   margin-top: 8px;
   color: #606266;
+}
+
+/* Markdown格式支持样式 */
+.ql-editor pre {
+  background-color: #f5f5f5;
+  border-radius: 4px;
+  padding: 10px;
+  margin: 10px 0;
+  white-space: pre-wrap;
+}
+
+.ql-editor code {
+  background-color: #f5f5f5;
+  border-radius: 3px;
+  padding: 2px 4px;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+.ql-editor blockquote {
+  border-left: 4px solid #dcdfe6;
+  padding: 0 15px;
+  color: #606266;
+}
+
+.ql-editor table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ql-editor th,
+.ql-editor td {
+  border: 1px solid #dcdfe6;
+  padding: 8px 12px;
+}
+
+.ql-editor th {
+  background-color: #f5f7fa;
 }
 </style>

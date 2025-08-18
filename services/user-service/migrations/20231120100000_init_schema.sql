@@ -1,5 +1,5 @@
 -- 创建用户表
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE IF NOT EXISTS user_service_users (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
     email VARCHAR(100) NOT NULL UNIQUE,
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 创建教师资料表
-CREATE TABLE IF NOT EXISTS teacher_profiles (
+CREATE TABLE IF NOT EXISTS user_service_teacher_profiles (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL UNIQUE,
     teacher_no VARCHAR(20) NOT NULL UNIQUE,
@@ -23,11 +23,11 @@ CREATE TABLE IF NOT EXISTS teacher_profiles (
     bio TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    FOREIGN KEY (user_id) REFERENCES user_service_users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 创建学生资料表
-CREATE TABLE IF NOT EXISTS student_profiles (
+CREATE TABLE IF NOT EXISTS user_service_student_profiles (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL UNIQUE,
     student_no VARCHAR(20) NOT NULL UNIQUE,
@@ -38,13 +38,13 @@ CREATE TABLE IF NOT EXISTS student_profiles (
     bio TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    FOREIGN KEY (user_id) REFERENCES user_service_users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 创建索引
-CREATE INDEX idx_users_username ON users(username);
-CREATE INDEX idx_users_email ON users(email);
-CREATE INDEX idx_teacher_profiles_user_id ON teacher_profiles(user_id);
-CREATE INDEX idx_teacher_profiles_teacher_no ON teacher_profiles(teacher_no);
-CREATE INDEX idx_student_profiles_user_id ON student_profiles(user_id);
-CREATE INDEX idx_student_profiles_student_no ON student_profiles(student_no);
+CREATE INDEX idx_users_username ON user_service_users(username);
+CREATE INDEX idx_users_email ON user_service_users(email);
+CREATE INDEX idx_teacher_profiles_user_id ON user_service_teacher_profiles(user_id);
+CREATE INDEX idx_teacher_profiles_teacher_no ON user_service_teacher_profiles(teacher_no);
+CREATE INDEX idx_student_profiles_user_id ON user_service_student_profiles(user_id);
+CREATE INDEX idx_student_profiles_student_no ON user_service_student_profiles(student_no);

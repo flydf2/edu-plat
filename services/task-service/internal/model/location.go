@@ -29,5 +29,5 @@ type Location struct {
 
 // TableName 设置表名
 func (Location) TableName() string {
-	return "locations"
+	return "task_service_locations"
 }

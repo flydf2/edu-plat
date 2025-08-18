@@ -26,5 +26,5 @@ func (m *File) Up(db *gorm.DB) error {
 
 // Down 删除文件表
 func (m *File) Down(db *gorm.DB) error {
-	return db.Migrator().DropTable("files")
+	return db.Migrator().DropTable("file_service_files")
 }

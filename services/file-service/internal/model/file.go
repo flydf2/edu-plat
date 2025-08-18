@@ -21,5 +21,5 @@ type File struct {
 
 // TableName 设置表名
 func (f *File) TableName() string {
-	return "files"
+	return "file_service_files"
 }

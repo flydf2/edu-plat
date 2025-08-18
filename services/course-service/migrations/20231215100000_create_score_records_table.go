@@ -24,22 +24,22 @@ func RunMigrationsScoreRecords(db *gorm.DB) error {
 
 // addScoreRecordsIndexes 为score_records表添加索引
 func addScoreRecordsIndexes(db *gorm.DB) error {
-	// 为score_records表添加索引
-	if err := db.Exec("ALTER TABLE score_records ADD INDEX idx_student_id (student_id)").Error; err != nil {
+	// 为course_service_score_records表添加索引
+	if err := db.Exec("ALTER TABLE course_service_score_records ADD INDEX idx_student_id (student_id)").Error; err != nil {
 		return err
 	}
-	if err := db.Exec("ALTER TABLE score_records ADD INDEX idx_course_id (course_id)").Error; err != nil {
+	if err := db.Exec("ALTER TABLE course_service_score_records ADD INDEX idx_course_id (course_id)").Error; err != nil {
 		return err
 	}
-	if err := db.Exec("ALTER TABLE score_records ADD INDEX idx_lesson_id (lesson_id)").Error; err != nil {
+	if err := db.Exec("ALTER TABLE course_service_score_records ADD INDEX idx_lesson_id (lesson_id)").Error; err != nil {
 		return err
 	}
-	if err := db.Exec("ALTER TABLE score_records ADD INDEX idx_type (type)").Error; err != nil {
+	if err := db.Exec("ALTER TABLE course_service_score_records ADD INDEX idx_type (type)").Error; err != nil {
 		return err
 	}
 
 	// 添加复合索引
-	if err := db.Exec("ALTER TABLE score_records ADD UNIQUE INDEX idx_student_course_lesson (student_id, course_id, lesson_id)").Error; err != nil {
+	if err := db.Exec("ALTER TABLE course_service_score_records ADD UNIQUE INDEX idx_student_course_lesson (student_id, course_id, lesson_id)").Error; err != nil {
 		return err
 	}
 

@@ -19,5 +19,5 @@ type Like struct {
 
 // TableName 设置表名
 func (l *Like) TableName() string {
-	return "likes"
+	return "like_service_likes"
 }
