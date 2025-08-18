@@ -22,11 +22,7 @@
           background="rgba(255, 255, 255, 0.8)"
         />
       </div>
-      <template>
-        
-        
       <!-- 日历组件 -->
-       <FullCalendar ></FullCalendar>
       <FullCalendar
         ref="calendarRef"
         :plugins="calendarPlugins"
@@ -34,27 +30,16 @@
         :headerToolbar="headerToolbar"
         :events="calendarEvents"
         :height="'auto'"
-        :aspectRatio="1.35"
         :locale="'zh-cn'"
         :firstDay="1"
         :nowIndicator="true"
-        :dayMaxEvents="3"
-        :moreLinkClick="'popover'"
-        :eventDisplay="'block'"
-        :displayEventTime="true"
-        :displayEventEnd="false"
         :weekends="true"
         :selectable="true"
-        :selectMirror="true"
-        :dayHeaders="true"
-        :eventMouseEnter="handleEventMouseEnter"
-        :eventMouseLeave="handleEventMouseLeave"
         @dateClick="handleDateClick"
         @eventClick="handleEventClick"
         @select="handleDateSelect"
         @viewDidMount="handleCalendarMount"
       />
-      </template>
       <!-- 空状态提示 -->
       <div v-if="!isLoading && calendarInitialized && reminders.length === 0" class="empty-state">
         <el-empty description="暂无日程安排">
@@ -176,24 +161,23 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, reactive } from 'vue';
-// 修复FullCalendar模块导入
-// @ts-ignore - 忽略FullCalendar类型声明问题
-import FullCalendar from '@fullcalendar/vue3';
+// FullCalendar v5 正确的导入顺序
+import { Calendar } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
+import FullCalendar from '@fullcalendar/vue3';
 import type { EventInput } from '@fullcalendar/core';
-
-// 确保TypeScript能够识别FullCalendar模块
-declare module '@fullcalendar/core';
-declare module '@fullcalendar/daygrid';
-declare module '@fullcalendar/timegrid';
-declare module '@fullcalendar/interaction';
 import { createReminder, getRemindersInRange, updateReminder, deleteReminder } from '../../api/reminder';
 import type { Reminder } from '../../types/reminder';
 import { ElMessage, ElForm } from 'element-plus';
 import 'element-plus/es/components/message/style/css';
 import 'element-plus/es/components/notification/style/css';
+
+// 导入FullCalendar v5 CSS文件
+import '@fullcalendar/common/main.css';
+import '@fullcalendar/daygrid/main.css';
+import '@fullcalendar/timegrid/main.css';
 // 状态变量
 const calendarRef = ref<InstanceType<typeof FullCalendar> | null>(null);
 const showDetailDialog = ref(false);
@@ -209,11 +193,11 @@ const reminderFormRef = ref<InstanceType<typeof ElForm> | null>(null);
 const isLoading = ref(true);
 const calendarInitialized = ref(false);
 
-// FullCalendar配置
+// FullCalendar v5配置  
 const calendarPlugins = [dayGridPlugin, timeGridPlugin, interactionPlugin];
 const headerToolbar = {
   left: 'prev,next today',
-  center: 'title',
+  center: 'title', 
   right: 'dayGridMonth,timeGridWeek,timeGridDay'
 };
 
@@ -369,38 +353,18 @@ const createTestData = () => {
 onMounted(() => {
   console.log('日历组件初始化开始');
   
-  // 立即初始化空的日历事件数组，确保日历显示
+  // 立即设置基本状态
   calendarEvents.value = [];
-  isLoading.value = true;
-  calendarInitialized.value = false;
+  isLoading.value = false;
+  calendarInitialized.value = true;
   
-  // 异步获取日程数据
-  fetchReminders().then(() => {
-    console.log('日程数据获取完成');
-  }).catch(error => {
-    console.error('初始化获取日程失败:', error);
-    // API失败时也确保日历显示
-    console.log('API失败，但日历仍会显示');
-  }).finally(() => {
-    // 确保在日历挂载后结束加载状态
-    setTimeout(() => {
-      if (!calendarInitialized.value) {
-        console.log('强制结束加载状态');
-        isLoading.value = false;
-        calendarInitialized.value = true;
-      }
-    }, 3000);
-  });
-  
-  // 检查是否需要测试数据
+  // 立即加载测试数据以确保有内容显示
   setTimeout(() => {
-    if (reminders.value.length === 0 && calendarInitialized.value) {
-      console.log('自动加载测试数据以确保日历有内容');
-      createTestData();
-    }
-  }, 3000);
+    console.log('加载测试数据以调试日历显示');
+    createTestData();
+  }, 1000);
   
-  console.log('日历组件初始化设置完成');
+  console.log('日历组件初始化完成');
 });
 
 // 定义日历API
@@ -480,7 +444,7 @@ const updateCalendarEvents = () => {
       return dateStr;
     };
     
-    const event = {
+    const event: EventInput = {
       id: reminder.id.toString(),
       title: reminder.title,
       start: formatDate(reminder.start_time),
@@ -497,10 +461,19 @@ const updateCalendarEvents = () => {
   console.log('日历事件更新完成，事件数量:', calendarEvents.value.length);
 };
 
-// 切换视图
+// 切换视图 - v5兼容
 const changeView = () => {
-  currentView.value = viewMode.value === 'month' ? 'dayGridMonth' :
-                      viewMode.value === 'week' ? 'timeGridWeek' : 'timeGridDay';
+  const viewMap: { [key: string]: string } = {
+    'month': 'dayGridMonth',
+    'week': 'timeGridWeek', 
+    'day': 'timeGridDay'
+  };
+  currentView.value = viewMap[viewMode.value] || 'dayGridMonth';
+  
+  // 通知日历更新视图
+  if (calendarApi.value) {
+    calendarApi.value.changeView(currentView.value);
+  }
 };
 
 // 处理日期点击
@@ -548,17 +521,7 @@ const handleDateSelect = (selectInfo: any) => {
   calendarApi.unselect();
 };
 
-// 处理事件鼠标悬停
-const handleEventMouseEnter = (info: any) => {
-  console.log('事件悬停:', info.event.title);
-  // 可以在这里添加tooltip或其他交互效果
-};
-
-// 处理事件鼠标离开
-const handleEventMouseLeave = (info: any) => {
-  console.log('事件离开:', info.event.title);
-  // 清除悬停效果
-};
+// 事件处理器已移除以简化配置
 
 // 处理日历挂载完成
 const handleCalendarMount = (info: any) => {
@@ -722,8 +685,11 @@ const handleAllDayChange = () => {
 
 /* FullCalendar 样式优化 */
 .reminder-content :deep(.fc) {
-  height: 100% !important;
-  min-height: 500px;
+  height: 600px !important;
+  min-height: 600px !important;
+  width: 100% !important;
+  visibility: visible !important;
+  display: block !important;
 }
 
 .reminder-content :deep(.fc-view-harness) {
@@ -735,8 +701,19 @@ const handleAllDayChange = () => {
 }
 
 .reminder-content :deep(.fc-scrollgrid) {
-  border: 1px solid #e4e7ed;
+  border: 2px solid #409eff !important;
   border-radius: 6px;
+}
+
+/* 确保FullCalendar容器可见 */
+.reminder-content :deep(.fc-scrollgrid-sync-table) {
+  border: 1px solid #ddd !important;
+}
+
+/* 调试用：给整个FullCalendar添加背景色 */
+.reminder-content :deep(.fc) {
+  background-color: #f8f9fa !important;
+  border: 3px solid red !important; /* 临时调试边框 */
 }
 
 .reminder-content :deep(.fc-header-toolbar) {

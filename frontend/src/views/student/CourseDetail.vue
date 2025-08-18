@@ -1348,7 +1348,7 @@ onErrorCaptured((error, instance, info) => {
   return true
 })
 
-console.log('CourseDetail component initialized')","},{
+console.log('CourseDetail component initialized')
 const paymentChannels = ref<{id: number, name: string, code: string, icon: string}[]>([])
 const selectedPaymentChannel = ref<PaymentChannel>(PaymentChannel.WECHAT)
 // 评论相关状态

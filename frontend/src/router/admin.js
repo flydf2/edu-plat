@@ -195,7 +195,14 @@ export default [
       title: '系统日志'
     }
   },
-  {    path: 'reminder',    name: 'AdminReminder',    component: () => import('../views/reminder/Reminder.vue'),    meta: {      title: '日程提醒'    }  },
+  {
+    path: 'reminder',
+    name: 'AdminReminder',
+    component: () => import('../views/reminder/ReminderCustom.vue'),
+    meta: {
+      title: '日程提醒'
+    }
+  },
   // 专题管理
   {
     path: 'specials',
