@@ -98,6 +98,15 @@ img {
 .text-primary {
   color: v.$text-primary;
 }
+
+// ElMessage提示框样式 - 右上角位置
+.el-message {
+  left: auto !important;
+  right: 20px !important;
+  top: 20px !important;
+  transform: translateX(0) !important;
+  margin-left: 0 !important;
+}
 .text-regular {
   color: v.$text-regular;
 }

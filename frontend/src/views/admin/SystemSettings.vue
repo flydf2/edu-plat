@@ -103,13 +103,13 @@
 <script>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Setting, Plus, Check, AlertCircle } from '@element-plus/icons-vue'
+import { Setting, Plus, Check } from '@element-plus/icons-vue'
 import systemAPIWrapper from '@/api/system-wrapper'
 import type { SiteSettings, SecuritySettings, EmailSettings } from '@/types/system'
 
 export default {
   name: 'AdminSystemSettings',
-  components: { Setting, Plus, Check, AlertCircle },
+  components: { Setting, Plus, Check },
   setup() {
     const siteForm = ref()
     const securityForm = ref()

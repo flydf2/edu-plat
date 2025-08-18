@@ -33,7 +33,9 @@ app.use(store)
 app.use(router)
 app.use(ElementPlus, {
   locale: zhCn,
-  size: 'default'
+  size: 'default',
+  // 在Element Plus中，ElMessage的配置应该通过全局样式实现
+  // 我们已经在global.scss中添加了.message-top-right类的样式
 })
 
 // 全局错误处理
