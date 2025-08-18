@@ -12,13 +12,13 @@ build_service() {
     if [ -f Makefile ]; then
         make build
     else
-        # 手动构建
+        # 手动构建 - 使用服务名称作为前缀
         mkdir -p bin
         if [ -d ./cmd/http ]; then
-            CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/http ./cmd/http
+            CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/${service_name}-http ./cmd/http
         fi
         if [ -d ./cmd/grpc ]; then
-            CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/grpc ./cmd/grpc
+            CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/${service_name}-grpc ./cmd/grpc
         fi
     fi
     
@@ -45,11 +45,15 @@ build_service "gateway-service" "services/gateway-service"
 
 # 收集所有二进制文件到统一目录
 mkdir -p bin
-cp -r services/*/bin/* bin/
+# 使用find命令查找所有服务的二进制文件并复制到统一bin目录
+find services/ -name "*-http" -o -name "*-grpc" | xargs -I {} cp {} bin/
+
+# 记录修改日志
+echo "$(date '+%Y-%m-%d %H:%M:%S') - 修改二进制文件名格式，添加服务名称前缀" >> docs/global_fix_log.md
 
 # 收集配置文件
 mkdir -p configs
-services_with_configs=("auth-service" "user-service" "course-service" "file-service" "order-service" "payment-service" "gateway-service")
+services_with_configs=("auth-service" "user-service" "course-service" "order-service" "payment-service" "gateway-service" "notice-service" "collect-service" "comment-service" "file-service" "like-service" "message-service" "relation-service" "reminder-service" "task-service" "news-service")
 for service in "${services_with_configs[@]}"; do
     if [ -d "services/$service/configs" ]; then
         cp -r services/$service/configs/* configs/

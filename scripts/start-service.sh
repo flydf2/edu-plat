@@ -27,8 +27,8 @@ log_dir="$base_dir/logs"
 # 确保日志目录存在
 mkdir -p $log_dir
 
-# 构建命令
-cmd="$bin_dir/$SERVICE_TYPE"
+# 构建命令 - 使用服务名称前缀
+cmd="$bin_dir/${SERVICE_NAME}-${SERVICE_TYPE}"
 log_file="$log_dir/${SERVICE_NAME}-${SERVICE_TYPE}.log"
 error_log_file="$log_dir/${SERVICE_NAME}-${SERVICE_TYPE}-error.log"
 

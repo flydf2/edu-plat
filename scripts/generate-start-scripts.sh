@@ -7,47 +7,47 @@ set -e
 services=("auth-service" "user-service" "course-service" "file-service" "order-service" "payment-service" "message-service" "comment-service" "collect-service" "news-service" "notice-service" "task-service" "relation-service" "reminder-service" "gateway-service")
 
 # 脚本目录
-sCRIPT_DIR="$(cd $(dirname $0) && pwd)"
+SCRIPT_DIR="$(cd $(dirname $0) && pwd)"
 
 # 为每个服务生成启动和停止脚本
 for service in "${services[@]}"; do
     # 检查服务目录是否存在
-    if [ -d "$sCRIPT_DIR/../services/$service" ]; then
+    if [ -d "$SCRIPT_DIR/../services/$service" ]; then
         echo "为 $service 生成启动脚本..."
         
         # 创建服务专用启动脚本
-        service_start_script="$sCRIPT_DIR/start-$service.sh"
+        service_start_script="$SCRIPT_DIR/start-$service.sh"
         cat > $service_start_script << EOF
 #!/bin/bash
 
 # $service 专用启动脚本
 
 # 加载环境变量
-source $sCRIPT_DIR/env.sh
+source $SCRIPT_DIR/env.sh
 
 # 设置服务路径
-base_dir="$(cd $sCRIPT_DIR/.. && pwd)"
-bin_dir="$base_dir/bin"
-config_dir="$base_dir/configs/$service"
-log_dir="$base_dir/logs"
+base_dir="$(cd $SCRIPT_DIR/.. && pwd)"
+bin_dir="\$base_dir/bin"
+config_dir="\$base_dir/configs/$service"
+log_dir="\$base_dir/logs"
 
 # 确保日志目录存在
-mkdir -p $log_dir
+mkdir -p "\$log_dir"
 
 # 检查服务类型（HTTP或gRPC）
-if [ -f "$bin_dir/http" ]; then
-    bash $sCRIPT_DIR/start-service.sh $service http --daemon
+if [ -f "\$bin_dir/${service}-http" ]; then
+    bash $SCRIPT_DIR/start-service.sh $service http --daemon
 fi
 
-if [ -f "$bin_dir/grpc" ]; then
-    bash $sCRIPT_DIR/start-service.sh $service grpc --daemon
+if [ -f "\$bin_dir/${service}-grpc" ]; then
+    bash $SCRIPT_DIR/start-service.sh $service grpc --daemon
 fi
 
 # 等待服务启动
 sleep 2
 
 # 检查服务状态
-bash $sCRIPT_DIR/check-service.sh $service http
+bash $SCRIPT_DIR/check-service.sh $service http
 
 EOF
         
@@ -55,14 +55,14 @@ EOF
         chmod +x $service_start_script
         
         # 创建服务专用停止脚本
-        service_stop_script="$sCRIPT_DIR/stop-$service.sh"
+        service_stop_script="$SCRIPT_DIR/stop-$service.sh"
         cat > $service_stop_script << EOF
 #!/bin/bash
 
 # $service 专用停止脚本
 
-bash $sCRIPT_DIR/stop-service.sh $service http
-bash $sCRIPT_DIR/stop-service.sh $service grpc
+bash $SCRIPT_DIR/stop-service.sh $service http
+bash $SCRIPT_DIR/stop-service.sh $service grpc
 
 EOF
         
@@ -73,15 +73,15 @@ EOF
 done
 
 # 设置所有脚本的可执行权限
-chmod +x $sCRIPT_DIR/start-service.sh
-chmod +x $sCRIPT_DIR/stop-service.sh
-chmod +x $sCRIPT_DIR/check-service.sh
-chmod +x $sCRIPT_DIR/start-all-services.sh
-chmod +x $sCRIPT_DIR/stop-all-services.sh
-chmod +x $sCRIPT_DIR/migrate-all.sh
+chmod +x $SCRIPT_DIR/start-service.sh
+chmod +x $SCRIPT_DIR/stop-service.sh
+chmod +x $SCRIPT_DIR/check-service.sh
+chmod +x $SCRIPT_DIR/start-all-services.sh
+chmod +x $SCRIPT_DIR/stop-all-services.sh
+chmod +x $SCRIPT_DIR/migrate-all.sh
 
 # 生成部署说明文档
-docs_dir="$sCRIPT_DIR/../docs"
+docs_dir="$SCRIPT_DIR/../docs"
 cat > $docs_dir/deployment_guide.md << EOF
 # 家教平台二进制部署说明
 
@@ -99,7 +99,7 @@ cat > $docs_dir/deployment_guide.md << EOF
 ### 2. 构建二进制文件
 运行以下命令构建所有服务的二进制文件：
 ```bash
-cd $sCRIPT_DIR/..
+cd $SCRIPT_DIR/..
 bash scripts/build-all.sh
 ```
 

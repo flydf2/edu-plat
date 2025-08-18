@@ -13,8 +13,8 @@ fi
 SERVICE_NAME=$1
 SERVICE_TYPE=$2
 
-# 查找进程
-pid=$(ps aux | grep "bin/$SERVICE_TYPE" | grep -v grep | awk '{print $2}')
+# 查找进程 - 使用服务名称前缀
+pid=$(ps aux | grep "bin/${SERVICE_NAME}-${SERVICE_TYPE}" | grep -v grep | awk '{print $2}')
 
 if [ -z "$pid" ]; then
     echo "未找到 $SERVICE_NAME 的 $SERVICE_TYPE 服务进程"
