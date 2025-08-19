@@ -4,7 +4,7 @@ const teacherRoutes = [
   {
     path: 'applications',
     name: 'ApplicationManagement',
-    component: () => import('../views/teacher/Orders.vue'),
+    component: () => import('../views/teacher/Applications.vue'),
     meta: {
       title: '申请管理',
       requiresAuth: true,

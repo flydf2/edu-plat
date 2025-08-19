@@ -25,16 +25,18 @@ type TaskService interface {
 	GetPopularTasks(ctx context.Context, limit int) ([]dto.TaskResponse, error)
 	BatchUpdateTaskStatus(ctx context.Context, req *dto.BatchTaskActionRequest, userID uint) error
 	CheckEligibility(ctx context.Context, taskID uint, userID uint) (*dto.EligibilityResult, error)
+	GetTeacherTaskStats(ctx context.Context, userID uint, req *dto.TeacherTaskStatsRequest) (*dto.TeacherTaskStats, error)
 }
 
 // taskService 任务服务实现
 type taskService struct {
-	taskRepo repository.TaskRepository
+	taskRepo        repository.TaskRepository
+	applicationRepo repository.ApplicationRepository
 }
 
 // NewTaskService 创建任务服务
-func NewTaskService(taskRepo repository.TaskRepository) TaskService {
-	return &taskService{taskRepo: taskRepo}
+func NewTaskService(taskRepo repository.TaskRepository, applicationRepo repository.ApplicationRepository) TaskService {
+	return &taskService{taskRepo: taskRepo, applicationRepo: applicationRepo}
 }
 
 // CreateTask 创建任务
@@ -46,12 +48,12 @@ func (s *taskService) CreateTask(ctx context.Context, req *dto.CreateTaskRequest
 
 	// 创建任务模型
 	task := &model.Task{
-		UserID:       userID,
-		TaskType:     req.TaskType,
-		Title:        req.Title,
-		Description:  req.Description,
-		Subject:      req.Subject,
-		Grade:        req.Grade,
+		UserID:      userID,
+		TaskType:    req.TaskType,
+		Title:       req.Title,
+		Description: req.Description,
+		Subject:     req.Subject,
+		Grade:       req.Grade,
 		Location: model.Location{
 			Address:   req.Location.Address,
 			Latitude:  req.Location.Latitude,
@@ -59,10 +61,10 @@ func (s *taskService) CreateTask(ctx context.Context, req *dto.CreateTaskRequest
 			Radius:    float64(req.Location.Radius),
 		},
 		Schedule: model.Schedule{
-			StartDate:     req.Schedule.StartDate,
-			EndDate:       req.Schedule.EndDate,
-			Duration:      req.Schedule.Duration,
-			Frequency:     req.Schedule.Frequency,
+			StartDate:      req.Schedule.StartDate,
+			EndDate:        req.Schedule.EndDate,
+			Duration:       req.Schedule.Duration,
+			Frequency:      req.Schedule.Frequency,
 			PreferredTimes: joinStringArray(req.Schedule.PreferredTimes),
 		},
 		Price: model.Price{
@@ -158,10 +160,10 @@ func (s *taskService) UpdateTask(ctx context.Context, id uint, req *dto.UpdateTa
 	}
 	if req.Schedule != nil {
 		task.Schedule = model.Schedule{
-			StartDate:     req.Schedule.StartDate,
-			EndDate:       req.Schedule.EndDate,
-			Duration:      req.Schedule.Duration,
-			Frequency:     req.Schedule.Frequency,
+			StartDate:      req.Schedule.StartDate,
+			EndDate:        req.Schedule.EndDate,
+			Duration:       req.Schedule.Duration,
+			Frequency:      req.Schedule.Frequency,
 			PreferredTimes: joinStringArray(req.Schedule.PreferredTimes),
 		}
 	}
@@ -264,11 +266,12 @@ func (s *taskService) GetMyTasks(ctx context.Context, userID uint, query *dto.Ta
 
 // GetTaskStats 获取任务统计
 func (s *taskService) GetTaskStats(ctx context.Context, userID uint) (*dto.TaskStatsResponse, error) {
-	stats, err := s.taskRepo.GetStats(ctx, userID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get task stats: %w", err)
-	}
-	return stats, nil
+	return s.taskRepo.GetStats(ctx, userID)
+}
+
+// GetTeacherTaskStats 获取教师任务统计
+func (s *taskService) GetTeacherTaskStats(ctx context.Context, userID uint, req *dto.TeacherTaskStatsRequest) (*dto.TeacherTaskStats, error) {
+	return s.taskRepo.GetTeacherTaskStats(ctx, userID, req)
 }
 
 // SearchTasks 搜索任务
@@ -368,13 +371,13 @@ func (s *taskService) BatchUpdateTaskStatus(ctx context.Context, req *dto.BatchT
 // convertToTaskResponse 转换任务模型到响应
 func (s *taskService) convertToTaskResponse(task *model.Task) *dto.TaskResponse {
 	response := &dto.TaskResponse{
-		ID:                task.ID,
-		UserID:            task.UserID,
-		TaskType:          task.TaskType,
-		Title:             task.Title,
-		Description:       task.Description,
-		Subject:           task.Subject,
-		Grade:             task.Grade,
+		ID:          task.ID,
+		UserID:      task.UserID,
+		TaskType:    task.TaskType,
+		Title:       task.Title,
+		Description: task.Description,
+		Subject:     task.Subject,
+		Grade:       task.Grade,
 		Location: dto.LocationDTO{
 			Address:   task.Location.Address,
 			Latitude:  task.Location.Latitude,
@@ -382,10 +385,10 @@ func (s *taskService) convertToTaskResponse(task *model.Task) *dto.TaskResponse 
 			Radius:    int(task.Location.Radius),
 		},
 		Schedule: dto.ScheduleDTO{
-			StartDate:     task.Schedule.StartDate,
-			EndDate:       task.Schedule.EndDate,
-			Duration:      task.Schedule.Duration,
-			Frequency:     task.Schedule.Frequency,
+			StartDate:      task.Schedule.StartDate,
+			EndDate:        task.Schedule.EndDate,
+			Duration:       task.Schedule.Duration,
+			Frequency:      task.Schedule.Frequency,
 			PreferredTimes: splitStringArray(task.Schedule.PreferredTimes),
 		},
 		Price: dto.PriceDTO{
@@ -393,23 +396,11 @@ func (s *taskService) convertToTaskResponse(task *model.Task) *dto.TaskResponse 
 			Unit:   task.Price.Unit,
 		},
 		StudentCount:      task.StudentCount,
-		Requirements:        task.Requirements,
-		Status:              task.Status,
-		ApplicationsCount:   task.ApplicationsCount,
-		CreatedAt:           task.CreatedAt,
-		UpdatedAt:           task.UpdatedAt,
-	}
-
-	// 添加用户信息
-	if task.User.ID > 0 {
-		response.User = &dto.UserResponse{
-			ID:       task.User.ID,
-			Username: task.User.Username,
-			Email:    task.User.Email,
-			Phone:    task.User.Phone,
-			Avatar:   task.User.Avatar,
-			Role:     task.User.Role,
-		}
+		Requirements:      task.Requirements,
+		Status:            task.Status,
+		ApplicationsCount: task.ApplicationsCount,
+		CreatedAt:         task.CreatedAt,
+		UpdatedAt:         task.UpdatedAt,
 	}
 
 	return response
@@ -451,6 +442,7 @@ func joinStringArray(arr []string) string {
 	}
 	return result
 }
+
 // splitStringArray 分割字符串数组
 func splitStringArray(str string) []string {
 	if str == "" {
@@ -471,22 +463,39 @@ func (s *taskService) CheckEligibility(ctx context.Context, taskID uint, userID 
 	// 2. 基本检查：确保任务状态为active
 	if task.Status != "active" {
 		return &dto.EligibilityResult{
-			IsEligible: false,
-			Reasons:    []string{"任务当前不可接单"},
-		},
-		nil
+				IsEligible: false,
+				Reasons:    []string{"任务当前不可接单"},
+			},
+			nil
 	}
 
-	// 3. 这里简化实现，假设用户总是有资格接单
-	// 在实际应用中，应该根据任务要求和用户信息进行详细的资格检查
-	// 例如：检查用户是否符合科目、年级、地区等要求
+	// 3. 查询当前任务用户是否有正在进行中的申请
+	applicationQuery := &dto.ApplicationQuery{
+		Status:   "pending",
+		Page:     1,
+		PageSize: 1,
+	}
+
+	ongoingApplications, _, err := s.applicationRepo.GetMyApplications(ctx, userID, applicationQuery)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user's ongoing applications: %w", err)
+	}
+
+	// 检查是否有正在进行中的申请
+	if len(ongoingApplications) > 0 {
+		return &dto.EligibilityResult{
+				IsEligible: false,
+				Reasons:    []string{"您已有正在进行中的申请"},
+			},
+			nil
+	}
 
 	// 4. 返回资格检查结果
 	return &dto.EligibilityResult{
-		IsEligible:  true,
-		Reasons:     []string{},
-		Score:       90.0, // 示例匹配度评分
-		MissingInfo: map[string]string{},
-	},
-	nil
+			IsEligible:  true,
+			Reasons:     []string{},
+			Score:       90.0, // 示例匹配度评分
+			MissingInfo: map[string]string{},
+		},
+		nil
 }

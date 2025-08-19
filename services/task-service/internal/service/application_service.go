@@ -274,7 +274,7 @@ func (s *applicationService) GetApplication(ctx context.Context, id uint, userID
 	if err != nil {
 		return nil, fmt.Errorf("failed to get task: %w", err)
 	}
-	
+
 	if application.ApplicantID != userID && task.UserID != userID {
 		return nil, errors.New("permission denied")
 	}
@@ -330,33 +330,21 @@ func (s *applicationService) convertToApplicationResponse(application *model.App
 	// 添加任务信息
 	if application.Task.ID > 0 {
 		response.Task = &dto.TaskResponse{
-			ID:              application.Task.ID,
-			UserID:          application.Task.UserID,
-			TaskType:        application.Task.TaskType,
-			Title:           application.Task.Title,
-			Description:     application.Task.Description,
-			Subject:         application.Task.Subject,
-			Grade:           application.Task.Grade,
+			ID:          application.Task.ID,
+			UserID:      application.Task.UserID,
+			TaskType:    application.Task.TaskType,
+			Title:       application.Task.Title,
+			Description: application.Task.Description,
+			Subject:     application.Task.Subject,
+			Grade:       application.Task.Grade,
 			Price: dto.PriceDTO{
 				Amount: application.Task.Price.Amount,
 				Unit:   application.Task.Price.Unit,
 			},
-			StudentCount:    application.Task.StudentCount,
-			Requirements:    application.Task.Requirements,
-			Status:          application.Task.Status,
-			CreatedAt:       application.Task.CreatedAt,
-		}
-	}
-
-	// 添加申请人信息
-	if application.Applicant.ID > 0 {
-		response.Applicant = &dto.UserResponse{
-			ID:       application.Applicant.ID,
-			Username: application.Applicant.Username,
-			Email:    application.Applicant.Email,
-			Phone:    application.Applicant.Phone,
-			Avatar:   application.Applicant.Avatar,
-			Role:     application.Applicant.Role,
+			StudentCount: application.Task.StudentCount,
+			Requirements: application.Task.Requirements,
+			Status:       application.Task.Status,
+			CreatedAt:    application.Task.CreatedAt,
 		}
 	}
 

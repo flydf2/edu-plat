@@ -123,6 +123,14 @@ export interface TaskStats {
   success_rate: number
 }
 
+// 教师接单统计接口
+export interface TeacherTaskStats {
+  availableTasks: number
+  appliedTasks: number
+  inProgressTasks: number
+  completedTasks: number
+}
+
 export const taskAPI = {
   // 创建任务
   createTask: (data: CreateTaskParams) => {
@@ -201,10 +209,27 @@ export const taskAPI = {
   },
 
   // 获取任务统计
-  getTaskListtats: () => {
+  getTaskStats: () => {
     return request<TaskStats>({
       url: '/api/v1/tasks/stats',
       method: 'get'
+    })
+  },
+  
+  // 获取教师接单统计数据
+  getTeacherTaskStats: (params: {
+    task_type?: TaskType
+    subject?: string
+    grade?: string
+    price_min?: number
+    price_max?: number
+    location?: string
+    status?: TaskStatus
+  }) => {
+    return request<TeacherTaskStats>({
+      url: '/api/v1/tasks/teacher/stats',
+      method: 'get',
+      params
     })
   },
 

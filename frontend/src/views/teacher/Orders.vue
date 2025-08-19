@@ -18,7 +18,7 @@
             <el-input v-model="searchForm.keyword" placeholder="搜索任务标题/科目" />
           </el-form-item>
           <el-form-item label="科目">
-            <el-select v-model="searchForm.subject" placeholder="选择科目">
+            <el-select v-model="searchForm.subject" placeholder="选择科目" style="width: 180px;">
               <el-option label="全部" value="" />
               <el-option label="语文" value="chinese" />
               <el-option label="数学" value="math" />
@@ -32,7 +32,7 @@
             </el-select>
           </el-form-item>
           <el-form-item label="年级">
-            <el-select v-model="searchForm.grade" placeholder="选择年级">
+            <el-select v-model="searchForm.grade" placeholder="选择年级" style="width: 180px;">
               <el-option label="全部" value="" />
               <el-option label="小学" value="primary_school" />
               <el-option label="初中" value="middle_school" />
@@ -40,7 +40,7 @@
             </el-select>
           </el-form-item>
           <el-form-item label="任务状态">
-            <el-select v-model="searchForm.status" placeholder="选择任务状态">
+            <el-select v-model="searchForm.status" placeholder="选择任务状态" style="width: 180px;">
               <el-option label="全部" value="" />
               <el-option label="可接单" value="active" />
               <el-option label="已完成" value="completed" />
@@ -236,35 +236,52 @@
       </div>
       <template #footer>
         <div class="dialog-footer">
-          <el-button v-if="canApplyForOrder(selectedOrder)" type="primary" @click="applyForOrder(selectedOrder)">申请接单</el-button>
-          <el-button v-else-if="isTaskApplied(selectedOrder)" type="info" @click="viewApplicationStatus(selectedOrder)">申请状态</el-button>
+          <el-button v-if="selectedOrder && canApplyForOrder(selectedOrder)" type="primary" @click="applyForOrder(selectedOrder)">申请接单</el-button>
+          <el-button v-else-if="selectedOrder && isTaskApplied(selectedOrder)" type="info" @click="viewApplicationStatus(selectedOrder)">申请状态</el-button>
           <el-button @click="handleOrderDetailClose">关闭</el-button>
         </div>
       </template>
     </el-dialog>
 
     <!-- 申请任务弹窗 -->
-    <el-dialog title="申请接单" v-model="applyDialogVisible" width="500px" :before-close="handleApplyDialogClose">
-      <el-form ref="applyForm" :model="applyForm" label-width="80px">
+    <el-dialog 
+      title="申请接单" 
+      v-model="applyDialogVisible" 
+      width="500px" 
+      :before-close="handleApplyDialogClose"
+      :destroy-on-close="true"
+      :lock-scroll="false"
+    >
+      <el-form ref="applyFormRef" :model="applyForm" label-width="80px">
         <el-form-item label="任务标题" prop="taskTitle">
           <el-input v-model="applyForm.taskTitle" disabled />
         </el-form-item>
         <el-form-item label="申请留言" prop="message" :rules="[{ required: true, message: '请输入申请留言', trigger: 'blur' }]">
-        <el-input 
-          v-model="applyForm.message"
-          type="textarea"
-          :rows="4"
-          placeholder="请输入您的申请留言，介绍您的优势和教学经验"
-        />
-      </el-form-item>
+          <el-input 
+            v-model="applyForm.message"
+            type="textarea"
+            :rows="4"
+            placeholder="请输入您的申请留言，介绍您的优势和教学经验"
+            :maxlength="500"
+            show-word-limit
+            resize="none"
+          />
+        </el-form-item>
         <el-form-item label="价格报价" prop="priceOffer">
-          <el-input v-model="applyForm.priceOffer" placeholder="可选，输入您期望的价格" />
+          <el-input-number 
+            v-model="applyForm.priceOffer" 
+            :min="1"
+            :max="9999"
+            :precision="0"
+            placeholder="期望价格"
+            style="width: 100%"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
         <div class="dialog-footer">
           <el-button @click="handleApplyDialogClose">取消</el-button>
-          <el-button type="primary" @click="submitApplication">提交申请</el-button>
+          <el-button type="primary" :loading="submitting" @click="submitApplication">提交申请</el-button>
         </div>
       </template>
     </el-dialog>
@@ -274,30 +291,30 @@
       <div v-if="selectedApplication" class="application-status-content">
         <div class="status-section">
           <div class="status-icon">
-            <el-icon v-if="selectedApplication.status === AppStatus.PENDING">
+            <el-icon v-if="selectedApplication.status === ApplicationStatus.PENDING">
               <Clock />
             </el-icon>
-            <el-icon v-else-if="selectedApplication.status === AppStatus.ACCEPTED" class="success-icon">
+            <el-icon v-else-if="selectedApplication.status === ApplicationStatus.ACCEPTED" class="success-icon">
               <CheckCircleFilled />
             </el-icon>
-            <el-icon v-else-if="selectedApplication.status === AppStatus.REJECTED" class="error-icon">
+            <el-icon v-else-if="selectedApplication.status === ApplicationStatus.REJECTED" class="error-icon">
               <CloseCircleFilled />
             </el-icon>
           </div>
           <div class="status-info">
             <h3>{{ formatApplicationStatus(selectedApplication.status) }}</h3>
-            <p class="status-time">申请时间：{{ formatDate(selectedApplication.createdAt) }}</p>
+            <p class="status-time">申请时间：{{ formatDate(selectedApplication.created_at) }}</p>
           </div>
         </div>
         <div class="info-section">
           <h4>申请信息</h4>
-          <p><strong>任务标题：</strong>{{ selectedApplication.taskTitle }}</p>
+          <p><strong>任务标题：</strong>{{ selectedApplication.task_title }}</p>
           <p><strong>申请留言：</strong>{{ selectedApplication.message }}</p>
-          <p v-if="selectedApplication.priceOffer"><strong>价格报价：</strong>¥{{ selectedApplication.priceOffer }}</p>
+          <p v-if="selectedApplication.price_offer"><strong>价格报价：</strong>¥{{ selectedApplication.price_offer }}</p>
         </div>
-        <div v-if="selectedApplication.status === 'rejected'" class="info-section">
+        <div v-if="selectedApplication.status === ApplicationStatus.REJECTED" class="info-section">
           <h4>拒绝原因</h4>
-          <p class="rejection-reason">{{ selectedApplication.rejectionReason }}</p>
+          <p class="rejection-reason">{{ selectedApplication.rejection_reason }}</p>
         </div>
       </div>
       <template #footer>
@@ -328,9 +345,10 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 // 修复图标导入
 import { Search, Refresh, MapLocation, Check as CheckCircleFilled, Close as CloseCircleFilled, Clock } from '@element-plus/icons-vue'
 import { applicationAPI } from '@/api/application'
+import { ApplicationStatus } from '@/api/application'
 import { taskAPI } from '@/api/task'
 import type { Application } from '@/api/application'
-import type { Task } from '@/api/task'
+import type { Task, TeacherTaskStats } from '@/api/task'
 
 // 定义类型
 interface ApplyForm {
@@ -392,6 +410,8 @@ const mapFilterForm = ref({
 const orderDetailVisible = ref(false)
 const selectedOrder = ref<Task | null>(null)
 const applyDialogVisible = ref(false)
+const submitting = ref(false)
+const applyFormRef = ref()
 const applyForm = ref<ApplyForm>({
   taskId: 0,
   taskTitle: '',
@@ -608,19 +628,39 @@ const fetchMyApplications = async () => {
 }
 
 // 更新统计数据
-const updateStats = () => {
-  const available = ordersData.value.filter(task => task.status === 'active').length
-  const applied = myApplications.value.length
-  const inProgress = myApplications.value.filter(app => app.status === ApplicationStatus.ACCEPTED).length
-  const completed = ordersData.value.filter(task => task.status === 'completed').length
-  
-  stats.value = {
-    availableTasks: available,
-    appliedTasks: applied,
-    inProgressTasks: inProgress,
-    completedTasks: completed
+const updateStats = async () => {
+    try {
+      // 根据搜索条件构建统计参数
+      const statsParams = {
+        subject: searchForm.value.subject || undefined,
+        grade: searchForm.value.grade || undefined,
+        status: searchForm.value.status ? (searchForm.value.status as any) : undefined
+        // 可以根据需要添加更多参数
+      }
+      
+      const statsResponse = await taskAPI.getTeacherTaskStats(statsParams)
+      stats.value = {
+        availableTasks: statsResponse.data.availableTasks || 0,
+        appliedTasks: statsResponse.data.appliedTasks || 0,
+        inProgressTasks: statsResponse.data.inProgressTasks || 0,
+        completedTasks: statsResponse.data.completedTasks || 0
+      }
+    } catch (error) {
+      console.error('获取统计数据失败:', error)
+      // 计算本地统计数据作为备选
+      const available = ordersData.value.filter(task => task.status === 'active').length
+      const applied = myApplications.value.length
+      const inProgress = myApplications.value.filter(app => app.status === ApplicationStatus.ACCEPTED).length
+      const completed = ordersData.value.filter(task => task.status === 'completed').length
+      
+      stats.value = {
+        availableTasks: available,
+        appliedTasks: applied,
+        inProgressTasks: inProgress,
+        completedTasks: completed
+      }
+    }
   }
-}
 
 // 搜索任务
 const searchOrders = () => {
@@ -684,19 +724,36 @@ const applyForOrder = async (task: Task) => {
       priceOffer: undefined
     }
     applyDialogVisible.value = true
-  } catch (error) {
-    ElMessage.error('检查资格失败')
+  } catch (error: any) {
+    const errorMessage = error?.response?.message || error?.message || '检查资格失败'
+    ElMessage.error(errorMessage)
     console.error('检查资格失败:', error)
   }
 }
 
 const handleApplyDialogClose = () => {
+  // 重置表单状态
+  if (applyFormRef.value) {
+    applyFormRef.value.resetFields()
+  }
+  applyForm.value = {
+    taskId: 0,
+    taskTitle: '',
+    message: '',
+    priceOffer: undefined
+  }
+  submitting.value = false
   applyDialogVisible.value = false
 }
 
 // 提交申请
 const submitApplication = async () => {
+  if (!applyFormRef.value) return
+  
   try {
+    await applyFormRef.value.validate()
+    
+    submitting.value = true
     
     const data = {
       task_id: applyForm.value.taskId,
@@ -710,11 +767,32 @@ const submitApplication = async () => {
     ElMessage.success('申请提交成功')
     applyDialogVisible.value = false
     
+    // 重置表单
+    applyForm.value = {
+      taskId: 0,
+      taskTitle: '',
+      message: '',
+      priceOffer: undefined
+    }
+    
     // 刷新申请列表
     fetchMyApplications()
-  } catch (error) {
-    ElMessage.error('申请提交失败')
+  } catch (error: any) {
+    // 优先显示接口返回的错误信息
+    let errorMessage = '申请提交失败'
+    
+    if (error?.response?.message) {
+      // 如果有接口返回的错误信息，使用接口信息
+      errorMessage = error.response.message
+    } else if (error?.message) {
+      // 如果有错误消息，使用错误消息
+      errorMessage = error.message
+    }
+    
+    ElMessage.error(errorMessage)
     console.error('申请提交失败:', error)
+  } finally {
+    submitting.value = false
   }
 }
 
@@ -733,18 +811,19 @@ const viewApplicationStatus = async (task: Task) => {
     
     selectedApplication.value = {
       id: response.data.id,
-      taskId: response.data.task_id,
-      taskTitle: task.title,
+      task_id: response.data.task_id,
+      task_title: task.title,
       status: response.data.status,
       message: response.data.message,
-      priceOffer: response.data.price_offer,
-      rejectionReason: response.data.rejection_reason || (response.data.status === ApplicationStatus.REJECTED ? '申请人未通过审核' : undefined),
-      createdAt: response.data.created_at
+      price_offer: response.data.price_offer,
+      rejection_reason: response.data.rejection_reason || (response.data.status === ApplicationStatus.REJECTED ? '申请人未通过审核' : undefined),
+      created_at: response.data.created_at
     }
     
     applicationStatusVisible.value = true
-  } catch (error) {
-    ElMessage.error('获取申请状态失败')
+  } catch (error: any) {
+    const errorMessage = error?.response?.message || error?.message || '获取申请状态失败'
+    ElMessage.error(errorMessage)
     console.error('获取申请状态失败:', error)
   }
 }

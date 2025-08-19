@@ -3,9 +3,9 @@ package repository
 import (
 	"context"
 
-	"gorm.io/gorm"
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/dto"
+	"github.com/edt-platform/service-edt-plat/services/task-service/internal/model"
+	"gorm.io/gorm"
 )
 
 // ApplicationRepository 申请仓储接口
@@ -42,8 +42,6 @@ func (r *applicationRepository) GetByID(ctx context.Context, id uint) (*model.Ap
 	var application model.Application
 	err := r.db.WithContext(ctx).
 		Preload("Task").
-		Preload("Task.User").
-		Preload("Applicant").
 		First(&application, id).Error
 	if err != nil {
 		return nil, err
@@ -71,8 +69,6 @@ func (r *applicationRepository) GetMyApplications(ctx context.Context, userID ui
 	// 获取数据
 	err := db.
 		Preload("Task").
-		Preload("Task.User").
-		Preload("Applicant").
 		Limit(query.PageSize).
 		Offset(offset).
 		Find(&applications).Error
@@ -100,7 +96,6 @@ func (r *applicationRepository) GetTaskApplications(ctx context.Context, taskID 
 	// 获取数据
 	err := db.
 		Preload("Task").
-		Preload("Applicant").
 		Limit(query.PageSize).
 		Offset(offset).
 		Find(&applications).Error

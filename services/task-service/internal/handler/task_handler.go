@@ -624,3 +624,73 @@ func getUserIDFromContext(c *gin.Context) uint {
 	}
 	return uint(userID)
 }
+
+// GetTeacherTaskStats 获取教师接单统计数据
+// @Summary 获取教师接单统计数据
+// @Description 获取教师的任务统计数据，包括可用任务、已申请任务、进行中任务和已完成任务
+// @Tags 教师任务管理
+// @Accept json
+// @Produce json
+// @Param task_type query string false "任务类型"
+// @Param subject query string false "学科"
+// @Param grade query string false "年级"
+// @Param price_min query number false "价格最低"
+// @Param price_max query number false "价格最高"
+// @Param location query string false "位置"
+// @Param status query string false "状态"
+// @Success 200 {object} response.JSON{data=dto.TeacherTaskStats}
+// @Failure 400 {object} response.JSON
+// @Failure 401 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/teacher/stats [get]
+func (h *TaskHandler) GetTeacherTaskStats(c *gin.Context) {
+	// 获取用户ID
+	userID := getUserIDFromContext(c)
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    401,
+			"message": "未授权",
+		})
+		return
+	}
+
+	// 解析查询参数
+	taskType := c.Query("task_type")
+	subject := c.Query("subject")
+	grade := c.Query("grade")
+	location := c.Query("location")
+	status := c.Query("status")
+
+	// 解析价格参数
+	priceMin, _ := strconv.ParseFloat(c.Query("price_min"), 64)
+	priceMax, _ := strconv.ParseFloat(c.Query("price_max"), 64)
+
+	// 构建请求参数
+	req := &dto.TeacherTaskStatsRequest{
+		TaskType: taskType,
+		Subject:  subject,
+		Grade:    grade,
+		PriceMin: priceMin,
+		PriceMax: priceMax,
+		Location: location,
+		Status:   status,
+	}
+
+	// 调用服务层方法
+	stats, err := h.taskService.GetTeacherTaskStats(c.Request.Context(), userID, req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "获取统计数据失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	// 返回成功响应
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "获取统计数据成功",
+		"data":    stats,
+	})
+}

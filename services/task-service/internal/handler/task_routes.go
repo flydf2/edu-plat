@@ -29,6 +29,12 @@ func (h *TaskHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *mi
 
 			// 检查接单资格
 			tasks.GET("/:id/eligibility", h.CheckEligibility)
+
+			// 教师任务统计
+			teacher := tasks.Group("/teacher")
+			{
+				teacher.GET("/stats", h.GetTeacherTaskStats)
+			}
 		}
 	}
 }

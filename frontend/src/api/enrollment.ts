@@ -166,11 +166,107 @@ export const enrollmentAPI = {
   },
 
   // 更新学生课程进度
-  updateProgress: (enrollmentId: number, data: { progress: number }) => {
+  updateProgress: (courseId: number, data: { 
+    progress: number, 
+    current_lesson_id?: number,
+    last_study_time?: string 
+  }) => {
     return enrollmentRequest<Enrollment>({
-      url: `/api/v1/courses/${enrollmentId}/progress`,
+      url: `/api/v1/courses/${courseId}/progress`,
       method: 'put',
       data
+    })
+  },
+
+  // 获取课程学习进度详情
+  getLearningProgress: (courseId: number) => {
+    return enrollmentRequest<{
+      course_id: number,
+      progress: number,
+      current_lesson_id: number,
+      completed_lessons: number[],
+      last_study_time: string,
+      total_study_time: number
+    }>({
+      url: `/api/v1/courses/${courseId}/learning-progress`,
+      method: 'get'
+    })
+  },
+
+  // 标记课程完成
+  markLessonCompleted: (courseId: number, lessonId: number) => {
+    return enrollmentRequest({
+      url: `/api/v1/courses/${courseId}/lessons/${lessonId}/complete`,
+      method: 'post'
+    })
+  },
+
+  // 获取课程章节和课时信息
+  getCourseChapters: (courseId: number) => {
+    return enrollmentRequest<{
+      chapters: Array<{
+        id: number,
+        title: string,
+        order: number,
+        lessons: Array<{
+          id: number,
+          title: string,
+          type: 'video' | 'document' | 'quiz',
+          duration: number,
+          video_url?: string,
+          content?: string,
+          questions?: Array<{
+            question: string,
+            options: string[],
+            correct: number
+          }>,
+          completed: boolean,
+          order: number
+        }>
+      }>
+    }>({
+      url: `/api/v1/courses/${courseId}/chapters`,
+      method: 'get'
+    })
+  },
+
+  // 保存学习笔记
+  saveLearningNotes: (courseId: number, lessonId: number, notes: string) => {
+    return enrollmentRequest({
+      url: `/api/v1/courses/${courseId}/lessons/${lessonId}/notes`,
+      method: 'post',
+      data: { notes }
+    })
+  },
+
+  // 获取学习笔记
+  getLearningNotes: (courseId: number, lessonId: number) => {
+    return enrollmentRequest<{ notes: string }>({
+      url: `/api/v1/courses/${courseId}/lessons/${lessonId}/notes`,
+      method: 'get'
+    })
+  },
+
+  // 提交测验答案
+  submitQuizAnswers: (courseId: number, lessonId: number, answers: number[]) => {
+    return enrollmentRequest<{
+      score: number,
+      correct_count: number,
+      total_count: number,
+      passed: boolean
+    }>({
+      url: `/api/v1/courses/${courseId}/lessons/${lessonId}/quiz`,
+      method: 'post',
+      data: { answers }
+    })
+  },
+
+  // 记录学习时长
+  recordStudyTime: (courseId: number, lessonId: number, duration: number) => {
+    return enrollmentRequest({
+      url: `/api/v1/courses/${courseId}/lessons/${lessonId}/study-time`,
+      method: 'post',
+      data: { duration }
     })
   }
 }

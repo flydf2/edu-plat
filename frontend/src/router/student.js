@@ -83,6 +83,16 @@ const studentRoutes = [
       roles: ['student']
     }
   },
+  {
+    path: 'courses/:id/learn',
+    name: 'StudentCourseLearn',
+    component: () => import('../views/student/CourseLearn.vue'),
+    meta: { 
+      title: '在线学习',
+      requiresAuth: true,
+      roles: ['student']
+    }
+  },
   
   // 订单管理
   {

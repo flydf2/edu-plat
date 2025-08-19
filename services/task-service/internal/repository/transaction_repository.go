@@ -53,8 +53,6 @@ func (r *transactionRepository) GetByID(ctx context.Context, id uint) (*model.Tr
 	var transaction model.Transaction
 	err := r.db.WithContext(ctx).
 		Preload("Task").
-		Preload("Teacher").
-		Preload("Student").
 		Preload("Interview").
 		Preload("Payments").
 		Preload("Reviews").
@@ -92,8 +90,6 @@ func (r *transactionRepository) GetList(ctx context.Context, userID uint, role s
 	offset := (page - 1) * pageSize
 	err := query.
 		Preload("Task").
-		Preload("Teacher").
-		Preload("Student").
 		Preload("Payments").
 		Order("created_at DESC").
 		Limit(pageSize).
@@ -164,8 +160,6 @@ func (r *transactionRepository) GetByTaskID(ctx context.Context, taskID uint) ([
 	var transactions []model.Transaction
 	err := r.db.WithContext(ctx).
 		Where("task_id = ?", taskID).
-		Preload("Teacher").
-		Preload("Student").
 		Order("created_at DESC").
 		Find(&transactions).Error
 	return transactions, err
@@ -184,8 +178,6 @@ func (r *transactionRepository) GetByUserID(ctx context.Context, userID uint, ro
 
 	err := query.
 		Preload("Task").
-		Preload("Teacher").
-		Preload("Student").
 		Order("created_at DESC").
 		Find(&transactions).Error
 	return transactions, err
@@ -216,7 +208,6 @@ func (r *transactionRepository) GetEarnings(ctx context.Context, userID uint, st
 	offset := (page - 1) * pageSize
 	err := query.
 		Preload("Task").
-		Preload("Student").
 		Order("created_at DESC").
 		Limit(pageSize).
 		Offset(offset).
