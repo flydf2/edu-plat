@@ -17,7 +17,7 @@ func NewMySQLDB(conf config.DatabaseConfig) (*gorm.DB, error) {
 		conf.Password,
 		conf.Host,
 		conf.Port,
-		conf.DBName,
+		conf.Database,
 		conf.Charset,
 		conf.ParseTime,
 	)

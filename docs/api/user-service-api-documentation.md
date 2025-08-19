@@ -7,7 +7,7 @@
 
 ### 服务URL
 - 开发环境: http://localhost:8082
-- 生产环境: https://api.edt-platform.com/user
+- 生产环境: https://api.eluup.com/user
 
 ### 认证方式
 - JWT认证: 所有受保护的API需要在请求头中携带 `Authorization: Bearer {token}`

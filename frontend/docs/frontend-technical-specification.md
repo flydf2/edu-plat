@@ -969,9 +969,9 @@ VUE_APP_UPLOAD_URL=http://localhost:9000
 
 // .env.production
 NODE_ENV=production
-VUE_APP_BASE_API=https://api.edt-platform.com
-VUE_APP_AUTH_API=https://api.edt-platform.com/auth-service
-VUE_APP_UPLOAD_URL=https://cdn.edt-platform.com
+VUE_APP_BASE_API=https://api.eluup.com
+VUE_APP_AUTH_API=https://api.eluup.com/auth-service
+VUE_APP_UPLOAD_URL=https://cdn.eluup.com
 
 // vite.config.js
 import { defineConfig } from 'vite'

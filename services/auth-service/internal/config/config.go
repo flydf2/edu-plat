@@ -11,7 +11,7 @@ type DatabaseConfig struct {
 	Port         string `mapstructure:"port"`
 	Username     string `mapstructure:"username"`
 	Password     string `mapstructure:"password"`
-	DBName       string `mapstructure:"dbname"`
+	Database     string `mapstructure:"database"`
 	Charset      string `mapstructure:"charset"`
 	ParseTime    bool   `mapstructure:"parseTime"`
 	MaxIdleConns int    `mapstructure:"maxIdleConns"`
@@ -62,12 +62,9 @@ type Config struct {
 	UserServiceURL string         `mapstructure:"user_service_url"`
 }
 
-// LoadConfig 加载配置
-func LoadConfig() (*Config, error) {
-	viper.SetConfigName("config")
+func LoadConfig(configPath string) (*Config, error) {
+	viper.SetConfigFile(configPath)
 	viper.SetConfigType("yaml")
-	viper.AddConfigPath("../../configs")
-	viper.AddConfigPath("configs")
 	viper.AutomaticEnv()
 
 	if err := viper.ReadInConfig(); err != nil {

@@ -24,7 +24,7 @@ import (
 
 func main() {
 	// 加载配置
-	conf, err := config.LoadConfig()
+	conf, err := config.LoadConfig("./configs/config.yaml")
 	if err != nil {
 		log.Fatalf("Failed to load config: %v", err)
 	}
@@ -74,9 +74,9 @@ func main() {
 	// 健康检查端点
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
-			"status":  "ok",
+			"status":    "ok",
 			"timestamp": time.Now().Unix(),
-			"version": "1.0.0",
+			"version":   "1.0.0",
 		})
 	})
 

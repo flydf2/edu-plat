@@ -4,6 +4,8 @@
     <header class="navbar">
       <div class="logo">
         <router-link to="/home">家教平台</router-link>
+        -
+        <router-link to="/admin">管理员</router-link>
       </div>
       <nav class="main-nav">
         <ul>
@@ -66,7 +68,11 @@
           <li class="nav-group">
             <div class="nav-group-title" @click="toggleNavGroup('operations')">运营工具</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'operations' }">
-              <router-link to="/admin/reminder">日程提醒</router-link>
+              <router-link to="/admin/ReminderCustom">日程提醒</router-link>
+              <router-link to="/admin/reminderSimple">reminderSimple</router-link>
+              <router-link to="/admin/reminderNative">reminderNative</router-link>
+              <router-link to="/admin/reminder">reminder1</router-link>
+
               <router-link to="/admin/specials">专题管理</router-link>
               <router-link to="/admin/activities">活动管理</router-link>
               <router-link to="/admin/announcements">公告管理</router-link>

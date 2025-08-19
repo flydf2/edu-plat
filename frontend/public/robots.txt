@@ -23,7 +23,7 @@ Disallow: /*.css$
 Disallow: /*.json$
 
 # 网站地图
-Sitemap: https://edt-platform.com/sitemap.xml
+Sitemap: https://eluup.com/sitemap.xml
 
 # 爬取频率限制
 Crawl-delay: 1 

@@ -38,9 +38,6 @@ var vite_config_default = defineConfig({
       "element-plus/es/components/legend/style/css": "element-plus/es/components/legend/style",
       "element-plus/es/components/loading-spinner/style/css": "element-plus/es/components/loading/style",
       "element-plus/es/components/base/style/css": "element-plus/theme-chalk/base.css",
-      // FullCalendar CSS aliases
-      "@fullcalendar/core/main.css": "https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.19/main.min.css",
-      "@fullcalendar/daygrid/main.css": "https://cdn.jsdelivr.net/npm/@fullcalendar/daygrid@6.1.19/main.min.css"
     }
   },
   css: {

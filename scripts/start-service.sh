@@ -20,15 +20,15 @@ source $(dirname $0)/env.sh
 
 # 设置服务路径
 base_dir="$(cd $(dirname $0)/.. && pwd)"
-bin_dir="$base_dir/bin"
-config_dir="$base_dir/configs/$SERVICE_NAME"
+bin_dir="$base_dir/configs"
+config_dir="$base_dir/configs/$SERVICE_NAME/configs"
 log_dir="$base_dir/logs"
 
 # 确保日志目录存在
 mkdir -p $log_dir
-
+cd $bin_dir/${SERVICE_NAME}
 # 构建命令 - 使用服务名称前缀
-cmd="$bin_dir/${SERVICE_NAME}-${SERVICE_TYPE}"
+cmd="$bin_dir/${SERVICE_NAME}/${SERVICE_NAME}-${SERVICE_TYPE}"
 log_file="$log_dir/${SERVICE_NAME}-${SERVICE_TYPE}.log"
 error_log_file="$log_dir/${SERVICE_NAME}-${SERVICE_TYPE}-error.log"
 
@@ -54,13 +54,36 @@ start_service() {
     echo "错误日志: $error_log_file"
     echo "配置文件: $CONFIG_PATH"
     
+    # 检查服务是否已经在运行
+    if pgrep -f "$cmd" > /dev/null; then
+        echo "警告: $SERVICE_NAME 的 $SERVICE_TYPE 服务已经在运行中"
+        # 询问是否重启服务
+        read -p "是否重启服务? (y/n): " answer
+        if [ "$answer" != "y" ] && [ "$answer" != "Y" ]; then
+            echo "取消启动"
+            exit 0
+        fi
+        # 停止正在运行的服务
+        pkill -f "$cmd"
+        sleep 2
+    fi
+    
     if [ "$DAEMON" = "--daemon" ]; then
         # 以守护进程方式运行
-        nohup $cmd > $log_file 2> $error_log_file &
+        # 对于auth-service，由于它内部使用相对路径加载配置，所以需要特殊处理
+        if [ "$SERVICE_NAME" = "auth-service" ]; then
+            nohup $cmd > $log_file 2> $error_log_file &
+        else
+            nohup $cmd --config $CONFIG_PATH > $log_file 2> $error_log_file &
+        fi
         echo "服务已在后台启动，进程ID: $!"
     else
         # 前台运行
-        $cmd
+        if [ "$SERVICE_NAME" = "auth-service" ]; then
+            $cmd
+        else
+            $cmd --config $CONFIG_PATH
+        fi
     fi
 }
 

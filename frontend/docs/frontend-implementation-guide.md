@@ -224,10 +224,10 @@ VITE_APP_WS_URL=ws://localhost:8082
 ```
 NODE_ENV=production
 VITE_APP_TITLE=家教平台
-VITE_APP_BASE_API=https://api.edt-platform.com
-VITE_APP_AUTH_API=https://api.edt-platform.com/auth-service
-VITE_APP_UPLOAD_URL=https://cdn.edt-platform.com
-VITE_APP_WS_URL=wss://ws.edt-platform.com
+VITE_APP_BASE_API=https://api.eluup.com
+VITE_APP_AUTH_API=https://api.eluup.com/auth-service
+VITE_APP_UPLOAD_URL=https://cdn.eluup.com
+VITE_APP_WS_URL=wss://ws.eluup.com
 ```
 
 ## 核心功能开发

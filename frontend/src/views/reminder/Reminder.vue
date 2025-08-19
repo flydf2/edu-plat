@@ -161,21 +161,21 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, reactive } from 'vue';
-// FullCalendar v5 正确的导入顺序
-import { Calendar } from '@fullcalendar/core';
+// FullCalendar v5 正确的导入顺序 - 先导入核心库，再导入插件
+import { Calendar, EventInput } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import FullCalendar from '@fullcalendar/vue3';
-import type { EventInput } from '@fullcalendar/core';
+
 import { createReminder, getRemindersInRange, updateReminder, deleteReminder } from '../../api/reminder';
 import type { Reminder } from '../../types/reminder';
 import { ElMessage, ElForm } from 'element-plus';
 import 'element-plus/es/components/message/style/css';
 import 'element-plus/es/components/notification/style/css';
 
-// 导入FullCalendar v5 CSS文件
-import '@fullcalendar/common/main.css';
+// 导入FullCalendar v5 CSS文件 - 修复CSS路径
+import '@fullcalendar/core/main.css';
 import '@fullcalendar/daygrid/main.css';
 import '@fullcalendar/timegrid/main.css';
 // 状态变量

@@ -17,7 +17,7 @@ import (
 
 func main() {
 	// 加载配置
-	cfg, err := config.LoadConfig()
+	cfg, err := config.LoadConfig("./configs/config.yaml")
 	if err != nil {
 		log.Fatalf("Failed to load config: %v", err)
 	}

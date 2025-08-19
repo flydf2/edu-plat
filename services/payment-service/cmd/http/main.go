@@ -25,7 +25,7 @@ import (
 
 func main() {
 	// 加载配置
-	conf, err := config.LoadConfig("/System/Volumes/Data/webcode/service-edt-plat/services/payment-service/configs/config.yaml")
+	conf, err := config.LoadConfig("./configs/config.yaml")
 	if err != nil {
 		log.Fatalf("Failed to load config: %v", err)
 	}

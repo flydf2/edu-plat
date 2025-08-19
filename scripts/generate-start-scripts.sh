@@ -13,20 +13,82 @@ SCRIPT_DIR="$(cd $(dirname $0) && pwd)"
 for service in "${services[@]}"; do
     # 检查服务目录是否存在
     if [ -d "$SCRIPT_DIR/../services/$service" ]; then
+        # 确保bin目录存在
+        mkdir -p "$SCRIPT_DIR/../bin/$service/configs"
+
+        # 复制配置文件到 bin/configs 目录
+        cp "$SCRIPT_DIR/../configs/$service/config.yaml" "$SCRIPT_DIR/../bin/$service/configs/"
+        #移动bin目录
+        cp "$SCRIPT_DIR/../services/$service/bin/$service-http" "$SCRIPT_DIR/../bin/$service"
+        cp "$SCRIPT_DIR/../services/$service/bin/$service-grpc" "$SCRIPT_DIR/../bin/$service"
+
         echo "为 $service 生成启动脚本..."
         
         # 创建服务专用启动脚本
         service_start_script="$SCRIPT_DIR/start-$service.sh"
-        cat > $service_start_script << EOF
+        
+        # 对于auth-service添加特殊处理逻辑
+        if [ "$service" = "auth-service" ]; then
+            cat > $service_start_script << EOF
 #!/bin/bash
 
 # $service 专用启动脚本
 
 # 加载环境变量
-source $SCRIPT_DIR/env.sh
+source /www/wwwroot/edu.eluup.com/scripts/env.sh
 
 # 设置服务路径
-base_dir="$(cd $SCRIPT_DIR/.. && pwd)"
+base_dir="/www/wwwroot/edu.eluup.com"
+bin_dir="\$base_dir/bin"
+config_dir="\$base_dir/configs/$service"
+log_dir="\$base_dir/logs"
+
+# 确保日志目录存在
+mkdir -p "\$log_dir"
+
+# 确保配置目录存在
+mkdir -p "\$config_dir"
+
+# 特殊处理auth-service的配置文件
+# auth-service使用相对路径加载配置，需要确保配置文件在正确位置
+if [ ! -f "\$config_dir/config.yaml" ]; then
+    # 如果统一配置目录中的配置不存在，尝试从服务目录复制
+    SERVICE_CONFIG_DIR="\$base_dir/services/$service/configs"
+    if [ -f "\$SERVICE_CONFIG_DIR/config.yaml" ]; then
+        echo "复制配置文件到统一配置目录..."
+        cp "\$SERVICE_CONFIG_DIR/config.yaml" "\$config_dir/"
+    fi
+fi
+
+# 检查服务类型（HTTP或gRPC）
+if [ -f "\$bin_dir/${service}-http" ]; then
+    bash /www/wwwroot/edu.eluup.com/scripts/start-service.sh $service http --daemon
+fi
+
+if [ -f "\$bin_dir/${service}-grpc" ]; then
+    bash /www/wwwroot/edu.eluup.com/scripts/start-service.sh $service grpc --daemon
+fi
+
+# 等待服务启动
+sleep 2
+
+# 检查服务状态
+bash /www/wwwroot/edu.eluup.com/scripts/check-service.sh $service http
+
+EOF
+        else
+            # 其他服务使用标准启动脚本
+            cat > $service_start_script << EOF
+#!/bin/bash
+
+# $service 专用启动脚本
+
+# 加载环境变量
+source /www/wwwroot/edu.eluup.com/scripts/env.sh
+
+# 设置服务路径
+base_dir="/www/wwwroot/edu.eluup.com"
+
 bin_dir="\$base_dir/bin"
 config_dir="\$base_dir/configs/$service"
 log_dir="\$base_dir/logs"
@@ -36,20 +98,21 @@ mkdir -p "\$log_dir"
 
 # 检查服务类型（HTTP或gRPC）
 if [ -f "\$bin_dir/${service}-http" ]; then
-    bash $SCRIPT_DIR/start-service.sh $service http --daemon
+    bash /www/wwwroot/edu.eluup.com/scripts/start-service.sh $service http --daemon
 fi
 
 if [ -f "\$bin_dir/${service}-grpc" ]; then
-    bash $SCRIPT_DIR/start-service.sh $service grpc --daemon
+    bash /www/wwwroot/edu.eluup.com/scripts/start-service.sh $service grpc --daemon
 fi
 
 # 等待服务启动
 sleep 2
 
 # 检查服务状态
-bash $SCRIPT_DIR/check-service.sh $service http
+bash /www/wwwroot/edu.eluup.com/scripts/check-service.sh $service http
 
 EOF
+        fi
         
         # 设置脚本可执行权限
         chmod +x $service_start_script
@@ -61,8 +124,8 @@ EOF
 
 # $service 专用停止脚本
 
-bash $SCRIPT_DIR/stop-service.sh $service http
-bash $SCRIPT_DIR/stop-service.sh $service grpc
+bash /www/wwwroot/edu.eluup.com/scripts/stop-service.sh $service http
+bash /www/wwwroot/edu.eluup.com/scripts/stop-service.sh $service grpc
 
 EOF
         
@@ -94,46 +157,46 @@ cat > $docs_dir/deployment_guide.md << EOF
 ## 部署步骤
 
 ### 1. 环境配置
-修改 `scripts/env.sh` 文件，设置数据库连接、Redis连接等环境变量。
+修改 `/www/wwwroot/edu.eluup.com/scripts/env.sh` 文件，设置数据库连接、Redis连接等环境变量。
 
 ### 2. 构建二进制文件
 运行以下命令构建所有服务的二进制文件：
 ```bash
-cd $SCRIPT_DIR/..
+cd /www/wwwroot/edu.eluup.com
 bash scripts/build-all.sh
 ```
 
 ### 3. 配置文件修改
-根据目标环境修改各服务的配置文件 `configs/<service_name>/config.yaml`。
+根据目标环境修改各服务的配置文件 `/www/wwwroot/edu.eluup.com/configs/<service_name>/config.yaml`。
 
 ### 4. 数据库迁移
 运行以下命令执行所有服务的数据库迁移：
 ```bash
-bash scripts/migrate-all.sh
+bash /www/wwwroot/edu.eluup.com/scripts/migrate-all.sh
 ```
 
 ### 5. 启动服务
 运行以下命令启动所有服务：
 ```bash
-bash scripts/start-all-services.sh
+bash /www/wwwroot/edu.eluup.com/scripts/start-all-services.sh
 ```
 
 ### 6. 服务状态检查
 运行以下命令检查所有服务的运行状态：
 ```bash
-bash scripts/start-all-services.sh status
+bash /www/wwwroot/edu.eluup.com/scripts/start-all-services.sh status
 ```
 
 ### 7. 停止服务
 运行以下命令停止所有服务：
 ```bash
-bash scripts/stop-all-services.sh
+bash /www/wwwroot/edu.eluup.com/scripts/stop-all-services.sh
 ```
 
 ## 日志管理
-所有服务的日志文件存储在 `logs/` 目录下，可以使用以下命令查看特定服务的日志：
+所有服务的日志文件存储在 `/www/wwwroot/edu.eluup.com/logs/` 目录下，可以使用以下命令查看特定服务的日志：
 ```bash
-tail -f logs/<service_name>-<service_type>.log
+tail -f /www/wwwroot/edu.eluup.com/logs/<service_name>-<service_type>.log
 ```
 
 ## 部署策略

@@ -5,7 +5,7 @@
 
 ## 基础信息
 - **开发环境 URL**: `http://localhost:8083/api/v1`
-- **生产环境 URL**: `https://api.edt-platform.com/order-service/api/v1`
+- **生产环境 URL**: `https://api.eluup.com/order-service/api/v1`
 - **认证方式**: JWT 令牌（在请求头中添加 `Authorization: Bearer {token}`）
 
 ## API 接口列表

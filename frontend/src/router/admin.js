@@ -196,9 +196,33 @@ export default [
     }
   },
   {
+    path: 'ReminderCustom',
+    name: 'AdminReminderCustom',
+    component: () => import('../views/reminder/ReminderCustom.vue'),
+    meta: {
+      title: '日程提醒'
+    }
+  },
+  {
     path: 'reminder',
     name: 'AdminReminder',
-    component: () => import('../views/reminder/ReminderCustom.vue'),
+    component: () => import('../views/reminder/Reminder.vue'),
+    meta: {
+      title: '日程提醒'
+    }
+  },
+  {
+    path: 'reminderSimple',
+    name: 'AdminReminderSimple',
+    component: () => import('../views/reminder/ReminderSimple.vue'),
+    meta: {
+      title: '日程提醒'
+    }
+  },
+  {
+    path: 'reminderNative',
+    name: 'AdminReminderNative',
+    component: () => import('../views/reminder/ReminderNative.vue'),
     meta: {
       title: '日程提醒'
     }

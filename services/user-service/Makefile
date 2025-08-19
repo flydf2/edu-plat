@@ -17,13 +17,13 @@ build: build-http build-grpc
 # 构建HTTP服务器
 build-http:
 	@mkdir -p bin
-	@go build -o $(HTTP_BIN) ./cmd/http
+	@go build -o user-service-$(HTTP_BIN) ./cmd/http
 	@echo "HTTP服务器构建完成: $(HTTP_BIN)"
 
 # 构建gRPC服务器
 build-grpc:
 	@mkdir -p bin
-	@go build -o $(GRPC_BIN) ./cmd/grpc
+	@go build -o user-service-$(GRPC_BIN) ./cmd/grpc
 	@echo "gRPC服务器构建完成: $(GRPC_BIN)"
 
 # 生成gRPC代码

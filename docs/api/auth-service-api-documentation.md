@@ -8,7 +8,7 @@
 
 ### 2.1 基础URL
 - 开发环境: `http://localhost:8081`
-- 生产环境: `https://api.edt-platform.com/auth-service`
+- 生产环境: `https://api.eluup.com/auth-service`
 
 ### 2.2 通用响应格式
 

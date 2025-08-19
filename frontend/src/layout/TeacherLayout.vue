@@ -4,6 +4,9 @@
     <header class="navbar">
       <div class="logo">
         <router-link to="/home">家教平台</router-link>
+        -
+        <router-link to="/teacher">教师中心</router-link>
+
       </div>
       <nav class="main-nav">
         <ul>

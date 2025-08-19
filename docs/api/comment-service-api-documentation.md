@@ -279,4 +279,4 @@ type RatingSummary struct {
    - `ElPagination`: 分页组件
 
 ## 联系信息
-如有问题，请联系技术支持 team@edt-platform.com
+如有问题，请联系技术支持 team@eluup.com

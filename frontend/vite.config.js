@@ -40,9 +40,6 @@ export default defineConfig({
       'element-plus/es/components/loading/style/index/css': 'element-plus/es/components/loading/style/index.mjs',
       // Base组件样式
       'element-plus/es/components/base/style/css': 'element-plus/theme-chalk/base.css',
-      // FullCalendar CSS aliases
-      '@fullcalendar/core/main.css': 'https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.19/main.min.css',
-      '@fullcalendar/daygrid/main.css': 'https://cdn.jsdelivr.net/npm/@fullcalendar/daygrid@6.1.19/main.min.css'
     }
   },
   css: {
