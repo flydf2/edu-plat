@@ -1,0 +1,378 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "github.com/edt-platform/service-edt-plat/services/course-service/internal/grpc/server";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// 课程消息定义
+message Course {
+  int64 id = 1;
+  string title = 2;
+  string description = 3;
+  string cover_image = 4;
+  double price = 5;
+  double original_price = 6;
+  int64 category_id = 7;
+  int64 teacher_id = 8;
+  string level = 9;
+  int32 duration = 10;
+  string status = 11;
+  google.protobuf.Timestamp start_date = 12;
+  google.protobuf.Timestamp end_date = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp updated_at = 15;
+  google.protobuf.Timestamp deleted_at = 16;
+}
+
+// 章节消息定义
+message Chapter {
+  int64 id = 1;
+  int64 course_id = 2;
+  string title = 3;
+  string description = 4;
+  int32 sort_order = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  google.protobuf.Timestamp deleted_at = 8;
+}
+
+// 课时消息定义
+message Lesson {
+  int64 id = 1;
+  int64 chapter_id = 2;
+  string title = 3;
+  string description = 4;
+  string video_url = 5;
+  int32 duration = 6;
+  int32 sort_order = 7;
+  bool is_free = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  google.protobuf.Timestamp deleted_at = 11;
+}
+
+// 报名消息定义
+message Enrollment {
+  int64 id = 1;
+  int64 user_id = 2;
+  int64 course_id = 3;
+  int64 order_id = 4;
+  string status = 5;
+  google.protobuf.Timestamp expires_at = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+  google.protobuf.Timestamp deleted_at = 9;
+}
+
+// 创建课程请求
+message CreateCourseRequest {
+  string title = 1;
+  string description = 2;
+  string cover_image = 3;
+  double price = 4;
+  double original_price = 5;
+  int64 category_id = 6;
+  int64 teacher_id = 7;
+  string level = 8;
+  int32 duration = 9;
+  string status = 10;
+  google.protobuf.Timestamp start_date = 11;
+  google.protobuf.Timestamp end_date = 12;
+}
+
+// 获取课程列表请求
+message GetCourseListRequest {
+  int32 page = 1;
+  int32 pageSize = 2;
+  map<string, string> filters = 3;
+}
+
+// 获取课程列表响应
+message GetCourseListResponse {
+  repeated Course courses = 1;
+  int64 total = 2;
+}
+
+// 获取课程详情请求
+message GetCourseByIDRequest {
+  int64 id = 1;
+}
+
+// 章节消息定义
+message Chapter {
+  int64 id = 1;
+  int64 course_id = 2;
+  string title = 3;
+  string description = 4;
+  int32 sort_order = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  google.protobuf.Timestamp deleted_at = 8;
+}
+
+// 课时消息定义
+message Lesson {
+  int64 id = 1;
+  int64 chapter_id = 2;
+  string title = 3;
+  string description = 4;
+  string video_url = 5;
+  int32 duration = 6;
+  int32 sort_order = 7;
+  bool is_free = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  google.protobuf.Timestamp deleted_at = 11;
+}
+
+// 报名消息定义
+message Enrollment {
+  int64 id = 1;
+  int64 user_id = 2;
+  int64 course_id = 3;
+  int64 order_id = 4;
+  string status = 5;
+  google.protobuf.Timestamp expires_at = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+  google.protobuf.Timestamp deleted_at = 9;
+}
+
+// 更新课程状态请求
+message UpdateCourseStatusRequest {
+  int64 id = 1;
+  string status = 2;
+}
+
+// 更新课程请求
+message UpdateCourseRequest {
+  int64 id = 1;
+  string title = 2;
+  string description = 3;
+  string cover_image = 4;
+  double price = 5;
+  double original_price = 6;
+  int64 category_id = 7;
+  int64 teacher_id = 8;
+  string level = 9;
+  int32 duration = 10;
+  string status = 11;
+  google.protobuf.Timestamp start_date = 12;
+  google.protobuf.Timestamp end_date = 13;
+}
+
+// 课程服务定义
+service CourseService {
+  // 创建课程
+  rpc CreateCourse(CreateCourseRequest) returns (Course);
+  // 获取课程列表
+  rpc GetCourseList(GetCourseListRequest) returns (GetCourseListResponse);
+  // 获取课程详情
+  rpc GetCourseByID(GetCourseByIDRequest) returns (Course);
+  // 更新课程状态
+  rpc UpdateCourseStatus(UpdateCourseStatusRequest) returns (Course);
+  // 更新课程
+  rpc UpdateCourse(UpdateCourseRequest) returns (Course);
+  // 删除课程
+  rpc DeleteCourse(GetCourseByIDRequest) returns (google.protobuf.Empty);
+  // 搜索课程
+  rpc SearchCourses(SearchCoursesRequest) returns (GetCourseListResponse);
+  // 按日期范围查询课程
+  rpc GetCoursesByDateRange(GetCoursesByDateRangeRequest) returns (GetCourseListResponse);
+  // 获取课程章节
+  rpc GetChaptersByCourseID(GetCourseByIDRequest) returns (GetChaptersResponse);
+  // 获取章节下的课时
+  rpc GetLessonsByChapterID(GetChapterByIDRequest) returns (GetLessonsResponse);
+  // 学员报名课程
+  rpc EnrollCourse(EnrollCourseRequest) returns (Enrollment);
+  // 取消报名课程
+  rpc UnEnrollCourse(UnEnrollCourseRequest) returns (google.protobuf.Empty);
+  // 检查学员是否已报名课程
+  rpc CheckEnrollment(CheckEnrollmentRequest) returns (CheckEnrollmentResponse);
+  // 获取学员已报名课程
+  rpc GetUserEnrollments(GetUserEnrollmentsRequest) returns (GetEnrollmentsResponse);
+  // 获取推荐课程
+  rpc GetRecommendedCourses(GetRecommendedCoursesRequest) returns (GetCourseListResponse);
+  // 获取课程报名的学生用户信息
+  rpc GetCourseStudents(GetCourseStudentsRequest) returns (GetEnrollmentsResponse);
+  // 获取指定老师所有课程的学生信息
+  rpc GetTeacherCourseStudents(GetTeacherCourseStudentsRequest) returns (GetEnrollmentsResponse);
+  // 获取指定学生的所有报课信息
+  rpc GetStudentEnrollments(GetStudentEnrollmentsRequest) returns (GetEnrollmentsResponse);
+  // 获取学生学习统计
+  rpc GetLearningStats(GetLearningStatsRequest) returns (GetLearningStatsResponse);
+  // 获取学生平均成绩
+  rpc GetStudentAverageScore(GetStudentAverageScoreRequest) returns (GetStudentAverageScoreResponse);
+  // 获取学生近期课程
+  rpc GetUpcomingClasses(GetUpcomingClassesRequest) returns (GetUpcomingClassesResponse);
+  // 获取学生课程进度
+  rpc GetCourseProgress(GetCourseProgressRequest) returns (GetCourseProgressResponse);
+}
+
+// 搜索课程请求
+message SearchCoursesRequest {
+  string keyword = 1;
+  int32 page = 2;
+  int32 pageSize = 3;
+}
+
+// 按日期范围查询课程请求
+message GetCoursesByDateRangeRequest {
+  string start_date = 1;
+  string end_date = 2;
+  int32 page = 3;
+  int32 pageSize = 4;
+}
+
+// 获取章节请求
+message GetChapterByIDRequest {
+  int64 id = 1;
+}
+
+// 获取章节响应
+message GetChaptersResponse {
+  repeated Chapter chapters = 1;
+}
+
+// 获取课时响应
+message GetLessonsResponse {
+  repeated Lesson lessons = 1;
+}
+
+// 报名课程请求
+message EnrollCourseRequest {
+  int64 user_id = 1;
+  int64 course_id = 2;
+  int64 order_id = 3;
+  string status = 4;
+  google.protobuf.Timestamp expires_at = 5;
+}
+
+// 取消报名课程请求
+message UnEnrollCourseRequest {
+  int64 user_id = 1;
+  int64 course_id = 2;
+}
+
+// 检查报名状态请求
+message CheckEnrollmentRequest {
+  int64 user_id = 1;
+  int64 course_id = 2;
+}
+
+// 检查报名状态响应
+message CheckEnrollmentResponse {
+  bool enrolled = 1;
+}
+
+// 获取用户报名课程请求
+message GetUserEnrollmentsRequest {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 pageSize = 3;
+}
+
+// 获取推荐课程请求
+message GetRecommendedCoursesRequest {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 pageSize = 3;
+}
+
+// 获取课程学生请求
+message GetCourseStudentsRequest {
+  int64 course_id = 1;
+  int32 page = 2;
+  int32 pageSize = 3;
+  map<string, string> filters = 4;
+}
+
+// 获取老师课程学生请求
+message GetTeacherCourseStudentsRequest {
+  int64 teacher_id = 1;
+  int32 page = 2;
+  int32 pageSize = 3;
+  map<string, string> filters = 4;
+}
+
+// 获取学生报名课程请求
+message GetStudentEnrollmentsRequest {
+  int64 student_id = 1;
+  int32 page = 2;
+  int32 pageSize = 3;
+  map<string, string> filters = 4;
+}
+
+// 获取报名课程响应
+message GetEnrollmentsResponse {
+  repeated Enrollment enrollments = 1;
+  int64 total = 2;
+}
+
+// 获取学习统计请求
+message GetLearningStatsRequest {
+  int64 student_id = 1;
+}
+
+// 获取学习统计响应
+message GetLearningStatsResponse {
+  map<string, string> stats = 1;
+}
+
+// 获取学生平均成绩请求
+message GetStudentAverageScoreRequest {
+  int64 student_id = 1;
+}
+
+// 获取学生平均成绩响应
+message GetStudentAverageScoreResponse {
+  double score = 1;
+}
+
+// 获取近期课程请求
+message GetUpcomingClassesRequest {
+  int64 student_id = 1;
+  int32 page = 2;
+  int32 pageSize = 3;
+}
+
+// 课程类
+message Class {
+  int64 id = 1;
+  int64 course_id = 2;
+  string title = 3;
+  google.protobuf.Timestamp start_time = 4;
+  google.protobuf.Timestamp end_time = 5;
+}
+
+// 获取近期课程响应
+message GetUpcomingClassesResponse {
+  repeated Class classes = 1;
+  int64 total = 2;
+}
+
+// 获取课程进度请求
+message GetCourseProgressRequest {
+  int64 student_id = 1;
+  int32 page = 2;
+  int32 pageSize = 3;
+}
+
+// 课程进度
+message CourseProgress {
+  int64 id = 1;
+  int64 student_id = 2;
+  int64 course_id = 3;
+  int64 lesson_id = 4;
+  double progress = 5;
+  google.protobuf.Timestamp last_learned_at = 6;
+}
+
+// 获取课程进度响应
+message GetCourseProgressResponse {
+  repeated CourseProgress progresses = 1;
+  int64 total = 2;
+}

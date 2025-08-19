@@ -1,0 +1,190 @@
+server:
+  port: 8080
+  mode: debug
+
+# 上游服务配置
+upstream:
+  services:
+
+    auth-service:
+      url: http://localhost:8082
+      prefix: /api/v1/auth
+      health_check: /api/v1/auth/health
+      timeout: 30s
+      retry_count: 3
+    
+    user-service:
+      url: http://localhost:8083
+      prefix: /api/v1/users,/api/v1/teachers,/api/v1/students
+      health_check: /api/v1/users/health
+      timeout: 30s
+      retry_count: 3
+    
+    course-service:
+      url: http://localhost:8084
+      prefix: /api/v1/courses
+      health_check: /api/v1/courses/health
+      timeout: 30s
+      retry_count: 3
+    
+    order-service:
+      url: http://localhost:8085
+      prefix: /api/v1/orders
+      health_check: /api/v1/orders/health
+      timeout: 30s
+      retry_count: 3
+    
+    payment-service:
+      url: http://localhost:8086
+      prefix: /api/v1/payments
+      health_check: /api/v1/payments/health
+      timeout: 30s
+      retry_count: 3
+
+    
+    comment-service:
+      url: http://localhost:8087
+      prefix: /api/v1/comments
+      health_check: /api/v1/comments/health
+      timeout: 30s
+      retry_count: 3
+
+
+    file-service:
+      url: http://localhost:8088
+      prefix: /api/v1/files
+      health_check: /api/v1/files/health
+      timeout: 30s
+      retry_count: 3
+    
+    reminder-service:
+      url: http://localhost:8089
+      prefix: /api/v1/reminders
+      health_check: /api/v1/reminders/health
+      timeout: 30s
+      retry_count: 3
+    
+    message-service:
+      url: http://localhost:8090
+      prefix: /api/v1/messages,/api/v1/chats
+      health_check: /api/v1/messages/health
+      timeout: 30s
+      retry_count: 3
+
+    collect-service:
+      url: http://localhost:8091
+      prefix: /api/v1/collect
+      health_check: /api/v1/collects/health
+      timeout: 30s
+      retry_count: 3
+    
+    like-service:
+      url: http://localhost:8092
+      prefix: /api/v1/like
+      health_check: /api/v1/likes/health
+      timeout: 30s
+      retry_count: 3
+    
+    notice-service:
+      url: http://localhost:8093
+      prefix: /api/v1/notifications
+      health_check: /api/v1/notifications/health
+      timeout: 30s
+      retry_count: 3
+
+
+    relation-service:
+      url: http://localhost:8094
+      prefix: /api/v1/relation,/api/v1/follows,/api/v1/black
+      health_check: /api/v1/relation/health
+      timeout: 30s
+      retry_count: 3
+
+    task-service:
+      url: http://localhost:8095
+      prefix: /api/v1/task,/api/v1/application
+      health_check: /api/v1/task/health
+      timeout: 30s
+      retry_count: 3
+
+
+    news-service:
+      url: http://localhost:8096
+      prefix: /api/v1/news
+      health_check: /api/v1/news/health
+      timeout: 30s
+      retry_count: 3
+
+    
+      
+# 负载均衡配置
+load_balancer:
+  algorithm: round_robin  # round_robin, least_connections, ip_hash
+
+# 限流配置
+rate_limit:
+  enabled: true
+  requests_per_minute: 1000
+  burst: 100
+
+# JWT认证配置
+jwt:
+  secret: your-secret-key
+  expires_in: 24h
+  skip_paths:
+    - /api/v1/auth/login
+    - /api/v1/auth/register
+    - /api/v1/users/register
+    - /health
+    - /status
+    - /metrics
+    - /api/v1/auth/refresh
+    - /api/v1/auth/wechat-login
+    - /api/v1/auth/qq-login
+    - /api/v1/auth/captcha
+    - /api/v1/auth/verify-captcha
+
+# Redis配置
+redis:
+  host: localhost
+  port: 6379
+  password: ""
+  db: 0
+  pool_size: 10
+
+# 日志配置
+log:
+  level: info
+  format: json
+  output: stdout
+
+# CORS配置
+cors:
+  enabled: true
+  allow_origins:
+    - "http://localhost:3000"
+    - "http://localhost:8080"
+  allow_methods:
+    - GET
+    - POST
+    - PUT
+    - DELETE
+    - OPTIONS
+  allow_headers:
+    - "Origin"
+    - "Content-Type"
+    - "Authorization"
+    - "X-Requested-With"
+
+# 健康检查配置
+health_check:
+  interval: 30s
+  timeout: 10s
+  unhealthy_threshold: 3
+  healthy_threshold: 2
+
+# 监控配置
+monitoring:
+  enabled: true
+  metrics_path: /metrics
+  tracing_enabled: true

@@ -1,0 +1,54 @@
+[GIN-debug] [WARNING] Creating an Engine instance with the Logger and Recovery middleware already attached.
+
+[GIN-debug] [WARNING] Running in "debug" mode. Switch to "release" mode in production.
+ - using env:	export GIN_MODE=release
+ - using code:	gin.SetMode(gin.ReleaseMode)
+
+[GIN-debug] GET    /api/v1/courses           --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetCourseList-fm (6 handlers)
+[GIN-debug] GET    /api/v1/courses/          --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetCourseList-fm (6 handlers)
+[GIN-debug] GET    /api/v1/courses/:id       --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetCourseByID-fm (6 handlers)
+[GIN-debug] GET    /api/v1/courses/:id/chapters --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetChaptersByCourseID-fm (6 handlers)
+[GIN-debug] GET    /api/v1/courses/chapters/:id/lessons --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetLessonsByChapterID-fm (6 handlers)
+[GIN-debug] GET    /api/v1/courses/date-range --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetCoursesByDateRange-fm (6 handlers)
+[GIN-debug] GET    /api/v1/courses/recommended --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetRecommendedCourses-fm (6 handlers)
+[GIN-debug] GET    /api/v1/courses/teachers/:teacher_id/students --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetTeacherCourseStudents-fm (6 handlers)
+[GIN-debug] GET    /api/v1/courses/teachers/:teacher_id/revenue --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetTeacherRevenue-fm (6 handlers)
+[GIN-debug] POST   /api/v1/courses/ext       --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).CreateCourseExt-fm (7 handlers)
+[GIN-debug] POST   /api/v1/courses/          --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).CreateCourse-fm (7 handlers)
+[GIN-debug] PUT    /api/v1/courses/:id       --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).UpdateCourse-fm (7 handlers)
+[GIN-debug] DELETE /api/v1/courses/:id       --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).DeleteCourse-fm (7 handlers)
+[GIN-debug] DELETE /api/v1/courses/:id/unenroll --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).UnEnrollCourse-fm (7 handlers)
+[GIN-debug] POST   /api/v1/courses/:id/enroll --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).EnrollCourse-fm (7 handlers)
+[GIN-debug] GET    /api/v1/courses/user/enrollments --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetUserEnrollments-fm (7 handlers)
+[GIN-debug] POST   /api/v1/courses/:id/status --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).UpdateCourseStatus-fm (7 handlers)
+[GIN-debug] GET    /api/v1/courses/:id/check-enrollment --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).CheckEnrollmentStatus-fm (7 handlers)
+[GIN-debug] GET    /api/v1/courses/user/teacher --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetTeacherCourses-fm (7 handlers)
+[GIN-debug] GET    /api/v1/courses/:id/reviews --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetCourseReviews-fm (7 handlers)
+[GIN-debug] GET    /api/v1/courses/:id/students --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetCourseStudents-fm (7 handlers)
+[GIN-debug] GET    /api/v1/courses/students/:student_id --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetStudentEnrollments-fm (7 handlers)
+[GIN-debug] GET    /api/v1/courses/students/:student_id/learning-stats --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetLearningStats-fm (7 handlers)
+[GIN-debug] GET    /api/v1/courses/students/:student_id/average-score --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetStudentAverageScore-fm (7 handlers)
+[GIN-debug] GET    /api/v1/courses/students/:student_id/upcoming-classes --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetUpcomingClasses-fm (7 handlers)
+[GIN-debug] GET    /api/v1/courses/students/:student_id/course-progress --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).GetCourseProgress-fm (7 handlers)
+[GIN-debug] POST   /api/v1/courses/:id/chapter --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).CreateChapter-fm (7 handlers)
+[GIN-debug] PUT    /api/v1/courses/:id/chapter/:chapterId --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).UpdateChapter-fm (7 handlers)
+[GIN-debug] DELETE /api/v1/courses/:id/chapter/:chapterId --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).DeleteChapter-fm (7 handlers)
+[GIN-debug] POST   /api/v1/courses/chapter/:chapterId/lessons --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).CreateLesson-fm (7 handlers)
+[GIN-debug] PUT    /api/v1/courses/chapter/:chapterId/lessons/:lessonId --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).UpdateLesson-fm (7 handlers)
+[GIN-debug] DELETE /api/v1/courses/chapter/:chapterId/lessons/:lessonId --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CourseHandler).DeleteLesson-fm (7 handlers)
+[GIN-debug] GET    /api/v1/courses/categories --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).GetCategoryList-fm (6 handlers)
+[GIN-debug] GET    /api/v1/courses/categories/ --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).GetCategoryList-fm (6 handlers)
+[GIN-debug] GET    /api/v1/courses/categories/:id --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).GetCategoryByID-fm (6 handlers)
+[GIN-debug] GET    /api/v1/courses/categories/all --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).GetAllCategories-fm (6 handlers)
+[GIN-debug] POST   /api/v1/categories/       --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).CreateCategory-fm (7 handlers)
+[GIN-debug] PUT    /api/v1/categories/:id    --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).UpdateCategory-fm (7 handlers)
+[GIN-debug] DELETE /api/v1/categories/:id    --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*CategoryHandler).DeleteCategory-fm (7 handlers)
+[GIN-debug] GET    /api/v1/health            --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*HealthHandler).HealthCheck-fm (6 handlers)
+[GIN-debug] GET    /api/v1/api/v1/courses/health --> github.com/edt-platform/service-edt-plat/services/course-service/internal/handler.(*HealthHandler).HealthCheck-fm (6 handlers)
+{"level":"info","timestamp":"2025-08-16T20:25:24.000+0800","caller":"logger/logger.go:91","msg":"Starting HTTP server","port":"8084"}
+{"level":"info","timestamp":"2025-08-16T20:26:22.776+0800","caller":"logger/logger.go:91","msg":"Request processed","method":"GET","path":"/health","status":404,"duration":0.000000262,"client_ip":"::1"}
+[GIN] 2025/08/16 - 20:26:22 | 404 |     125.053µs |             ::1 | GET      "/health"
+{"level":"info","timestamp":"2025-08-16T20:29:05.631+0800","caller":"logger/logger.go:91","msg":"Request processed","method":"GET","path":"/health","status":404,"duration":0.000000275,"client_ip":"::1"}
+[GIN] 2025/08/16 - 20:29:05 | 404 |     134.245µs |             ::1 | GET      "/health"
+{"level":"info","timestamp":"2025-08-16T20:33:44.095+0800","caller":"logger/logger.go:91","msg":"Shutting down server..."}
+{"level":"info","timestamp":"2025-08-16T20:33:44.095+0800","caller":"logger/logger.go:91","msg":"Server exiting"}

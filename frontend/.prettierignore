@@ -1,0 +1,4 @@
+src/**/*.vue
+src/**/*.js
+src/**/*.ts
+*.md

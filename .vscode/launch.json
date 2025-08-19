@@ -1,0 +1,419 @@
+{
+    // 使用 IntelliSense 了解相关属性。 
+    // 悬停以查看现有属性的描述。
+    // 欲了解更多信息，请访问: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "compounds": [
+        {
+            "name": "all-service",
+            "configurations": ["news-service","message-service","comment-service","file-service","auth-service", "course-service", "order-service", "payment-service", "user-service", "gateway-service","notice-service","task-service","collect-service","like-service","relation-service","reminder-service"],
+            "stopAll": true
+        }
+    ],
+    "configurations": [
+        {
+            "request": "launch",
+            "name": "auth-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/auth-service",
+            "program": "${workspaceFolder}/services/auth-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "course-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/course-service",
+            "program": "${workspaceFolder}/services/course-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "order-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/order-service",
+            "program": "${workspaceFolder}/services/order-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "payment-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/payment-service",
+            "program": "${workspaceFolder}/services/payment-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "user-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/user-service",
+            "program": "${workspaceFolder}/services/user-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "comment-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/comment-service",
+            "program": "${workspaceFolder}/services/comment-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "file-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/file-service",
+            "program": "${workspaceFolder}/services/file-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "reminder-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/reminder-service",
+            "program": "${workspaceFolder}/services/reminder-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "message-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/message-service",
+            "program": "${workspaceFolder}/services/message-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+
+
+      {
+            "request": "launch",
+            "name": "collect-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/collect-service",
+            "program": "${workspaceFolder}/services/collect-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+    
+       {
+            "request": "launch",
+            "name": "like-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/like-service",
+            "program": "${workspaceFolder}/services/like-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+    
+       {
+            "request": "launch",
+            "name": "notice-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/notice-service",
+            "program": "${workspaceFolder}/services/notice-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "relation-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/relation-service",
+            "program": "${workspaceFolder}/services/relation-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "task-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/task-service",
+            "program": "${workspaceFolder}/services/task-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "news-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/news-service",
+            "program": "${workspaceFolder}/services/news-service/cmd/http/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        },
+        {
+            "request": "launch",
+            "name": "gateway-service",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}/services/gateway-service",
+            "program": "${workspaceFolder}/services/gateway-service/cmd/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        }
+    ]
+}

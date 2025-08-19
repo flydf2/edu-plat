@@ -1,0 +1,187 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "github.com/edt-platform/service-edt-plat/services/payment-service/internal/grpc/server";
+
+// 支付渠道枚举
+enum PaymentChannel {
+  PAYMENT_CHANNEL_UNSPECIFIED = 0;
+  PAYMENT_CHANNEL_WECHAT = 1;
+  PAYMENT_CHANNEL_ALIPAY = 2;
+  PAYMENT_CHANNEL_CARD = 3;
+  PAYMENT_CHANNEL_OFFLINE = 4;
+}
+
+// 支付状态枚举
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_PENDING = 1;
+  PAYMENT_STATUS_COMPLETED = 2;
+  PAYMENT_STATUS_FAILED = 3;
+  PAYMENT_STATUS_REFUNDED = 4;
+  PAYMENT_STATUS_PARTIALLY_REFUNDED = 5;
+}
+
+// 支付请求消息
+message CreatePaymentRequest {
+  int64 order_id = 1;
+  float amount = 2;
+  PaymentChannel channel = 3;
+}
+
+// 支付响应消息
+message CreatePaymentResponse {
+  int64 id = 1;
+  int64 order_id = 2;
+  int64 user_id = 3;
+  float amount = 4;
+  PaymentStatus status = 5;
+  PaymentChannel channel = 6;
+  string transaction_id = 7;
+  string channel_trade_no = 8;
+  int64 payment_time = 9;
+  float refund_amount = 10;
+  int64 created_at = 11;
+  int64 updated_at = 12;
+}
+
+// 获取支付详情请求
+message GetPaymentRequest {
+  int64 payment_id = 1;
+}
+
+// 获取支付详情响应
+message GetPaymentResponse {
+  int64 id = 1;
+  int64 order_id = 2;
+  int64 user_id = 3;
+  float amount = 4;
+  PaymentStatus status = 5;
+  PaymentChannel channel = 6;
+  string transaction_id = 7;
+  string channel_trade_no = 8;
+  int64 payment_time = 9;
+  float refund_amount = 10;
+  int64 created_at = 11;
+  int64 updated_at = 12;
+}
+
+// 获取订单支付记录请求
+message GetPaymentsByOrderIDRequest {
+  int64 order_id = 1;
+}
+
+// 获取订单支付记录响应
+message GetPaymentsByOrderIDResponse {
+  repeated GetPaymentResponse payments = 1;
+}
+
+// 获取用户支付记录请求
+message GetUserPaymentsRequest {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+// 获取用户支付记录响应
+message GetUserPaymentsResponse {
+  repeated GetPaymentResponse payments = 1;
+  int32 total = 2;
+}
+
+// 处理支付结果请求
+message HandlePaymentResultRequest {
+  int64 payment_id = 1;
+  string transaction_id = 2;
+  string channel_trade_no = 3;
+  bool success = 4;
+  int64 payment_time = 5;
+}
+
+// 处理支付结果响应
+message HandlePaymentResultResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 发起退款请求
+message InitiateRefundRequest {
+  int64 payment_id = 1;
+  float refund_amount = 2;
+  string reason = 3;
+}
+
+// 发起退款响应
+message InitiateRefundResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 处理退款结果请求
+message HandleRefundResultRequest {
+  int64 payment_id = 1;
+  bool success = 2;
+  float refund_amount = 3;
+}
+
+// 处理退款结果响应
+message HandleRefundResultResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 确认线下支付请求
+message ConfirmOfflinePaymentRequest {
+  int64 order_id = 1;
+  int64 user_id = 2;
+}
+
+// 确认线下支付响应
+message ConfirmOfflinePaymentResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 获取支付方式响应
+message GetPaymentMethodsResponse {
+  message PaymentMethod {
+    int64 id = 1;
+    string name = 2;
+    string code = 3;
+  }
+  repeated PaymentMethod list = 1;
+}
+
+// 支付服务定义
+service PaymentService {
+  // 创建支付
+  rpc CreatePayment(CreatePaymentRequest) returns (CreatePaymentResponse);
+
+  // 获取支付详情
+  rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
+
+  // 获取订单的支付记录
+  rpc GetPaymentsByOrderID(GetPaymentsByOrderIDRequest) returns (GetPaymentsByOrderIDResponse);
+
+  // 获取用户的支付记录
+  rpc GetUserPayments(GetUserPaymentsRequest) returns (GetUserPaymentsResponse);
+
+  // 处理支付结果
+  rpc HandlePaymentResult(HandlePaymentResultRequest) returns (HandlePaymentResultResponse);
+
+  // 发起退款
+  rpc InitiateRefund(InitiateRefundRequest) returns (InitiateRefundResponse);
+
+  // 处理退款结果
+  rpc HandleRefundResult(HandleRefundResultRequest) returns (HandleRefundResultResponse);
+
+  // 确认线下支付
+  rpc ConfirmOfflinePayment(ConfirmOfflinePaymentRequest) returns (ConfirmOfflinePaymentResponse);
+
+  // 获取支付方式
+  rpc GetPaymentMethods(google.protobuf.Empty) returns (GetPaymentMethodsResponse);
+}
+
+// 导入google.protobuf.Empty
+import "google/protobuf/empty.proto";

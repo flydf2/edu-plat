@@ -1,0 +1,414 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>handler: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="likes">
+				
+				<option value="like0">github.com/edt-platform/service-edt-plat/services/like-service/internal/handler/like_handler.go (62.1%)</option>
+				
+				<option value="like1">github.com/edt-platform/service-edt-plat/services/like-service/internal/handler/health_handler.go (0.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="like" id="like0" style="display: none">package handler
+
+import (
+        "net/http"
+        "strconv"
+
+        "github.com/gin-gonic/gin"
+        "github.com/edt-platform/service-edt-plat/services/like-service/internal/model"
+        "github.com/edt-platform/service-edt-plat/services/like-service/internal/service"
+)
+
+// likeHandler 文件处理器
+type likeHandler struct {
+        likeService service.likeService
+}
+
+// NewlikeHandler 创建文件处理器实例
+func NewlikeHandler(likeService service.likeService) *likeHandler <span class="cov8" title="1">{
+        return &amp;likeHandler{
+                likeService: likeService,
+        }
+}</span>
+
+// RegisterRoutes 注册文件相关路由
+func (h *likeHandler) RegisterRoutes(router *gin.RouterGroup) <span class="cov8" title="1">{
+        // 文件相关路由
+        likeRoutes := router.Group("/likes")
+        </span><span class="cov8" title="1">{
+                // 公开路由
+                // 受保护路由
+                likeRoutes.Use(authMiddleware())
+                likeRoutes.POST("", h.Uploadlike)
+                likeRoutes.POST("/batch", h.BatchUploadlikes)
+                likeRoutes.GET("/:id", h.GetlikeByID)
+                likeRoutes.GET("", h.GetUserlikes)
+                likeRoutes.PUT("/:id", h.Updatelike)
+                likeRoutes.DELETE("/:id", h.Deletelike)
+        }</span>
+}
+
+// Uploadlike 处理文件上传请求
+func (h *likeHandler) Uploadlike(c *gin.Context) <span class="cov8" title="1">{
+        // 获取用户ID (从JWT令牌中)
+        userID, exists := c.Get("userID")
+        if !exists </span><span class="cov0" title="0">{
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取配置的最大文件大小
+        <span class="cov8" title="1">maxlikeSize, exists := c.Get("maxlikeSize")
+        if !exists </span><span class="cov8" title="1">{
+                maxlikeSize = int64(52428800) // 默认50MB
+        }</span>
+
+        // 解析表单文件
+        <span class="cov8" title="1">like, header, err := c.Request.Formlike("like")
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to get like: " + err.Error()})
+                return
+        }</span>
+        <span class="cov8" title="1">defer like.Close()
+
+        // 检查文件大小
+        if header.Size &gt; maxlikeSize.(int64) </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "like size exceeds maximum limit"})
+                return
+        }</span>
+
+        // 调用服务层上传文件
+        <span class="cov8" title="1">likeModel, err := h.likeService.Uploadlike(
+                c.Request.Context(),
+                userID.(uint),
+                header.likename,
+                header.Size,
+                header.Header.Get("Content-Type"),
+                like,
+        )
+
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload like: " + err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusCreated, likeModel)</span>
+}
+
+// BatchUploadlikes 处理批量文件上传请求
+func (h *likeHandler) BatchUploadlikes(c *gin.Context) <span class="cov8" title="1">{
+        // 获取用户ID (从JWT令牌中)
+        userID, exists := c.Get("userID")
+        if !exists </span><span class="cov0" title="0">{
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取配置的最大文件大小
+        <span class="cov8" title="1">maxlikeSize, exists := c.Get("maxlikeSize")
+        if !exists </span><span class="cov8" title="1">{
+                maxlikeSize = int64(52428800) // 默认50MB
+        }</span>
+
+        // 解析多部分表单，设置最大内存为配置的最大文件大小
+        <span class="cov8" title="1">if err := c.Request.ParseMultipartForm(maxlikeSize.(int64)); err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse form: " + err.Error()})
+                return
+        }</span>
+
+        // 获取所有文件
+        <span class="cov8" title="1">likes := c.Request.MultipartForm.like["likes"]
+        if len(likes) == 0 </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "No likes uploaded"})
+                return
+        }</span>
+
+        // 准备上传请求
+<span class="cov8" title="1">var uploadRequests []service.likeUploadRequest
+for _, likeHeader := range likes </span><span class="cov8" title="1">{
+        // 检查单个文件大小
+        if likeHeader.Size &gt; maxlikeSize.(int64) </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "like size exceeds maximum limit: " + likeHeader.likename})
+                return
+        }</span>
+
+        <span class="cov8" title="1">like, err := likeHeader.Open()
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to open like: " + err.Error()})
+                return
+        }</span>
+        <span class="cov8" title="1">defer like.Close()
+
+        uploadRequests = append(uploadRequests, service.likeUploadRequest{
+                likeName:    likeHeader.likename,
+                likeSize:    likeHeader.Size,
+                likeType:    likeHeader.Header.Get("Content-Type"),
+                likeContent: like,
+        })</span>
+}
+
+        // 调用服务层批量上传文件
+        <span class="cov8" title="1">result, err := h.likeService.BatchUploadlikes(c.Request.Context(), userID.(uint), uploadRequests)
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload likes: " + err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusCreated, result)</span>
+}
+
+// GetlikeByID 获取文件信息
+func (h *likeHandler) GetlikeByID(c *gin.Context) <span class="cov8" title="1">{
+        // 获取用户ID (从JWT令牌中)
+        userID, exists := c.Get("userID")
+        if !exists </span><span class="cov0" title="0">{
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取文件ID
+        <span class="cov8" title="1">likeID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid like ID"})
+                return
+        }</span>
+
+        // 调用服务层获取文件
+        <span class="cov8" title="1">like, err := h.likeService.GetlikeByID(c.Request.Context(), userID.(uint), uint(likeID))
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusNotFound, gin.H{"error": "like not found: " + err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusOK, like)</span>
+}
+
+// GetUserlikes 获取用户文件列表
+func (h *likeHandler) GetUserlikes(c *gin.Context) <span class="cov8" title="1">{
+        // 获取用户ID (从JWT令牌中)
+        userID, exists := c.Get("userID")
+        if !exists </span><span class="cov0" title="0">{
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取分页参数
+        <span class="cov8" title="1">page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+        pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+        // 调用服务层获取文件列表
+        likes, total, err := h.likeService.GetUserlikes(c.Request.Context(), userID.(uint), page, pageSize)
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get likes: " + err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusOK, gin.H{
+                "likes": likes,
+                "total": total,
+                "page":  page,
+                "pageSize": pageSize,
+        })</span>
+}
+
+// Updatelike 更新文件信息
+func (h *likeHandler) Updatelike(c *gin.Context) <span class="cov8" title="1">{
+        // 获取用户ID (从JWT令牌中)
+        userID, exists := c.Get("userID")
+        if !exists </span><span class="cov0" title="0">{
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取文件ID
+        <span class="cov8" title="1">likeID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid like ID"})
+                return
+        }</span>
+
+        // 绑定请求体
+        <span class="cov8" title="1">var like model.like
+        if err := c.ShouldBindJSON(&amp;like); err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body: " + err.Error()})
+                return
+        }</span>
+
+        // 设置文件ID
+        <span class="cov8" title="1">like.ID = uint(likeID)
+
+        // 调用服务层更新文件
+        if err := h.likeService.Updatelike(c.Request.Context(), userID.(uint), &amp;like); err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update like: " + err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusOK, gin.H{"like": "like updated successfully"})</span>
+}
+
+// Deletelike 删除文件
+func (h *likeHandler) Deletelike(c *gin.Context) <span class="cov8" title="1">{
+        // 获取用户ID (从JWT令牌中)
+        userID, exists := c.Get("userID")
+        if !exists </span><span class="cov0" title="0">{
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+                return
+        }</span>
+
+        // 获取文件ID
+        <span class="cov8" title="1">likeID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+        if err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid like ID"})
+                return
+        }</span>
+
+        // 调用服务层删除文件
+        <span class="cov8" title="1">if err := h.likeService.Deletelike(c.Request.Context(), userID.(uint), uint(likeID)); err != nil </span><span class="cov0" title="0">{
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete like: " + err.Error()})
+                return
+        }</span>
+
+        <span class="cov8" title="1">c.JSON(http.StatusOK, gin.H{"like": "like deleted successfully"})</span>
+}
+
+// authMiddleware 身份验证中间件
+func authMiddleware() gin.HandlerFunc <span class="cov8" title="1">{
+        return func(c *gin.Context) </span><span class="cov8" title="1">{
+                // 实际应用中，这里应该验证JWT令牌并提取用户ID
+                // 为了简化示例，这里假设用户ID已经通过其他方式设置
+                // 实际实现时需要替换为真实的JWT验证逻辑
+
+                // 模拟获取用户ID (实际应用中应从JWT令牌中提取)
+                // userID := extractUserIDFromToken(c)
+                // 为了演示，我们硬编码一个用户ID
+                c.Set("userID", uint(1))
+
+                c.Next()
+        }</span>
+}</pre>
+		
+		<pre class="like" id="like1" style="display: none">package handler
+
+import (
+        "net/http"
+
+        "github.com/gin-gonic/gin"
+)
+
+// HealthHandler 健康检查处理器
+type HealthHandler struct{}
+
+// NewHealthHandler 创建健康检查处理器实例
+func NewHealthHandler() *HealthHandler <span class="cov0" title="0">{
+        return &amp;HealthHandler{}
+}</span>
+
+// RegisterRoutes 注册健康检查路由
+func (h *HealthHandler) RegisterRoutes(router *gin.RouterGroup) <span class="cov0" title="0">{
+        // 公开的健康检查端点
+        router.GET("/health", h.HealthCheck)
+        router.GET("/api/v1/courses/health", h.HealthCheck)
+}</span>
+
+// HealthCheck 健康检查处理函数
+func (h *HealthHandler) HealthCheck(c *gin.Context) <span class="cov0" title="0">{
+        c.JSON(http.StatusOK, gin.H{
+                "status":  "UP",
+                "like": "like service is running normally",
+        })
+}</span>
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var likes = document.getElementById('likes');
+		var visible;
+		likes.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			likes.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(likes.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("like0");
+		}
+	})();
+	</script>
+</html>

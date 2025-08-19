@@ -1,0 +1,984 @@
+{
+  "info": {
+    "_postman_id": "edt-platform-user-service-api",
+    "name": "家教平台用户服务 API",
+    "description": "家教平台用户服务的API集合，包括用户注册、登录、信息管理以及教师和学生相关的功能接口。",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "公共API",
+      "item": [
+        {
+          "name": "用户注册",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"student1\",\"email\": \"student1@example.com\",\"password\": \"password123\",\"phone\": \"13800138000\",\"role\": \"student\"}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/register",
+              "host": ["{{base_url}}"],
+              "path": ["users", "register"]
+            },
+            "description": "注册新用户"
+          },
+          "response": [
+            {
+              "name": "注册成功",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"username\": \"student1\",\"email\": \"student1@example.com\",\"password\": \"password123\",\"phone\": \"13800138000\",\"role\": \"student\"}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/users/register",
+                  "host": ["{{base_url}}"],
+                  "path": ["users", "register"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"username\": \"student1\",\"email\": \"student1@example.com\",\"phone\": \"13800138000\",\"role\": \"student\",\"status\": \"active\",\"created_at\": \"2023-07-10T10:15:30+08:00\"}},\"errors\": null,\"timestamp\": \"2023-07-10T10:15:30+08:00\"}",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "用户登录",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"student1\",\"password\": \"password123\"}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/login",
+              "host": ["{{base_url}}"],
+              "path": ["users", "login"]
+            },
+            "description": "用户登录获取token"
+          },
+          "response": [
+            {
+              "name": "登录成功",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"username\": \"student1\",\"password\": \"password123\"}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/users/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["users", "login"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"user\": {\"id\": 1,\"username\": \"student1\",\"email\": \"student1@example.com\",\"role\": \"student\"},\"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\"}},\"errors\": null,\"timestamp\": \"2023-07-10T10:20:30+08:00\"}",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "认证API",
+      "item": [
+        {
+          "name": "用户管理",
+          "item": [
+            {
+              "name": "获取用户信息",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/users/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["users", "1"]
+                },
+                "description": "根据ID获取用户信息"
+              },
+              "response": [
+                {
+                  "name": "获取成功",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/users/1",
+                      "host": ["{{base_url}}"],
+                      "path": ["users", "1"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"username\": \"student1\",\"email\": \"student1@example.com\",\"phone\": \"13800138000\",\"role\": \"student\",\"real_name\": \"张三\",\"avatar_url\": \"https://example.com/avatar.jpg\",\"gender\": 1,\"birth_date\": \"2005-01-01\",\"status\": \"active\",\"created_at\": \"2023-07-10T10:15:30+08:00\"}},\"errors\": null,\"timestamp\": \"2023-07-10T10:25:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "更新用户信息",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"real_name\": \"张三\",\"avatar_url\": \"https://example.com/avatar.jpg\",\"gender\": 1,\"birth_date\": \"2005-01-01\"}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/users/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["users", "1"]
+                },
+                "description": "更新用户信息"
+              },
+              "response": [
+                {
+                  "name": "更新成功",
+                  "originalRequest": {
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\"real_name\": \"张三\",\"avatar_url\": \"https://example.com/avatar.jpg\",\"gender\": 1,\"birth_date\": \"2005-01-01\"}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/users/1",
+                      "host": ["{{base_url}}"],
+                      "path": ["users", "1"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"username\": \"student1\",\"real_name\": \"张三\",\"avatar_url\": \"https://example.com/avatar.jpg\",\"gender\": 1,\"birth_date\": \"2005-01-01\"}},\"errors\": null,\"timestamp\": \"2023-07-10T10:30:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "上传头像",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "avatar_url",
+                      "value": "https://example.com/new-avatar.jpg",
+                      "type": "text"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{base_url}}/users/1/avatar",
+                  "host": ["{{base_url}}"],
+                  "path": ["users", "1", "avatar"]
+                },
+                "description": "上传用户头像"
+              },
+              "response": [
+                {
+                  "name": "上传成功",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "formdata",
+                      "formdata": [
+                        {
+                          "key": "avatar_url",
+                          "value": "https://example.com/new-avatar.jpg",
+                          "type": "text"
+                        }
+                      ]
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/users/1/avatar",
+                      "host": ["{{base_url}}"],
+                      "path": ["users", "1", "avatar"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"username\": \"student1\",\"avatar_url\": \"https://example.com/new-avatar.jpg\"}},\"errors\": null,\"timestamp\": \"2023-07-10T10:35:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "删除用户",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/users/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["users", "1"]
+                },
+                "description": "删除用户"
+              },
+              "response": [
+                {
+                  "name": "删除成功",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/users/1",
+                      "host": ["{{base_url}}"],
+                      "path": ["users", "1"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": null,\"errors\": null,\"timestamp\": \"2023-07-10T10:40:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "获取用户列表",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/users?page=1&pageSize=10&role=student",
+                  "host": ["{{base_url}}"],
+                  "path": ["users"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "10"
+                    },
+                    {
+                      "key": "role",
+                      "value": "student"
+                    }
+                  ]
+                },
+                "description": "获取用户列表"
+              },
+              "response": [
+                {
+                  "name": "获取成功",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/users?page=1&pageSize=10&role=student",
+                      "host": ["{{base_url}}"],
+                      "path": ["users"],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "pageSize",
+                          "value": "10"
+                        },
+                        {
+                          "key": "role",
+                          "value": "student"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"list\": [{\"id\": 1,\"username\": \"student1\",\"email\": \"student1@example.com\",\"role\": \"student\",\"status\": \"active\"},{\"id\": 2,\"username\": \"student2\",\"email\": \"student2@example.com\",\"role\": \"student\",\"status\": \"active\"}],\"total\": 2,\"page\": 1,\"size\": 10}},\"errors\": null,\"timestamp\": \"2023-07-10T10:45:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "教师管理",
+          "item": [
+            {
+              "name": "教师认证申请",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"education\": \"本科\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 3,\"subjects\": [\"math\", \"english\"],\"certificate_urls\": [\"https://example.com/cert.jpg\"],\"introduction\": \"数学专业教师，3年教学经验...\"}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/teachers/3/certification",
+                  "host": ["{{base_url}}"],
+                  "path": ["teachers", "3", "certification"]
+                },
+                "description": "提交教师认证申请"
+              },
+              "response": [
+                {
+                  "name": "申请成功",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\"education\": \"本科\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 3,\"subjects\": [\"math\", \"english\"],\"certificate_urls\": [\"https://example.com/cert.jpg\"],\"introduction\": \"数学专业教师，3年教学经验...\"}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/teachers/3/certification",
+                      "host": ["{{base_url}}"],
+                      "path": ["teachers", "3", "certification"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"user_id\": 3,\"education\": \"本科\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 3,\"subjects\": [\"math\", \"english\"],\"certificate_urls\": [\"https://example.com/cert.jpg\"],\"introduction\": \"数学专业教师，3年教学经验...\",\"verification_status\": \"pending\",\"created_at\": \"2023-07-10T11:00:30+08:00\"}},\"errors\": null,\"timestamp\": \"2023-07-10T11:00:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "获取教师详情",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/teachers/3/profile",
+                  "host": ["{{base_url}}"],
+                  "path": ["teachers", "3", "profile"]
+                },
+                "description": "获取教师详细信息"
+              },
+              "response": [
+                {
+                  "name": "获取成功",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/teachers/3/profile",
+                      "host": ["{{base_url}}"],
+                      "path": ["teachers", "3", "profile"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"user_id\": 3,\"education\": \"本科\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 3,\"subjects\": [\"math\", \"english\"],\"certificate_urls\": [\"https://example.com/cert.jpg\"],\"introduction\": \"数学专业教师，3年教学经验...\",\"verification_status\": \"approved\",\"hourly_rate\": 200.0,\"location\": \"北京市\",\"created_at\": \"2023-07-10T11:00:30+08:00\",\"updated_at\": \"2023-07-10T11:30:30+08:00\"}},\"errors\": null,\"timestamp\": \"2023-07-10T11:15:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "更新教师信息",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"education\": \"硕士\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 5,\"subjects\": [\"math\", \"physics\"],\"introduction\": \"数学专业教师，5年教学经验...\",\"hourly_rate\": 250.0,\"location\": \"北京市\"}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/teachers/3/profile",
+                  "host": ["{{base_url}}"],
+                  "path": ["teachers", "3", "profile"]
+                },
+                "description": "更新教师信息"
+              },
+              "response": [
+                {
+                  "name": "更新成功",
+                  "originalRequest": {
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\"education\": \"硕士\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 5,\"subjects\": [\"math\", \"physics\"],\"introduction\": \"数学专业教师，5年教学经验...\",\"hourly_rate\": 250.0,\"location\": \"北京市\"}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/teachers/3/profile",
+                      "host": ["{{base_url}}"],
+                      "path": ["teachers", "3", "profile"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"user_id\": 3,\"education\": \"硕士\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 5,\"subjects\": [\"math\", \"physics\"],\"introduction\": \"数学专业教师，5年教学经验...\",\"hourly_rate\": 250.0,\"location\": \"北京市\",\"updated_at\": \"2023-07-10T11:30:30+08:00\"}},\"errors\": null,\"timestamp\": \"2023-07-10T11:30:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "获取教师列表",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/teachers?page=1&pageSize=10&subject=math",
+                  "host": ["{{base_url}}"],
+                  "path": ["teachers"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "10"
+                    },
+                    {
+                      "key": "subject",
+                      "value": "math"
+                    }
+                  ]
+                },
+                "description": "获取教师列表"
+              },
+              "response": [
+                {
+                  "name": "获取成功",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/teachers?page=1&pageSize=10&subject=math",
+                      "host": ["{{base_url}}"],
+                      "path": ["teachers"],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "pageSize",
+                          "value": "10"
+                        },
+                        {
+                          "key": "subject",
+                          "value": "math"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"list\": [{\"id\": 1,\"user_id\": 3,\"name\": \"李老师\",\"subjects\": [\"math\", \"english\"],\"hourly_rate\": 200.0,\"location\": \"北京市\",\"verification_status\": \"approved\"},{\"id\": 2,\"user_id\": 4,\"name\": \"王老师\",\"subjects\": [\"math\", \"physics\"],\"hourly_rate\": 220.0,\"location\": \"上海市\",\"verification_status\": \"approved\"}],\"total\": 2,\"page\": 1,\"size\": 10}},\"errors\": null,\"timestamp\": \"2023-07-10T11:45:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "更新教师认证状态",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"status\": \"approved\",\"reject_reason\": \"\"}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/teachers/3/verification",
+                  "host": ["{{base_url}}"],
+                  "path": ["teachers", "3", "verification"]
+                },
+                "description": "更新教师认证状态（管理员权限）"
+              },
+              "response": [
+                {
+                  "name": "更新成功",
+                  "originalRequest": {
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\"status\": \"approved\",\"reject_reason\": \"\"}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/teachers/3/verification",
+                      "host": ["{{base_url}}"],
+                      "path": ["teachers", "3", "verification"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": null,\"errors\": null,\"timestamp\": \"2023-07-10T12:00:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "通过ID获取教师信息",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/teachers/1",
+                  "host": ["{{base_url}}"],
+                  "path": ["teachers", "1"]
+                },
+                "description": "通过教师ID获取教师信息"
+              },
+              "response": [
+                {
+                  "name": "获取成功",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/teachers/1",
+                      "host": ["{{base_url}}"],
+                      "path": ["teachers", "1"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"user_id\": 3,\"education\": \"本科\",\"major\": \"数学\",\"university\": \"北京大学\",\"experience_years\": 3,\"subjects\": [\"math\", \"english\"],\"introduction\": \"数学专业教师，3年教学经验...\",\"verification_status\": \"approved\",\"hourly_rate\": 200.0,\"location\": \"北京市\"}},\"errors\": null,\"timestamp\": \"2023-07-10T12:15:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "学生管理",
+          "item": [
+            {
+              "name": "获取学生详情",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/students/1/profile",
+                  "host": ["{{base_url}}"],
+                  "path": ["students", "1", "profile"]
+                },
+                "description": "获取学生详细信息"
+              },
+              "response": [
+                {
+                  "name": "获取成功",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/students/1/profile",
+                      "host": ["{{base_url}}"],
+                      "path": ["students", "1", "profile"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"user_id\": 1,\"name\": \"张三\",\"age\": 16,\"grade\": \"高一\",\"school\": \"北京四中\",\"learning_subjects\": [\"math\", \"english\"],\"avatar_url\": \"https://example.com/avatar.jpg\",\"learning_goals\": \"提高数学和英语成绩...\",\"created_at\": \"2023-07-10T14:00:30+08:00\"}  },\"errors\": null,\"timestamp\": \"2023-07-10T14:00:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "更新学生信息",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"name\": \"张三\",\"age\": 16,\"grade\": \"高一\",\"school\": \"北京四中\",\"learning_subjects\": [\"math\", \"english\", \"physics\"],\"avatar_url\": \"https://example.com/new-avatar.jpg\",\"learning_goals\": \"提高数学、英语和物理成绩...\"}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/students/1/profile",
+                  "host": ["{{base_url}}"],
+                  "path": ["students", "1", "profile"]
+                },
+                "description": "更新学生信息"
+              },
+              "response": [
+                {
+                  "name": "更新成功",
+                  "originalRequest": {
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\"name\": \"张三\",\"age\": 16,\"grade\": \"高一\",\"school\": \"北京四中\",\"learning_subjects\": [\"math\", \"english\", \"physics\"],\"avatar_url\": \"https://example.com/new-avatar.jpg\",\"learning_goals\": \"提高数学、英语和物理成绩...\"}"
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/students/1/profile",
+                      "host": ["{{base_url}}"],
+                      "path": ["students", "1", "profile"]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"id\": 1,\"user_id\": 1,\"name\": \"张三\",\"age\": 16,\"grade\": \"高一\",\"school\": \"北京四中\",\"learning_subjects\": [\"math\", \"english\", \"physics\"],\"avatar_url\": \"https://example.com/new-avatar.jpg\",\"learning_goals\": \"提高数学、英语和物理成绩...\",\"updated_at\": \"2023-07-10T14:30:30+08:00\"}},\"errors\": null,\"timestamp\": \"2023-07-10T14:30:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "获取学生列表",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/students?page=1&pageSize=10&grade=高一",
+                  "host": ["{{base_url}}"],
+                  "path": ["students"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "10"
+                    },
+                    {
+                      "key": "grade",
+                      "value": "高一"
+                    }
+                  ]
+                },
+                "description": "获取学生列表"
+              },
+              "response": [
+                {
+                  "name": "获取成功",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/students?page=1&pageSize=10&grade=高一",
+                      "host": ["{{base_url}}"],
+                      "path": ["students"],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "pageSize",
+                          "value": "10"
+                        },
+                        {
+                          "key": "grade",
+                          "value": "高一"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "body": "{\"code\": 200,\"message\": \"success\",\"data\": {\"list\": [{\"id\": 1,\"user_id\": 1,\"name\": \"张三\",\"age\": 16,\"grade\": \"高一\",\"school\": \"北京四中\",\"learning_subjects\": [\"math\", \"english\"]},{\"id\": 2,\"user_id\": 2,\"name\": \"李四\",\"age\": 16,\"grade\": \"高一\",\"school\": \"上海中学\",\"learning_subjects\": [\"math\", \"physics\"]}],\"total\": 2,\"page\": 1,\"size\": 10}},\"errors\": null,\"timestamp\": \"2023-07-10T15:00:30+08:00\"}",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

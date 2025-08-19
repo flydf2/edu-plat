@@ -1,0 +1,336 @@
+{
+  "info": {
+    "_postman_id": "8f9d7e6c-5b4a-4321-9876-123456789abc",
+    "name": "Comment Service API",
+    "description": "评论服务API集合，包含评论和评分相关的API接口。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "item": [
+    {
+      "name": "健康检查",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "成功响应",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/health",
+                  "host": ["{{base_url}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": \"UP\",\n  \"message\": \"Comment service is running normally\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v1/comments/health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/comments/health",
+              "host": ["{{base_url}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "成功响应",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/comments/health",
+                  "host": ["{{base_url}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": \"UP\",\n  \"message\": \"Comment service is running normally\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "评论管理",
+      "item": [
+        {
+          "name": "POST /comments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"course_id\": 1,\n  \"content\": \"这门课非常好！\",\n  \"rating\": 4.5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/comments",
+              "host": ["{{base_url}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "创建成功",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"course_id\": 1,\n  \"content\": \"这门课非常好！\",\n  \"rating\": 4.5\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/comments",
+                  "host": ["{{base_url}}"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"code\": 201,\n  \"message\": \"success\",\n  \"data\": {\n    \"id\": 1,\n    \"course_id\": 1,\n    \"user_id\": 123,\n    \"content\": \"这门课非常好！\",\n    \"rating\": 4.5,\n    \"created_at\": \"2023-11-15T10:30:00Z\",\n    \"updated_at\": \"2023-11-15T10:30:00Z\",\n    \"deleted_at\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /comments/course/{course_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/comments/course/1?page=1&pageSize=10",
+              "host": ["{{base_url}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "成功响应",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/comments/course/1?page=1&pageSize=10",
+                  "host": ["{{base_url}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 200,\n  \"message\": \"success\",\n  \"data\": {\n    \"list\": [\n      {\n        \"id\": 1,\n        \"course_id\": 1,\n        \"user_id\": 123,\n        \"content\": \"这门课非常好！\",\n        \"rating\": 4.5,\n        \"created_at\": \"2023-11-15T10:30:00Z\",\n        \"updated_at\": \"2023-11-15T10:30:00Z\",\n        \"deleted_at\": null\n      }\n    ],\n    \"total\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /comments/user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/comments/user?page=1&pageSize=10",
+              "host": ["{{base_url}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "成功响应",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/comments/user?page=1&pageSize=10",
+                  "host": ["{{base_url}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 200,\n  \"message\": \"success\",\n  \"data\": {\n    \"list\": [\n      {\n        \"id\": 1,\n        \"course_id\": 1,\n        \"user_id\": 123,\n        \"content\": \"这门课非常好！\",\n        \"rating\": 4.5,\n        \"created_at\": \"2023-11-15T10:30:00Z\",\n        \"updated_at\": \"2023-11-15T10:30:00Z\",\n        \"deleted_at\": null\n      }\n    ],\n    \"total\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "PUT /comments/{id}",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"更新后的评论内容\",\n  \"rating\": 5.0\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/comments/1",
+              "host": ["{{base_url}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "更新成功",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"content\": \"更新后的评论内容\",\n  \"rating\": 5.0\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/comments/1",
+                  "host": ["{{base_url}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 200,\n  \"message\": \"success\",\n  \"data\": {\n    \"id\": 1,\n    \"course_id\": 1,\n    \"user_id\": 123,\n    \"content\": \"更新后的评论内容\",\n    \"rating\": 5.0,\n    \"created_at\": \"2023-11-15T10:30:00Z\",\n    \"updated_at\": \"2023-11-15T11:00:00Z\",\n    \"deleted_at\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "DELETE /comments/{id}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/comments/1",
+              "host": ["{{base_url}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "删除成功",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/comments/1",
+                  "host": ["{{base_url}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 200,\n  \"message\": \"success\",\n  \"data\": {\n    \"message\": \"Comment deleted successfully\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "评分管理",
+      "item": [
+        {
+          "name": "GET /comments/rating/{course_id}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/comments/rating/1",
+              "host": ["{{base_url}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "成功响应",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/comments/rating/1",
+                  "host": ["{{base_url}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 200,\n  \"message\": \"success\",\n  \"data\": {\n    \"id\": 1,\n    \"course_id\": 1,\n    \"average\": 4.7,\n    \"count\": 100,\n    \"five_star\": 60,\n    \"four_star\": 30,\n    \"three_star\": 10,\n    \"two_star\": 0,\n    \"one_star\": 0,\n    \"updated_at\": \"2023-11-15T10:30:00Z\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8085",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

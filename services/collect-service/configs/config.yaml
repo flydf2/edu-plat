@@ -1,0 +1,31 @@
+server:
+  mode: debug
+  http_port: 8091
+  port: 8091
+  domain: http://localhost:8091
+
+database:
+  mysql:
+    host: localhost
+    port: 3306
+    username: root
+    password: 12345678
+    database: collect_service
+    charset: utf8mb4
+    max_idle_conns: 10
+    max_open_conns: 100
+
+redis:
+  host: localhost
+  port: 6379
+  password: 
+  db: 2
+  pool_size: 10
+
+jwt:
+  secret: your-secret-key
+  expires_in: 24h
+
+log:
+  level: info
+  output: stdout

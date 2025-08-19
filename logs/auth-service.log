@@ -1,0 +1,18 @@
+[GIN-debug] [WARNING] Creating an Engine instance with the Logger and Recovery middleware already attached.
+
+[GIN-debug] [WARNING] Running in "debug" mode. Switch to "release" mode in production.
+ - using env:	export GIN_MODE=release
+ - using code:	gin.SetMode(gin.ReleaseMode)
+
+[GIN-debug] GET    /health                   --> main.main.func1 (6 handlers)
+[GIN-debug] POST   /api/v1/auth/login        --> github.com/edt-platform/service-edt-plat/services/auth-service/internal/handler.(*AuthHandler).Login-fm (6 handlers)
+[GIN-debug] POST   /api/v1/auth/refresh      --> github.com/edt-platform/service-edt-plat/services/auth-service/internal/handler.(*AuthHandler).RefreshToken-fm (6 handlers)
+[GIN-debug] POST   /api/v1/auth/logout       --> github.com/edt-platform/service-edt-plat/services/auth-service/internal/handler.(*AuthHandler).Logout-fm (6 handlers)
+[GIN-debug] GET    /api/v1/auth/captcha      --> github.com/edt-platform/service-edt-plat/services/auth-service/internal/handler.(*AuthHandler).GenerateCaptcha-fm (6 handlers)
+[GIN-debug] POST   /api/v1/auth/verify-captcha --> github.com/edt-platform/service-edt-plat/services/auth-service/internal/handler.(*AuthHandler).VerifyCaptcha-fm (6 handlers)
+[GIN-debug] GET    /api/v1/auth/validate     --> github.com/edt-platform/service-edt-plat/services/auth-service/internal/handler.(*AuthHandler).ValidateToken-fm (7 handlers)
+{"level":"info","timestamp":"2025-08-16T20:28:08.294+0800","caller":"logger/logger.go:91","msg":"Starting HTTP server","port":"8082"}
+{"level":"info","timestamp":"2025-08-16T20:29:05.557+0800","caller":"logger/logger.go:91","msg":"Request processed","method":"GET","path":"/health","status":200,"duration":0.000055869,"client_ip":"::1"}
+[GIN] 2025/08/16 - 20:29:05 | 200 |     135.005µs |             ::1 | GET      "/health"
+{"level":"info","timestamp":"2025-08-16T20:33:51.649+0800","caller":"logger/logger.go:91","msg":"Shutting down server..."}
+{"level":"info","timestamp":"2025-08-16T20:33:51.649+0800","caller":"logger/logger.go:91","msg":"Server exiting"}
