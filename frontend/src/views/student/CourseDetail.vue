@@ -248,55 +248,6 @@
       </div>
     </div>
   </div>
-
-  <!-- 样式 -->
-  <style scoped>
-  .course-detail-page {
-    padding: 20px 0;
-    background-color: #f5f7fa;
-  }
-
-  .container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 20px;
-  }
-
-  .back-button {
-    margin-bottom: 20px;
-  }
-
-  .course-tabs {
-    margin: 20px 0;
-  }
-
-  .course-content {
-    background-color: #fff;
-    border-radius: 8px;
-    box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.08);
-    padding: 20px;
-    margin-bottom: 30px;
-  }
-
-  .introduction-content h3,
-  .syllabus-content h3,
-  .teacher-content h3,
-  .reviews-content h3 {
-    color: #333;
-    font-size: 18px;
-    margin-bottom: 15px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #eee;
-  }
-
-  .course-description,
-  .course-benefits,
-  .course-target,
-  .course-materials {
-    margin-bottom: 25px;
-  }
-
-  .course-benefits ul,
   .course-target ul {
     padding-left: 20px;
   }
@@ -1314,10 +1265,3 @@ onErrorCaptured((error, instance, info) => {
     width: 95%;
   }
 }
-
-@media (max-width: 768px) {
-  .container {
-    padding: 15px;
-  }
-}
-</style>
