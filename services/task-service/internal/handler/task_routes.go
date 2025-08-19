@@ -26,6 +26,9 @@ func (h *TaskHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *mi
 			tasks.POST("/:id/status", h.UpdateTaskStatus)
 			tasks.GET("/my", h.GetMyTasks)
 			tasks.POST("/batch", h.BatchUpdateTaskStatus)
+
+			// 检查接单资格
+			tasks.GET("/:id/eligibility", h.CheckEligibility)
 		}
 	}
 }

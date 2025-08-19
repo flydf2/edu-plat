@@ -521,7 +521,7 @@ const fetchPopularTasks = async () => {
 // 获取统计数据
 const fetchTaskStats = async () => {
   try {
-    const response = await taskServiceAPI.getTaskStats();
+    const response = await taskServiceAPI.getTaskListtats();
     totalTasks.value = response.data?.total_tasks || 0;
     activeTasks.value = response.data?.active_tasks || 0;
     // 这里假设真实API可能不直接提供今日新增数据，我们使用一个估计值

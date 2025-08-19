@@ -571,6 +571,49 @@ func (h *TaskHandler) BatchUpdateTaskStatus(c *gin.Context) {
 	})
 }
 
+// CheckEligibility 检查用户是否有资格接任务
+func (h *TaskHandler) CheckEligibility(c *gin.Context) {
+	// 获取用户ID
+	userID := getUserIDFromContext(c)
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    401,
+			"message": "未授权",
+		})
+		return
+	}
+
+	// 从URL路径参数中获取任务ID
+	taskIDStr := c.Param("id")
+	taskID, err := strconv.ParseUint(taskIDStr, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "无效的任务ID",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	// 调用服务层方法检查资格
+	result, err := h.taskService.CheckEligibility(c.Request.Context(), uint(taskID), userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "检查资格失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	// 返回成功响应
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "检查成功",
+		"data":    result,
+	})
+}
+
 // getUserIDFromContext 从上下文中获取用户ID
 func getUserIDFromContext(c *gin.Context) uint {
 	userID, exists := utils.GetUserIDFromContext(c)

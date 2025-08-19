@@ -24,6 +24,7 @@ type TaskService interface {
 	GetRecommendations(ctx context.Context, userID uint, limit int) ([]dto.TaskResponse, error)
 	GetPopularTasks(ctx context.Context, limit int) ([]dto.TaskResponse, error)
 	BatchUpdateTaskStatus(ctx context.Context, req *dto.BatchTaskActionRequest, userID uint) error
+	CheckEligibility(ctx context.Context, taskID uint, userID uint) (*dto.EligibilityResult, error)
 }
 
 // taskService 任务服务实现
@@ -450,11 +451,42 @@ func joinStringArray(arr []string) string {
 	}
 	return result
 }
-
+// splitStringArray 分割字符串数组
 func splitStringArray(str string) []string {
 	if str == "" {
 		return []string{}
 	}
 	// 简单实现，实际应该使用JSON解析
 	return []string{str}
+}
+
+// CheckEligibility 检查用户是否有资格接任务
+func (s *taskService) CheckEligibility(ctx context.Context, taskID uint, userID uint) (*dto.EligibilityResult, error) {
+	// 1. 获取任务信息
+	task, err := s.taskRepo.GetByID(ctx, taskID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get task: %w", err)
+	}
+
+	// 2. 基本检查：确保任务状态为active
+	if task.Status != "active" {
+		return &dto.EligibilityResult{
+			IsEligible: false,
+			Reasons:    []string{"任务当前不可接单"},
+		},
+		nil
+	}
+
+	// 3. 这里简化实现，假设用户总是有资格接单
+	// 在实际应用中，应该根据任务要求和用户信息进行详细的资格检查
+	// 例如：检查用户是否符合科目、年级、地区等要求
+
+	// 4. 返回资格检查结果
+	return &dto.EligibilityResult{
+		IsEligible:  true,
+		Reasons:     []string{},
+		Score:       90.0, // 示例匹配度评分
+		MissingInfo: map[string]string{},
+	},
+	nil
 }

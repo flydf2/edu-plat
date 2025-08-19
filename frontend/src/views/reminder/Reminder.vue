@@ -175,7 +175,7 @@ import 'element-plus/es/components/message/style/css';
 import 'element-plus/es/components/notification/style/css';
 
 // 导入FullCalendar v5 CSS文件 - 修复CSS路径
-import '@fullcalendar/core/main.css';
+import '@fullcalendar/common/main.css';
 import '@fullcalendar/daygrid/main.css';
 import '@fullcalendar/timegrid/main.css';
 // 状态变量

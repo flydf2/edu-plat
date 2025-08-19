@@ -286,9 +286,9 @@ const fetchTasks = async (page: number = 1, size: number = 10, refresh: boolean 
     let response;
     if (taskAPIWrapper.getMyTasks) {
       response = await taskAPIWrapper.getMyTasks(params)
-    } else if (taskAPIWrapper.getTasks) {
+    } else if (taskAPIWrapper.getTaskList) {
       // 适配模拟API的接口
-      response = await taskAPIWrapper.getTasks(params)
+      response = await taskAPIWrapper.getTaskList(params)
     }
     
     if (response && response.data) {

@@ -201,7 +201,7 @@ export const taskAPI = {
   },
 
   // 获取任务统计
-  getTaskStats: () => {
+  getTaskListtats: () => {
     return request<TaskStats>({
       url: '/api/v1/tasks/stats',
       method: 'get'

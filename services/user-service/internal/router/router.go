@@ -71,6 +71,7 @@ func InitRouter(cfg *config.Config, userService service.UserService, teacherServ
 		auth.POST("/teachers/certification", teacherHandler.Certification)
 		auth.PUT("/teachers/:id/profile", teacherHandler.UpdateTeacherProfile)
 		auth.PUT("/teachers/:id/verification", teacherHandler.UpdateTeacherVerificationStatus)
+		auth.GET("/teachers/certifications/pending", teacherHandler.GetPendingTeacherCertifications)
 
 		// 学生相关路由
 		auth.GET("/students/:id/profile", studentHandler.GetStudentProfile)

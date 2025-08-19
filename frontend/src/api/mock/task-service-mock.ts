@@ -561,7 +561,7 @@ export const taskServiceMockAPI = {
   },
 
   // 获取任务统计
-  getTaskStats: async (): Promise<TaskStatsResponse> => {
+  getTaskListtats: async (): Promise<TaskStatsResponse> => {
     await delay(300)
     return mockTaskStats
   },

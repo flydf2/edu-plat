@@ -379,7 +379,7 @@ export const mockTaskStats: TaskStats = {
 // 模拟API函数
 export const taskMarketAPI = {
   // 获取任务列表
-  getTasks: (params: {
+  getTaskList: (params: {
     page: number;
     pageSize: number;
     keyword?: string;
@@ -467,7 +467,7 @@ export const taskMarketAPI = {
   },
 
   // 获取任务统计
-  getTaskStats: () => {
+  getTaskListtats: () => {
     return new Promise((resolve) => {
       setTimeout(() => {
         resolve({

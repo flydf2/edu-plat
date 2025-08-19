@@ -100,6 +100,14 @@ type TaskResponse struct {
 	User              *UserResponse `json:"user,omitempty"`
 }
 
+// EligibilityResult 接单资格检查结果
+type EligibilityResult struct {
+	IsEligible  bool              `json:"is_eligible"`              // 是否有资格接单
+	Reasons     []string          `json:"reasons"`                  // 不满足资格的原因列表
+	MissingInfo map[string]string `json:"missing_info,omitempty"`   // 缺少的信息字段
+	Score       float64           `json:"score,omitempty"`          // 匹配度评分
+}
+
 // TaskListResponse 任务列表响应
 type TaskListResponse struct {
 	List     []TaskResponse `json:"list"`

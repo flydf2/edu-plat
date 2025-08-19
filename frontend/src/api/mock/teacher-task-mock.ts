@@ -117,7 +117,7 @@ export const mockTaskStats = {
 // 模拟API函数
 export const teacherTaskAPI = {
   // 获取任务列表
-  getTasks: (params: {
+  getTaskList: (params: {
     page: number;
     pageSize: number;
     keyword?: string;

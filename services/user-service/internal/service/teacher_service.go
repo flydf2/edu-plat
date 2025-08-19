@@ -23,6 +23,8 @@ type TeacherService interface {
 	ListTeachers(ctx context.Context, page, pageSize int, subjects []string, location string, minRating, maxHourlyRate float64) ([]*model.TeacherProfile, int64, error)
 	// 更新教师认证状态
 	UpdateTeacherVerificationStatus(ctx context.Context, userID int64, status string) error
+	// 获取待审核教师认证申请列表
+	GetPendingTeacherCertifications(ctx context.Context, page, pageSize int, query string) ([]*model.TeacherProfile, int64, error)
 }
 
 // teacherService 实现TeacherService接口
@@ -323,4 +325,21 @@ func (s *teacherService) UpdateTeacherVerificationStatus(ctx context.Context, us
 
 	// 更新认证状态
 	return s.teacherRepo.UpdateVerificationStatus(ctx, userID, status)
+}
+
+// GetPendingTeacherCertifications 获取待审核教师认证申请列表
+func (s *teacherService) GetPendingTeacherCertifications(ctx context.Context, page, pageSize int, query string) ([]*model.TeacherProfile, int64, error) {
+	// 参数校验
+	if page <= 0 {
+		page = 1
+	}
+	if pageSize <= 0 {
+		pageSize = 10
+	}
+	if pageSize > 100 {
+		pageSize = 100 // 限制最大页大小
+	}
+
+	// 调用仓库方法获取待审核列表
+	return s.teacherRepo.ListPendingCertifications(ctx, page, pageSize, query)
 }
