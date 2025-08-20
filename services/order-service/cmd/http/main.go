@@ -76,6 +76,16 @@ func main() {
 		router.Use(tracingMiddleware.Trace())
 	}
 
+	// 健康检查端点
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":    "ok",
+			"timestamp": time.Now().Format(time.RFC3339),
+			"version":   "1.0.0",
+			"service":   "order-service",
+		})
+	})
+
 	// 公开路由
 	public := router.Group("/api/v1/orders")
 	{

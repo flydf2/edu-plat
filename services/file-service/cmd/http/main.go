@@ -77,6 +77,16 @@ func main() {
 		router.Use(tracingMiddleware.Trace())
 	}
 
+	// 健康检查端点
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":    "ok",
+			"timestamp": time.Now().Format(time.RFC3339),
+			"version":   "1.0.0",
+			"service":   "file-service",
+		})
+	})
+
 	// 添加文件存储配置到上下文
 	router.Use(func(c *gin.Context) {
 		c.Set("maxFileSize", conf.FileStorage.MaxFileSize)

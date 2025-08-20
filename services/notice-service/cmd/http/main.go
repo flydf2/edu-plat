@@ -75,6 +75,16 @@ func main() {
 		router.Use(tracingMiddleware.Trace())
 	}
 
+	// 健康检查端点
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":    "ok",
+			"timestamp": time.Now().Format(time.RFC3339),
+			"version":   "1.0.0",
+			"service":   "notice-service",
+		})
+	})
+
 	// JWT认证中间件
 	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
 
