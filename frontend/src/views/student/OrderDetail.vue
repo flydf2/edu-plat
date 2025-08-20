@@ -277,11 +277,11 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElRate, ElTag, ElPagination, ElMessageBox, ElEmpty } from 'element-plus'
+import { ElMessage, ElRate, ElTag, ElMessageBox, ElEmpty } from 'element-plus'
 import { orderAPI } from '@/api/order'
 import { applicationAPI } from '@/api/application'
-import { format } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
+// import { format } from 'date-fns'
+// import { zhCN } from 'date-fns/locale'
 
 const route = useRoute()
 const router = useRouter()
@@ -313,7 +313,7 @@ const applicationPageSize = ref(10)
 const applicationList = ref<any[]>([])
 const applicationTotal = ref(0)
 const scheduleList = ref<any[]>([])
-const reviewForm = ref({ rating: 5, comment: '' })
+// const reviewForm = ref({ rating: 5, comment: '' })
 const loading = ref(false)
 const applications = ref<any[]>([])
 const matchedTeacher = ref<any>({
@@ -452,24 +452,24 @@ const formatClassStatus = (status: string) => {
 }
 
 // 获取状态标签类型
-const getStatusTagType = (status: string) => {
-  const typeMap: Record<string, string> = {
+const getStatusTagType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
+  const typeMap: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
     'pending': 'info',
     'in_progress': 'primary',
     'completed': 'success',
     'cancelled': 'danger'
   }
-  return typeMap[status] || 'default'
+  return typeMap[status] || 'info'
 }
 
 // 获取课程状态标签类型
-const getClassStatusTagType = (status: string) => {
-  const typeMap: Record<string, string> = {
+const getClassStatusTagType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
+  const typeMap: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
     'upcoming': 'primary',
     'completed': 'success',
     'cancelled': 'danger'
   }
-  return typeMap[status] || 'default'
+  return typeMap[status] || 'info'
 }
 
 // 获取状态描述

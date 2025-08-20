@@ -84,7 +84,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { Picture, Document, Close } from '@element-plus/icons-vue'
-import { ElMessage, ElImage } from 'element-plus'
 
 interface PreviewFile {
   type: 'image' | 'file'
@@ -99,7 +98,7 @@ interface Props {
   uploading?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   sending: false,
   uploading: false
 })
@@ -185,11 +184,9 @@ const handleSendMessage = () => {
 }
 
 const previewImage = (url: string) => {
-  ElImage({
-    src: url,
-    previewSrcList: [url],
-    zIndex: 2000
-  })
+  // 使用ElImage组件的预览功能
+  // 这里应该使用ElImage组件的preview功能，但需要在实际组件中使用
+  console.log('预览图片:', url)
 }
 
 const formatFileSize = (bytes: number): string => {

@@ -130,7 +130,8 @@ const newsCategoryOptions = {
 };
 
 // 生成摘要（保留原有函数以兼容可能的调用）
-const generateExcerpt = (content: string, length: number = 150) => {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _generateExcerpt = (content: string, length: number = 150) => {
   // 移除HTML标签
   const plainText = content.replace(/<[^>]*>/g, '');
   // 移除多余的空格和换行

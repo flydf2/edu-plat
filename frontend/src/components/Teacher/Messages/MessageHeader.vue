@@ -25,7 +25,7 @@ defineEmits<{
   'clear-chat': []
 }>()
 
-const getChatAvatar = (chat: Chat) => {
+const getChatAvatar = (_chat: Chat) => {
   return 'https://picsum.photos/48/48'
 }
 </script>

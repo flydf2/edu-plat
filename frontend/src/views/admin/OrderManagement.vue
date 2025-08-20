@@ -68,6 +68,7 @@ import { orderAPI, OrderStatus } from '@/api/order'
 const orderStatuses = [
   OrderStatus.PENDING,
   OrderStatus.PAID,
+  OrderStatus.UNPAID,
   OrderStatus.CANCELLED,
   OrderStatus.CONFIRMED,
   OrderStatus.COMPLETED,
@@ -79,6 +80,7 @@ const orderStatuses = [
 const statusMap = {
   [OrderStatus.PENDING]: '待支付',
   [OrderStatus.PAID]: '已支付',
+  [OrderStatus.UNPAID]: '未支付',
   [OrderStatus.CANCELLED]: '已取消',
   [OrderStatus.CONFIRMED]: '已确认',
   [OrderStatus.COMPLETED]: '已完成',
@@ -90,6 +92,7 @@ const statusMap = {
 const statusTagType = {
   [OrderStatus.PENDING]: 'warning',
   [OrderStatus.PAID]: 'primary',
+  [OrderStatus.UNPAID]: 'info',
   [OrderStatus.CANCELLED]: 'default',
   [OrderStatus.CONFIRMED]: 'success',
   [OrderStatus.COMPLETED]: 'info',
@@ -113,7 +116,7 @@ const formatPrice = ({ total_amount }: Order) => {
 
 // 判断是否可以取消订单
 const canCancel = (status: string) => {
-  return status === OrderStatus.PENDING || status === OrderStatus.PAID
+  return status === OrderStatus.PENDING || status === OrderStatus.UNPAID
 }
 
 // 判断是否可以确认订单
@@ -204,12 +207,6 @@ const handleSizeChange = (size: number) => {
 // 处理当前页变化
 const handleCurrentChange = (current: number) => {
   currentPage.value = current
-  getOrderList()
-}
-
-// 监听状态筛选变化
-const handleStatusFilterChange = () => {
-  currentPage.value = 1
   getOrderList()
 }
 

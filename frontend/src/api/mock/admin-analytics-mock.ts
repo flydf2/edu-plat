@@ -183,7 +183,7 @@ const mockTeacherActivity: TeacherActivityRank[] = [
 // 模拟API服务
 export const adminAnalyticsMockAPI = {
   // 获取数据分析数据
-  getAnalyticsData: async (params: { timeRange?: string } = {}): Promise<AnalyticsResponse> => {
+  getAnalyticsData: async (_params: { timeRange?: string } = {}): Promise<AnalyticsResponse> => {
     await delay(800); // 模拟网络延迟
     
     return {
@@ -203,13 +203,13 @@ export const adminAnalyticsMockAPI = {
   },
   
   // 获取平台活跃度数据
-  getActivityData: async (days: number = 30): Promise<ActivityData[]> => {
+  getActivityData: async (_days: number = 30): Promise<ActivityData[]> => {
     await delay(600);
     return generateActivityData();
   },
   
   // 获取收入趋势数据
-  getRevenueTrend: async (months: number = 6): Promise<RevenueTrend[]> => {
+  getRevenueTrend: async (_months: number = 6): Promise<RevenueTrend[]> => {
     await delay(700);
     return generateRevenueTrend();
   },

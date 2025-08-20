@@ -58,7 +58,7 @@ interface EarningsData {
   value: number
 }
 
-const props = defineProps<{
+defineProps<{
   progressData: ProgressData[]
   earningsData: EarningsData[]
 }>()

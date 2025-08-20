@@ -735,7 +735,7 @@ export const taskServiceMockAPI = {
   },
 
   // 联系申请人
-  contactApplicant: async (id: number, data: { message: string }): Promise<void> => {
+  contactApplicant: async (id: number, _data: { message: string }): Promise<void> => {
     await delay(300)
     const application = mockApplications.find(app => app.id === id)
     if (!application) {

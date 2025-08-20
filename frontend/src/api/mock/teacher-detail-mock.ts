@@ -441,13 +441,13 @@ export const teacherDetailAPI = {
    * @returns Promise<{ reviews: Review[], total: number }>
    */
   async getTeacherReviews(
-    teacherId: number,
+    _teacherId: number,
     page: number = 1,
     pageSize: number = 10
   ): Promise<{ reviews: Review[], total: number }> {
     return new Promise((resolve) => {
       setTimeout(() => {
-        const reviews = mockReviews.filter(r => r.teacher_id === teacherId);
+        const reviews = mockReviews.filter(r => r.teacher_id === _teacherId);
         const startIndex = (page - 1) * pageSize;
         const endIndex = startIndex + pageSize;
         const paginatedReviews = reviews.slice(startIndex, endIndex);
@@ -467,13 +467,13 @@ export const teacherDetailAPI = {
    * @returns Promise<SimilarTeacher[]>
    */
   async getSimilarTeachers(
-    teacherId: number,
+    _teacherId: number,
     limit: number = 3
   ): Promise<SimilarTeacher[]> {
     return new Promise((resolve) => {
       setTimeout(() => {
         const similarTeachers = mockSimilarTeachers.filter(
-          t => t.id !== teacherId
+          t => t.id !== _teacherId
         ).slice(0, limit);
         resolve(similarTeachers);
       }, 500);
@@ -486,7 +486,7 @@ export const teacherDetailAPI = {
    * @param isFavorite 是否收藏
    * @returns Promise<boolean>
    */
-  async toggleFavorite(teacherId: number, isFavorite: boolean): Promise<boolean> {
+  async toggleFavorite(_teacherId: number, _isFavorite: boolean): Promise<boolean> {
     return new Promise((resolve) => {
       setTimeout(() => {
         // 模拟收藏操作成功
@@ -502,7 +502,7 @@ export const teacherDetailAPI = {
    * @returns Promise<boolean>
    */
   async submitConsultation(
-    teacherId: number,
+    _teacherId: number,
     consultationData: {
       subject: string;
       content: string;

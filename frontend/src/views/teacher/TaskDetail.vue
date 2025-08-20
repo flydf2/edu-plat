@@ -22,7 +22,7 @@
       <!-- 任务详情内容 -->
       <div v-else>
         <!-- 任务基本信息卡片 -->
-        <el-card class="task-info-card">
+        <el-card v-if="task" class="task-info-card">
           <div class="task-meta">
             <div class="task-title-section">
               <h2>{{ task.title }}</h2>
@@ -59,13 +59,13 @@
         </el-card>
 
         <!-- 任务描述 -->
-        <el-card class="task-description-card">
+        <el-card v-if="task" class="task-description-card">
           <h3>任务描述</h3>
           <div class="description-content" v-html="formatDescription(task.description)"></div>
         </el-card>
 
         <!-- 教学地点 -->
-        <el-card class="task-location-card">
+        <el-card v-if="task" class="task-location-card">
           <h3>教学地点</h3>
           <div class="location-info">
             <div class="info-item">
@@ -84,7 +84,7 @@
         </el-card>
 
         <!-- 任务详情信息 -->
-        <div class="task-details-row">
+        <div v-if="task" class="task-details-row">
           <!-- 教学安排 -->
           <el-card class="task-schedule-card">
             <h3>教学安排</h3>
@@ -144,40 +144,40 @@
           
           <el-table v-loading="applicationsLoading" :data="applications" style="width: 100%">
             <el-table-column prop="applicant.display_name" label="申请人" width="180">
-              <template slot-scope="scope">
+              <template #default="{ row }">
                 <div class="applicant-info">
-                  <img :src="scope.row.applicant.avatar" alt="头像" class="avatar">
-                  <span class="name">{{ scope.row.applicant.display_name }}</span>
+                  <img :src="row.applicant.avatar" alt="头像" class="avatar">
+                  <span class="name">{{ row.applicant.display_name }}</span>
                 </div>
               </template>
             </el-table-column>
             <el-table-column prop="message" label="申请说明">
-              <template slot-scope="scope">
-                <div class="application-message" :title="scope.row.message">{{ truncate(scope.row.message, 50) }}</div>
+              <template #default="{ row }">
+                <div class="application-message" :title="row.message">{{ truncate(row.message, 50) }}</div>
               </template>
             </el-table-column>
             <el-table-column prop="price_offer" label="价格报价" width="120">
-              <template slot-scope="scope">
-                <span v-if="scope.row.price_offer">¥{{ scope.row.price_offer }}/{{ priceUnitMap[task.price.unit] }}</span>
+              <template #default="{ row }">
+                <span v-if="row.price_offer">¥{{ row.price_offer }}/{{ priceUnitMap[task?.price?.unit] }}</span>
                 <span v-else class="no-offer">未报价</span>
               </template>
             </el-table-column>
             <el-table-column prop="status" label="状态" width="100">
-              <template slot-scope="scope">
-                <el-tag :type="getStatusTagType(scope.row.status)">{{ statusMap[scope.row.status] || scope.row.status }}</el-tag>
+              <template #default="{ row }">
+                <el-tag :type="getStatusTagType(row.status)">{{ statusMap[row.status] || row.status }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column prop="created_at" label="申请时间" width="160">
-              <template slot-scope="scope">
-                {{ formatDateTime(scope.row.created_at) }}
+              <template #default="{ row }">
+                {{ formatDateTime(row.created_at) }}
               </template>
             </el-table-column>
             <el-table-column label="操作" width="180" fixed="right">
-              <template slot-scope="scope">
-                <el-button v-if="scope.row.status === 'pending'" @click="acceptApplication(scope.row.id)" type="primary" size="small">接受</el-button>
-                <el-button v-if="scope.row.status === 'pending'" @click="rejectApplication(scope.row.id)" type="danger" size="small">拒绝</el-button>
-                <el-button @click="viewStudentProfile(scope.row.applicant.id)" type="text" size="small">查看资料</el-button>
-                <el-button @click="contactStudent(scope.row.id)" type="text" size="small">联系</el-button>
+              <template #default="{ row }">
+                <el-button v-if="row.status === 'pending'" @click="acceptApplication(row.id)" type="primary" size="small">接受</el-button>
+                <el-button v-if="row.status === 'pending'" @click="rejectApplication(row.id)" type="danger" size="small">拒绝</el-button>
+                <el-button @click="viewStudentProfile(row.applicant.id)" type="text" size="small">查看资料</el-button>
+                <el-button @click="contactStudent(row.id)" type="text" size="small">联系</el-button>
               </template>
             </el-table-column> 
           </el-table>
@@ -188,33 +188,33 @@
           <h3>面试安排</h3>
           <el-table v-loading="interviewsLoading" :data="interviews" style="width: 100%">
             <el-table-column prop="student.display_name" label="学生" width="180">
-              <template slot-scope="scope">
+              <template #default="{ row }">
                 <div class="student-info">
-                  <img :src="scope.row.student.avatar" alt="头像" class="avatar">
-                  <span class="name">{{ scope.row.student.display_name }}</span>
+                  <img :src="row.student.avatar" alt="头像" class="avatar">
+                  <span class="name">{{ row.student.display_name }}</span>
                 </div>
               </template>
             </el-table-column>
             <el-table-column prop="scheduled_time" label="面试时间" width="180">
-              <template slot-scope="scope">
-                {{ formatDateTime(scope.row.scheduled_time) }}
+              <template #default="{ row }">
+                {{ formatDateTime(row.scheduled_time) }}
               </template>
             </el-table-column>
             <el-table-column prop="duration" label="时长" width="80">
-              <template slot-scope="scope">
-                {{ scope.row.duration }}分钟
+              <template #default="{ row }">
+                {{ row.duration }}分钟
               </template>
             </el-table-column>
             <el-table-column prop="status" label="状态" width="100">
-              <template slot-scope="scope">
-                <el-tag :type="getStatusTagType(scope.row.status)">{{ interviewStatusMap[scope.row.status] || scope.row.status }}</el-tag>
+              <template #default="{ row }">
+                <el-tag :type="getStatusTagType(row.status)">{{ interviewStatusMap[row.status] || row.status }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="180" fixed="right">
-              <template slot-scope="scope">
-                <el-button v-if="scope.row.status === 'scheduled'" @click="startInterview(scope.row.id)" type="primary" size="small">开始面试</el-button>
-                <el-button @click="viewInterviewDetail(scope.row.id)" type="text" size="small">详情</el-button>
-                <el-button v-if="scope.row.status === 'scheduled'" @click="cancelInterview(scope.row.id)" type="danger" size="small">取消</el-button>
+              <template #default="{ row }">
+                <el-button v-if="row.status === 'scheduled'" @click="startInterview(row.id)" type="primary" size="small">开始面试</el-button>
+                <el-button @click="viewInterviewDetail(row.id)" type="text" size="small">详情</el-button>
+                <el-button v-if="row.status === 'scheduled'" @click="cancelInterview(row.id)" type="danger" size="small">取消</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -262,7 +262,7 @@ export default defineComponent({
     const applicationStatusFilter = ref('')
 
     // 映射表
-    const statusMap = {
+    const statusMap: Record<string, string> = {
       active: '进行中',
       paused: '已暂停',
       completed: '已完成',
@@ -272,7 +272,7 @@ export default defineComponent({
       rejected: '已拒绝'
     }
 
-    const subjectMap = {
+    const subjectMap: Record<string, string> = {
       math: '数学',
       chinese: '语文',
       english: '英语',
@@ -284,7 +284,7 @@ export default defineComponent({
       politics: '政治'
     }
 
-    const gradeMap = {
+    const gradeMap: Record<string, string> = {
       grade_one: '一年级',
       grade_two: '二年级',
       grade_three: '三年级',
@@ -299,20 +299,20 @@ export default defineComponent({
       grade_twelve: '高三'
     }
 
-    const frequencyMap = {
+    const frequencyMap: Record<string, string> = {
       weekly: '每周一次',
       twice_weekly: '每周两次',
       three_times_weekly: '每周三次',
       flexible: '灵活安排'
     }
 
-    const priceUnitMap = {
+    const priceUnitMap: Record<string, string> = {
       per_hour: '小时',
       per_session: '课时',
       total: '总计'
     }
 
-    const interviewStatusMap = {
+    const interviewStatusMap: Record<string, string> = {
       scheduled: '已安排',
       in_progress: '进行中',
       completed: '已完成',
@@ -375,7 +375,7 @@ export default defineComponent({
       error.value = ''
       try {
         const response = await taskAPI.getTaskDetail(taskId)
-        task.value = response
+        task.value = response.data
         
         // 获取申请列表
         await loadApplications()

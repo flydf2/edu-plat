@@ -111,7 +111,7 @@
 
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
-import { User, Message, Document, Edit, Phone, Location, Clock, Share } from '@element-plus/icons-vue'
+import { User, Message, Document, Edit, Phone, Location, Clock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
 declare interface ContactFormData {

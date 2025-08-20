@@ -139,11 +139,9 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { messageAPI, MessageType } from '@/api/message'
-
-import type { Message } from '@/api/message'
+import { messageAPI } from '@/api/message'
 
 // 消息统计数据
 const totalMessages = ref(0)
@@ -196,7 +194,6 @@ async function fetchMessageStats() {
     totalMessages.value = totalMessagesRes.data.total || 0
     
     // 模拟今日和本周消息数量（实际项目中应通过API获取）
-    const today = new Date()
     todayMessages.value = Math.floor(Math.random() * 20) + 1
     weekMessages.value = Math.floor(Math.random() * 100) + 20
   } catch (error) {
@@ -209,8 +206,8 @@ async function fetchMessages() {
   try {
     loadingMessages.value = true
     const params = {
-      page: messagePage.current,
-      pageSize: messagePage.size,
+      page: messagePage.value.current,
+      pageSize: messagePage.value.size,
       type: messageType.value || undefined,
       is_read: messageStatus.value === 'read' ? true : messageStatus.value === 'unread' ? false : undefined,
       // 可以在这里添加日期范围和搜索关键词的参数
@@ -354,13 +351,13 @@ function viewMessageDetail(messageId: number) {
 
 // 处理分页大小变化
 function handleSizeChange(size: number) {
-  messagePage.size = size
+  messagePage.value.size = size
   fetchMessages()
 }
 
 // 处理分页当前页变化
 function handleCurrentChange(current: number) {
-  messagePage.current = current
+  messagePage.value.current = current
   fetchMessages()
 }
 

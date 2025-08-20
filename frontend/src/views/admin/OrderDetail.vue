@@ -125,9 +125,9 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { orderAPI } from '@/api/order'
-import type { Order, OrderStatus } from '@/api/order'
+import { OrderStatus } from '@/api/order'
+import type { Order } from '@/api/order'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Document } from '@element-plus/icons-vue'
 
 // 订单数据
 const order = ref<Order | null>(null)

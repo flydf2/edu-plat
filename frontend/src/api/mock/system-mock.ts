@@ -53,11 +53,11 @@ const systemAPIMock = {
   /**
    * 保存站点设置
    */
-  saveSiteSettings: async (data: any): Promise<SaveSettingsResponse> => {
+  saveSiteSettings: async (_data: any): Promise<SaveSettingsResponse> => {
     await delay(300);
     mockSystemSettings.siteSettings = {
       ...mockSystemSettings.siteSettings,
-      ...data
+      ..._data
     };
     return {
       success: true,
@@ -68,11 +68,11 @@ const systemAPIMock = {
   /**
    * 保存安全设置
    */
-  saveSecuritySettings: async (data: any): Promise<SaveSettingsResponse> => {
+  saveSecuritySettings: async (_data: any): Promise<SaveSettingsResponse> => {
     await delay(300);
     mockSystemSettings.securitySettings = {
       ...mockSystemSettings.securitySettings,
-      ...data
+      ..._data
     };
     return {
       success: true,
@@ -83,11 +83,11 @@ const systemAPIMock = {
   /**
    * 保存邮件设置
    */
-  saveEmailSettings: async (data: any): Promise<SaveSettingsResponse> => {
+  saveEmailSettings: async (_data: any): Promise<SaveSettingsResponse> => {
     await delay(300);
     mockSystemSettings.emailSettings = {
       ...mockSystemSettings.emailSettings,
-      ...data
+      ..._data
     };
     return {
       success: true,
@@ -98,7 +98,7 @@ const systemAPIMock = {
   /**
    * 测试邮件连接
    */
-  testEmailConnection: async (data: any): Promise<TestEmailConnectionResponse> => {
+  testEmailConnection: async (_data: any): Promise<TestEmailConnectionResponse> => {
     await delay(1000);
     // 模拟随机成功/失败，实际项目中可以根据特定条件返回不同结果
     const isSuccess = Math.random() > 0.2;
@@ -111,7 +111,7 @@ const systemAPIMock = {
   /**
    * 上传站点Logo
    */
-  uploadLogo: async (file: File): Promise<UploadLogoResponse> => {
+  uploadLogo: async (_file: File): Promise<UploadLogoResponse> => {
     await delay(800);
     // 模拟上传成功，返回随机图片URL
     return {

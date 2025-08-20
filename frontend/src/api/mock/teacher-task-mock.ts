@@ -131,8 +131,8 @@ export const teacherTaskAPI = {
         // 根据关键词筛选
         if (params.keyword) {
           filteredTasks = filteredTasks.filter(task => 
-            task.title.includes(params.keyword) ||
-            task.subject.includes(params.keyword)
+            task.title.includes(params.keyword!) ||
+            task.subject.includes(params.keyword!)
           );
         }
         
@@ -176,7 +176,7 @@ export const teacherTaskAPI = {
   },
 
   // 更新任务状态
-  updateTaskStatus: (taskId: number, status: string, reason?: string) => {
+  updateTaskStatus: (_taskId: number, _status: string, _reason?: string) => {
     return new Promise((resolve) => {
       setTimeout(() => {
         // 模拟更新成功
@@ -189,7 +189,7 @@ export const teacherTaskAPI = {
   },
 
   // 删除任务
-  deleteTask: (taskId: number) => {
+  deleteTask: (_taskId: number) => {
     return new Promise((resolve) => {
       setTimeout(() => {
         resolve({
@@ -201,7 +201,7 @@ export const teacherTaskAPI = {
   },
 
   // 处理报名申请
-  handleApplication: (applicationId: number, action: 'accept' | 'reject', message?: string) => {
+  handleApplication: (_applicationId: number, action: 'accept' | 'reject', _message?: string) => {
     return new Promise((resolve) => {
       setTimeout(() => {
         resolve({

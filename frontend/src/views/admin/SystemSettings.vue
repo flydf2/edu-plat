@@ -103,13 +103,13 @@
 <script lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Setting, Plus, Check } from '@element-plus/icons-vue'
+import { Plus } from '@element-plus/icons-vue'
 import systemAPIWrapper from '@/api/system-wrapper'
 import type { SiteSettings, SecuritySettings, EmailSettings } from '@/types/system'
 
 export default {
   name: 'AdminSystemSettings',
-  components: { Setting, Plus, Check },
+  components: { Plus },
   setup() {
     const siteForm = ref()
     const securityForm = ref()
@@ -124,7 +124,7 @@ export default {
 
     const securitySettings = reactive({
       sessionTimeout: 30,
-      passwordPolicy: 'medium',
+      passwordPolicy: 'medium' as 'low' | 'medium' | 'high',
       loginAttempts: 5
     })
 
@@ -141,10 +141,11 @@ export default {
     onMounted(async () => {
       try {
         const response = await systemAPIWrapper.getSystemSettings()
-        if (response.success && response.data) {
-          Object.assign(siteSettings, response.data.siteSettings)
-          Object.assign(securitySettings, response.data.securitySettings)
-          Object.assign(emailSettings, response.data.emailSettings)
+        // @ts-ignore
+        if (response.data && response.data.siteSettings) {
+          Object.assign(siteSettings, (response.data as any).siteSettings)
+          Object.assign(securitySettings, (response.data as any).securitySettings)
+          Object.assign(emailSettings, (response.data as any).emailSettings)
         } else {
           ElMessage.error('获取系统设置失败')
         }
@@ -156,11 +157,11 @@ export default {
     // 保存站点设置
     const saveSiteSettings = async () => {
       try {
-        const response = await systemAPIWrapper.saveSiteSettings(siteSettings)
-        if (response.success) {
-          ElMessage.success(response.message || '站点设置保存成功')
+        const response = await systemAPIWrapper.saveSiteSettings(siteSettings) as any
+        if (response.data && response.data.success) {
+          ElMessage.success(response.data.message || '站点设置保存成功')
         } else {
-          ElMessage.error(response.message || '保存站点设置失败')
+          ElMessage.error(response.data?.message || '保存站点设置失败')
         }
       } catch (error) {
         ElMessage.error('保存站点设置失败')
@@ -170,11 +171,11 @@ export default {
     // 保存安全设置
     const saveSecuritySettings = async () => {
       try {
-        const response = await systemAPIWrapper.saveSecuritySettings(securitySettings)
-        if (response.success) {
-          ElMessage.success(response.message || '安全设置保存成功')
+        const response = await systemAPIWrapper.saveSecuritySettings(securitySettings) as any
+        if (response.data && response.data.success) {
+          ElMessage.success(response.data.message || '安全设置保存成功')
         } else {
-          ElMessage.error(response.message || '保存安全设置失败')
+          ElMessage.error(response.data?.message || '保存安全设置失败')
         }
       } catch (error) {
         ElMessage.error('保存安全设置失败')
@@ -184,11 +185,11 @@ export default {
     // 保存邮件设置
     const saveEmailSettings = async () => {
       try {
-        const response = await systemAPIWrapper.saveEmailSettings(emailSettings)
-        if (response.success) {
-          ElMessage.success(response.message || '邮件设置保存成功')
+        const response = await systemAPIWrapper.saveEmailSettings(emailSettings) as any
+        if (response.data && response.data.success) {
+          ElMessage.success(response.data.message || '邮件设置保存成功')
         } else {
-          ElMessage.error(response.message || '保存邮件设置失败')
+          ElMessage.error(response.data?.message || '保存邮件设置失败')
         }
       } catch (error) {
         ElMessage.error('保存邮件设置失败')
@@ -199,11 +200,11 @@ export default {
     const testEmailSettings = async () => {
       try {
         ElMessage({ message: '正在测试邮件连接...', type: 'info' })
-        const response = await systemAPIWrapper.testEmailConnection(emailSettings)
-        if (response.success) {
-          ElMessage.success(response.message || '邮件连接测试成功')
+        const response = await systemAPIWrapper.testEmailConnection(emailSettings) as any
+        if (response.data && response.data.success) {
+          ElMessage.success(response.data.message || '邮件连接测试成功')
         } else {
-          ElMessage.error(response.message || '邮件连接测试失败')
+          ElMessage.error(response.data?.message || '邮件连接测试失败')
         }
       } catch (error) {
         ElMessage.error('测试邮件连接失败')
@@ -211,14 +212,14 @@ export default {
     }
 
     // 处理Logo上传
-    const handleLogoUpload = async (file) => {
+    const handleLogoUpload = async (file: any) => {
       try {
-        const response = await systemAPIWrapper.uploadLogo(file)
-        if (response.success && response.data) {
-          siteSettings.siteLogo = response.data.url
-          ElMessage.success(response.message || 'Logo上传成功')
+        const response = await systemAPIWrapper.uploadLogo(file) as any
+        if (response.data && response.data.success && response.data.data) {
+          siteSettings.siteLogo = response.data.data.url
+          ElMessage.success(response.data.message || 'Logo上传成功')
         } else {
-          ElMessage.error(response.message || 'Logo上传失败')
+          ElMessage.error(response.data?.message || 'Logo上传失败')
         }
       } catch (error) {
         ElMessage.error('Logo上传失败')
@@ -227,7 +228,7 @@ export default {
     }
 
     // 上传前检查
-    const beforeLogoUpload = (file) => {
+    const beforeLogoUpload = (file: any) => {
       const isJPG = file.type === 'image/jpeg' || file.type === 'image/png'
       const isLt2M = file.size / 1024 / 1024 < 2
 

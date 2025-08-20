@@ -110,8 +110,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { transactionAPI, TransactionStatus, Period } from '@/api/transaction'
-import { orderAPI, OrderStatus } from '@/api/order'
-import type { Transaction, TransactionStats } from '@/api/transaction'
+import type { Transaction } from '@/api/transaction'
 import * as echarts from 'echarts'
 
 // 支付付款统计数据
@@ -236,8 +235,8 @@ async function fetchTransactions() {
   try {
     loadingTransactions.value = true
     const params = {
-      page: transactionPage.current,
-      pageSize: transactionPage.size,
+      page: transactionPage.value.current,
+      pageSize: transactionPage.value.size,
       status: transactionStatus.value as TransactionStatus | undefined,
       // 可以在这里添加日期范围和搜索关键词的参数
     }
@@ -261,13 +260,13 @@ function viewTransactionDetail(id: number) {
 
 // 处理分页大小变化
 function handleTransactionSizeChange(size: number) {
-  transactionPage.size = size
+  transactionPage.value.size = size
   fetchTransactions()
 }
 
 // 处理分页当前页变化
 function handleTransactionCurrentChange(current: number) {
-  transactionPage.current = current
+  transactionPage.value.current = current
   fetchTransactions()
 }
 

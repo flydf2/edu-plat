@@ -183,12 +183,6 @@ const ratingDistribution = computed(() => {
   return distribution
 })
 
-const pagedReviews = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value
-  const end = start + pageSize.value
-  return props.reviews.slice(start, end)
-})
-
 const handleCurrentChange = (val: number) => {
   currentPage.value = val
 }

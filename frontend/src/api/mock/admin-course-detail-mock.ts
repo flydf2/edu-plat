@@ -432,7 +432,7 @@ export const adminCourseDetailMockAPI = {
   },
 
   // 添加章节（待实现）
-  addChapter: async (courseId: number, data: Record<string, any>) => {
+  addChapter: async (_courseId: number, _data: Record<string, any>) => {
     await delay(800);
     return {
       code: 200,
@@ -441,7 +441,7 @@ export const adminCourseDetailMockAPI = {
   },
 
   // 编辑章节（待实现）
-  updateChapter: async (courseId: number, chapterId: number, data: Record<string, any>) => {
+  updateChapter: async (_courseId: number, _chapterId: number, _data: Record<string, any>) => {
     await delay(800);
     return {
       code: 200,
@@ -450,7 +450,7 @@ export const adminCourseDetailMockAPI = {
   },
 
   // 添加课时（待实现）
-  addLesson: async (chapterId: number, data: Record<string, any>) => {
+  addLesson: async (_chapterId: number, _data: Record<string, any>) => {
     await delay(600);
     return {
       code: 200,
@@ -459,7 +459,7 @@ export const adminCourseDetailMockAPI = {
   },
 
   // 编辑课时（待实现）
-  updateLesson: async (chapterId: number, lessonId: number, data: Record<string, any>) => {
+  updateLesson: async (_chapterId: number, _lessonId: number, _data: Record<string, any>) => {
     await delay(600);
     return {
       code: 200,

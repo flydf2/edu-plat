@@ -426,7 +426,7 @@ export const courseAPI = {
 
   // 获取教师收入
   getTeacherRevenue: (teacherId: number) => {
-    return courseRequest<{ total_revenue: number, monthly_revenue: { [key: string]: number } }>({
+    return courseRequest<TeacherRevenue>({
       url: `/api/v1/courses/teachers/${teacherId}/revenue`,
       method: 'get'
     })
@@ -434,14 +434,7 @@ export const courseAPI = {
 
   // 获取教师待办任务
   getTeacherTasks: (teacherId: number) => {
-    return courseRequest<{
-      id: number,
-      title: string,
-      description: string,
-      type: 'assignment' | 'exam' | 'meeting' | 'other',
-      due_date: string,
-      status: 'pending' | 'completed'
-    }[]>({
+    return courseRequest<TeacherTask[]>({
       url: `/api/v1/teachers/${teacherId}/tasks`,
       method: 'get'
     })
@@ -449,15 +442,7 @@ export const courseAPI = {
 
   // 获取学生近期课程
   getUpcomingClasses: (studentId: number) => {
-    return courseRequest<{
-      id: number,
-      course_id: number,
-      course_name: string,
-      teacher_name: string,
-      start_time: string,
-      end_time: string,
-      date: string
-    }[]>({
+    return courseRequest<UpcomingClass[]>({
       url: `/api/v1/courses/students/${studentId}/upcoming-classes`,
       method: 'get'
     })
@@ -465,12 +450,7 @@ export const courseAPI = {
 
   // 获取学生课程进度
   getCourseProgress: (studentId: number) => {
-    return courseRequest<{
-      course_id: number,
-      course_name: string,
-      teacher_name: string,
-      progress: number
-    }[]>({
+    return courseRequest<CourseProgress[]>({
       url: `/api/v1/courses/students/${studentId}/course-progress`,
       method: 'get'
     })

@@ -20,7 +20,7 @@ document.title = import.meta.env.VITE_APP_TITLE || '家教平台'
 // 路由守卫
 const router = useRouter()
 
-router.beforeEach((to, from, next) => {
+router.beforeEach((to, _from, next) => {
   // 检查是否需要登录
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
   const isLoggedIn = authStore.isAuthenticated

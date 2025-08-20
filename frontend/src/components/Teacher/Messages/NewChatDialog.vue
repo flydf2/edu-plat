@@ -20,13 +20,13 @@
           <el-option
             v-for="student in studentOptions"
             :key="student.id"
-            :label="student.name"
+            :label="student.nickname || student.username"
             :value="student"
           >
             <div class="student-option">
-              <img :src="student.avatar" :alt="student.name" class="option-avatar" />
+              <img :src="student.avatar_url || 'https://picsum.photos/32/32'" :alt="student.nickname || student.username" class="option-avatar" />
               <div>
-                <div>{{ student.name }}</div>
+                <div>{{ student.nickname || student.username }}</div>
                 <div class="option-email">{{ student.email }}</div>
               </div>
             </div>
@@ -87,15 +87,25 @@ const searchStudents = async (query: string) => {
     studentOptions.value = [
       {
         id: 1,
-        name: '张三',
+        username: 'zhangsan',
         email: 'zhangsan@example.com',
-        avatar: 'https://picsum.photos/32/32'
+        nickname: '张三',
+        avatar_url: 'https://picsum.photos/32/32',
+        role: 'student',
+        status: 'active',
+        created_at: '2024-01-01T00:00:00Z',
+        updated_at: '2024-01-01T00:00:00Z'
       },
       {
         id: 2,
-        name: '李四',
+        username: 'lisi',
         email: 'lisi@example.com',
-        avatar: 'https://picsum.photos/32/32'
+        nickname: '李四',
+        avatar_url: 'https://picsum.photos/32/32',
+        role: 'student',
+        status: 'active',
+        created_at: '2024-01-01T00:00:00Z',
+        updated_at: '2024-01-01T00:00:00Z'
       }
     ]
   } catch (error) {

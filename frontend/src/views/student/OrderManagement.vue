@@ -354,6 +354,7 @@ const getTimePart = (dateString: string) => {
     hour: '2-digit',
     minute: '2-digit'
   }).format(date)
+}
 
 const formatSubject = (subject: string) => {
   const subjectMap: Record<string, string> = {

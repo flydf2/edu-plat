@@ -1,5 +1,4 @@
 // 任务模拟数据
-import { ref } from 'vue';
 
 // 模拟任务详情数据
 const mockTask = {
@@ -74,7 +73,7 @@ const mockRelatedTasks = [
 ];
 
 // 获取任务详情的模拟函数
-export const getTaskDetail = (taskId: number) => {
+export const getTaskDetail = (_taskId: number) => {
   // 模拟异步请求
   return new Promise((resolve) => {
     setTimeout(() => {
@@ -95,7 +94,7 @@ export const getRelatedTasks = () => {
 };
 
 // 申请任务的模拟函数
-export const applyForTask = (taskId: number) => {
+export const applyForTask = (_taskId: number) => {
   return new Promise((resolve) => {
     setTimeout(() => {
       resolve({
@@ -107,7 +106,7 @@ export const applyForTask = (taskId: number) => {
 };
 
 // 联系发布者的模拟函数
-export const contactPublisher = (userId: number) => {
+export const contactPublisher = (_userId: number) => {
   return new Promise((resolve) => {
     setTimeout(() => {
       resolve({

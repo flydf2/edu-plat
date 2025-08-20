@@ -287,7 +287,7 @@ const deleteCourse = async (course: Course) => {
       {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
-        type: 'danger' as const
+        type: 'warning'
       }
     )
     

@@ -18,7 +18,7 @@ const props = defineProps({
     }
   },
   chartData: {
-    type: Array,
+    type: Array as () => Array<{ month?: string; revenue?: number; [key: string]: any }>,
     required: true
   }
 })
@@ -85,7 +85,7 @@ const initChart = () => {
       xAxis: [
         {
           type: 'category',
-          data: props.chartData.map(item => item.month),
+          data: props.chartData.map((item: any) => item.month),
           axisTick: {
             alignWithLabel: true
           }
@@ -101,7 +101,7 @@ const initChart = () => {
           name: '收入',
           type: 'bar',
           barWidth: '60%',
-          data: props.chartData.map(item => item.revenue)
+          data: props.chartData.map((item: any) => item.revenue)
         }
       ]
     })

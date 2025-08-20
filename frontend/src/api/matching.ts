@@ -1,5 +1,4 @@
 import request from '@/utils/request'
-import type { AxiosResponse } from 'axios'
 
 // 匹配状态枚举
 export enum MatchingStatus {

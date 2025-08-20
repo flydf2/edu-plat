@@ -19,7 +19,7 @@
 import { defineProps } from 'vue';
 
 // 定义props
-const props = defineProps<{
+defineProps<{
   testimonial: {
     id: number;
     name: string;
