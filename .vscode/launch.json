@@ -6,7 +6,7 @@
     "compounds": [
         {
             "name": "all-service",
-            "configurations": ["news-service","message-service","comment-service","file-service","auth-service", "course-service", "order-service", "payment-service", "user-service", "gateway-service","notice-service","task-service","collect-service","like-service","relation-service","reminder-service"],
+            "configurations": ["trace-service","news-service","message-service","comment-service","file-service","auth-service", "course-service", "order-service", "payment-service", "user-service", "gateway-service","notice-service","task-service","collect-service","like-service","relation-service","reminder-service"],
             "stopAll": true
         }
     ],
