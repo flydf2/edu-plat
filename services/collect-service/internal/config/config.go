@@ -47,17 +47,17 @@ type FileStorageConfig struct {
 
 // Config 总配置
 type Config struct {
-	Database       DatabaseConfig       `yaml:"database" mapstructure:"database"`
-	Server         ServerConfig         `yaml:"server" mapstructure:"server"`
-	Upstream       UpstreamConfig       `yaml:"upstream" mapstructure:"upstream"`
-	LoadBalancer   LoadBalancerConfig   `yaml:"load_balancer" mapstructure:"load_balancer"`
-	RateLimit      RateLimitConfig      `yaml:"rate_limit" mapstructure:"rate_limit"`
-	JWT            JWTConfig            `yaml:"jwt" mapstructure:"jwt"`
-	Redis          RedisConfig          `yaml:"redis" mapstructure:"redis"`
-	Log            LogConfig            `yaml:"log" mapstructure:"log"`
-	CORS           CORSConfig           `yaml:"cors" mapstructure:"cors"`
-	HealthCheck    HealthCheckConfig    `yaml:"health_check" mapstructure:"health_check"`
-	Monitoring     MonitoringConfig     `yaml:"monitoring" mapstructure:"monitoring"`
+	Database     DatabaseConfig     `yaml:"database" mapstructure:"database"`
+	Server       ServerConfig       `yaml:"server" mapstructure:"server"`
+	Upstream     UpstreamConfig     `yaml:"upstream" mapstructure:"upstream"`
+	LoadBalancer LoadBalancerConfig `yaml:"load_balancer" mapstructure:"load_balancer"`
+	RateLimit    RateLimitConfig    `yaml:"rate_limit" mapstructure:"rate_limit"`
+	JWT          JWTConfig          `yaml:"jwt" mapstructure:"jwt"`
+	Redis        RedisConfig        `yaml:"redis" mapstructure:"redis"`
+	Log          LogConfig          `yaml:"log" mapstructure:"log"`
+	CORS         CORSConfig         `yaml:"cors" mapstructure:"cors"`
+	HealthCheck  HealthCheckConfig  `yaml:"health_check" mapstructure:"health_check"`
+	Monitoring   MonitoringConfig   `yaml:"monitoring" mapstructure:"monitoring"`
 	Payment      PaymentConfig      `yaml:"payment" mapstructure:"payment"`
 		FileStorage  FileStorageConfig  `yaml:"file_storage" mapstructure:"file_storage"`
 }

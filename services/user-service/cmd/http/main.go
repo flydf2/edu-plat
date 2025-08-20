@@ -7,6 +7,7 @@ import (
 	"syscall"
 
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
+	"github.com/edt-platform/service-edt-plat/services/user-service/internal/middleware"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/router"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
@@ -49,8 +50,16 @@ func main() {
 	teacherService := service.NewTeacherService(teacherRepo, userRepo)
 	studentService := service.NewStudentService(studentRepo, userRepo)
 
+	// 初始化追踪中间件
+	tracingMiddleware := middleware.NewTracingMiddleware(cfg.Tracing)
+
 	// 初始化路由
 	r := router.InitRouter(cfg, userService, teacherService, studentService)
+
+	// 添加追踪中间件
+	if cfg.Tracing.Enabled {
+		r.Use(tracingMiddleware.Trace())
+	}
 
 	// 启动服务器
 	go func() {

@@ -41,8 +41,8 @@ type PaymentConfig struct {
 
 // FileStorageConfig 文件存储配置
 type FileStorageConfig struct {
-	Directory    string `yaml:"directory" mapstructure:"directory"`
-	MaxFileSize  int64  `yaml:"max_file_size" mapstructure:"max_file_size"`
+	Directory   string `yaml:"directory" mapstructure:"directory"`
+	MaxFileSize int64  `yaml:"max_file_size" mapstructure:"max_file_size"`
 }
 
 // Config 总配置
@@ -60,6 +60,7 @@ type Config struct {
 	Monitoring   MonitoringConfig   `yaml:"monitoring" mapstructure:"monitoring"`
 	Payment      PaymentConfig      `yaml:"payment" mapstructure:"payment"`
 	FileStorage  FileStorageConfig  `yaml:"file_storage" mapstructure:"file_storage"`
+	Tracing      TracingConfig      `yaml:"tracing" mapstructure:"tracing"`
 }
 
 type ServerConfig struct {
@@ -129,6 +130,19 @@ type MonitoringConfig struct {
 	Enabled        bool   `yaml:"enabled"`
 	MetricsPath    string `yaml:"metrics_path"`
 	TracingEnabled bool   `yaml:"tracing_enabled"`
+}
+
+// TracingConfig 追踪配置
+type TracingConfig struct {
+	Enabled      bool    `yaml:"enabled" mapstructure:"enabled"`
+	ServiceName  string  `yaml:"service_name" mapstructure:"service_name"`
+	TraceService string  `yaml:"trace_service" mapstructure:"trace_service"`
+	SamplingRate float64 `yaml:"sampling_rate" mapstructure:"sampling_rate"`
+	BatchSize    int     `yaml:"batch_size" mapstructure:"batch_size"`
+	BatchTimeout string  `yaml:"batch_timeout" mapstructure:"batch_timeout"`
+	EnableRetry  bool    `yaml:"enable_retry" mapstructure:"enable_retry"`
+	JWTToken     string  `yaml:"jwt_token" mapstructure:"jwt_token"`
+	Debug        bool    `yaml:"debug" mapstructure:"debug"`
 }
 
 func LoadConfig(configPath string) (*Config, error) {

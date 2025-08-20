@@ -66,9 +66,18 @@ func main() {
 
 	// 设置路由
 	router := gin.Default()
+	
+	// 初始化追踪中间件
+	tracingMiddleware := middleware.NewTracingMiddleware(conf.Tracing)
+
 	router.Use(gin.Recovery())
 	router.Use(middleware.CorsMiddleware())
 	router.Use(middleware.LoggingMiddleware(loggerInstance))
+	
+	// 添加追踪中间件
+	if conf.Tracing.Enabled {
+		router.Use(tracingMiddleware.Trace())
+	}
 
 	// 注册路由
 	paymentHandler.RegisterRoutes(router, authMiddleware)

@@ -43,3 +43,13 @@ log:
     notify_url: http://localhost:8081/api/v1/payments/callback
   refund:
     notify_url: http://localhost:8081/api/v1/payments/refund/callback
+tracing:
+  enabled: true
+  service_name: "reminder-service"
+  trace_service: "http://localhost:8097"
+  sampling_rate: 1.0
+  batch_size: 10
+  batch_timeout: "5s"
+  enable_retry: true
+  jwt_token: "your-jwt-token"
+  debug: false

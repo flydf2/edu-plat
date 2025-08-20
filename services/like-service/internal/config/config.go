@@ -71,13 +71,13 @@ type JWTConfig struct {
 
 // Config 总配置
 type Config struct {
-	Database       DatabaseConfig       `yaml:"database" mapstructure:"database"`
+	Database     DatabaseConfig     `yaml:"database" mapstructure:"database"`
 	Log            Log                  `yaml:"log" mapstructure:"log"`
-	Redis          RedisConfig          `yaml:"redis" mapstructure:"redis"`
-	Payment        PaymentConfig        `yaml:"payment" mapstructure:"payment"`
-	FileStorage    FileStorageConfig    `yaml:"file_storage" mapstructure:"file_storage"`
-	Server         ServerConfig         `yaml:"server" mapstructure:"server"`
-	JWT            JWTConfig            `yaml:"jwt" mapstructure:"jwt"`
+	Redis        RedisConfig        `yaml:"redis" mapstructure:"redis"`
+	Payment      PaymentConfig      `yaml:"payment" mapstructure:"payment"`
+	FileStorage  FileStorageConfig  `yaml:"file_storage" mapstructure:"file_storage"`
+	Server       ServerConfig       `yaml:"server" mapstructure:"server"`
+	JWT          JWTConfig          `yaml:"jwt" mapstructure:"jwt"`
 }
 
 

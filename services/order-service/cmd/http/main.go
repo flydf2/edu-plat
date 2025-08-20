@@ -63,9 +63,18 @@ func main() {
 
 	// 设置路由
 	router := gin.Default()
+	
+	// 初始化追踪中间件
+	tracingMiddleware := middleware.NewTracingMiddleware(conf.Tracing)
+
 	router.Use(gin.Recovery())
 	router.Use(middleware.CorsMiddleware())
 	router.Use(middleware.LoggingMiddleware(logger))
+	
+	// 添加追踪中间件
+	if conf.Tracing.Enabled {
+		router.Use(tracingMiddleware.Trace())
+	}
 
 	// 公开路由
 	public := router.Group("/api/v1/orders")

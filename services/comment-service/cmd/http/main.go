@@ -68,6 +68,14 @@ func main() {
 	router.Use(middleware.CorsMiddleware())
 	router.Use(middleware.LoggingMiddleware(logger))
 
+	// 初始化追踪中间件
+	tracingMiddleware := middleware.NewTracingMiddleware(conf.Tracing)
+
+	// 添加追踪中间件
+	if conf.Tracing.Enabled {
+		router.Use(tracingMiddleware.Trace())
+	}
+
 	// JWT认证中间件
 	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
 	// 注册路由

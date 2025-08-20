@@ -37,12 +37,6 @@ func main() {
 		logger.Fatal("Failed to initialize database", zap.Error(err))
 	}
 
-	// 运行数据库迁移
-	// if err := migrations.RunMigrations(db); err != nil {
-	//	logger.Fatal("Failed to run database migrations", zap.Error(err))
-	// }
-	// logger.Info("Database migrations completed successfully")
-
 	// 初始化Redis
 	redisClient, err := database.NewRedisClient(conf.Redis)
 	if err != nil {
