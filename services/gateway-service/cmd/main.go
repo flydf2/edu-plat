@@ -97,7 +97,7 @@ func setupRouter(cfg *config.Config, gateway *proxy.Gateway, logger *zap.Logger,
 	// 添加追踪中间件（必须在其他中间件之前）
 	if cfg.Tracing.Enabled {
 		router.Use(tracingMiddleware.Trace())
-		logger.Info("链路追踪中间件已启用", 
+		logger.Info("链路追踪中间件已启用",
 			zap.String("service_name", cfg.Tracing.ServiceName),
 			zap.String("trace_service", cfg.Tracing.TraceService),
 		)
@@ -166,7 +166,7 @@ func initTracingMiddleware(cfg *config.Config, logger *zap.Logger) (*middleware.
 	// 解析批量超时时间
 	batchTimeout, err := time.ParseDuration(cfg.Tracing.BatchTimeout)
 	if err != nil {
-		logger.Warn("解析批量超时时间失败，使用默认值", 
+		logger.Warn("解析批量超时时间失败，使用默认值",
 			zap.String("batch_timeout", cfg.Tracing.BatchTimeout),
 			zap.Error(err),
 		)
@@ -192,7 +192,37 @@ func initTracingMiddleware(cfg *config.Config, logger *zap.Logger) (*middleware.
 		zap.Float64("sampling_rate", tracingConfig.SamplingRate),
 		zap.Int("batch_size", tracingConfig.BatchSize),
 		zap.Duration("batch_timeout", tracingConfig.BatchTimeout),
+		zap.Bool("enable_retry", tracingConfig.EnableRetry),
+		zap.Bool("debug", tracingConfig.Debug),
 	)
 
+	// 验证追踪服务连接
+	if err := validateTraceServiceConnection(cfg.Tracing.TraceService, logger); err != nil {
+		logger.Warn("追踪服务连接验证失败，但继续初始化",
+			zap.String("trace_service", cfg.Tracing.TraceService),
+			zap.Error(err),
+		)
+	}
+
 	return middleware.NewTracingMiddleware(tracingConfig, logger)
+}
+
+// validateTraceServiceConnection 验证追踪服务连接
+func validateTraceServiceConnection(traceServiceURL string, logger *zap.Logger) error {
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	resp, err := client.Get(traceServiceURL + "/health")
+	if err != nil {
+		return fmt.Errorf("连接追踪服务失败: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("追踪服务健康检查失败，状态码: %d", resp.StatusCode)
+	}
+
+	logger.Info("追踪服务连接验证成功", zap.String("url", traceServiceURL))
+	return nil
 }

@@ -88,15 +88,15 @@ type MonitoringConfig struct {
 }
 
 type TracingConfig struct {
-	Enabled      bool   `yaml:"enabled"`
-	ServiceName  string `yaml:"service_name"`
-	TraceService string `yaml:"trace_service"`
-	SamplingRate float64 `yaml:"sampling_rate"`
-	BatchSize    int    `yaml:"batch_size"`
-	BatchTimeout string `yaml:"batch_timeout"`
-	EnableRetry  bool   `yaml:"enable_retry"`
-	JWTToken     string `yaml:"jwt_token"`
-	Debug        bool   `yaml:"debug"`
+	Enabled      bool    `yaml:"enabled" mapstructure:"enabled"`
+	ServiceName  string  `yaml:"service_name" mapstructure:"service_name"`
+	TraceService string  `yaml:"trace_service" mapstructure:"trace_service"`
+	SamplingRate float64 `yaml:"sampling_rate" mapstructure:"sampling_rate"`
+	BatchSize    int     `yaml:"batch_size" mapstructure:"batch_size"`
+	BatchTimeout string  `yaml:"batch_timeout" mapstructure:"batch_timeout"`
+	EnableRetry  bool    `yaml:"enable_retry" mapstructure:"enable_retry"`
+	JWTToken     string  `yaml:"jwt_token" mapstructure:"jwt_token"`
+	Debug        bool    `yaml:"debug" mapstructure:"debug"`
 }
 
 func LoadConfig(configPath string) (*Config, error) {
