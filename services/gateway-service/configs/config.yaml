@@ -2,6 +2,18 @@ server:
   port: 8080
   mode: debug
 
+# 链路追踪配置
+tracing:
+  enabled: true
+  service_name: "gateway-service"
+  trace_service: "http://localhost:8097"
+  sampling_rate: 0.1  # 10%采样率
+  batch_size: 100
+  batch_timeout: "5s"
+  enable_retry: true
+  jwt_token: ""  # 如果需要认证，在这里配置JWT令牌
+  debug: false
+
 # 上游服务配置
 upstream:
   services:
@@ -115,6 +127,12 @@ upstream:
       timeout: 30s
       retry_count: 3
 
+    trace-service:
+      url: http://localhost:8097
+      prefix: /api/v1/trace
+      health_check: /api/v1/trace/health
+      timeout: 30s
+      retry_count: 3
     
       
 # 负载均衡配置

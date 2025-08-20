@@ -29,17 +29,27 @@ func main() {
 	logger := initLogger(cfg.Log.Level)
 	defer logger.Sync()
 
+	// 初始化追踪中间件
+	tracingMiddleware, err := initTracingMiddleware(cfg, logger)
+	if err != nil {
+		logger.Fatal("初始化追踪中间件失败", zap.Error(err))
+	}
+	defer tracingMiddleware.Close()
+
 	// 设置Gin模式
 	gin.SetMode(cfg.Server.Mode)
 
 	// 创建网关实例
 	gateway := proxy.NewGateway(cfg, logger)
 
+	// 设置追踪中间件到网关
+	gateway.SetTracingMiddleware(tracingMiddleware)
+
 	// 启动健康检查
 	go gateway.HealthCheck()
 
 	// 创建路由
-	router := setupRouter(cfg, gateway, logger)
+	router := setupRouter(cfg, gateway, logger, tracingMiddleware)
 
 	// 创建HTTP服务器
 	srv := &http.Server{
@@ -76,13 +86,22 @@ func main() {
 	logger.Info("服务器已关闭")
 }
 
-func setupRouter(cfg *config.Config, gateway *proxy.Gateway, logger *zap.Logger) *gin.Engine {
+func setupRouter(cfg *config.Config, gateway *proxy.Gateway, logger *zap.Logger, tracingMiddleware *middleware.TracingMiddleware) *gin.Engine {
 	router := gin.New()
 
 	// 添加中间件
 	router.Use(gin.Logger())
 	router.Use(gin.Recovery())
 	router.Use(middleware.CORSMiddleware(&cfg.CORS))
+
+	// 添加追踪中间件（必须在其他中间件之前）
+	if cfg.Tracing.Enabled {
+		router.Use(tracingMiddleware.Trace())
+		logger.Info("链路追踪中间件已启用", 
+			zap.String("service_name", cfg.Tracing.ServiceName),
+			zap.String("trace_service", cfg.Tracing.TraceService),
+		)
+	}
 
 	// JWT认证中间件
 	// authMiddleware := middleware.NewAuthMiddleware(&cfg.JWT)
@@ -134,4 +153,46 @@ func initLogger(level string) *zap.Logger {
 	}
 
 	return logger
+}
+
+func initTracingMiddleware(cfg *config.Config, logger *zap.Logger) (*middleware.TracingMiddleware, error) {
+	if !cfg.Tracing.Enabled {
+		logger.Info("链路追踪已禁用")
+		return middleware.NewTracingMiddleware(&middleware.TracingConfig{
+			Enabled: false,
+		}, logger)
+	}
+
+	// 解析批量超时时间
+	batchTimeout, err := time.ParseDuration(cfg.Tracing.BatchTimeout)
+	if err != nil {
+		logger.Warn("解析批量超时时间失败，使用默认值", 
+			zap.String("batch_timeout", cfg.Tracing.BatchTimeout),
+			zap.Error(err),
+		)
+		batchTimeout = 5 * time.Second
+	}
+
+	// 创建追踪配置
+	tracingConfig := &middleware.TracingConfig{
+		Enabled:      cfg.Tracing.Enabled,
+		ServiceName:  cfg.Tracing.ServiceName,
+		TraceService: cfg.Tracing.TraceService,
+		SamplingRate: cfg.Tracing.SamplingRate,
+		BatchSize:    cfg.Tracing.BatchSize,
+		BatchTimeout: batchTimeout,
+		EnableRetry:  cfg.Tracing.EnableRetry,
+		JWTToken:     cfg.Tracing.JWTToken,
+		Debug:        cfg.Tracing.Debug,
+	}
+
+	logger.Info("初始化链路追踪中间件",
+		zap.String("service_name", tracingConfig.ServiceName),
+		zap.String("trace_service", tracingConfig.TraceService),
+		zap.Float64("sampling_rate", tracingConfig.SamplingRate),
+		zap.Int("batch_size", tracingConfig.BatchSize),
+		zap.Duration("batch_timeout", tracingConfig.BatchTimeout),
+	)
+
+	return middleware.NewTracingMiddleware(tracingConfig, logger)
 }
