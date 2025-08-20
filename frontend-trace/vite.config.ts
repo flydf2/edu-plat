@@ -19,7 +19,7 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3000,
+    port: 4000,
     open: true,
     proxy: {
       '/api': {
@@ -49,7 +49,8 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
-        additionalData: `@import "@/styles/variables.scss";`,
+        // 使用Sass模块系统而不是@import以避免弃用警告
+        additionalData: `@use "@/styles/variables.scss" as v;`,
       },
     },
   },

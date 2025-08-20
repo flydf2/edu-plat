@@ -1,5 +1,9 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
+import relativeTime from 'dayjs/plugin/relativeTime';
+
+// 应用插件
+dayjs.extend(relativeTime);
 
 // 设置中文语言
 dayjs.locale('zh-cn');
@@ -186,6 +190,62 @@ export function groupByHour(timestamps: number[]): Record<string, number> {
   
   timestamps.forEach(timestamp => {
     const date = formatMicroTime(timestamp, 'YYYY-MM-DD HH:00');
+    groups[date] = (groups[date] || 0) + 1;
+  });
+  
+  return groups;
+}
+
+/**
+ * 毫秒时间戳转换为Date对象
+ */
+export function milliToDate(milli: number): Date {
+  return new Date(milli);
+}
+
+/**
+ * 毫秒时间戳转换为dayjs对象
+ */
+export function milliToDayjs(milli: number) {
+  return dayjs(milli);
+}
+
+/**
+ * 格式化毫秒时间戳为可读字符串
+ */
+export function formatMilliTime(milli: number, format = 'YYYY-MM-DD HH:mm:ss'): string {
+  return milliToDayjs(milli).format(format);
+}
+
+/**
+ * 格式化毫秒时间戳为相对时间
+ */
+export function formatMilliRelativeTime(milli: number): string {
+  return milliToDayjs(milli).fromNow();
+}
+
+/**
+ * 毫秒时间戳分组（按天）
+ */
+export function groupMilliByDay(timestamps: number[]): Record<string, number> {
+  const groups: Record<string, number> = {};
+  
+  timestamps.forEach(timestamp => {
+    const date = formatMilliTime(timestamp, 'YYYY-MM-DD');
+    groups[date] = (groups[date] || 0) + 1;
+  });
+  
+  return groups;
+}
+
+/**
+ * 毫秒时间戳分组（按小时）
+ */
+export function groupMilliByHour(timestamps: number[]): Record<string, number> {
+  const groups: Record<string, number> = {};
+  
+  timestamps.forEach(timestamp => {
+    const date = formatMilliTime(timestamp, 'YYYY-MM-DD HH:00');
     groups[date] = (groups[date] || 0) + 1;
   });
   

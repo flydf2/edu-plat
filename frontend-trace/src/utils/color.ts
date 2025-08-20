@@ -1,4 +1,4 @@
-import { TraceStatus } from '@/types';
+import type { TraceStatus } from '@/types';
 
 // 预定义的颜色调色板
 const SERVICE_COLORS = [

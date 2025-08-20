@@ -159,17 +159,32 @@ export interface HealthResponse {
 
 // 查询追踪请求参数
 export interface QueryTraceRequest {
+  // 快速搜索
+  quickSearch?: string;
+  
+  // 基础搜索条件
   traceId?: string;
   serviceName?: string;
   operationName?: string;
   status?: TraceStatus;
+  
+  // 时间范围
   startTimeFrom?: number;
   startTimeTo?: number;
+  
+  // 持续时间范围
   durationFrom?: number;
   durationTo?: number;
+  
+  // 标签搜索
+  tags?: Record<string, string>;
+  
+  // 分页
   page?: number;
   pageSize?: number;
-  sortBy?: 'start_time' | 'duration' | 'created_at';
+  
+  // 排序
+  sortBy?: 'start_time' | 'duration' | 'created_at' | 'service_name';
   sortOrder?: 'asc' | 'desc';
 }
 
@@ -180,6 +195,9 @@ export interface GetStatisticsRequest {
   startTimeTo: number;
   groupBy?: 'service' | 'hour' | 'day';
 }
+
+// 重新导出以确保类型可用
+export type { GetStatisticsRequest as GetStatisticsRequestType };
 
 // 前端展示相关对象
 

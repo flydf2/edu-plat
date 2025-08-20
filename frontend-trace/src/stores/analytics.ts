@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { 
+import type { 
   StatisticsResponse,
   ServiceStatisticsResponse,
   ServiceTopologyResponse,
@@ -55,8 +55,13 @@ export const useAnalyticsStore = defineStore('analytics', () => {
 
   // 操作方法
   const setTimeRange = (startTime: number, endTime: number) => {
+    console.log('setTimeRange 被调用:', { startTime, endTime });
+    console.log('设置前的时间参数:', queryParams.value);
+    
     queryParams.value.startTimeFrom = startTime;
     queryParams.value.startTimeTo = endTime;
+    
+    console.log('设置后的时间参数:', queryParams.value);
   };
 
   const setTimePreset = (preset: string) => {
@@ -163,8 +168,8 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     try {
       loading.value = true;
       
-      const api = useQueryApi ? queryAnalyticsApi : analyticsApi;
-      const data = await api.getPVTimeSeries(
+      // 始终使用analyticsApi，因为queryAnalyticsApi可能没有此方法
+      const data = await analyticsApi.getPVTimeSeries(
         queryParams.value.startTimeFrom,
         queryParams.value.startTimeTo,
         selectedServices.value.length === 1 ? selectedServices.value[0] : undefined
@@ -190,8 +195,8 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     try {
       loading.value = true;
       
-      const api = useQueryApi ? queryAnalyticsApi : analyticsApi;
-      const data = await api.getUVTimeSeries(
+      // 始终使用analyticsApi，因为queryAnalyticsApi可能没有此方法
+      const data = await analyticsApi.getUVTimeSeries(
         queryParams.value.startTimeFrom,
         queryParams.value.startTimeTo,
         selectedServices.value.length === 1 ? selectedServices.value[0] : undefined
@@ -217,8 +222,8 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     try {
       loading.value = true;
       
-      const api = useQueryApi ? queryAnalyticsApi : analyticsApi;
-      const data = await api.getDurationTimeSeries(
+      // 始终使用analyticsApi，因为queryAnalyticsApi可能没有此方法
+      const data = await analyticsApi.getDurationTimeSeries(
         queryParams.value.startTimeFrom,
         queryParams.value.startTimeTo,
         selectedServices.value.length === 1 ? selectedServices.value[0] : undefined
@@ -244,8 +249,8 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     try {
       loading.value = true;
       
-      const api = useQueryApi ? queryAnalyticsApi : analyticsApi;
-      const data = await api.getErrorRateTimeSeries(
+      // 始终使用analyticsApi，因为queryAnalyticsApi可能没有此方法
+      const data = await analyticsApi.getErrorRateTimeSeries(
         queryParams.value.startTimeFrom,
         queryParams.value.startTimeTo,
         selectedServices.value.length === 1 ? selectedServices.value[0] : undefined
@@ -271,8 +276,8 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     try {
       loading.value = true;
       
-      const api = useQueryApi ? queryAnalyticsApi : analyticsApi;
-      const data = await api.getSuccessRateTimeSeries(
+      // 始终使用analyticsApi，因为queryAnalyticsApi可能没有此方法
+      const data = await analyticsApi.getSuccessRateTimeSeries(
         queryParams.value.startTimeFrom,
         queryParams.value.startTimeTo,
         selectedServices.value.length === 1 ? selectedServices.value[0] : undefined
@@ -298,20 +303,53 @@ export const useAnalyticsStore = defineStore('analytics', () => {
     try {
       loading.value = true;
       
-      const api = useQueryApi ? queryAnalyticsApi : analyticsApi;
-      const data = await api.getComprehensiveStatistics(
+      // 始终使用analyticsApi，因为queryAnalyticsApi可能没有此方法
+      const data = await analyticsApi.getComprehensiveStatistics(
         queryParams.value.startTimeFrom,
         queryParams.value.startTimeTo,
         selectedServices.value.length === 1 ? selectedServices.value[0] : undefined
       );
       
-      overview.value = data.overview;
-      services.value = data.services;
-      topology.value = data.topology;
-      pvData.value = data.pv;
-      uvData.value = data.uv;
-      durationData.value = data.duration;
-      errorRateData.value = data.errorRate;
+      // 确保数据正确设置
+      if (data.overview) {
+        overview.value = data.overview;
+        console.log('设置概览数据:', data.overview);
+      }
+      
+      if (data.services && Array.isArray(data.services)) {
+        services.value = data.services;
+        console.log('设置服务数据:', data.services);
+      }
+      
+      if (data.topology) {
+        topology.value = data.topology;
+        console.log('设置拓扑数据:', data.topology);
+      }
+      
+      if (data.pv) {
+        pvData.value = data.pv;
+        console.log('设置PV数据:', data.pv);
+      }
+      
+      if (data.uv) {
+        uvData.value = data.uv;
+        console.log('设置UV数据:', data.uv);
+      }
+      
+      if (data.duration) {
+        durationData.value = data.duration;
+        console.log('设置响应时间数据:', data.duration);
+      }
+      
+      if (data.errorRate) {
+        errorRateData.value = data.errorRate;
+        console.log('设置错误率数据:', data.errorRate);
+      }
+      
+      if (data.successRate) {
+        successRateData.value = data.successRate;
+        console.log('设置成功率数据:', data.successRate);
+      }
       
       return data;
     } catch (error) {

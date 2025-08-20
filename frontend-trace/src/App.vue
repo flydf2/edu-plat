@@ -10,9 +10,9 @@
           :default-active="$route.path"
           router
           class="app-menu"
-          background-color="#001529"
-          text-color="#fff"
-          active-text-color="#1890ff"
+          background-color="#1a1a1a"
+          text-color="#e0e0e0"
+          active-text-color="#ffffff"
         >
           <el-menu-item index="/dashboard">
             <el-icon><Monitor /></el-icon>
@@ -29,6 +29,10 @@
           <el-menu-item index="/search">
             <el-icon><Search /></el-icon>
             <span>链路搜索</span>
+          </el-menu-item>
+          <el-menu-item index="/platform" @click="goToPlatform">
+            <el-icon><School /></el-icon>
+            <span>家教平台</span>
           </el-menu-item>
         </el-menu>
       </el-aside>
@@ -71,7 +75,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import { Monitor, List, Share, Search, Refresh, Moon, Sunny } from '@element-plus/icons-vue';
+import { Monitor, List, Share, Search, Refresh, Moon, Sunny, School } from '@element-plus/icons-vue';
 import { useAnalyticsStore } from '@/stores/analytics';
 import { useTraceStore } from '@/stores/trace';
 
@@ -93,6 +97,12 @@ const refreshData = async () => {
   }
 };
 
+// 跳转到家教平台
+const goToPlatform = () => {
+  // 跳转到家教平台主页
+  window.open('http://localhost:3000', '_blank');
+};
+
 // 切换主题
 const toggleTheme = () => {
   isDark.value = !isDark.value;
@@ -109,23 +119,24 @@ onMounted(() => {
 </script>
 
 <style lang="scss">
+// 已在global.scss中导入variables.scss
 .app-container {
   height: 100vh;
 }
 
 .app-aside {
-  background-color: #001529;
-  color: #fff;
+  background-color: #1a1a1a;
+  color: #e0e0e0;
   
   .logo {
     height: 60px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-bottom: 1px solid #1f1f1f;
+    border-bottom: 1px solid #333333;
     
     h2 {
-      color: #fff;
+      color: #ffffff;
       margin: 0;
       font-size: 18px;
     }
@@ -136,11 +147,11 @@ onMounted(() => {
     
     .el-menu-item {
       &:hover {
-        background-color: #1890ff !important;
+        background-color: #333333 !important;
       }
       
       &.is-active {
-        background-color: #1890ff !important;
+        background-color: #404040 !important;
       }
     }
   }
@@ -177,14 +188,14 @@ onMounted(() => {
 // 深色主题
 .dark {
   .app-header {
-    background-color: #1f1f1f;
-    border-bottom-color: #2f2f2f;
-    color: #fff;
+    background-color: #1a1a1a;
+    border-bottom-color: #333333;
+    color: #e0e0e0;
   }
   
   .app-content {
-    background-color: #141414;
-    color: #fff;
+    background-color: #0f0f0f;
+    color: #e0e0e0;
   }
 }
 

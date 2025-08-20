@@ -1,17 +1,20 @@
 import http from './http';
-import { 
+import type { 
   Trace, 
   Span, 
   SpanEvent, 
   TraceDetailResponse, 
   TraceListResponse,
   QueryTraceRequest,
-  CreateTraceRequest,
-  UpdateTraceRequest,
-  CreateSpanRequest,
-  UpdateSpanRequest,
-  CreateSpanEventRequest
+  SpanTreeNode
 } from '@/types';
+
+// 临时类型定义
+type CreateTraceRequest = Omit<Trace, 'traceId' | 'rootSpanId' | 'createdAt' | 'updatedAt'>;
+type UpdateTraceRequest = Partial<Trace>;
+type CreateSpanRequest = Omit<Span, 'spanId' | 'traceId' | 'createdAt' | 'updatedAt'>;
+type UpdateSpanRequest = Partial<Span>;
+type CreateSpanEventRequest = Omit<SpanEvent, 'id' | 'createdAt'>;
 
 /**
  * 链路相关API
@@ -29,8 +32,47 @@ export const traceApi = {
    * 获取链路详情
    */
   async getTrace(traceId: string): Promise<Trace> {
-    const response = await http.get(`/api/v1/traces/${traceId}`);
-    return response.data.data;
+    console.log('调用 getTrace 接口:', traceId);
+    
+    try {
+      // 尝试从 /api/v1/traces/{traceId} 获取数据
+      const response = await http.get(`/api/v1/traces/${traceId}`);
+      console.log('getTrace 接口返回:', response);
+      
+      const data = response.data.data;
+      console.log('getTrace 提取的数据:', data);
+      
+      // 如果返回的是 spans 数组，从第一个 span 中提取 trace 信息
+      if (Array.isArray(data)) {
+        const firstSpan = data[0];
+        const trace: Trace = {
+          traceId: firstSpan.traceId,
+          rootSpanId: firstSpan.spanId, // 假设第一个是根span
+          serviceName: firstSpan.serviceName,
+          operationName: firstSpan.operationName,
+          startTime: firstSpan.startTime,
+          endTime: firstSpan.endTime || 0,
+          duration: firstSpan.duration || 0,
+          status: firstSpan.status,
+          tags: firstSpan.tags,
+          createdAt: firstSpan.createdAt,
+          updatedAt: firstSpan.updatedAt
+        };
+        console.log('从 spans 构建的 trace:', trace);
+        return trace;
+      }
+      
+      // 如果返回的是 trace 对象，直接返回
+      if (data && typeof data === 'object' && 'traceId' in data) {
+        return data;
+      }
+      
+      // 如果数据格式不正确，抛出错误
+      throw new Error(`无法从接口获取有效的 trace 数据: ${JSON.stringify(data)}`);
+    } catch (error) {
+      console.error('getTrace 接口调用失败:', error);
+      throw error;
+    }
   },
 
   /**
@@ -70,48 +112,84 @@ export const traceApi = {
    * 获取链路的所有跨度
    */
   async getSpansByTrace(traceId: string): Promise<Span[]> {
+    console.log('调用 getSpansByTrace 接口:', traceId);
     const response = await http.get(`/api/v1/traces/${traceId}/spans`);
-    return response.data.data;
+    console.log('getSpansByTrace 接口返回:', response);
+    const result = response.data.data;
+    console.log('getSpansByTrace 提取的数据:', result);
+    return result;
   },
 
   /**
    * 获取链路详细信息（包含span树）
    */
   async getTraceDetail(traceId: string): Promise<TraceDetailResponse> {
-    const [trace, spans] = await Promise.all([
-      this.getTrace(traceId),
-      this.getSpansByTrace(traceId)
-    ]);
-
-    // 构建span树
-    const spanMap = new Map<string, Span>();
-    const rootSpans: Span[] = [];
-
-    spans.forEach(span => {
-      spanMap.set(span.spanId, span);
-    });
-
-    spans.forEach(span => {
-      if (!span.parentSpanId) {
-        rootSpans.push(span);
+    try {
+      console.log('开始获取链路详情:', traceId);
+      
+      // 直接获取 spans 数据，从中构建 trace 信息
+      const spansResponse = await this.getSpansByTrace(traceId);
+      console.log('获取到的 spans 数据:', spansResponse);
+      
+      if (!spansResponse || !Array.isArray(spansResponse) || spansResponse.length === 0) {
+        throw new Error('获取 spans 数据失败或数据为空');
       }
-    });
-
-    const buildTree = (span: Span): any => {
-      const children = spans.filter(s => s.parentSpanId === span.spanId);
-      return {
-        span,
-        children: children.map(buildTree)
+      
+      // 从第一个 span 中提取 trace 信息
+      const firstSpan = spansResponse[0];
+      const trace: Trace = {
+        traceId: firstSpan.traceId,
+        rootSpanId: firstSpan.spanId, // 假设第一个是根span
+        serviceName: firstSpan.serviceName,
+        operationName: firstSpan.operationName,
+        startTime: firstSpan.startTime,
+        endTime: firstSpan.endTime || 0,
+        duration: firstSpan.duration || 0,
+        status: firstSpan.status,
+        tags: firstSpan.tags,
+        createdAt: firstSpan.createdAt,
+        updatedAt: firstSpan.updatedAt
       };
-    };
-
-    const tree = rootSpans.length > 0 ? buildTree(rootSpans[0]) : null;
-
-    return {
-      trace,
-      spans,
-      tree
-    };
+      
+      console.log('从 spans 构建的 trace:', trace);
+      
+      // 构建 span 树
+      const spans = spansResponse;
+      const spanMap = new Map<string, Span>();
+      const rootSpans: Span[] = [];
+      
+      spans.forEach(span => {
+        spanMap.set(span.spanId, span);
+      });
+      
+      spans.forEach(span => {
+        if (!span.parentSpanId) {
+          rootSpans.push(span);
+        }
+      });
+      
+      const buildTree = (span: Span): SpanTreeNode => {
+        const children = spans.filter(s => s.parentSpanId === span.spanId);
+        return {
+          span,
+          children: children.map(buildTree)
+        };
+      };
+      
+      const tree = rootSpans.length > 0 ? buildTree(rootSpans[0]) : { span: firstSpan, children: [] };
+      
+      const result = {
+        trace,
+        spans,
+        tree
+      };
+      
+      console.log('构建完成的 TraceDetailResponse:', result);
+      return result;
+    } catch (error) {
+      console.error('获取链路详情失败:', error);
+      throw error;
+    }
   },
 
   /**

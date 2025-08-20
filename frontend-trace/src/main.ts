@@ -5,6 +5,9 @@ import 'element-plus/dist/index.css';
 import 'element-plus/theme-chalk/dark/css-vars.css';
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs';
 
+// 导入全局样式
+import './styles/global-styles.scss';
+
 import App from './App.vue';
 import router from './router';
 

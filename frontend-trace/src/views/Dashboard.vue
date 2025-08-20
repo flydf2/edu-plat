@@ -23,6 +23,48 @@
       />
     </el-card>
 
+    <!-- 调试信息 -->
+    <el-card class="debug-card" v-if="isDevelopment">
+      <template #header>
+        <div class="card-header">
+          <span>调试信息</span>
+        </div>
+      </template>
+      
+      <div class="debug-content">
+        <p><strong>加载状态:</strong> {{ loading }}</p>
+        <p><strong>时间范围:</strong> {{ startTime }} - {{ endTime }}</p>
+        <p><strong>时间范围(微秒):</strong> {{ startTime * 1000 }} - {{ endTime * 1000 }}</p>
+        <p><strong>概览数据:</strong> {{ analyticsStore.overview ? '有数据' : '无数据' }}</p>
+        <p><strong>概览数据详情:</strong> {{ JSON.stringify(analyticsStore.overview) }}</p>
+        <p><strong>服务数据:</strong> {{ analyticsStore.services.length }} 条</p>
+        <p><strong>服务数据详情:</strong> {{ JSON.stringify(analyticsStore.services.slice(0, 2)) }}</p>
+        <p><strong>PV数据:</strong> {{ analyticsStore.pvData ? '有数据' : '无数据' }}</p>
+        <p><strong>PV数据详情:</strong> {{ analyticsStore.pvData ? `${analyticsStore.pvData.points?.length || 0} 个数据点` : '无数据' }}</p>
+        <p><strong>PV数据点:</strong> {{ analyticsStore.pvData ? JSON.stringify(analyticsStore.pvData.points?.slice(0, 3)) : '无数据' }}</p>
+        <p><strong>UV数据:</strong> {{ analyticsStore.uvData ? '有数据' : '无数据' }}</p>
+        <p><strong>UV数据详情:</strong> {{ analyticsStore.uvData ? `${analyticsStore.uvData.points?.length || 0} 个数据点` : '无数据' }}</p>
+        <p><strong>响应时间数据:</strong> {{ analyticsStore.durationData ? '有数据' : '无数据' }}</p>
+        <p><strong>响应时间数据详情:</strong> {{ analyticsStore.durationData ? `${analyticsStore.durationData.points?.length || 0} 个数据点` : '无数据' }}</p>
+        <p><strong>响应时间数据点:</strong> {{ analyticsStore.durationData ? JSON.stringify(analyticsStore.durationData.points?.slice(0, 3)) : '无数据' }}</p>
+        <p><strong>成功率数据:</strong> {{ analyticsStore.successRateData ? '有数据' : '无数据' }}</p>
+        <p><strong>成功率数据详情:</strong> {{ analyticsStore.successRateData ? `${analyticsStore.successRateData.points?.length || 0} 个数据点` : '无数据' }}</p>
+        <p><strong>成功率数据点:</strong> {{ analyticsStore.successRateData ? JSON.stringify(analyticsStore.successRateData.points?.slice(0, 3)) : '无数据' }}</p>
+        <p><strong>错误率数据:</strong> {{ analyticsStore.errorRateData ? '有数据' : '无数据' }}</p>
+        <p><strong>错误率数据详情:</strong> {{ analyticsStore.errorRateData ? `${analyticsStore.errorRateData.points?.length || 0} 个数据点` : '无数据' }}</p>
+        <p><strong>错误率数据点:</strong> {{ analyticsStore.errorRateData ? JSON.stringify(analyticsStore.errorRateData.points?.slice(0, 3)) : '无数据' }}</p>
+        <p><strong>概览统计计算:</strong> {{ overviewStats.length }} 项</p>
+        <p><strong>Store 查询参数:</strong> {{ JSON.stringify(analyticsStore.queryParams) }}</p>
+        <p><strong>当前图表指标:</strong> {{ pvUvMetric }}</p>
+        <p><strong>图表数据:</strong> {{ chartData ? `${chartData.points?.length || 0} 个数据点` : '无数据' }}</p>
+        <p><strong>图表数据详情:</strong> {{ chartData ? JSON.stringify(chartData) : '无数据' }}</p>
+        <p><strong>图表配置:</strong> {{ pvUvChartOption ? '已生成' : '未生成' }}</p>
+        <p><strong>图表配置详情:</strong> {{ pvUvChartOption ? JSON.stringify(pvUvChartOption) : '无配置' }}</p>
+        <p><strong>ECharts 组件状态:</strong> {{ typeof VueECharts !== 'undefined' ? '已加载' : '未加载' }}</p>
+        <p><strong>图表容器状态:</strong> {{ chartData && chartData.points && chartData.points.length > 0 ? '有数据，应该显示图表' : '无数据，显示提示信息' }}</p>
+      </div>
+    </el-card>
+
     <!-- 概览统计卡片 -->
     <el-row :gutter="20" class="stats-row">
       <el-col :span="6" v-for="stat in overviewStats" :key="stat.label">
@@ -58,12 +100,44 @@
           </template>
           
           <div class="chart-container">
-            <ECharts
-              v-if="chartData"
+            <div v-if="!chartData" class="no-data">
+              <p>图表数据为空</p>
+              <p>PV数据: {{ pvData ? '有数据' : '无数据' }}</p>
+              <p>UV数据: {{ uvData ? '有数据' : '无数据' }}</p>
+              <p>当前指标: {{ pvUvMetric }}</p>
+              <p>PV数据详情: {{ JSON.stringify(pvData) }}</p>
+              <p>UV数据详情: {{ JSON.stringify(uvData) }}</p>
+            </div>
+            <div v-else-if="!chartData.points || chartData.points.length === 0" class="no-data">
+              <p>图表数据点为空</p>
+              <p>数据点数量: {{ chartData.points?.length || 0 }}</p>
+              <p>chartData 详情: {{ JSON.stringify(chartData) }}</p>
+            </div>
+            <VueECharts
+              v-else
               :option="pvUvChartOption"
               :style="{ height: '300px' }"
             />
-            <el-empty v-else description="暂无数据" />
+            
+            <!-- 测试图表 - 已隐藏 -->
+            <!-- <div class="test-chart" style="margin-top: 20px; border: 1px solid #ddd; padding: 20px;">
+              <h4>测试图表 - 使用实际数据</h4>
+              <div v-if="chartData && chartData.points && chartData.points.length > 0">
+                <p>数据点数量: {{ chartData.points.length }}</p>
+                <p>第一个数据点: {{ JSON.stringify(chartData.points[0]) }}</p>
+                <VueECharts
+                  :option="{
+                    xAxis: { type: 'category', data: chartData.points.map(p => formatMicroTime(p.timestamp, 'MM-DD HH:mm')) },
+                    yAxis: { type: 'value' },
+                    series: [{ data: chartData.points.map(p => p.value), type: 'line' }]
+                  }"
+                  :style="{ height: '200px' }"
+                />
+              </div>
+              <div v-else>
+                <p>没有数据可以显示</p>
+              </div>
+            </div> -->
           </div>
         </el-card>
       </el-col>
@@ -78,12 +152,15 @@
           </template>
           
           <div class="chart-container">
-            <ECharts
-              v-if="servicesData"
+            <div v-if="!servicesData || servicesData.length === 0" class="no-data">
+              <p>服务数据为空</p>
+              <p>服务数据数量: {{ servicesData ? servicesData.length : 0 }}</p>
+            </div>
+            <VueECharts
+              v-else
               :option="servicesChartOption"
               :style="{ height: '300px' }"
             />
-            <el-empty v-else description="暂无数据" />
           </div>
         </el-card>
       </el-col>
@@ -100,12 +177,46 @@
           </template>
           
           <div class="chart-container">
-            <ECharts
-              v-if="durationData"
+            <!-- 数据状态显示 -->
+            <!-- <div style="margin-bottom: 20px; padding: 10px; background: #f5f5f5; border-radius: 4px;">
+              <h4>响应时间数据状态</h4>
+              <p>durationData 存在: {{ !!durationData }}</p>
+              <p>durationData.points 存在: {{ !!(durationData && durationData.points) }}</p>
+              <p>数据点数量: {{ durationData && durationData.points ? durationData.points.length : 0 }}</p>
+              <p>第一个数据点: {{ durationData && durationData.points && durationData.points.length > 0 ? JSON.stringify(durationData.points[0]) : '无数据' }}</p>
+              <p>图表配置: {{ durationChartOption ? '已生成' : '未生成' }}</p>
+              <p>原始 analyticsStore.durationData: {{ JSON.stringify(analyticsStore.durationData) }}</p>
+            </div> -->
+            
+            <div v-if="!durationData || !durationData.points || durationData.points.length === 0" class="no-data">
+              <p>响应时间数据为空</p>
+              <p>数据点数量: {{ durationData ? (durationData.points ? durationData.points.length : 0) : 0 }}</p>
+            </div>
+            <VueECharts
+              v-else
               :option="durationChartOption"
               :style="{ height: '300px' }"
             />
-            <el-empty v-else description="暂无数据" />
+            
+            <!-- 测试图表 - 已隐藏 -->
+            <!-- <div class="test-chart" style="margin-top: 20px; border: 1px solid #ddd; padding: 20px;">
+              <h4>响应时间测试图表 - 使用实际数据</h4>
+              <div v-if="durationData && durationData.points && durationData.points.length > 0">
+                <p>数据点数量: {{ durationData.points.length }}</p>
+                <p>第一个数据点: {{ JSON.stringify(durationData.points[0]) }}</p>
+                <VueECharts
+                  :option="{
+                    xAxis: { type: 'category', data: durationData.points.map(p => formatMicroTime(p.timestamp, 'MM-DD HH:mm')) },
+                    yAxis: { type: 'value', name: '响应时间(ms)' },
+                    series: [{ data: durationData.points.map(p => p.value), type: 'line' }]
+                  }"
+                  :style="{ height: '200px' }"
+                />
+              </div>
+              <div v-else>
+                <p>没有响应时间数据可以显示</p>
+              </div>
+            </div> -->
           </div>
         </el-card>
       </el-col>
@@ -120,12 +231,67 @@
           </template>
           
           <div class="chart-container">
-            <ECharts
-              v-if="successRateData"
+            <!-- 数据状态显示 -->
+            <!-- <div style="margin-bottom: 20px; padding: 10px; background: #f5f5f5; border-radius: 4px;">
+              <h4>成功率数据状态</h4>
+              <p>successRateData 存在: {{ !!successRateData }}</p>
+              <p>successRateData.points 存在: {{ !!(successRateData && successRateData.points) }}</p>
+              <p>successRateData 数据点数量: {{ successRateData && successRateData.points ? successRateData.points.length : 0 }}</p>
+              <p>errorRateData 存在: {{ !!analyticsStore.errorRateData }}</p>
+              <p>errorRateData.points 存在: {{ !!(analyticsStore.errorRateData && analyticsStore.errorRateData.points) }}</p>
+              <p>errorRateData 数据点数量: {{ analyticsStore.errorRateData && analyticsStore.errorRateData.points ? analyticsStore.errorRateData.points.length : 0 }}</p>
+              <p>图表配置: {{ successRateChartOption ? '已生成' : '未生成' }}</p>
+              <p>原始 analyticsStore.successRateData: {{ JSON.stringify(analyticsStore.successRateData) }}</p>
+              <p>原始 analyticsStore.errorRateData: {{ JSON.stringify(analyticsStore.errorRateData) }}</p>
+            </div> -->
+            
+            <div v-if="(!successRateData || !successRateData.points || successRateData.points.length === 0) && (!analyticsStore.errorRateData || !analyticsStore.errorRateData.points || analyticsStore.errorRateData.points.length === 0)" class="no-data">
+              <p>成功率数据和错误率数据都为空</p>
+              <p>成功率数据点数量: {{ successRateData ? (successRateData.points ? successRateData.points.length : 0) : 0 }}</p>
+              <p>错误率数据点数量: {{ analyticsStore.errorRateData ? (analyticsStore.errorRateData.points ? analyticsStore.errorRateData.points.length : 0) : 0 }}</p>
+            </div>
+            <VueECharts
+              v-else
               :option="successRateChartOption"
               :style="{ height: '300px' }"
             />
-            <el-empty v-else description="暂无数据" />
+            
+            <!-- 测试图表 - 已隐藏 -->
+            <!-- <div class="test-chart" style="margin-top: 20px; border: 1px solid #ddd; padding: 20px;">
+              <h4>成功率测试图表 - 使用实际数据</h4>
+              <div v-if="(successRateData && successRateData.points && successRateData.points.length > 0) || (analyticsStore.errorRateData && analyticsStore.errorRateData.points && analyticsStore.errorRateData.points.length > 0)">
+                <p>成功率数据: {{ successRateData ? `${successRateData.points?.length || 0} 个数据点` : '无数据' }}</p>
+                <p>错误率数据: {{ analyticsStore.errorRateData ? `${analyticsStore.errorRateData.points?.length || 0} 个数据点` : '无数据' }}</p>
+                <p>使用的数据源: {{ successRateData && successRateData.points && successRateData.points.length > 0 ? '成功率数据' : '错误率数据' }}</p>
+                
+                <div v-if="successRateData && successRateData.points && successRateData.points.length > 0">
+                  <p>第一个成功率数据点: {{ JSON.stringify(successRateData.points[0]) }}</p>
+                  <VueECharts
+                    :option="{
+                      xAxis: { type: 'category', data: successRateData.points.map(p => formatMicroTime(p.timestamp, 'MM-DD HH:mm')) },
+                      yAxis: { type: 'value', name: '成功率(%)', max: 100 },
+                      series: [{ data: successRateData.points.map(p => p.value * 100), type: 'line' }]
+                    }"
+                    :style="{ height: '200px' }"
+                  />
+                </div>
+                
+                <div v-else-if="analyticsStore.errorRateData && analyticsStore.errorRateData.points && analyticsStore.errorRateData.points.length > 0">
+                  <p>第一个错误率数据点: {{ JSON.stringify(analyticsStore.errorRateData.points[0]) }}</p>
+                  <VueECharts
+                    :option="{
+                      xAxis: { type: 'category', data: analyticsStore.errorRateData.points.map(p => formatMicroTime(p.timestamp, 'MM-DD HH:mm')) },
+                      yAxis: { type: 'value', name: '成功率(%)', max: 100 },
+                      series: [{ data: analyticsStore.errorRateData.points.map(p => (1 - p.value) * 100), type: 'line' }]
+                    }"
+                    :style="{ height: '200px' }"
+                  />
+                </div>
+              </div>
+              <div v-else>
+                <p>没有成功率或错误率数据可以显示</p>
+              </div>
+            </div> -->
           </div>
         </el-card>
       </el-col>
@@ -208,12 +374,16 @@ import {
   WarningFilled,
   Refresh
 } from '@element-plus/icons-vue';
-import { ECharts } from 'vue-echarts';
+import VueECharts from 'vue-echarts';
+import { registerECharts, defaultChartOptions, type EChartsOption } from '@/utils/echarts';
 import { useAnalyticsStore } from '@/stores/analytics';
 import TimeRangePicker from '@/components/common/TimeRangePicker.vue';
-import { formatDuration } from '@/utils/time';
+import { formatDuration, formatMicroTime } from '@/utils/time';
 import { getServiceColor, getDurationColor } from '@/utils/color';
-import type { ChartOption } from 'echarts';
+import { ElMessage } from 'element-plus';
+
+// 注册 ECharts 组件
+registerECharts();
 
 const router = useRouter();
 const analyticsStore = useAnalyticsStore();
@@ -223,13 +393,28 @@ const loading = ref(false);
 const startTime = ref(0);
 const endTime = ref(0);
 const pvUvMetric = ref('pv');
+// 环境变量状态 - 使用Vite提供的import.meta.env替代process.env以避免TypeScript错误
+const isDevelopment = ref(import.meta.env.MODE === 'development');
 
 // 计算属性
 const overviewStats = computed(() => {
   const overview = analyticsStore.overview;
-  if (!overview) return [];
   
-  return [
+  // 添加调试信息
+  console.log('计算 overviewStats, overview:', overview);
+  console.log('overview 类型:', typeof overview);
+  console.log('overview 是否为 null:', overview === null);
+  console.log('overview 是否为 undefined:', overview === undefined);
+  
+  if (!overview) {
+    console.log('overview 为空，返回空数组');
+    return [];
+  }
+  
+  // 处理边界情况：当总链路数为0时
+  const isEmptyData = overview.totalTraces === 0;
+  
+  const stats = [
     {
       label: '总链路数',
       value: overview.totalTraces.toLocaleString(),
@@ -238,7 +423,7 @@ const overviewStats = computed(() => {
     },
     {
       label: '成功率',
-      value: `${(overview.successRate * 100).toFixed(1)}%`,
+      value: isEmptyData ? '0.0%' : `${(overview.successRate * 100).toFixed(1)}%`,
       icon: SuccessFilled,
       type: 'success'
     },
@@ -250,32 +435,159 @@ const overviewStats = computed(() => {
     },
     {
       label: '错误率',
-      value: `${(overview.errorRate * 100).toFixed(1)}%`,
+      value: isEmptyData ? '0.0%' : `${(overview.errorRate * 100).toFixed(1)}%`,
       icon: WarningFilled,
       type: 'danger'
     }
   ];
+  
+  console.log('计算出的 stats:', stats);
+  return stats;
 });
 
-const servicesData = computed(() => analyticsStore.filteredServices);
-const pvData = computed(() => analyticsStore.pvData);
-const uvData = computed(() => analyticsStore.uvData);
-const durationData = computed(() => analyticsStore.durationData);
-const successRateData = computed(() => analyticsStore.successRateData);
+const servicesData = computed(() => {
+  const data = analyticsStore.filteredServices;
+  console.log('计算 servicesData:', data);
+  return data;
+});
 
-const chartData = computed(() => pvUvMetric.value === 'pv' ? pvData.value : uvData.value);
+const pvData = computed(() => {
+  const data = analyticsStore.pvData;
+  console.log('计算 pvData:', data);
+  
+  // 如果数据是数组格式，取第一个元素
+  if (Array.isArray(data) && data.length > 0) {
+    console.log('pvData 是数组，取第一个元素:', data[0]);
+    return data[0];
+  }
+  
+  // 如果数据是对象格式，直接返回
+  if (data && typeof data === 'object' && data.points) {
+    console.log('pvData 是对象，直接返回:', data);
+    return data;
+  }
+  
+  console.log('pvData 格式无效:', data);
+  return null;
+});
+
+const uvData = computed(() => {
+  const data = analyticsStore.uvData;
+  console.log('计算 uvData:', data);
+  
+  // 如果数据是数组格式，取第一个元素
+  if (Array.isArray(data) && data.length > 0) {
+    console.log('uvData 是数组，取第一个元素:', data[0]);
+    return data[0];
+  }
+  
+  // 如果数据是对象格式，直接返回
+  if (data && typeof data === 'object' && data.points) {
+    console.log('uvData 是对象，直接返回:', data);
+    return data;
+  }
+  
+  console.log('uvData 格式无效:', data);
+  return null;
+});
+
+const durationData = computed(() => {
+  const data = analyticsStore.durationData;
+  console.log('计算 durationData:', data);
+  
+  // 如果数据是数组格式，取第一个元素
+  if (Array.isArray(data) && data.length > 0) {
+    console.log('durationData 是数组，取第一个元素:', data[0]);
+    return data[0];
+  }
+  
+  // 如果数据是对象格式，直接返回
+  if (data && typeof data === 'object' && data.points) {
+    console.log('durationData 是对象，直接返回:', data);
+    return data;
+  }
+  
+  console.log('durationData 格式无效:', data);
+  return null;
+});
+
+const successRateData = computed(() => {
+  const data = analyticsStore.successRateData;
+  console.log('计算 successRateData:', data);
+  
+  // 如果数据是数组格式，取第一个元素
+  if (Array.isArray(data) && data.length > 0) {
+    console.log('successRateData 是数组，取第一个元素:', data[0]);
+    return data[0];
+  }
+  
+  // 如果数据是对象格式，直接返回
+  if (data && typeof data === 'object' && data.points) {
+    console.log('successRateData 是对象，直接返回:', data);
+    return data;
+  }
+  
+  console.log('successRateData 格式无效:', data);
+  return null;
+});
+
+const chartData = computed(() => {
+  const data = pvUvMetric.value === 'pv' ? pvData.value : uvData.value;
+  console.log('计算 chartData:', {
+    metric: pvUvMetric.value,
+    pvData: pvData.value,
+    uvData: uvData.value,
+    result: data
+  });
+  return data;
+});
 
 // 图表配置
-const pvUvChartOption = computed<ChartOption>(() => {
-  if (!chartData.value) return {};
+const pvUvChartOption = computed<EChartsOption>(() => {
+  console.log('计算 pvUvChartOption, chartData:', chartData.value);
   
-  return {
+  if (!chartData.value) {
+    console.log('chartData 为空，返回空配置');
+    return {};
+  }
+  
+  console.log('chartData 详情:', {
+    metricName: chartData.value.metricName,
+    pointsCount: chartData.value.points?.length || 0,
+    points: chartData.value.points
+  });
+  
+  if (!chartData.value.points || chartData.value.points.length === 0) {
+    console.log('chartData.points 为空，返回空配置');
+    return {};
+  }
+  
+  const xAxisData = chartData.value.points.map(p => {
+    const formatted = formatMicroTime(p.timestamp, 'MM-DD HH:mm');
+    console.log('时间格式化:', { timestamp: p.timestamp, formatted });
+    return formatted;
+  });
+  
+  const seriesData = chartData.value.points.map(p => {
+    console.log('数据点:', { timestamp: p.timestamp, value: p.value });
+    return p.value;
+  });
+  
+  console.log('图表数据:', { xAxisData, seriesData });
+  
+  const option = {
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      containLabel: true
+    },
     tooltip: {
       trigger: 'axis'
     },
     xAxis: {
       type: 'category',
-      data: chartData.value.points.map(p => formatMicroTime(p.timestamp, 'MM-DD HH:mm'))
+      data: xAxisData
     },
     yAxis: {
       type: 'value'
@@ -284,22 +596,51 @@ const pvUvChartOption = computed<ChartOption>(() => {
       {
         name: pvUvMetric.value === 'pv' ? 'PV' : 'UV',
         type: 'line',
-        data: chartData.value.points.map(p => p.value),
-        smooth: true,
-        lineStyle: {
-          color: '#1890ff'
+        data: seriesData
+      }
+    ]
+  };
+  
+  console.log('生成的图表配置:', option);
+  return option;
+});
+
+const servicesChartOption = computed<EChartsOption>(() => {
+  if (!servicesData.value || servicesData.value.length === 0) return {};
+  
+  return {
+    ...defaultChartOptions,
+    tooltip: {
+      ...defaultChartOptions.tooltip,
+      trigger: 'item',
+      formatter: '{b}: {c} ({d}%)'
+    },
+    legend: {
+      orient: 'vertical',
+      left: 'left',
+      textStyle: { color: '#666' }
+    },
+    series: [
+      {
+        type: 'pie',
+        radius: '60%',
+        center: ['50%', '50%'],
+        data: servicesData.value.map(service => ({
+          name: service.serviceName,
+          value: service.totalSpans,
+          itemStyle: {
+            color: getServiceColor(service.serviceName)
+          }
+        })),
+        label: {
+          show: true,
+          formatter: '{b}\n{d}%'
         },
-        areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: 'rgba(24, 144, 255, 0.3)' },
-              { offset: 1, color: 'rgba(24, 144, 255, 0.1)' }
-            ]
+        emphasis: {
+          itemStyle: {
+            shadowBlur: 10,
+            shadowOffsetX: 0,
+            shadowColor: 'rgba(0, 0, 0, 0.5)'
           }
         }
       }
@@ -307,40 +648,37 @@ const pvUvChartOption = computed<ChartOption>(() => {
   };
 });
 
-const servicesChartOption = computed<ChartOption>(() => {
-  if (!servicesData.value || servicesData.value.length === 0) return {};
+const durationChartOption = computed<EChartsOption>(() => {
+  if (!durationData.value || !durationData.value.points || durationData.value.points.length === 0) {
+    console.log('响应时间数据为空或无效');
+    return {};
+  }
+  
+  console.log('生成响应时间图表配置，数据:', durationData.value);
+  
+  const xAxisData = durationData.value.points.map(p => formatMicroTime(p.timestamp, 'MM-DD HH:mm'));
+  const seriesData = durationData.value.points.map(p => p.value); // 直接使用值，因为已经是毫秒单位
+  
+  console.log('响应时间图表数据:', { xAxisData, seriesData });
+  console.log('原始数据点:', durationData.value.points);
   
   return {
-    tooltip: {
-      trigger: 'item',
-      formatter: '{b}: {c} ({d}%)'
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      containLabel: true
     },
-    series: [
-      {
-        type: 'pie',
-        radius: '60%',
-        data: servicesData.value.map(service => ({
-          name: service.serviceName,
-          value: service.totalSpans,
-          itemStyle: {
-            color: getServiceColor(service.serviceName)
-          }
-        }))
-      }
-    ]
-  };
-});
-
-const durationChartOption = computed<ChartOption>(() => {
-  if (!durationData.value) return {};
-  
-  return {
     tooltip: {
-      trigger: 'axis'
+      trigger: 'axis',
+      formatter: function(params: any) {
+        const data = params[0];
+        return `${data.name}<br/>响应时间: ${data.value.toFixed(2)}ms`;
+      }
     },
     xAxis: {
       type: 'category',
-      data: durationData.value.points.map(p => formatMicroTime(p.timestamp, 'MM-DD HH:mm'))
+      data: xAxisData
     },
     yAxis: {
       type: 'value',
@@ -350,26 +688,66 @@ const durationChartOption = computed<ChartOption>(() => {
       {
         name: '响应时间',
         type: 'line',
-        data: durationData.value.points.map(p => p.value / 1000),
-        smooth: true,
-        lineStyle: {
-          color: '#fa8c16'
-        }
+        data: seriesData
       }
     ]
   };
 });
 
-const successRateChartOption = computed<ChartOption>(() => {
-  if (!successRateData.value) return {};
+const successRateChartOption = computed<EChartsOption>(() => {
+  // 首先尝试使用成功率数据
+  let dataSource = successRateData.value;
+  let dataType = 'success_rate';
+  
+  // 如果成功率数据为空，尝试使用错误率数据计算成功率
+  if (!dataSource || !dataSource.points || dataSource.points.length === 0) {
+    console.log('成功率数据为空，尝试使用错误率数据');
+    dataSource = analyticsStore.errorRateData;
+    dataType = 'error_rate';
+  }
+  
+  if (!dataSource || !dataSource.points || dataSource.points.length === 0) {
+    console.log('成功率数据和错误率数据都为空');
+    return {};
+  }
+  
+  console.log('生成成功率图表配置，数据源:', dataSource);
+  console.log('数据类型:', dataType);
+  
+  const xAxisData = dataSource.points.map(p => formatMicroTime(p.timestamp, 'MM-DD HH:mm'));
+  let seriesData;
+  
+  if (dataType === 'success_rate') {
+    // 成功率数据：转换为百分比
+    seriesData = dataSource.points.map(p => p.value * 100);
+    console.log('使用成功率数据，转换为百分比');
+  } else {
+    // 错误率数据：计算成功率 (1 - 错误率) * 100
+    seriesData = dataSource.points.map(p => (1 - p.value) * 100);
+    console.log('使用错误率数据，计算成功率');
+  }
+  
+  console.log('成功率图表数据:', { xAxisData, seriesData });
+  console.log('原始数据点:', dataSource.points);
+  console.log('转换后的百分比数据:', seriesData);
   
   return {
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '3%',
+      containLabel: true
+    },
     tooltip: {
-      trigger: 'axis'
+      trigger: 'axis',
+      formatter: function(params: any) {
+        const data = params[0];
+        return `${data.name}<br/>成功率: ${data.value.toFixed(1)}%`;
+      }
     },
     xAxis: {
       type: 'category',
-      data: successRateData.value.points.map(p => formatMicroTime(p.timestamp, 'MM-DD HH:mm'))
+      data: xAxisData
     },
     yAxis: {
       type: 'value',
@@ -380,11 +758,7 @@ const successRateChartOption = computed<ChartOption>(() => {
       {
         name: '成功率',
         type: 'line',
-        data: successRateData.value.points.map(p => p.value * 100),
-        smooth: true,
-        lineStyle: {
-          color: '#52c41a'
-        }
+        data: seriesData
       }
     ]
   };
@@ -392,8 +766,17 @@ const successRateChartOption = computed<ChartOption>(() => {
 
 // 方法
 const handleTimeChange = (start: number, end: number) => {
-  startTime.value = start;
-  endTime.value = end;
+  console.log('handleTimeChange 被调用:', { start, end });
+  console.log('当前时间值:', { startTime: startTime.value, endTime: endTime.value });
+  
+  // 只有在时间值真正改变时才更新
+  if (start !== startTime.value || end !== endTime.value) {
+    startTime.value = start;
+    endTime.value = end;
+    console.log('时间值已更新');
+  } else {
+    console.log('时间值未改变，跳过更新');
+  }
 };
 
 const handleTimeApply = async (start: number, end: number) => {
@@ -402,10 +785,46 @@ const handleTimeApply = async (start: number, end: number) => {
   
   try {
     loading.value = true;
-    analyticsStore.setTimeRange(start, end);
-    await analyticsStore.refreshAllData(true);
+    
+    // 转换时间戳：前端使用毫秒，后端期望微秒
+    const startMicroseconds = start * 1000;
+    const endMicroseconds = end * 1000;
+    
+    analyticsStore.setTimeRange(startMicroseconds, endMicroseconds);
+    
+    // 添加调试信息
+    console.log('开始获取数据...');
+    console.log('时间范围 (毫秒):', { start, end });
+    console.log('时间范围 (微秒):', { startMicroseconds, endMicroseconds });
+    console.log('Store 查询参数:', analyticsStore.queryParams);
+    
+    // 使用综合数据获取方法，避免多次API调用
+    const result = await analyticsStore.fetchComprehensiveData(true);
+    console.log('API 调用结果:', result);
+    
+    // 添加调试信息
+    console.log('数据获取完成');
+    console.log('概览数据:', analyticsStore.overview);
+    console.log('服务数据:', analyticsStore.services);
+    console.log('PV数据:', analyticsStore.pvData);
+    console.log('PV数据详情:', JSON.stringify(analyticsStore.pvData));
+    console.log('UV数据:', analyticsStore.uvData);
+    console.log('UV数据详情:', JSON.stringify(analyticsStore.uvData));
+    console.log('响应时间数据:', analyticsStore.durationData);
+    console.log('成功率数据:', analyticsStore.successRateData);
+    
+    // 验证数据是否正确设置
+    if (!analyticsStore.overview) {
+      console.warn('概览数据未设置');
+    }
+    if (!analyticsStore.services || analyticsStore.services.length === 0) {
+      console.warn('服务数据未设置');
+    }
+    
   } catch (error) {
     console.error('获取数据失败:', error);
+    // 显示错误提示
+    ElMessage.error(`获取数据失败: ${error instanceof Error ? error.message : '未知错误'}`);
   } finally {
     loading.value = false;
   }
@@ -416,9 +835,11 @@ const refreshData = async () => {
   
   try {
     loading.value = true;
-    await analyticsStore.refreshAllData(true);
+    // 使用综合数据获取方法
+    await analyticsStore.fetchComprehensiveData(true);
   } catch (error) {
     console.error('刷新数据失败:', error);
+    ElMessage.error('刷新数据失败，请重试');
   } finally {
     loading.value = false;
   }
@@ -434,6 +855,9 @@ const viewServiceTraces = (serviceName: string) => {
 const getSuccessRateColor = (rate: number) => {
   if (rate >= 0.95) return '#52c41a';
   if (rate >= 0.9) return '#faad14';
+  // 当总链路数为0时，即使成功率为0也不应该显示为红色
+  const overview = analyticsStore.overview;
+  if (overview && overview.totalTraces === 0) return '#d9d9d9';
   return '#f5222d';
 };
 
@@ -442,7 +866,35 @@ onMounted(async () => {
   // 设置默认时间范围（最近24小时）
   const now = Date.now();
   const start = now - 24 * 60 * 60 * 1000;
-  handleTimeApply(start, now);
+  
+  startTime.value = start;
+  endTime.value = now;
+  
+  // 转换时间戳：前端使用毫秒，后端期望微秒
+  const startMicroseconds = start * 1000;
+  const endMicroseconds = now * 1000;
+  
+  analyticsStore.setTimeRange(startMicroseconds, endMicroseconds);
+  
+  try {
+    loading.value = true;
+    console.log('初始化开始获取数据...');
+    console.log('初始时间范围 (毫秒):', { start, end: now });
+    console.log('初始时间范围 (微秒):', { startMicroseconds, endMicroseconds });
+    
+    // 使用综合数据获取方法
+    await analyticsStore.fetchComprehensiveData(true);
+    
+    console.log('初始化数据获取完成');
+    console.log('概览数据:', analyticsStore.overview);
+    console.log('服务数据:', analyticsStore.services);
+    
+  } catch (error) {
+    console.error('初始化数据失败:', error);
+    ElMessage.error('初始化数据失败，请重试');
+  } finally {
+    loading.value = false;
+  }
 });
 </script>
 
@@ -467,6 +919,21 @@ onMounted(async () => {
 
   .time-filter-card {
     margin-bottom: 24px;
+  }
+
+  .debug-card {
+    margin-bottom: 24px;
+    
+    .debug-content {
+      font-family: monospace;
+      font-size: 12px;
+      
+      p {
+        margin: 4px 0;
+        padding: 2px 0;
+        border-bottom: 1px solid #f0f0f0;
+      }
+    }
   }
 
   .stats-row {
@@ -540,6 +1007,16 @@ onMounted(async () => {
         display: flex;
         align-items: center;
         justify-content: center;
+        
+        .no-data {
+          text-align: center;
+          color: #909399;
+          
+          p {
+            margin: 8px 0;
+            font-size: 14px;
+          }
+        }
       }
     }
   }

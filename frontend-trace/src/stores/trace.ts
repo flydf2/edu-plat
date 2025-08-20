@@ -1,12 +1,13 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { 
+import type { 
   Trace, 
   Span, 
   TraceDetailResponse, 
   TraceListResponse,
   QueryTraceRequest,
-  TraceListItem
+  TraceListItem,
+  TraceStatus
 } from '@/types';
 import { traceApi, queryApi } from '@/api/trace';
 import { formatTraceList } from '@/utils/format';
@@ -42,16 +43,21 @@ export const useTraceStore = defineStore('trace', () => {
   };
 
   const setTimeRange = (startTime: number, endTime: number) => {
+    console.log('setTimeRange 被调用:', { startTime, endTime });
+    console.log('设置前的时间参数:', queryParams.value);
+    
     queryParams.value.startTimeFrom = startTime;
     queryParams.value.startTimeTo = endTime;
+    
+    console.log('设置后的时间参数:', queryParams.value);
   };
 
   const setServiceFilter = (serviceName?: string) => {
     queryParams.value.serviceName = serviceName;
   };
 
-  const setStatusFilter = (status?: string) => {
-    queryParams.value.status = status as any;
+  const setStatusFilter = (status?: TraceStatus) => {
+    queryParams.value.status = status;
   };
 
   const setPage = (newPage: number) => {
@@ -80,21 +86,32 @@ export const useTraceStore = defineStore('trace', () => {
 
   // 获取链路列表
   const fetchTraceList = async (useQueryApi = false) => {
+    console.log('fetchTraceList 被调用, 查询参数:', queryParams.value);
+    
     if (!queryParams.value.startTimeFrom || !queryParams.value.startTimeTo) {
-      console.warn('时间范围未设置');
-      return;
+      console.warn('时间范围未设置，使用默认时间范围');
+      // 设置默认时间范围（最近24小时）
+      const now = Date.now();
+      const start = now - 24 * 60 * 60 * 1000;
+      queryParams.value.startTimeFrom = start;
+      queryParams.value.startTimeTo = now;
     }
 
     try {
       loading.value = true;
+      console.log('开始获取链路列表...');
       
       const api = useQueryApi ? queryApi : traceApi;
       const response = await api.listTraces(queryParams.value);
+      
+      console.log('API 响应:', response);
       
       traceList.value = formatTraceList(response.traces);
       total.value = response.total;
       page.value = response.page;
       pageSize.value = response.pageSize;
+      
+      console.log('链路列表获取完成，数量:', traceList.value.length);
       
       return response;
     } catch (error) {
@@ -110,8 +127,8 @@ export const useTraceStore = defineStore('trace', () => {
     try {
       loading.value = true;
       
-      const api = useQueryApi ? queryApi : traceApi;
-      const response = await api.getTraceDetail(traceId);
+      // 始终使用traceApi来获取链路详情，因为queryApi可能没有此方法
+      const response = await traceApi.getTraceDetail(traceId);
       
       currentTrace.value = response.trace;
       traceDetail.value = response;
@@ -142,8 +159,8 @@ export const useTraceStore = defineStore('trace', () => {
   // 获取链路的所有跨度
   const fetchSpansByTrace = async (traceId: string, useQueryApi = false) => {
     try {
-      const api = useQueryApi ? queryApi : traceApi;
-      const spans = await api.getSpansByTrace(traceId);
+      // 始终使用traceApi来获取跨度，因为queryApi可能没有此方法
+      const spans = await traceApi.getSpansByTrace(traceId);
       
       if (traceDetail.value && traceDetail.value.trace.traceId === traceId) {
         traceDetail.value.spans = spans;
@@ -182,12 +199,14 @@ export const useTraceStore = defineStore('trace', () => {
     if (searchText.includes(':')) {
       const [key, value] = searchText.split(':');
       if (key === 'service') {
-        params.serviceName = value.trim();
-      } else if (key === 'operation') {
-        params.operationName = value.trim();
-      } else if (key === 'status') {
-        params.status = value.trim() as any;
-      }
+          params.serviceName = value.trim();
+        } else if (key === 'operation') {
+          params.operationName = value.trim();
+        } else if (key === 'status') {
+          // 验证status值是否符合TraceStatus类型
+          const validStatuses: TraceStatus[] = ['running', 'success', 'error', 'timeout'];
+          params.status = validStatuses.includes(value.trim() as TraceStatus) ? value.trim() as TraceStatus : undefined;
+        }
     } else {
       // 模糊搜索
       params.serviceName = searchText;
@@ -205,6 +224,38 @@ export const useTraceStore = defineStore('trace', () => {
       return response;
     } catch (error) {
       console.error('搜索链路失败:', error);
+      throw error;
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  // 使用完整参数搜索链路
+  const searchTracesWithParams = async (params: QueryTraceRequest) => {
+    try {
+      loading.value = true;
+      
+      // 确保时间范围已设置
+      if (!params.startTimeFrom || !params.startTimeTo) {
+        // 设置默认时间范围（最近24小时）
+        const now = Date.now();
+        const oneDayAgo = now - 24 * 60 * 60 * 1000;
+        params.startTimeFrom = oneDayAgo;
+        params.startTimeTo = now;
+      }
+
+      console.log('使用完整参数搜索链路:', params);
+      
+      const response = await traceApi.listTraces(params);
+      
+      traceList.value = formatTraceList(response.traces);
+      total.value = response.total;
+      page.value = response.page || 1;
+      pageSize.value = response.pageSize || 20;
+      
+      return response;
+    } catch (error) {
+      console.error('使用参数搜索链路失败:', error);
       throw error;
     } finally {
       loading.value = false;
@@ -253,6 +304,7 @@ export const useTraceStore = defineStore('trace', () => {
     fetchTrace,
     fetchSpansByTrace,
     searchTraces,
+    searchTracesWithParams,
     clearCurrentTrace,
     clearTraceList
   };

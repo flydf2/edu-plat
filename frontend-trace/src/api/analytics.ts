@@ -1,12 +1,12 @@
 import http from './http';
-import { 
+import type {
   StatisticsResponse,
   ServiceStatisticsResponse,
   OperationStatisticsResponse,
   ServiceTopologyResponse,
   TimeSeriesResponse,
   GetStatisticsRequest
-} from '@/types';
+} from '../types/analytics';
 
 /**
  * 统计分析相关API
@@ -140,6 +140,7 @@ export const analyticsApi = {
     uv: TimeSeriesResponse;
     duration: TimeSeriesResponse;
     errorRate: TimeSeriesResponse;
+    successRate: TimeSeriesResponse;
     topology: ServiceTopologyResponse;
   }> {
     const [
@@ -149,14 +150,18 @@ export const analyticsApi = {
       uv,
       duration,
       errorRate,
+      successRate,
       topology
     ] = await Promise.all([
-      this.getStatistics({ startTimeFrom, startTimeTo, serviceName }),
-      this.getServiceStatistics({ startTimeFrom, startTimeTo }),
+      // 概览统计不需要 serviceName 参数
+      this.getStatistics({ startTimeFrom, startTimeTo, groupBy: 'day' }),
+      // 服务统计不需要 serviceName 参数，因为要获取所有服务
+      this.getServiceStatistics({ startTimeFrom, startTimeTo, groupBy: 'service' }),
       this.getPVTimeSeries(startTimeFrom, startTimeTo, serviceName),
       this.getUVTimeSeries(startTimeFrom, startTimeTo, serviceName),
       this.getDurationTimeSeries(startTimeFrom, startTimeTo, serviceName),
       this.getErrorRateTimeSeries(startTimeFrom, startTimeTo, serviceName),
+      this.getSuccessRateTimeSeries(startTimeFrom, startTimeTo, serviceName),
       this.getServiceTopology(startTimeFrom, startTimeTo)
     ]);
 
@@ -167,6 +172,7 @@ export const analyticsApi = {
       uv,
       duration,
       errorRate,
+      successRate,
       topology
     };
   }
@@ -225,6 +231,61 @@ export const queryAnalyticsApi = {
     
     const response = await http.get('/query/analytics/timeseries', { params });
     return response.data.data;
+  },
+
+  /**
+   * 获取PV时序数据（无需强制认证）
+   */
+  async getPVTimeSeries(
+    startTimeFrom: number,
+    startTimeTo: number,
+    serviceName?: string
+  ): Promise<TimeSeriesResponse> {
+    return this.getTimeSeries('pv', startTimeFrom, startTimeTo, serviceName);
+  },
+
+  /**
+   * 获取UV时序数据（无需强制认证）
+   */
+  async getUVTimeSeries(
+    startTimeFrom: number,
+    startTimeTo: number,
+    serviceName?: string
+  ): Promise<TimeSeriesResponse> {
+    return this.getTimeSeries('uv', startTimeFrom, startTimeTo, serviceName);
+  },
+
+  /**
+   * 获取响应时间时序数据（无需强制认证）
+   */
+  async getDurationTimeSeries(
+    startTimeFrom: number,
+    startTimeTo: number,
+    serviceName?: string
+  ): Promise<TimeSeriesResponse> {
+    return this.getTimeSeries('duration', startTimeFrom, startTimeTo, serviceName);
+  },
+
+  /**
+   * 获取错误率时序数据（无需强制认证）
+   */
+  async getErrorRateTimeSeries(
+    startTimeFrom: number,
+    startTimeTo: number,
+    serviceName?: string
+  ): Promise<TimeSeriesResponse> {
+    return this.getTimeSeries('error_rate', startTimeFrom, startTimeTo, serviceName);
+  },
+
+  /**
+   * 获取成功率时序数据（无需强制认证）
+   */
+  async getSuccessRateTimeSeries(
+    startTimeFrom: number,
+    startTimeTo: number,
+    serviceName?: string
+  ): Promise<TimeSeriesResponse> {
+    return this.getTimeSeries('success_rate', startTimeFrom, startTimeTo, serviceName);
   }
 };
 

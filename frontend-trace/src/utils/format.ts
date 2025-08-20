@@ -1,4 +1,4 @@
-import { Trace, Span, TraceListItem } from '@/types';
+import type { Trace, Span, TraceListItem } from '@/types';
 import { formatMicroTime, formatDuration } from './time';
 import { getServiceColor, getStatusColor, getDurationColor } from './color';
 
