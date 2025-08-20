@@ -4,7 +4,6 @@ import type {
   DistanceInfo,
   LocationValidationResult,
   PopularArea,
-  Point,
   CalculateDistanceParams,
   ValidateCheckinParams,
   SearchNearbyParams
@@ -201,16 +200,15 @@ export const locationAPIMock = {
     const distance = calculateSimpleDistance(
       data.current_location.lat,
       data.current_location.lng,
-      data.expected_location.lat,
-      data.expected_location.lng
+      data.target_location.lat,
+      data.target_location.lng
     )
     
-    const isValid = distance <= 100 // 100米内认为有效
+    const isValid = distance <= data.tolerance // 使用传入的容差
     
     return {
       is_valid: isValid,
       distance: Math.round(distance),
-      threshold: 100,
       message: isValid ? '签到成功' : '距离过远，签到失败'
     }
   },
@@ -219,7 +217,7 @@ export const locationAPIMock = {
   searchNearby: async (params: SearchNearbyParams) => {
     await delay(700)
     
-    const { location, radius, type } = params
+    const { lat: _lat, lng: _lng, radius, type } = params
     
     // 根据搜索类型返回不同数据
     let results = []

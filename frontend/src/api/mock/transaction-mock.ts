@@ -204,7 +204,7 @@ mockTasks.push(
 )
 
 // 模拟交易数据
-const mockTransactions: Transaction[] = [
+export const mockTransactions: Transaction[] = [
   {
     id: 101,
     task_id: 1,

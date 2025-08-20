@@ -100,6 +100,14 @@ type TaskResponse struct {
 	User              *UserResponse `json:"user,omitempty"`
 }
 
+// EligibilityResult 接单资格检查结果
+type EligibilityResult struct {
+	IsEligible  bool              `json:"is_eligible"`              // 是否有资格接单
+	Reasons     []string          `json:"reasons"`                  // 不满足资格的原因列表
+	MissingInfo map[string]string `json:"missing_info,omitempty"`   // 缺少的信息字段
+	Score       float64           `json:"score,omitempty"`          // 匹配度评分
+}
+
 // TaskListResponse 任务列表响应
 type TaskListResponse struct {
 	List     []TaskResponse `json:"list"`
@@ -122,6 +130,25 @@ type BatchTaskActionRequest struct {
 	TaskIDs []uint `json:"task_ids" binding:"required,min=1,max=100"`
 	Action  string `json:"action" binding:"required,oneof=pause resume cancel"`
 	Reason  string `json:"reason,omitempty" binding:"max=500"`
+}
+
+// TeacherTaskStatsRequest 教师任务统计请求
+type TeacherTaskStatsRequest struct {
+	TaskType  string  `form:"task_type,omitempty" binding:"omitempty,oneof=tutoring_request teaching_offer"`
+	Subject   string  `form:"subject,omitempty"`
+	Grade     string  `form:"grade,omitempty"`
+	PriceMin  float64 `form:"price_min,omitempty" binding:"min=0"`
+	PriceMax  float64 `form:"price_max,omitempty" binding:"min=0"`
+	Location  string  `form:"location,omitempty"`
+	Status    string  `form:"status,omitempty" binding:"omitempty,oneof=active paused completed cancelled"`
+}
+
+// TeacherTaskStats 教师任务统计响应
+type TeacherTaskStats struct {
+	AvailableTasks  int64 `json:"availableTasks"`
+	AppliedTasks    int64 `json:"appliedTasks"`
+	InProgressTasks int64 `json:"inProgressTasks"`
+	CompletedTasks  int64 `json:"completedTasks"`
 }
 
 // CreateApplicationRequest 创建申请请求

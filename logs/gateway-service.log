@@ -1,18 +1,1 @@
-[GIN-debug] [WARNING] Running in "debug" mode. Switch to "release" mode in production.
- - using env:	export GIN_MODE=release
- - using code:	gin.SetMode(gin.ReleaseMode)
-
-[GIN-debug] GET    /health                   --> main.setupRouter.func1 (5 handlers)
-[GIN-debug] GET    /status                   --> main.setupRouter.func2 (5 handlers)
-[GIN-debug] GET    /api/*path                --> main.setupRouter.(*Gateway).ProxyHandler.func5 (5 handlers)
-[GIN-debug] POST   /api/*path                --> main.setupRouter.(*Gateway).ProxyHandler.func5 (5 handlers)
-[GIN-debug] PUT    /api/*path                --> main.setupRouter.(*Gateway).ProxyHandler.func5 (5 handlers)
-[GIN-debug] PATCH  /api/*path                --> main.setupRouter.(*Gateway).ProxyHandler.func5 (5 handlers)
-[GIN-debug] HEAD   /api/*path                --> main.setupRouter.(*Gateway).ProxyHandler.func5 (5 handlers)
-[GIN-debug] OPTIONS /api/*path                --> main.setupRouter.(*Gateway).ProxyHandler.func5 (5 handlers)
-[GIN-debug] DELETE /api/*path                --> main.setupRouter.(*Gateway).ProxyHandler.func5 (5 handlers)
-[GIN-debug] CONNECT /api/*path                --> main.setupRouter.(*Gateway).ProxyHandler.func5 (5 handlers)
-[GIN-debug] TRACE  /api/*path                --> main.setupRouter.(*Gateway).ProxyHandler.func5 (5 handlers)
-{"level":"info","ts":1755347169.3107579,"caller":"cmd/main.go:55","msg":"网关服务启动","port":8080}
-{"level":"info","ts":1755347624.897773,"caller":"cmd/main.go:66","msg":"正在关闭服务器..."}
-{"level":"info","ts":1755347624.8979998,"caller":"cmd/main.go:76","msg":"服务器已关闭"}
+bin/gateway-service-http: bin/gateway-service-http: cannot execute binary file

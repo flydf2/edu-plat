@@ -15,8 +15,14 @@
       <div class="task-header">
         <h2 class="task-title">{{ task.title }}</h2>
         <div class="task-meta">
-          <span v-if="task.task_type === 'tutoring_request'" class="task-type-tag request">家教需求</span>
-          <span v-else class="task-type-tag offer">教学提供</span>
+          <span v-if="task.task_type === 'tutoring_request'" class="task-type-tag request">
+            <el-icon><User /></el-icon>
+            学生任务
+          </span>
+          <span v-else class="task-type-tag offer">
+            <el-icon><UserFilled /></el-icon>
+            教师任务
+          </span>
           <span class="task-status">{{ getStatusText(task.status) }}</span>
         </div>
       </div>
@@ -31,17 +37,17 @@
           
           <div class="task-meta-info">
             <div class="meta-item">
-              <el-icon class="meta-icon"><subject /></el-icon>
+              <el-icon class="meta-icon"><Reading /></el-icon>
               <span class="meta-label">学科:</span>
-              <span class="meta-value">{{ task.subject || '-' }}</span>
+              <span class="meta-value">{{ getSubjectText(task.subject) }}</span>
             </div>
             <div class="meta-item">
-              <el-icon class="meta-icon"><education /></el-icon>
+              <el-icon class="meta-icon"><Calendar /></el-icon>
               <span class="meta-label">年级:</span>
-              <span class="meta-value">{{ task.grade || '-' }}</span>
+              <span class="meta-value">{{ getGradeText(task.grade) }}</span>
             </div>
             <div class="meta-item">
-              <el-icon class="meta-icon"><map-location /></el-icon>
+              <el-icon class="meta-icon"><MapLocation /></el-icon>
               <span class="meta-label">地点:</span>
               <span class="meta-value">{{ task.location?.address || '-' }}</span>
             </div>
@@ -111,8 +117,16 @@
       </el-card>
 
       <!-- 申请信息 -->
-      <el-card class="detail-section">
-        <div class="section-title">申请信息</div>
+      <el-card class="detail-section" :class="task.task_type === 'tutoring_request' ? 'student-task-card' : 'teacher-task-card'">
+        <div class="section-title">
+          <el-icon v-if="task.task_type === 'tutoring_request'">
+            <User />
+          </el-icon>
+          <el-icon v-else>
+            <UserFilled />
+          </el-icon>
+          {{ task.task_type === 'tutoring_request' ? '学生任务申请' : '教师任务申请' }}
+        </div>
         <div class="application-stats">
           <div class="stat-item">
             <span class="stat-number">{{ task.applications_count || 0 }}</span>
@@ -123,8 +137,22 @@
             <span class="stat-label">次查看</span>
           </div>
         </div>
-        <el-button type="primary" class="apply-btn" v-if="canApply" @click="applyForTask">申请接单</el-button>
-        <el-button disabled v-else>已申请</el-button>
+        <el-button 
+          :type="task.task_type === 'tutoring_request' ? 'primary' : 'success'"
+          class="apply-btn" 
+          v-if="canApply" 
+          @click="applyForTask"
+        >
+          <el-icon>
+            <Star v-if="task.task_type === 'tutoring_request'" />
+            <School v-else />
+          </el-icon>
+          {{ task.task_type === 'tutoring_request' ? '点我申请上课' : '点我开始教学' }}
+        </el-button>
+        <el-button disabled v-else>
+          <el-icon><Check /></el-icon>
+          已申请
+        </el-button>
       </el-card>
     </div>
 
@@ -140,9 +168,9 @@
               <router-link :to="'/task/' + relatedTask.id">{{ relatedTask.title }}</router-link>
             </div>
             <div class="related-task-meta">
-              <span class="related-task-subject">{{ relatedTask.subject || '-' }}</span>
-              <span class="related-task-grade">{{ relatedTask.grade || '-' }}</span>
-              <span class="related-task-price">¥{{ relatedTask.price?.amount || 0 }}/{{ relatedTask.price?.unit === 'per_hour' ? '小时' : '次' }}</span>
+              <span class="related-task-subject">{{ getSubjectText(relatedTask.subject) }}</span>
+              <span class="related-task-grade">{{ getGradeText(relatedTask.grade) }}</span>
+              <span class="related-task-price">¥{{ relatedTask.price?.amount || 0 }}{{ getPriceUnitText(relatedTask.price?.unit) }}</span>
             </div>
           </div>
         </el-card>
@@ -162,6 +190,16 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
+import { 
+  User, 
+  UserFilled, 
+  Reading, 
+  MapLocation, 
+  Star, 
+  School, 
+  Check,
+  Calendar
+} from '@element-plus/icons-vue';
 import { taskAPI } from '@/api/task';
 import { applicationAPI } from '@/api/application';
 import { ContactType } from '@/api/application';
@@ -197,7 +235,7 @@ const formatDate = (dateString) => {
 // 获取状态文本
 const getStatusText = (status) => {
   const statusMap = {
-    'active': '进行中',
+    'active': '招募中',
     'paused': '已暂停',
     'completed': '已完成',
     'cancelled': '已取消'
@@ -209,7 +247,7 @@ const getStatusText = (status) => {
 const getPriceUnitText = (unit) => {
   const unitMap = {
     'per_hour': '/小时',
-    'per_session': '/次',
+    'per_session': '/课时',
     'total': '总计'
   };
   return unitMap[unit] || '';
@@ -221,9 +259,36 @@ const getFrequencyText = (frequency) => {
     'weekly': '每周一次',
     'twice_weekly': '每周两次',
     'three_times_weekly': '每周三次',
+    'daily': '每天',
     'flexible': '灵活安排'
   };
   return frequencyMap[frequency] || frequency;
+};
+
+// 获取学科文本
+const getSubjectText = (subject) => {
+  const subjectMap = {
+    'chinese': '语文',
+    'math': '数学',
+    'english': '英语',
+    'physics': '物理',
+    'chemistry': '化学',
+    'biology': '生物',
+    'history': '历史',
+    'geography': '地理',
+    'politics': '政治'
+  };
+  return subjectMap[subject] || subject;
+};
+
+// 获取年级文本
+const getGradeText = (grade) => {
+  const gradeMap = {
+    'primary_school': '小学',
+    'middle_school': '初中',
+    'high_school': '高中'
+  };
+  return gradeMap[grade] || grade;
 };
 
 // 联系发布者
@@ -306,8 +371,17 @@ const applyForTask = async () => {
     });
     canApply.value = false;
   } catch (error) {
+    // 优先显示接口返回的错误信息
+    let errorMessage = '申请失败，请稍后重试'
+    
+    if (error?.response?.message) {
+      errorMessage = error.response.message
+    } else if (error?.message) {
+      errorMessage = error.message
+    }
+    
     ElMessage({
-      message: '申请失败，请稍后重试',
+      message: errorMessage,
       type: 'error'
     });
   }
@@ -415,19 +489,25 @@ const checkApplicationStatus = async () => {
 }
 
 .task-type-tag {
-  padding: 4px 12px;
-  border-radius: 16px;
+  padding: 6px 16px;
+  border-radius: 20px;
   font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .task-type-tag.request {
   background-color: #e6f7ff;
   color: #1890ff;
+  border: 1px solid #91d5ff;
 }
 
 .task-type-tag.offer {
   background-color: #f6ffed;
   color: #52c41a;
+  border: 1px solid #b7eb8f;
 }
 
 .task-status {
@@ -614,7 +694,45 @@ const checkApplicationStatus = async () => {
 }
 
 .apply-btn {
-  min-width: 120px;
+  min-width: 140px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* 学生任务卡片样式 */
+.student-task-card {
+  background: linear-gradient(135deg, #e6f7ff 0%, #f0f9ff 100%);
+  border: 1px solid #91d5ff;
+}
+
+.student-task-card .section-title {
+  color: #1890ff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.student-task-card .stat-number {
+  color: #1890ff;
+}
+
+/* 教师任务卡片样式 */
+.teacher-task-card {
+  background: linear-gradient(135deg, #f6ffed 0%, #fcffe6 100%);
+  border: 1px solid #b7eb8f;
+}
+
+.teacher-task-card .section-title {
+  color: #52c41a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.teacher-task-card .stat-number {
+  color: #52c41a;
 }
 
 .related-tasks {

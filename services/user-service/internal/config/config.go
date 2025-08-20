@@ -13,6 +13,7 @@ type Config struct {
 	Redis    RedisConfig    `mapstructure:"redis"`
 	JWT      JWTConfig      `mapstructure:"jwt"`
 	Log      LogConfig      `mapstructure:"log"`
+	Tracing  TracingConfig  `mapstructure:"tracing"`
 }
 
 // ServerConfig HTTP服务器配置
@@ -68,6 +69,19 @@ type LogConfig struct {
 	Level  string `mapstructure:"level"`
 	Format string `mapstructure:"format"`
 	Output string `mapstructure:"output"`
+}
+
+// TracingConfig 追踪配置
+type TracingConfig struct {
+	Enabled      bool    `yaml:"enabled" mapstructure:"enabled"`
+	ServiceName  string  `yaml:"service_name" mapstructure:"service_name"`
+	TraceService string  `yaml:"trace_service" mapstructure:"trace_service"`
+	SamplingRate float64 `yaml:"sampling_rate" mapstructure:"sampling_rate"`
+	BatchSize    int     `yaml:"batch_size" mapstructure:"batch_size"`
+	BatchTimeout string  `yaml:"batch_timeout" mapstructure:"batch_timeout"`
+	EnableRetry  bool    `yaml:"enable_retry" mapstructure:"enable_retry"`
+	JWTToken     string  `yaml:"jwt_token" mapstructure:"jwt_token"`
+	Debug        bool    `yaml:"debug" mapstructure:"debug"`
 }
 
 // LoadConfig 加载配置

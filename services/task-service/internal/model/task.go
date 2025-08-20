@@ -26,8 +26,7 @@ type Task struct {
 	UpdatedAt       time.Time      `json:"updated_at"`
 	DeletedAt       gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
 	
-	// 关联
-	User User `gorm:"foreignKey:UserID" json:"user,omitempty"`
+	// 注意：User关联已移除，UserID将用于通过User Service API获取用户信息
 }
 
 // TaskLocation 任务地理位置嵌入结构
@@ -70,7 +69,7 @@ type Application struct {
 	
 	// 关联
 	Task      Task `gorm:"foreignKey:TaskID" json:"task,omitempty"`
-	Applicant User `gorm:"foreignKey:ApplicantID" json:"applicant,omitempty"`
+	// 注意：Applicant关联已移除，ApplicantID将用于通过User Service API获取用户信息
 }
 
 // TaskTransaction 任务交易嵌入模型
@@ -91,8 +90,8 @@ type TaskTransaction struct {
 	
 	// 关联
 	Task    Task     `gorm:"foreignKey:TaskID" json:"task,omitempty"`
-	Teacher User     `gorm:"foreignKey:TeacherID" json:"teacher,omitempty"`
-	Student User     `gorm:"foreignKey:StudentID" json:"student,omitempty"`
+	// 注意：Teacher关联已移除，TeacherID将用于通过User Service API获取用户信息
+	// 注意：Student关联已移除，StudentID将用于通过User Service API获取用户信息
 	CheckinRecords []CheckinRecord `gorm:"foreignKey:TransactionID" json:"checkin_records,omitempty"`
 }
 
@@ -123,17 +122,7 @@ type TaskCheckinRecord struct {
 	
 	// 关联
 	Transaction Transaction `gorm:"foreignKey:TransactionID" json:"transaction,omitempty"`
-	User        User        `gorm:"foreignKey:UserID" json:"user,omitempty"`
-}
-
-// User 用户模型（简化版，实际应该引用用户服务）
-type User struct {
-	ID       uint   `gorm:"primarykey" json:"id"`
-	Username string `gorm:"type:varchar(50)" json:"username"`
-	Email    string `gorm:"type:varchar(100)" json:"email"`
-	Phone    string `gorm:"type:varchar(20)" json:"phone"`
-	Avatar   string `gorm:"type:varchar(255)" json:"avatar"`
-	Role     string `gorm:"type:varchar(20)" json:"role"` // student, teacher, admin
+	// 注意：User关联已移除，UserID将用于通过User Service API获取用户信息
 }
 
 // TableName 设置表名
@@ -151,8 +140,4 @@ func (t *TaskTransaction) TableName() string {
 
 func (c *TaskCheckinRecord) TableName() string {
 	return "task_service_checkin_records"
-}
-
-func (u *User) TableName() string {
-	return "users"
 }

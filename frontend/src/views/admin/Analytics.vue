@@ -128,8 +128,8 @@
           <el-table-column prop="courses" label="课程数" width="100"></el-table-column>
           <el-table-column prop="progress" label="完成进度" width="120">
             <template #default="scope">
-              <el-progress :percentage="Number(scope.row.progress)" :show-text="false" size="small" stroke-width="8" />
-              <span class="progress-text">{{ Number(scope.row.progress) }}%</span>
+              <el-progress :percentage="(scope.row.progress as any) || 0" :show-text="false" size="small" stroke-width="8" />
+              <span class="progress-text">{{ (scope.row.progress as any) || 0 }}%</span>
             </template>
           </el-table-column>
           <el-table-column prop="lastActive" label="最后活跃时间"></el-table-column>
@@ -162,7 +162,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
-import { ElCard, ElTable, ElTableColumn, ElSelect, ElOption, ElProgress, ElRate, ElLoading } from 'element-plus';
+import { ElCard, ElTable, ElTableColumn, ElSelect, ElOption, ElProgress, ElRate } from 'element-plus';
 import * as echarts from 'echarts';
 
 import adminAnalyticsMockAPI from '@/api/mock/admin-analytics-mock';

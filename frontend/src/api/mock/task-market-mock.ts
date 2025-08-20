@@ -379,7 +379,7 @@ export const mockTaskStats: TaskStats = {
 // 模拟API函数
 export const taskMarketAPI = {
   // 获取任务列表
-  getTasks: (params: {
+  getTaskList: (params: {
     page: number;
     pageSize: number;
     keyword?: string;
@@ -419,11 +419,11 @@ export const taskMarketAPI = {
         }
         
         // 根据价格范围筛选
-        if (params.priceMin !== undefined && params.priceMin !== null && params.priceMin !== '') {
-          filteredTasks = filteredTasks.filter(task => task.price.amount >= Number(params.priceMin));
+        if (params.priceMin !== undefined && params.priceMin !== null) {
+          filteredTasks = filteredTasks.filter(task => task.price.amount >= params.priceMin!);
         }
-        if (params.priceMax !== undefined && params.priceMax !== null && params.priceMax !== '') {
-          filteredTasks = filteredTasks.filter(task => task.price.amount <= Number(params.priceMax));
+        if (params.priceMax !== undefined && params.priceMax !== null) {
+          filteredTasks = filteredTasks.filter(task => task.price.amount <= params.priceMax!);
         }
         
         // 排序
@@ -467,7 +467,7 @@ export const taskMarketAPI = {
   },
 
   // 获取任务统计
-  getTaskStats: () => {
+  getTaskListtats: () => {
     return new Promise((resolve) => {
       setTimeout(() => {
         resolve({

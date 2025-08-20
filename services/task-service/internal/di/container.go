@@ -41,7 +41,7 @@ func (c *Container) init() {
 	c.ApplicationRepository = repository.NewApplicationRepository(c.DB)
 
 	// 初始化服务
-	c.TaskService = service.NewTaskService(c.TaskRepository)
+	c.TaskService = service.NewTaskService(c.TaskRepository, c.ApplicationRepository)
 	c.ApplicationService = service.NewApplicationService(c.ApplicationRepository, c.TaskRepository)
 
 	// 初始化处理器

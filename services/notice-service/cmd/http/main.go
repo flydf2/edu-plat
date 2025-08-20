@@ -13,9 +13,9 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/di"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/handler"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/middleware"
+	"github.com/edt-platform/service-edt-plat/services/notice-service/migrations"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/pkg/database"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/pkg/logger"
-	"github.com/edt-platform/service-edt-plat/services/notice-service/migrations"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -39,10 +39,10 @@ func main() {
 	}
 
 	// 运行数据库迁移
-if err := migrations.Up(db); err != nil {
-	logger.Fatal("Failed to run database migrations", zap.Error(err))
-}
-logger.Info("Database migrations completed successfully")
+	if err := migrations.Up(db); err != nil {
+		logger.Fatal("Failed to run database migrations", zap.Error(err))
+	}
+	logger.Info("Database migrations completed successfully")
 
 	// 初始化Redis
 	redisClient, err := database.NewRedisClient(conf.Redis)
@@ -55,23 +55,42 @@ logger.Info("Database migrations completed successfully")
 	healthHandler := handler.NewHealthHandler()
 
 	// 创建通知服务依赖注入
-notificationDI := di.NewNotificationDI(db)
+	notificationDI := di.NewNotificationDI(db)
 
-// 创建通知处理器
-notificationHandler := notificationDI.NotificationHandler
+	// 创建通知处理器
+	notificationHandler := notificationDI.NotificationHandler
+
 	// 设置路由
 	router := gin.Default()
+
+	// 初始化追踪中间件
+	tracingMiddleware := middleware.NewTracingMiddleware(conf.Tracing)
+
 	router.Use(gin.Recovery())
 	router.Use(middleware.CorsMiddleware())
 	router.Use(middleware.LoggingMiddleware(logger))
 
-	// 移除文件存储相关配置，因为消息服务不需要文件上传
+	// 添加追踪中间件
+	if conf.Tracing.Enabled {
+		router.Use(tracingMiddleware.Trace())
+	}
+
+	// 健康检查端点
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":    "ok",
+			"timestamp": time.Now().Format(time.RFC3339),
+			"version":   "1.0.0",
+			"service":   "notice-service",
+		})
+	})
 
 	// JWT认证中间件
 	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
+
 	// 注册路由
-healthHandler.RegisterRoutes(router.Group("/api/v1"))
-notificationHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
+	healthHandler.RegisterRoutes(router.Group("/api/v1"))
+	notificationHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
 
 	// 启动服务器
 	srv := &http.Server{

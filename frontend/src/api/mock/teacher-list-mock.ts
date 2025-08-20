@@ -1,18 +1,6 @@
 // 教师列表模拟API
-import { Teacher } from '@/types/teacher';
-
-// 教师状态枚举
-export enum TeacherStatus {
-  ACTIVE = 'active',
-  INACTIVE = 'inactive',
-  PENDING = 'pending'
-}
-
-// 价格单位枚举
-export enum PriceUnit {
-  PER_HOUR = 'per_hour',
-  PER_CLASS = 'per_class'
-}
+import type { Teacher } from './teacher-detail-mock';
+import { TeacherStatus, PriceUnit } from './teacher-detail-mock';
 
 // 模拟教师数据
 const mockTeachers: Teacher[] = [
@@ -98,7 +86,7 @@ const mockTeachers: Teacher[] = [
     status: TeacherStatus.ACTIVE,
     is_verified: true,
     created_at: '2023-02-25T14:20:00Z',
-    updated_at: '2023-11-18T08:50:00Z'
+    updated_at: '2023-12-01T09:15:00Z'
   },
   {
     id: 5,
@@ -305,34 +293,34 @@ export const teacherListAPI = {
     // 按学科筛选
     if (params.subjects) {
       filteredTeachers = filteredTeachers.filter(teacher => 
-        teacher.subjects.includes(params.subjects)
+        teacher.subjects.includes(params.subjects!)
       );
     }
 
     // 按年级筛选
     if (params.grades) {
       filteredTeachers = filteredTeachers.filter(teacher => 
-        teacher.grades.includes(params.grades)
+        teacher.grades.includes(params.grades!)
       );
     }
 
     // 按价格筛选
-    if (params.price_min) {
+    if (params.price_min !== undefined && params.price_min !== null) {
       filteredTeachers = filteredTeachers.filter(teacher => 
-        teacher.price_range.min >= params.price_min
+        teacher.price_range.min >= params.price_min!
       );
     }
 
-    if (params.price_max) {
+    if (params.price_max !== undefined && params.price_max !== null) {
       filteredTeachers = filteredTeachers.filter(teacher => 
-        teacher.price_range.max <= params.price_max
+        teacher.price_range.max <= params.price_max!
       );
     }
 
     // 按评分筛选
-    if (params.rating_min && params.rating_min > 0) {
+    if (params.rating_min !== undefined && params.rating_min !== null && params.rating_min > 0) {
       filteredTeachers = filteredTeachers.filter(teacher => 
-        teacher.rating.average >= params.rating_min
+        teacher.rating.average >= params.rating_min!
       );
     }
 
@@ -377,7 +365,7 @@ export const teacherListAPI = {
    * @param teacherId 教师ID
    * @returns 联系结果
    */
-  contactTeacher: (teacherId: number) => {
+  contactTeacher: (_teacherId: number) => {
     return Promise.resolve({
       code: 200,
       message: '联系请求已发送，请等待老师回复',

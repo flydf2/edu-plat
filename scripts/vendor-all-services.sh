@@ -24,6 +24,7 @@ cd "$WORKSPACE_DIR"
 echo -e "${YELLOW}正在为整个workspace执行vendor命令...${NC}"
 go work vendor
 
+
 if [ $? -eq 0 ]; then
   echo -e "${GREEN}✅ Workspace vendor命令执行成功${NC}"
 else
@@ -43,7 +44,7 @@ for service in "$SERVICES_DIR"/*; do
       
       # 使用GOWORK=off确保在独立模式下执行vendor
       GOWORK=off go mod vendor
-      
+      go mod tidy
       if [ $? -eq 0 ]; then
         echo -e "${GREEN}✅ 服务 $service_name vendor命令执行成功${NC}"
       else

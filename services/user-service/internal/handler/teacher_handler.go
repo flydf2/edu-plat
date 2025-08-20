@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/response"
@@ -295,6 +296,59 @@ func (h *TeacherHandler) ListTeachers(c *gin.Context) {
 
 	c.JSON(http.StatusOK, response.NewSuccessResponse(map[string]interface{}{
 		"list":  teachers,
+		"total": total,
+		"page":  page,
+		"size":  pageSize,
+	}))
+}
+
+// GetPendingTeacherCertifications 获取待审核教师认证申请列表
+func (h *TeacherHandler) GetPendingTeacherCertifications(c *gin.Context) {
+	page, _ := strconv.Atoi(c.Query("page"))
+	pageSize, _ := strconv.Atoi(c.Query("pageSize"))
+	query := c.Query("query")
+
+	// 默认值
+	if page <= 0 {
+		page = 1
+	}
+	if pageSize <= 0 {
+		pageSize = 10
+	}
+
+	certifications, total, err := h.teacherService.GetPendingTeacherCertifications(
+		c.Request.Context(),
+		page,
+		pageSize,
+		query,
+	)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, response.NewErrorResponse(500, "获取待审核列表失败", err))
+		return
+	}
+
+	// 转换为前端需要的格式
+	var items []map[string]interface{}
+	for _, cert := range certifications {
+		// 将JSONArray转换为[]string
+		var subjects []string
+		if len(cert.Subjects) > 0 {
+			subjects = cert.Subjects
+		}
+
+		items = append(items, map[string]interface{}{
+			"id":        cert.UserID,
+			"name":      cert.RealName,
+			"email":     cert.Email,
+			"phone":     cert.Phone,
+			"subjects":  subjects,
+			"applyTime": cert.CreatedAt.Format(time.RFC3339),
+			"status":    cert.VerificationStatus,
+		})
+	}
+
+	c.JSON(http.StatusOK, response.NewSuccessResponse(map[string]interface{}{
+		"items": items,
 		"total": total,
 		"page":  page,
 		"size":  pageSize,

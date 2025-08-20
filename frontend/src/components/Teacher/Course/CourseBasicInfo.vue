@@ -32,7 +32,7 @@
 
 <script setup lang="ts">
 import { ElTag, ElButton } from 'element-plus'
-import { User, Money, Star } from '@element-plus/icons-vue'
+
 
 interface Course {
   id: number
@@ -45,7 +45,7 @@ interface Course {
   status: 'draft' | 'published' | 'offline'
 }
 
-const props = defineProps<{
+defineProps<{
   course: Course
 }>()
 

@@ -18,29 +18,29 @@
             <el-input v-model="searchForm.keyword" placeholder="搜索任务标题/科目" />
           </el-form-item>
           <el-form-item label="科目">
-            <el-select v-model="searchForm.subject" placeholder="选择科目">
+            <el-select v-model="searchForm.subject" placeholder="选择科目" style="width: 180px;">
               <el-option label="全部" value="" />
-              <el-option label="语文" value="语文" />
-              <el-option label="数学" value="数学" />
-              <el-option label="英语" value="英语" />
-              <el-option label="物理" value="物理" />
-              <el-option label="化学" value="化学" />
-              <el-option label="生物" value="生物" />
-              <el-option label="历史" value="历史" />
-              <el-option label="地理" value="地理" />
-              <el-option label="政治" value="政治" />
+              <el-option label="语文" value="chinese" />
+              <el-option label="数学" value="math" />
+              <el-option label="英语" value="english" />
+              <el-option label="物理" value="physics" />
+              <el-option label="化学" value="chemistry" />
+              <el-option label="生物" value="biology" />
+              <el-option label="历史" value="history" />
+              <el-option label="地理" value="geography" />
+              <el-option label="政治" value="politics" />
             </el-select>
           </el-form-item>
-          <el-form-item label="难度">
-            <el-select v-model="searchForm.difficulty" placeholder="选择难度">
+          <el-form-item label="年级">
+            <el-select v-model="searchForm.grade" placeholder="选择年级" style="width: 180px;">
               <el-option label="全部" value="" />
-              <el-option label="小学" value="primary" />
-              <el-option label="初中" value="junior" />
-              <el-option label="高中" value="senior" />
+              <el-option label="小学" value="primary_school" />
+              <el-option label="初中" value="middle_school" />
+              <el-option label="高中" value="high_school" />
             </el-select>
           </el-form-item>
           <el-form-item label="任务状态">
-            <el-select v-model="searchForm.status" placeholder="选择任务状态">
+            <el-select v-model="searchForm.status" placeholder="选择任务状态" style="width: 180px;">
               <el-option label="全部" value="" />
               <el-option label="可接单" value="active" />
               <el-option label="已完成" value="completed" />
@@ -57,7 +57,7 @@
 
         <div class="advanced-filter">
           <el-button type="primary" plain @click="openMapDialog">
-            <el-icon><Map /></el-icon> 地图筛选
+            <el-icon><MapLocation /></el-icon> 地图筛选
           </el-button>
         </div>
       </el-card>
@@ -103,26 +103,37 @@
               <span class="task-title" @click="viewOrderDetail(scope.row)">{{ scope.row.title }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="subject" label="科目" width="100" />
-          <el-table-column prop="difficulty" label="难度" width="100">
+          <el-table-column prop="grade" label="年级" width="100">
             <template #default="scope">
-              <span :class="`difficulty-tag ${scope.row.difficulty}`">
-                {{ formatDifficulty(scope.row.difficulty) }}
+              <span :class="`grade-tag ${scope.row.grade}`">
+                {{ formatGrade(scope.row.grade) }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="subject" label="科目" width="100">
+            <template #default="scope">
+              <span>{{ formatSubject(scope.row.subject) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="grade" label="难度" width="100">
+            <template #default="scope">
+              <span :class="`difficulty-tag ${scope.row.grade}`">
+                {{ formatDifficulty(scope.row.grade) }}
               </span>
             </template>
           </el-table-column>
           <el-table-column prop="duration" label="课时" width="80" />
           <el-table-column prop="price" label="价格" width="100">
             <template #default="scope">
-              ¥{{ scope.row.price }}{{ formatPriceUnit(scope.row.priceUnit) }}
+              ¥{{ scope.row.price.amount }}{{ formatPriceUnit(scope.row.price.unit) }}
             </template>
           </el-table-column>
           <el-table-column prop="location" label="地点" min-width="150">
             <template #default="scope">
               <div class="location-info">
-                <span>{{ scope.row.location }}</span>
+                <span>{{ scope.row.location.address }}</span>
                 <el-tooltip content="查看地图">
-                  <el-icon class="location-icon" @click.stop="showMapPreview(scope.row)"><Map /></el-icon>
+                  <el-icon class="location-icon" @click.stop="showMapPreview(scope.row.location)"><MapLocation /></el-icon>
                 </el-tooltip>
               </div>
             </template>
@@ -193,8 +204,8 @@
           <h3>{{ selectedOrder.title }}</h3>
           <div class="basic-info">
             <span class="info-tag">科目：{{ selectedOrder.subject }}</span>
-            <span class="info-tag">难度：{{ formatDifficulty(selectedOrder.difficulty) }}</span>
-            <span class="info-tag">价格：¥{{ selectedOrder.price }}{{ formatPriceUnit(selectedOrder.priceUnit) }}</span>
+            <span class="info-tag">难度：{{ formatDifficulty(selectedOrder.grade) }}</span>
+            <span class="info-tag">价格：¥{{ selectedOrder.price?.amount }}{{ formatPriceUnit(selectedOrder.price?.unit) }}</span>
           </div>
         </div>
         <div class="detail-section">
@@ -204,17 +215,17 @@
         <div class="detail-section">
           <h4>课程安排</h4>
           <div class="schedule-info">
-            <p>开始日期：{{ formatDate(selectedOrder.startDate) }}</p>
-            <p>结束日期：{{ formatDate(selectedOrder.endDate) }}</p>
-            <p>课时时长：{{ selectedOrder.duration }}分钟/课时</p>
-            <p>上课频率：{{ selectedOrder.frequency }}</p>
-            <p>偏好时间：{{ selectedOrder.preferredTimes?.join('，') }}</p>
+            <p>开始日期：{{ formatDate(selectedOrder.schedule?.start_date) }}</p>
+            <p>结束日期：{{ formatDate(selectedOrder.schedule?.end_date) }}</p>
+            <p>课时时长：{{ selectedOrder.schedule?.duration }}分钟/课时</p>
+            <p>上课频率：{{ selectedOrder.schedule?.frequency }}</p>
+            <p>偏好时间：{{ selectedOrder.schedule?.preferred_times?.join('，') }}</p>
           </div>
         </div>
         <div class="detail-section">
           <h4>地点信息</h4>
           <div class="location-details">
-            <p>{{ selectedOrder.location }}</p>
+            <p>{{ selectedOrder.location?.address }}</p>
             <div class="map-preview" @click="showFullMap(selectedOrder)">点击查看地图</div>
           </div>
         </div>
@@ -225,30 +236,52 @@
       </div>
       <template #footer>
         <div class="dialog-footer">
-          <el-button v-if="canApplyForOrder(selectedOrder)" type="primary" @click="applyForOrder(selectedOrder)">申请接单</el-button>
-          <el-button v-else-if="isTaskApplied(selectedOrder)" type="info" @click="viewApplicationStatus(selectedOrder)">申请状态</el-button>
+          <el-button v-if="selectedOrder && canApplyForOrder(selectedOrder)" type="primary" @click="applyForOrder(selectedOrder)">申请接单</el-button>
+          <el-button v-else-if="selectedOrder && isTaskApplied(selectedOrder)" type="info" @click="viewApplicationStatus(selectedOrder)">申请状态</el-button>
           <el-button @click="handleOrderDetailClose">关闭</el-button>
         </div>
       </template>
     </el-dialog>
 
     <!-- 申请任务弹窗 -->
-    <el-dialog title="申请接单" v-model="applyDialogVisible" width="500px" :before-close="handleApplyDialogClose">
-      <el-form ref="applyForm" :model="applyForm" label-width="80px">
+    <el-dialog 
+      title="申请接单" 
+      v-model="applyDialogVisible" 
+      width="500px" 
+      :before-close="handleApplyDialogClose"
+      :destroy-on-close="true"
+      :lock-scroll="false"
+    >
+      <el-form ref="applyFormRef" :model="applyForm" label-width="80px">
         <el-form-item label="任务标题" prop="taskTitle">
           <el-input v-model="applyForm.taskTitle" disabled />
         </el-form-item>
         <el-form-item label="申请留言" prop="message" :rules="[{ required: true, message: '请输入申请留言', trigger: 'blur' }]">
-          <el-input v-model="applyForm.message" type="textarea" :rows="4" placeholder="请输入您的申请留言，介绍您的优势和教学经验" />
+          <el-input 
+            v-model="applyForm.message"
+            type="textarea"
+            :rows="4"
+            placeholder="请输入您的申请留言，介绍您的优势和教学经验"
+            :maxlength="500"
+            show-word-limit
+            resize="none"
+          />
         </el-form-item>
         <el-form-item label="价格报价" prop="priceOffer">
-          <el-input v-model="applyForm.priceOffer" placeholder="可选，输入您期望的价格" prefix="¥" />
+          <el-input-number 
+            v-model="applyForm.priceOffer" 
+            :min="1"
+            :max="9999"
+            :precision="0"
+            placeholder="期望价格"
+            style="width: 100%"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
         <div class="dialog-footer">
           <el-button @click="handleApplyDialogClose">取消</el-button>
-          <el-button type="primary" @click="submitApplication">提交申请</el-button>
+          <el-button type="primary" :loading="submitting" @click="submitApplication">提交申请</el-button>
         </div>
       </template>
     </el-dialog>
@@ -258,30 +291,30 @@
       <div v-if="selectedApplication" class="application-status-content">
         <div class="status-section">
           <div class="status-icon">
-            <el-icon v-if="selectedApplication.status === 'pending'">
+            <el-icon v-if="selectedApplication.status === ApplicationStatus.PENDING">
               <Clock />
             </el-icon>
-            <el-icon v-else-if="selectedApplication.status === 'accepted'" class="success-icon">
-              <CheckCircle />
+            <el-icon v-else-if="selectedApplication.status === ApplicationStatus.ACCEPTED" class="success-icon">
+              <CheckCircleFilled />
             </el-icon>
-            <el-icon v-else-if="selectedApplication.status === 'rejected'" class="error-icon">
-              <CloseCircle />
+            <el-icon v-else-if="selectedApplication.status === ApplicationStatus.REJECTED" class="error-icon">
+              <CloseCircleFilled />
             </el-icon>
           </div>
           <div class="status-info">
             <h3>{{ formatApplicationStatus(selectedApplication.status) }}</h3>
-            <p class="status-time">申请时间：{{ formatDate(selectedApplication.createdAt) }}</p>
+            <p class="status-time">申请时间：{{ formatDate(selectedApplication.created_at) }}</p>
           </div>
         </div>
         <div class="info-section">
           <h4>申请信息</h4>
-          <p><strong>任务标题：</strong>{{ selectedApplication.taskTitle }}</p>
+          <p><strong>任务标题：</strong>{{ selectedApplication.task_title }}</p>
           <p><strong>申请留言：</strong>{{ selectedApplication.message }}</p>
-          <p v-if="selectedApplication.priceOffer"><strong>价格报价：</strong>¥{{ selectedApplication.priceOffer }}</p>
+          <p v-if="selectedApplication.price_offer"><strong>价格报价：</strong>¥{{ selectedApplication.price_offer }}</p>
         </div>
-        <div v-if="selectedApplication.status === 'rejected'" class="info-section">
+        <div v-if="selectedApplication.status === ApplicationStatus.REJECTED" class="info-section">
           <h4>拒绝原因</h4>
-          <p class="rejection-reason">{{ selectedApplication.rejectionReason }}</p>
+          <p class="rejection-reason">{{ selectedApplication.rejection_reason }}</p>
         </div>
       </div>
       <template #footer>
@@ -307,14 +340,15 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-// 图标通过 unplugin-vue-components 自动导入
-// import { Map, Refresh, Clock, CheckCircle, CloseCircle } from '@element-plus/icons-vue'
+// 修复图标导入
+import { Search, Refresh, MapLocation, Check as CheckCircleFilled, Close as CloseCircleFilled, Clock } from '@element-plus/icons-vue'
 import { applicationAPI } from '@/api/application'
+import { ApplicationStatus } from '@/api/application'
 import { taskAPI } from '@/api/task'
-import type { Application, ApplicationStatus } from '@/api/application'
-import type { Task } from '@/api/task'
+import type { Application } from '@/api/application'
+import type { Task, TeacherTaskStats } from '@/api/task'
 
 // 定义类型
 interface ApplyForm {
@@ -326,13 +360,21 @@ interface ApplyForm {
 
 interface ApplicationStatusInfo {
   id: number
-  taskId: number
-  taskTitle: string
-  status: ApplicationStatus
+  task_id: number
+  task_title: string
+  status: number
   message: string
-  priceOffer?: number
-  rejectionReason?: string
-  createdAt: string
+  price_offer?: number
+  rejection_reason?: string
+  created_at: string
+}
+
+// 定义AppStatus枚举替代ApplicationStatus
+const AppStatus = {
+  PENDING: 1,
+  ACCEPTED: 2,
+  REJECTED: 3,
+  CANCELLED: 4
 }
 
 // 状态管理
@@ -353,7 +395,7 @@ const stats = ref({
 const searchForm = ref({
   keyword: '',
   subject: '',
-  difficulty: '',
+  grade: '',
   status: ''
 })
 
@@ -368,6 +410,8 @@ const mapFilterForm = ref({
 const orderDetailVisible = ref(false)
 const selectedOrder = ref<Task | null>(null)
 const applyDialogVisible = ref(false)
+const submitting = ref(false)
+const applyFormRef = ref()
 const applyForm = ref<ApplyForm>({
   taskId: 0,
   taskTitle: '',
@@ -384,12 +428,53 @@ const formatDate = (dateString: string) => {
   return date.toLocaleString('zh-CN')
 }
 
+const formatGrade = (grade: string) => {
+  switch (grade) {
+    case 'primary_school':
+      return '小学'
+    case 'middle_school':
+      return '初中'
+    case 'high_school':
+      return '高中'
+    default:
+      return grade
+  }
+}
+
+const formatSubject = (subject: string) => {
+  switch (subject) {
+    case 'chinese':
+      return '语文'
+    case 'math':
+      return '数学'
+    case 'english':
+      return '英语'
+    case 'physics':
+      return '物理'
+    case 'chemistry':
+      return '化学'
+    case 'biology':
+      return '生物'
+    case 'history':
+      return '历史'
+    case 'geography':
+      return '地理'
+    case 'politics':
+      return '政治'
+    default:
+      return subject
+  }
+}
+
 const formatDifficulty = (difficulty: string) => {
   switch (difficulty) {
+    case 'primary_school':
     case 'primary':
       return '小学'
+    case 'middle_school':
     case 'junior':
       return '初中'
+    case 'high_school':
     case 'senior':
       return '高中'
     default:
@@ -399,8 +484,10 @@ const formatDifficulty = (difficulty: string) => {
 
 const formatPriceUnit = (unit: string) => {
   switch (unit) {
+    case 'hour':
     case 'per_hour':
       return '/小时'
+    case 'session':
     case 'per_session':
       return '/课时'
     default:
@@ -434,18 +521,18 @@ const getStatusType = (status: string) => {
   }
 }
 
-const formatApplicationStatus = (status: ApplicationStatus) => {
+const formatApplicationStatus = (status: number) => {
   switch (status) {
-    case ApplicationStatus.PENDING:
+    case AppStatus.PENDING:
       return '等待审核'
-    case ApplicationStatus.ACCEPTED:
+    case AppStatus.ACCEPTED:
       return '申请通过'
-    case ApplicationStatus.REJECTED:
+    case AppStatus.REJECTED:
       return '申请拒绝'
-    case ApplicationStatus.CANCELLED:
+    case AppStatus.CANCELLED:
       return '已取消'
     default:
-      return status
+      return status.toString()
   }
 }
 
@@ -497,15 +584,15 @@ const fetchOrders = async () => {
       pageSize: pageSize.value,
       keyword: searchForm.value.keyword || undefined,
       subject: searchForm.value.subject || undefined,
-      difficulty: searchForm.value.difficulty || undefined,
-      status: searchForm.value.status || undefined
+      grade: searchForm.value.grade || undefined,
+      status: (searchForm.value.status as any) || undefined
     }
     
     // 调用真实API获取任务列表
-    const response = await taskAPI.getTasks(params)
+    const response = await taskAPI.getTaskList(params)
     
-    ordersData.value = response.list || []
-    totalOrders.value = response.total || 0
+    ordersData.value = response.data?.list || []
+    totalOrders.value = response.data?.total || 0
     
     // 更新统计数据
     updateStats()
@@ -513,109 +600,6 @@ const fetchOrders = async () => {
     // 如果API调用失败，使用模拟数据
     console.error('获取任务列表失败:', error)
     ElMessage.warning('获取任务列表失败，使用模拟数据')
-    
-    // 模拟数据，格式已修复
-    const mockData = {
-      list: [
-        {
-          id: 1,
-          title: '高中数学函数部分一对一辅导',
-          subject: '数学',
-          difficulty: 'senior',
-          duration: 90,
-          price: 200,
-          priceUnit: 'per_hour',
-          location: '北京市海淀区中关村',
-          createdAt: '2024-01-10T10:00:00Z',
-          status: 'active',
-          description: '需要老师重点辅导高一函数部分，包括函数的概念、性质、图像等内容。希望老师有丰富的教学经验，能够深入浅出地讲解。',
-          startDate: '2024-01-15T00:00:00Z',
-          endDate: '2024-02-15T00:00:00Z',
-          frequency: '每周2次',
-          preferredTimes: ['周一 19:00-20:30', '周四 19:00-20:30'],
-          requirements: '有高中数学教学经验，熟悉人教版教材，能够针对性地解决学生问题。'
-        },
-        {
-          id: 2,
-          title: '初中英语语法提高班',
-          subject: '英语',
-          difficulty: 'junior',
-          duration: 60,
-          price: 150,
-          priceUnit: 'per_hour',
-          location: '北京市朝阳区建国路',
-          createdAt: '2024-01-09T14:30:00Z',
-          status: 'active',
-          description: '主要辅导初二英语语法，特别是时态、语态和从句部分。希望老师能够系统讲解，并有足够的练习。',
-          startDate: '2024-01-16T00:00:00Z',
-          endDate: '2024-02-16T00:00:00Z',
-          frequency: '每周3次',
-          preferredTimes: ['周二 16:00-17:00', '周三 16:00-17:00', '周五 16:00-17:00'],
-          requirements: '有初中英语教学经验，发音标准，能够激发学生学习兴趣。'
-        },
-        {
-          id: 3,
-          title: '小学语文阅读理解专项训练',
-          subject: '语文',
-          difficulty: 'primary',
-          duration: 45,
-          price: 120,
-          priceUnit: 'per_hour',
-          location: '北京市西城区西单',
-          createdAt: '2024-01-08T09:15:00Z',
-          status: 'active',
-          description: '针对小学四年级学生进行阅读理解专项训练，提高阅读速度和理解能力。',
-          startDate: '2024-01-20T00:00:00Z',
-          endDate: '2024-02-20T00:00:00Z',
-          frequency: '每周2次',
-          preferredTimes: ['周六 10:00-10:45', '周日 10:00-10:45'],
-          requirements: '有小学语文教学经验，善于引导学生思考，提高阅读兴趣。'
-        },
-        {
-          id: 4,
-          title: '高中物理力学部分强化辅导',
-          subject: '物理',
-          difficulty: 'senior',
-          duration: 90,
-          price: 220,
-          priceUnit: 'per_hour',
-          location: '北京市东城区王府井',
-          createdAt: '2024-01-07T16:45:00Z',
-          status: 'active',
-          description: '重点辅导高二物理力学部分，包括牛顿定律、动量守恒、能量守恒等内容。希望老师有丰富的教学经验和解题技巧。',
-          startDate: '2024-01-22T00:00:00Z',
-          endDate: '2024-02-22T00:00:00Z',
-          frequency: '每周2次',
-          preferredTimes: ['周三 20:00-21:30', '周六 14:00-15:30'],
-          requirements: '有高中物理教学经验，熟悉高考考点，能够针对性辅导。'
-        },
-        {
-          id: 5,
-          title: '初中化学基础入门',
-          subject: '化学',
-          difficulty: 'junior',
-          duration: 60,
-          price: 160,
-          priceUnit: 'per_hour',
-          location: '北京市海淀区清华科技园',
-          createdAt: '2024-01-06T10:30:00Z',
-          status: 'completed',
-          description: '为初三学生提供化学基础入门辅导，包括元素、化合物、化学方程式等基础知识。',
-          startDate: '2024-01-10T00:00:00Z',
-          endDate: '2024-01-25T00:00:00Z',
-          frequency: '每周4次',
-          preferredTimes: ['周一 18:00-19:00', '周二 18:00-19:00', '周三 18:00-19:00', '周四 18:00-19:00'],
-          requirements: '有初中化学教学经验，能够激发学生学习兴趣，基础扎实。'
-        }
-      ],
-      total: 10
-    }
-
-    ordersData.value = mockData.list
-    totalOrders.value = mockData.total
-    
-    // 更新统计数据
-    updateStats()
   } finally {
     loading.value = false
   }
@@ -633,7 +617,7 @@ const fetchMyApplications = async () => {
     // 调用真实API获取我的申请列表
     const response = await applicationAPI.getMyApplications(params)
     
-    myApplications.value = response.list || []
+    myApplications.value = response.data.list || []
     
     // 更新统计数据
     updateStats()
@@ -644,19 +628,39 @@ const fetchMyApplications = async () => {
 }
 
 // 更新统计数据
-const updateStats = () => {
-  const available = ordersData.value.filter(task => task.status === 'active').length
-  const applied = myApplications.value.length
-  const inProgress = myApplications.value.filter(app => app.status === ApplicationStatus.ACCEPTED).length
-  const completed = ordersData.value.filter(task => task.status === 'completed').length
-  
-  stats.value = {
-    availableTasks: available,
-    appliedTasks: applied,
-    inProgressTasks: inProgress,
-    completedTasks: completed
+const updateStats = async () => {
+    try {
+      // 根据搜索条件构建统计参数
+      const statsParams = {
+        subject: searchForm.value.subject || undefined,
+        grade: searchForm.value.grade || undefined,
+        status: searchForm.value.status ? (searchForm.value.status as any) : undefined
+        // 可以根据需要添加更多参数
+      }
+      
+      const statsResponse = await taskAPI.getTeacherTaskStats(statsParams)
+      stats.value = {
+        availableTasks: statsResponse.data.availableTasks || 0,
+        appliedTasks: statsResponse.data.appliedTasks || 0,
+        inProgressTasks: statsResponse.data.inProgressTasks || 0,
+        completedTasks: statsResponse.data.completedTasks || 0
+      }
+    } catch (error) {
+      console.error('获取统计数据失败:', error)
+      // 计算本地统计数据作为备选
+      const available = ordersData.value.filter(task => task.status === 'active').length
+      const applied = myApplications.value.length
+      const inProgress = myApplications.value.filter(app => app.status === ApplicationStatus.ACCEPTED).length
+      const completed = ordersData.value.filter(task => task.status === 'completed').length
+      
+      stats.value = {
+        availableTasks: available,
+        appliedTasks: applied,
+        inProgressTasks: inProgress,
+        completedTasks: completed
+      }
+    }
   }
-}
 
 // 搜索任务
 const searchOrders = () => {
@@ -669,7 +673,7 @@ const resetFilters = () => {
   searchForm.value = {
     keyword: '',
     subject: '',
-    difficulty: '',
+    grade: '',
     status: ''
   }
   fetchOrders()
@@ -707,8 +711,8 @@ const applyForOrder = async (task: Task) => {
   // 检查接单资格
   try {
     const eligibility = await applicationAPI.checkEligibility(task.id)
-    if (!eligibility.is_eligible) {
-      ElMessage.warning(eligibility.reasons.join('\n'))
+    if (!eligibility.data.is_eligible) {
+      ElMessage.warning(eligibility.data.reasons.join('\n'))
       return
     }
 
@@ -720,25 +724,41 @@ const applyForOrder = async (task: Task) => {
       priceOffer: undefined
     }
     applyDialogVisible.value = true
-  } catch (error) {
-    ElMessage.error('检查资格失败')
+  } catch (error: any) {
+    const errorMessage = error?.response?.message || error?.message || '检查资格失败'
+    ElMessage.error(errorMessage)
     console.error('检查资格失败:', error)
   }
 }
 
 const handleApplyDialogClose = () => {
+  // 重置表单状态
+  if (applyFormRef.value) {
+    applyFormRef.value.resetFields()
+  }
+  applyForm.value = {
+    taskId: 0,
+    taskTitle: '',
+    message: '',
+    priceOffer: undefined
+  }
+  submitting.value = false
   applyDialogVisible.value = false
 }
 
 // 提交申请
 const submitApplication = async () => {
+  if (!applyFormRef.value) return
+  
   try {
-    const { taskId, message, priceOffer } = applyForm.value
+    await applyFormRef.value.validate()
+    
+    submitting.value = true
     
     const data = {
-      task_id: taskId,
-      message,
-      price_offer: priceOffer || undefined
+      task_id: applyForm.value.taskId,
+      message: applyForm.value.message,
+      price_offer: Number(applyForm.value.priceOffer) || undefined
     }
     
     // 调用真实API提交申请
@@ -747,11 +767,32 @@ const submitApplication = async () => {
     ElMessage.success('申请提交成功')
     applyDialogVisible.value = false
     
+    // 重置表单
+    applyForm.value = {
+      taskId: 0,
+      taskTitle: '',
+      message: '',
+      priceOffer: undefined
+    }
+    
     // 刷新申请列表
     fetchMyApplications()
-  } catch (error) {
-    ElMessage.error('申请提交失败')
+  } catch (error: any) {
+    // 优先显示接口返回的错误信息
+    let errorMessage = '申请提交失败'
+    
+    if (error?.response?.message) {
+      // 如果有接口返回的错误信息，使用接口信息
+      errorMessage = error.response.message
+    } else if (error?.message) {
+      // 如果有错误消息，使用错误消息
+      errorMessage = error.message
+    }
+    
+    ElMessage.error(errorMessage)
     console.error('申请提交失败:', error)
+  } finally {
+    submitting.value = false
   }
 }
 
@@ -769,19 +810,20 @@ const viewApplicationStatus = async (task: Task) => {
     const response = await applicationAPI.getApplicationDetail(application.id)
     
     selectedApplication.value = {
-      id: response.id,
-      taskId: response.task_id,
-      taskTitle: task.title,
-      status: response.status,
-      message: response.message,
-      priceOffer: response.price_offer,
-      rejectionReason: response.rejection_reason || (response.status === ApplicationStatus.REJECTED ? '申请人未通过审核' : undefined),
-      createdAt: response.created_at
+      id: response.data.id,
+      task_id: response.data.task_id,
+      task_title: task.title,
+      status: response.data.status,
+      message: response.data.message,
+      price_offer: response.data.price_offer,
+      rejection_reason: response.data.rejection_reason || (response.data.status === ApplicationStatus.REJECTED ? '申请人未通过审核' : undefined),
+      created_at: response.data.created_at
     }
     
     applicationStatusVisible.value = true
-  } catch (error) {
-    ElMessage.error('获取申请状态失败')
+  } catch (error: any) {
+    const errorMessage = error?.response?.message || error?.message || '获取申请状态失败'
+    ElMessage.error(errorMessage)
     console.error('获取申请状态失败:', error)
   }
 }

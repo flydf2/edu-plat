@@ -13,7 +13,7 @@
           </div>
         </div>
         <div class="stat-icon">
-          <el-icon class="icon-users"><user /></el-icon>
+          <el-icon class="icon-users"><User /></el-icon>
         </div>
       </el-card>
 
@@ -39,7 +39,7 @@
           </div>
         </div>
         <div class="stat-icon">
-          <el-icon class="icon-shopping-cart"><shopping-cart /></el-icon>
+          <el-icon class="icon-shopping-cart"><ShoppingCart /></el-icon>
         </div>
       </el-card>
 
@@ -52,7 +52,7 @@
           </div>
         </div>
         <div class="stat-icon">
-          <el-icon class="icon-money"><money /></el-icon>
+          <el-icon class="icon-money"><Money /></el-icon>
         </div>
       </el-card>
     </div>
@@ -111,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, reactive, toRefs, computed } from 'vue'
+import { ref, onMounted, reactive, toRefs } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
 import { User, Notebook, ShoppingCart, Money } from '@element-plus/icons-vue'
@@ -119,7 +119,7 @@ import { userAPI } from '@/api/user'
 import type { UserInfo, TeacherInfo } from '@/api/user'
 import { courseAPI } from '@/api/course'
 import type { Course } from '@/api/course'
-import { orderAPI, OrderStatus } from '@/api/order'
+import { orderAPI } from '@/api/order'
 import type { Order as ApiOrder } from '@/api/order'
 
 declare interface Order {
@@ -274,7 +274,7 @@ const fetchStatsData = async () => {
     const orderResponse = await orderAPI.getOrderList({
       page: 1, 
       pageSize: 1000,
-      status: OrderStatus.PAID // 只统计已支付的订单
+      status: 2 // 只统计已支付的订单
     } as any);
     const totalOrders = orderResponse.data.total;
     const totalRevenueValue = orderResponse.data.list.reduce((sum: number, order: ApiOrder) => {
@@ -289,7 +289,7 @@ const fetchStatsData = async () => {
     const lastMonthOrderResponse = await orderAPI.getOrderList({
       page: 1, 
       pageSize: 1000,
-      status: OrderStatus.PAID,
+      status: 2,
       start_date: lastMonthStart,
       end_date: lastMonthEnd
     } as any);

@@ -101,7 +101,7 @@ interface Chapter {
   order?: number
 }
 
-const props = defineProps<{
+defineProps<{
   chapters: Chapter[]
 }>()
 

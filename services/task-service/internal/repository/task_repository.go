@@ -26,6 +26,7 @@ type TaskRepository interface {
 	BatchUpdateStatus(ctx context.Context, taskIDs []uint, status string) error
 	IncrementApplicationsCount(ctx context.Context, taskID uint) error
 	DecrementApplicationsCount(ctx context.Context, taskID uint) error
+	GetTeacherTaskStats(ctx context.Context, userID uint, req *dto.TeacherTaskStatsRequest) (*dto.TeacherTaskStats, error)
 }
 
 // taskRepository 任务仓储实现
@@ -46,8 +47,8 @@ func (r *taskRepository) Create(ctx context.Context, task *model.Task) error {
 // GetByID 根据ID获取任务
 func (r *taskRepository) GetByID(ctx context.Context, id uint) (*model.Task, error) {
 	var task model.Task
+	// 获取数据
 	err := r.db.WithContext(ctx).
-		Preload("User").
 		First(&task, id).Error
 	if err != nil {
 		return nil, err
@@ -74,7 +75,6 @@ func (r *taskRepository) GetList(ctx context.Context, query *dto.TaskQuery) ([]m
 
 	// 获取数据
 	err := db.
-		Preload("User").
 		Limit(query.PageSize).
 		Offset(offset).
 		Find(&tasks).Error
@@ -103,7 +103,6 @@ func (r *taskRepository) GetMyTasks(ctx context.Context, userID uint, query *dto
 
 	// 获取数据
 	err := db.
-		Preload("User").
 		Limit(query.PageSize).
 		Offset(offset).
 		Find(&tasks).Error
@@ -174,6 +173,90 @@ func (r *taskRepository) GetStats(ctx context.Context, userID uint) (*dto.TaskSt
 	return &stats, nil
 }
 
+// GetTeacherTaskStats 获取教师任务统计
+func (r *taskRepository) GetTeacherTaskStats(ctx context.Context, userID uint, req *dto.TeacherTaskStatsRequest) (*dto.TeacherTaskStats, error) {
+	var stats dto.TeacherTaskStats
+
+	// 查询可用任务（活跃且未被申请的任务）
+	availableQuery := r.db.WithContext(ctx).Model(&model.Task{}).
+		Where("status = ?", "active").
+		Not("user_id = ?", userID).
+		Joins("LEFT JOIN task_service_applications ON tasks.id = task_service_applications.task_id AND task_service_applications.applicant_id = ?", userID).
+		Where("task_service_applications.id IS NULL")
+
+	// 查询已申请任务
+	appliedQuery := r.db.WithContext(ctx).Model(&model.Application{}).
+		Where("applicant_id = ?", userID).
+		Joins("JOIN task_service_tasks ON applications.task_id = task_service_tasks.id").
+		Where("task_service_applications.status IN (?, ?)", "pending", "accepted")
+
+	// 查询进行中任务（已接受的申请对应的任务）
+	inProgressQuery := r.db.WithContext(ctx).Model(&model.Transaction{}).
+		Where("teacher_id = ?", userID).
+		Where("status = ?", "confirmed")
+
+	// 查询已完成任务
+	completedQuery := r.db.WithContext(ctx).Model(&model.Transaction{}).
+		Where("teacher_id = ?", userID).
+		Where("status = ?", "completed")
+
+	// 应用筛选条件
+	r.applyTeacherStatsFilters(availableQuery, req)
+	r.applyTeacherStatsFilters(appliedQuery.Joins("JOIN task_service_tasks ON applications.task_id = task_service_tasks.id"), req)
+	r.applyTeacherStatsFilters(inProgressQuery.Joins("JOIN task_service_tasks ON transactions.task_id = task_service_tasks.id"), req)
+	r.applyTeacherStatsFilters(completedQuery.Joins("JOIN task_service_tasks ON transactions.task_id = task_service_tasks.id"), req)
+
+	// 统计数量
+	if err := availableQuery.Count(&stats.AvailableTasks).Error; err != nil {
+		return nil, err
+	}
+
+	if err := appliedQuery.Count(&stats.AppliedTasks).Error; err != nil {
+		return nil, err
+	}
+
+	if err := inProgressQuery.Count(&stats.InProgressTasks).Error; err != nil {
+		return nil, err
+	}
+
+	if err := completedQuery.Count(&stats.CompletedTasks).Error; err != nil {
+		return nil, err
+	}
+
+	return &stats, nil
+}
+
+// applyTeacherStatsFilters 应用教师任务统计的筛选条件
+func (r *taskRepository) applyTeacherStatsFilters(query *gorm.DB, req *dto.TeacherTaskStatsRequest) {
+	if req.TaskType != "" {
+		query = query.Where("task_service_tasks.task_type = ?", req.TaskType)
+	}
+
+	if req.Subject != "" {
+		query = query.Where("task_service_tasks.subject = ?", req.Subject)
+	}
+
+	if req.Grade != "" {
+		query = query.Where("task_service_tasks.grade = ?", req.Grade)
+	}
+
+	if req.PriceMin > 0 {
+		query = query.Where("task_service_tasks.price_amount >= ?", req.PriceMin)
+	}
+
+	if req.PriceMax > 0 {
+		query = query.Where("task_service_tasks.price_amount <= ?", req.PriceMax)
+	}
+
+	if req.Location != "" {
+		query = query.Where("task_service_tasks.location_address LIKE ?", "%"+req.Location+"%")
+	}
+
+	if req.Status != "" {
+		query = query.Where("task_service_tasks.status = ?", req.Status)
+	}
+}
+
 // Search 搜索任务
 func (r *taskRepository) Search(ctx context.Context, keyword string, query *dto.TaskQuery) ([]model.Task, int64, error) {
 	var tasks []model.Task
@@ -199,7 +282,6 @@ func (r *taskRepository) Search(ctx context.Context, keyword string, query *dto.
 
 	// 获取数据
 	err := db.
-		Preload("User").
 		Limit(query.PageSize).
 		Offset(offset).
 		Find(&tasks).Error
@@ -217,7 +299,6 @@ func (r *taskRepository) GetRecommendations(ctx context.Context, userID uint, li
 		Where("status = ?", "active").
 		Order("created_at DESC").
 		Limit(limit).
-		Preload("User").
 		Find(&tasks).Error
 
 	return tasks, err
@@ -232,7 +313,6 @@ func (r *taskRepository) GetPopularTasks(ctx context.Context, limit int) ([]mode
 		Where("status = ?", "active").
 		Order("applications_count DESC, created_at DESC").
 		Limit(limit).
-		Preload("User").
 		Find(&tasks).Error
 
 	return tasks, err

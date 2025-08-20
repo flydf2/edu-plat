@@ -42,8 +42,6 @@ func (r *interviewRepository) GetByID(ctx context.Context, id uint) (*model.Inte
 	err := r.db.WithContext(ctx).
 		Preload("Task").
 		Preload("Application").
-		Preload("Interviewer").
-		Preload("Interviewee").
 		First(&interview, id).Error
 
 	if err != nil {
@@ -87,8 +85,6 @@ func (r *interviewRepository) GetList(ctx context.Context, userID uint, role str
 	err := query.
 		Preload("Task").
 		Preload("Application").
-		Preload("Interviewer").
-		Preload("Interviewee").
 		Order("scheduled_at DESC").
 		Limit(pageSize).
 		Offset(offset).

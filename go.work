@@ -17,4 +17,5 @@ use (
 	./services/reminder-service
 	./services/task-service
 	./services/user-service
+	./services/trace-service
 )

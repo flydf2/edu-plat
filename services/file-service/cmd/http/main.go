@@ -64,16 +64,34 @@ func main() {
 	fileHandler := handler.NewFileHandler(fileService)
 
 	// 设置路由
-router := gin.Default()
-router.Use(gin.Recovery())
-router.Use(middleware.CorsMiddleware())
-router.Use(middleware.LoggingMiddleware(logger))
+	router := gin.Default()
+	router.Use(gin.Recovery())
+	router.Use(middleware.CorsMiddleware())
+	router.Use(middleware.LoggingMiddleware(logger))
 
-// 添加文件存储配置到上下文
-router.Use(func(c *gin.Context) {
-	c.Set("maxFileSize", conf.FileStorage.MaxFileSize)
-	c.Next()
-})
+	// 初始化追踪中间件
+	tracingMiddleware := middleware.NewTracingMiddleware(conf.Tracing)
+
+	// 添加追踪中间件
+	if conf.Tracing.Enabled {
+		router.Use(tracingMiddleware.Trace())
+	}
+
+	// 健康检查端点
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":    "ok",
+			"timestamp": time.Now().Format(time.RFC3339),
+			"version":   "1.0.0",
+			"service":   "file-service",
+		})
+	})
+
+	// 添加文件存储配置到上下文
+	router.Use(func(c *gin.Context) {
+		c.Set("maxFileSize", conf.FileStorage.MaxFileSize)
+		c.Next()
+	})
 
 	// 配置静态文件服务
 	// 将 /data/upload 目录映射到 /uploads 路径

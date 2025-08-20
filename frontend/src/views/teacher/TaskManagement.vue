@@ -220,7 +220,7 @@ const fetchTasks = async () => {
       status: statusFilter.value,
       subject: subjectFilter.value
     };
-    const res = await taskAPI.getTasks(params);
+    const res = await taskAPI.getTaskList(params);
     if (res.code === 200) {
       tasks.value = res?.data?.list || [];
       total.value = res?.data?.total || 0;

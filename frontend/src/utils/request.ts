@@ -3,6 +3,15 @@ import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/store/modules/auth'
 import router from '@/router'
 
+// 扩展Error类型以支持response属性
+export interface ApiError extends Error {
+  response?: {
+    status: number
+    data: any
+    message: string
+  }
+}
+
 // 创建axios实例
 const service: AxiosInstance = axios.create({
   baseURL: import.meta.env.VITE_APP_BASE_API,
@@ -12,7 +21,8 @@ const service: AxiosInstance = axios.create({
   },
   // 添加性能优化配置
   validateStatus: (status) => {
-    return status >= 200 && status < 400
+    // 允许所有状态码通过，在拦截器中统一处理
+    return status >= 200 && status < 600
   }
 })
 
@@ -58,18 +68,28 @@ service.interceptors.request.use(
 service.interceptors.response.use(
   (response: AxiosResponse) => {
     const res = response.data
-    // 统一处理其他响应格式
-    if (res.code !== 200 && res.code !== 204 ) {
-      ElMessage.error(res.message || '请求失败111' + res.code)
-      
+    
+    // 检查HTTP状态码和业务状态码
+    if (response.status >= 400 || (res.code && res.code !== 200 && res.code !== 204)) {
       // Token过期处理
-      if (res.code === 401) {
+      if (response.status === 401 || res.code === 401) {
+        ElMessage.error(res.message || '登录已过期，请重新登录')
         const authStore = useAuthStore()
         authStore.logout()
         router.push('/login')
+        return Promise.reject(new Error(res.message || '登录已过期'))
       }
       
-      return Promise.reject(new Error(res.message || '请求失败222' + res))
+      // 对于其他错误，不在这里显示ElMessage，而是将错误信息传递给组件处理
+      const error = new Error(res.message || '请求失败') as ApiError
+      // 将完整的响应数据附加到错误对象上，方便组件获取
+      error.response = {
+        status: response.status || res.code,
+        data: res,
+        message: res.message
+      }
+      
+      return Promise.reject(error)
     }
     
     return res
@@ -78,6 +98,30 @@ service.interceptors.response.use(
     console.error('Response error:', error)
     
     const config = error.config
+    
+    // 处理HTTP错误状态码（如409等业务错误）
+    if (error.response && error.response.data) {
+      const res = error.response.data
+      
+      // 如果是401错误，特殊处理
+      if (error.response.status === 401) {
+        ElMessage.error(res.message || '登录已过期，请重新登录')
+        const authStore = useAuthStore()
+        authStore.logout()
+        router.push('/login')
+        return Promise.reject(new Error(res.message || '登录已过期'))
+      }
+      
+      // 对于其他业务错误，创建包含接口返回信息的错误对象
+      const apiError = new Error(res.message || '请求失败') as ApiError
+      apiError.response = {
+        status: error.response.status,
+        data: res,
+        message: res.message
+      }
+      
+      return Promise.reject(apiError)
+    }
     
     // 如果是网络错误或超时，进行重试
     if (error.code === 'ECONNABORTED' || error.message.includes('timeout') || error.message.includes('Network Error')) {
@@ -97,11 +141,9 @@ service.interceptors.response.use(
       }
     }
     
-    // 显示友好的错误信息
+    // 其他网络错误的友好提示
     let errorMessage = '网络错误'
-    if (error.response) {
-      errorMessage = error.response.data?.message || `请求失败 (${error.response.status})`
-    } else if (error.code === 'ECONNABORTED') {
+    if (error.code === 'ECONNABORTED') {
       errorMessage = '请求超时，请检查网络连接'
     } else if (error.message.includes('Network Error')) {
       errorMessage = '网络连接失败，请检查网络设置'

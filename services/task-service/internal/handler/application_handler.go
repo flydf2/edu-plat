@@ -34,6 +34,8 @@ func (h *ApplicationHandler) RegisterRoutes(router *gin.RouterGroup, authMiddlew
 			appMgmt.GET("/:id", h.GetApplicationDetail)
 			appMgmt.POST("/:id/handle", h.HandleApplication)
 			appMgmt.POST("/:id/cancel", h.CancelApplication)
+			// 申请接单
+			appMgmt.POST("", h.CreateApplication)
 		}
 	}
 }
@@ -59,22 +61,12 @@ func NewApplicationHandler(applicationService service.ApplicationService) *Appli
 // @Tags 申请管理
 // @Accept json
 // @Produce json
-// @Param id path int true "任务ID"
 // @Param application body dto.CreateApplicationRequest true "申请信息"
 // @Success 200 {object} response.JSON{data=dto.ApplicationResponse}
 // @Failure 400 {object} response.JSON
 // @Failure 409 {object} response.JSON
-// @Router /api/v1/tasks/{id}/applications [post]
+// @Router /api/v1/applications [post]
 func (h *ApplicationHandler) CreateApplication(c *gin.Context) {
-	_, err := strconv.ParseUint(c.Param("id"), 10, 32)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"code":    400,
-			"message": "无效的任务ID",
-		})
-		return
-	}
-
 	var req dto.CreateApplicationRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
@@ -83,6 +75,20 @@ func (h *ApplicationHandler) CreateApplication(c *gin.Context) {
 			"error":   err.Error(),
 		})
 		return
+	}
+
+	// 兼容从URL参数获取任务ID的情况（原有路由）
+	idParam := c.Param("id")
+	if idParam != "" && req.TaskID == 0 {
+		taskID, err := strconv.ParseUint(idParam, 10, 32)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"code":    400,
+				"message": "无效的任务ID",
+			})
+			return
+		}
+		req.TaskID = uint(taskID)
 	}
 
 	userID := getUserIDFromContext(c)
@@ -96,7 +102,7 @@ func (h *ApplicationHandler) CreateApplication(c *gin.Context) {
 
 	application, err := h.applicationService.CreateApplication(c.Request.Context(), &req, userID, "student")
 	if err != nil {
-		if err.Error() == "already applied" {
+		if err.Error() == "already applied" || err.Error() == "already applied to this task" {
 			c.JSON(http.StatusConflict, gin.H{
 				"code":    409,
 				"message": "已申请过该任务",

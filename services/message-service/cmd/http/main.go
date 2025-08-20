@@ -37,12 +37,6 @@ func main() {
 		logger.Fatal("Failed to initialize database", zap.Error(err))
 	}
 
-	// 运行数据库迁移
-	// if err := migrations.RunMigrations(db); err != nil {
-	//	logger.Fatal("Failed to run database migrations", zap.Error(err))
-	// }
-	// logger.Info("Database migrations completed successfully")
-
 	// 初始化Redis
 	redisClient, err := database.NewRedisClient(conf.Redis)
 	if err != nil {
@@ -63,6 +57,24 @@ func main() {
 	router.Use(gin.Recovery())
 	router.Use(middleware.CorsMiddleware())
 	router.Use(middleware.LoggingMiddleware(logger))
+
+	// 初始化追踪中间件
+	tracingMiddleware := middleware.NewTracingMiddleware(conf.Tracing)
+
+	// 添加追踪中间件
+	if conf.Tracing.Enabled {
+		router.Use(tracingMiddleware.Trace())
+	}
+
+	// 健康检查端点
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":    "ok",
+			"timestamp": time.Now().Format(time.RFC3339),
+			"version":   "1.0.0",
+			"service":   "message-service",
+		})
+	})
 
 	// 移除文件存储相关配置，因为消息服务不需要文件上传
 

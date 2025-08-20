@@ -151,7 +151,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
 import { ElMessage, ElDialog } from 'element-plus'
@@ -187,7 +187,7 @@ const advancedSearchForm = ref<{
 })
 
 // 格式化日期
-const formatDate = (row: any, column: any, cellValue: string) => {
+const formatDate = (_row: any, _column: any, cellValue: string) => {
   if (!cellValue) return ''
   const date = new Date(cellValue)
   return date.toLocaleDateString('zh-CN', {

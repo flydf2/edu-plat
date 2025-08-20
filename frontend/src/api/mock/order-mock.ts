@@ -51,7 +51,19 @@ export interface ExtendedOrder extends BaseOrder {
 export const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 // 模拟教师数据
-const mockTeachers = [
+interface Teacher {
+  id: number
+  name: string
+  avatar: string
+  rating: number
+  experience: number
+  introduction: string
+  subjects: string[]
+  gender: string
+  age: number
+}
+
+const mockTeachers: Teacher[] = [
   {
     id: 101,
     name: '张数学老师',
@@ -87,20 +99,18 @@ const mockTeachers = [
   }
 ]
 
-// 模拟教师数据
-interface Teacher {
+// 模拟课程数据
+interface Course {
   id: number
-  name: string
-  avatar: string
-  rating: number
-  experience: number
-  introduction: string
-  subjects: string[]
-  gender: string
-  age: number
+  title: string
+  cover: string
+  description: string
+  subject: string
+  grade: string
+  price: number
 }
 
-const mockTeachers: Teacher[] = [
+const mockCourses: Course[] = [
   {
     id: 1,
     title: '高中数学辅导',
@@ -350,7 +360,7 @@ export const orderAPI = {
     await delay(1000) // 模拟网络延迟
     
     const course = mockCourses.find(c => c.id === data.course_id) || mockCourses[0]
-    const newOrder: Order = {
+    const newOrder: ExtendedOrder = {
       id: mockOrders.length + 1001,
       order_no: generateOrderNo(),
       user_id: 2, // 假设当前用户ID为2
@@ -360,7 +370,29 @@ export const orderAPI = {
       transaction_id: `TXN${Date.now()}`,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-      items: generateMockOrderItems(mockOrders.length + 1001, data.course_id, data.quantity)
+      items: generateMockOrderItems(mockOrders.length + 1001, data.course_id, data.quantity),
+      // 添加ExtendedOrder所需的额外字段
+      subject: course.subject,
+      difficulty: 'intermediate',
+      teachingMethod: 'both',
+      totalHours: 10,
+      hourlyRate: course.price,
+      teachingGoal: '提高学习成绩',
+      startDate: '2024-01-20',
+      endDate: '2024-02-20',
+      weeklyFrequency: '2',
+      availableTime: [
+        { day: 'mon', startTime: '19:00', endTime: '21:00' },
+        { day: 'wed', startTime: '19:00', endTime: '21:00' }
+      ],
+      detailedRequirements: '希望教师有耐心，善于讲解',
+      teacherGender: 'any',
+      teacherAgeRange: '25-40',
+      teacherExperience: '3-5',
+      files: [],
+      matchedTeacher: null,
+      classes: [],
+      reviewed: false
     }
     
     mockOrders.unshift(newOrder)
@@ -401,7 +433,7 @@ export const orderAPI = {
   },
 
   // 取消订单
-  cancelOrder: async (id: number, reason?: string) => {
+  cancelOrder: async (id: number, _reason?: string) => {
     await delay(800) // 模拟网络延迟
     
     const order = mockOrders.find(o => o.id === id)
@@ -455,7 +487,7 @@ export const orderAPI = {
   },
 
   // 拒绝教师申请
-  rejectApplication: async (applicationId: number, reason: string) => {
+  rejectApplication: async (applicationId: number, _reason: string) => {
     await delay(400) // 模拟网络延迟
     
     // 查找包含该申请的订单
@@ -474,7 +506,7 @@ export const orderAPI = {
   },
 
   // 提交评价
-  submitReview: async (orderId: number, rating: number, content: string) => {
+  submitReview: async (orderId: number, rating: number, _content: string) => {
     await delay(500) // 模拟网络延迟
     const order = mockOrders.find(o => o.id === orderId)
     if (!order) {
@@ -508,7 +540,7 @@ export const orderAPI = {
   },
 
   // 联系教师
-  contactTeacher: async (teacherId: number, content: string) => {
+  contactTeacher: async (_teacherId: number, _content: string) => {
     await delay(300) // 模拟网络延迟
     return { success: true, message: '消息已发送' }
   },

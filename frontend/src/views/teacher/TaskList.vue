@@ -171,7 +171,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus, Refresh } from '@element-plus/icons-vue'
-import taskAPIWrapper from '@/api/task-mock'
+import { taskAPI } from '@/api/task'
 import type { Task } from '@/api/task'
 
 const router = useRouter()
@@ -275,28 +275,15 @@ const fetchTasks = async (page: number = 1, size: number = 10, refresh: boolean 
     const params = {
       page,
       pageSize: size,
-      keyword: searchQuery.value,
-      status: statusFilter.value,
-      type: typeFilter.value,
-      sort: 'created_at',
-      order: 'desc'
+      status: statusFilter.value
     }
 
-    // 根据API实现选择不同的方法
-    let response;
-    if (taskAPIWrapper.getMyTasks) {
-      response = await taskAPIWrapper.getMyTasks(params)
-    } else if (taskAPIWrapper.getTasks) {
-      // 适配模拟API的接口
-      response = await taskAPIWrapper.getTasks(params)
-    }
+    // 使用真实API获取任务列表
+    const response = await taskAPI.getMyTasks(params)
     
     if (response && response.data) {
-      tasks.value = response.data.list || response.data
-      totalCount.value = response.data.total || mockTasks.length
-    } else {
-      tasks.value = response?.list || []
-      totalCount.value = response?.total || mockTasks.length
+      tasks.value = response.data.list || []
+      totalCount.value = response.data.total || 0
     }
     
     // 更新统计数据
@@ -309,21 +296,32 @@ const fetchTasks = async (page: number = 1, size: number = 10, refresh: boolean 
   }
 }
 
-// 导入mock数据用于统计计算
-import { mockTasks, mockApplications } from '@/api/mock/teacher-task-mock'
-
 // 更新统计数据
-const updateStats = () => {
+const updateStats = async () => {
   try {
-    // 从mock数据中计算统计信息
-    totalTasks.value = mockTasks.length
-    activeTasks.value = mockTasks.filter(task => task.status === 'active').length
-    pendingApplications.value = mockApplications.filter(app => app.status === 'pending').length
-    avgApplicationsPerTask.value = mockTasks.length > 0 
-      ? mockApplications.length / mockTasks.length 
-      : 0
+    // 使用真实API获取任务统计数据
+    const statsResponse = await taskAPI.getTaskStats()
+    
+    if (statsResponse && statsResponse.data) {
+      // 更新统计数据
+      totalTasks.value = statsResponse.data.total_tasks || 0
+      activeTasks.value = statsResponse.data.active_tasks || 0
+      pendingApplications.value = statsResponse.data.applications_received || 0
+      avgApplicationsPerTask.value = statsResponse.data.total_tasks > 0 
+        ? (statsResponse.data.applications_received || 0) / statsResponse.data.total_tasks 
+        : 0
+    }
   } catch (error) {
     console.error('获取任务统计数据失败', error)
+    // 如果API调用失败，使用本地计算作为备选
+    totalTasks.value = tasks.value.length
+    activeTasks.value = tasks.value.filter(task => task.status === 'active').length
+    // 计算所有任务的申请总数
+    const totalApplications = tasks.value.reduce((sum, task) => sum + (task.applications_count || 0), 0)
+    pendingApplications.value = totalApplications
+    avgApplicationsPerTask.value = tasks.value.length > 0 
+      ? totalApplications / tasks.value.length 
+      : 0
   }
 }
 
@@ -386,7 +384,7 @@ const deleteTask = (id: number) => {
   )
     .then(async () => {
       try {
-        await taskAPIWrapper.deleteTask(id)
+        await taskAPI.deleteTask(id)
         ElMessage.success('任务删除成功')
         fetchTasks(currentPage.value, pageSize.value)
       } catch (error: any) {
@@ -414,11 +412,7 @@ const toggleTaskStatus = (id: number, currentStatus: string) => {
   )
     .then(async () => {
       try {
-        if (taskAPIWrapper.changeTaskStatus) {
-          await taskAPIWrapper.changeTaskStatus(id, { status: newStatus })
-        } else if (taskAPIWrapper.updateTaskStatus) {
-          await taskAPIWrapper.updateTaskStatus(id, newStatus)
-        }
+        await taskAPI.changeTaskStatus(id, { status: newStatus })
         ElMessage.success(`任务${statusText}成功`)
         fetchTasks(currentPage.value, pageSize.value)
       } catch (error: any) {

@@ -48,6 +48,19 @@ type GRPCConfig struct {
 	} `yaml:"user_service" mapstructure:"user_service"`
 }
 
+// TracingConfig 追踪配置
+type TracingConfig struct {
+	Enabled      bool    `yaml:"enabled" mapstructure:"enabled"`
+	ServiceName  string  `yaml:"service_name" mapstructure:"service_name"`
+	TraceService string  `yaml:"trace_service" mapstructure:"trace_service"`
+	SamplingRate float64 `yaml:"sampling_rate" mapstructure:"sampling_rate"`
+	BatchSize    int     `yaml:"batch_size" mapstructure:"batch_size"`
+	BatchTimeout string  `yaml:"batch_timeout" mapstructure:"batch_timeout"`
+	EnableRetry  bool    `yaml:"enable_retry" mapstructure:"enable_retry"`
+	JWTToken     string  `yaml:"jwt_token" mapstructure:"jwt_token"`
+	Debug        bool    `yaml:"debug" mapstructure:"debug"`
+}
+
 // Config 总配置
 type Config struct {
 	Database     DatabaseConfig     `yaml:"database" mapstructure:"database"`
@@ -63,6 +76,7 @@ type Config struct {
 	Monitoring   MonitoringConfig   `yaml:"monitoring" mapstructure:"monitoring"`
 	Payment      PaymentConfig      `yaml:"payment" mapstructure:"payment"`
 	GRPC         GRPCConfig         `yaml:"grpc" mapstructure:"grpc"`
+	Tracing      TracingConfig      `yaml:"tracing" mapstructure:"tracing"`
 }
 
 type ServerConfig struct {

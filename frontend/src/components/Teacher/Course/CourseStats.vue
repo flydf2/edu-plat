@@ -57,7 +57,7 @@ interface Stats {
   viewCount: number
 }
 
-const props = defineProps<{
+defineProps<{
   stats: Stats
 }>()
 </script>

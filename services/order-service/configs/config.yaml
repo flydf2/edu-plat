@@ -40,3 +40,13 @@ payment:
     private_key: your-alipay-private-key
     public_key: your-alipay-public-key
     notify_url: http://localhost:8080/api/v1/orders/payment/callback
+tracing:
+  enabled: true
+  service_name: "order_service"
+  trace_service: "http://localhost:8097"
+  sampling_rate: 1.0
+  batch_size: 10
+  batch_timeout: "5s"
+  enable_retry: true
+  jwt_token: "your-jwt-token"
+  debug: false

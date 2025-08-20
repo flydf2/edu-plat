@@ -294,22 +294,6 @@ func (s *InterviewService) convertToInterviewResponse(interview *model.Interview
 			Status: interview.Application.Status,
 			// 其他申请字段...
 		},
-		Interviewer: dto.UserResponse{
-			ID:       interview.Interviewer.ID,
-			Username: interview.Interviewer.Username,
-			Email:    interview.Interviewer.Email,
-			Phone:    interview.Interviewer.Phone,
-			Avatar:   interview.Interviewer.Avatar,
-			Role:     interview.Interviewer.Role,
-		},
-		Interviewee: dto.UserResponse{
-			ID:       interview.Interviewee.ID,
-			Username: interview.Interviewee.Username,
-			Email:    interview.Interviewee.Email,
-			Phone:    interview.Interviewee.Phone,
-			Avatar:   interview.Interviewee.Avatar,
-			Role:     interview.Interviewee.Role,
-		},
 	}
 }
 

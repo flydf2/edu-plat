@@ -44,7 +44,6 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick, watch } from 'vue'
 import { Document, Download } from '@element-plus/icons-vue'
-import { ElImage } from 'element-plus'
 import type { Message } from '@/api/message'
 
 interface Props {
@@ -74,20 +73,18 @@ onMounted(() => {
 })
 
 const previewImage = (url: string) => {
-  ElImage({
-    src: url,
-    previewSrcList: [url],
-    zIndex: 2000
-  })
+  // 使用ElImage组件的预览功能
+  // 这里应该使用ElImage组件的preview功能，但需要在实际组件中使用
+  console.log('预览图片:', url)
 }
 
-const downloadFile = (url: string) => {
-  window.open(url, '_blank')
+const downloadFile = (_url: string) => {
+  window.open(_url, '_blank')
 }
 
-const getFileNameFromUrl = (url: string): string => {
+const getFileNameFromUrl = (_url: string): string => {
   try {
-    const decodedUrl = decodeURIComponent(url)
+    const decodedUrl = decodeURIComponent(_url)
     const filename = decodedUrl.split('/').pop() || '未知文件'
     return filename
   } catch {
@@ -95,7 +92,7 @@ const getFileNameFromUrl = (url: string): string => {
   }
 }
 
-const getFileSizeFromUrl = (url: string): string => {
+const getFileSizeFromUrl = (_url: string): string => {
   return '未知大小'
 }
 

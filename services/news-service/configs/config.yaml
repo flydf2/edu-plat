@@ -35,17 +35,14 @@ news_storage:
   directory: /data/upload
   max_news_size: 52428800  # 50MB
 
-# 评论服务不需要支付配置
-# payment:
-  wechat:
-    app_id: your-wechat-appid
-    mch_id: your-wechat-mchid
-    api_key: your-wechat-api-key
-    notify_url: http://localhost:8081/api/v1/payments/callback
-  alipay:
-    app_id: your-alipay-appid
-    private_key: your-alipay-private-key
-    public_key: your-alipay-public-key
-    notify_url: http://localhost:8081/api/v1/payments/callback
-  refund:
-    notify_url: http://localhost:8081/api/v1/payments/refund/callback
+
+tracing:
+  enabled: true
+  service_name: "news_service"
+  trace_service: "http://localhost:8097"
+  sampling_rate: 1.0
+  batch_size: 10
+  batch_timeout: "5s"
+  enable_retry: true
+  jwt_token: "your-jwt-token"
+  debug: false

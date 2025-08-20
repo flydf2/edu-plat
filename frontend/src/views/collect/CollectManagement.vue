@@ -54,7 +54,7 @@
 import { ref, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
 import { getCollects, deleteCollect } from '@/api/collect';
-import type { GetCollectsResponse, CollectItem } from '@/types/collect';
+import type { CollectItem } from '@/types/collect';
 import router from '@/router';
 
 // 状态管理
@@ -97,8 +97,8 @@ const loadCollects = async () => {
     // 管理员接口可能需要额外参数，这里假设与普通接口相同
     // 实际应用中可能需要调用管理员专用接口
     const response = await getCollects(contentType.value, currentPage.value, pageSize.value);
-    collectList.value = response.data.list || [];
-    total.value = response.data.total || 0;
+    collectList.value = (response.data as any).list || [];
+    total.value = (response.data as any).total || 0;
   } catch (error) {
     ElMessage.error('获取收藏列表失败');
     console.error('Failed to get collects:', error);
@@ -130,7 +130,7 @@ const handleSizeChange = (size: number) => {
 // 前往详情页
 const goToDetail = (item: CollectItem) => {
   // 根据内容类型跳转到不同的详情页
-  switch (item.contentType) {
+  switch (item.content_type) {
     case 'course':
       router.push(`/admin/courses/${item.content_id}`);
       break;

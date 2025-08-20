@@ -611,7 +611,7 @@ export const userAPIMock = {
   /**
    * 拒绝教师认证
    */
-  rejectTeacherCertification: async (teacherId: number, data: { reason: string }): Promise<{ success: boolean; message: string }> => {
+  rejectTeacherCertification: async (teacherId: number, _data: { reason: string }): Promise<{ success: boolean; message: string }> => {
     await delay(500);
     
     const certificationIndex = mockTeacherCertifications.findIndex(cert => cert.id === teacherId);

@@ -17,11 +17,6 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
-interface BreadcrumbItem {
-  title: string
-  path?: string
-}
-
 const route = useRoute()
 
 const breadcrumbs = computed(() => {

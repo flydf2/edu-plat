@@ -29,12 +29,12 @@
         >
           <div class="chat-avatar">
             <img :src="getChatAvatar(chat)" :alt="chat.name" />
-            <div v-if="chat.unread_count > 0" class="unread-dot">{{ chat.unread_count }}</div>
+            <div v-if="(chat.unread_count || 0) > 0" class="unread-dot">{{ chat.unread_count || 0 }}</div>
           </div>
           <div class="chat-info">
             <div class="chat-name">{{ chat.name }}</div>
             <div class="chat-last-message">{{ chat.last_message || '暂无消息' }}</div>
-            <div class="chat-time">{{ formatChatTime(chat.last_message_time) }}</div>
+            <div class="chat-time">{{ formatChatTime(chat.last_message_time || '') }}</div>
           </div>
         </div>
         
@@ -85,7 +85,7 @@ const handleSearch = () => {
   emit('search', searchQuery.value)
 }
 
-const getChatAvatar = (chat: Chat) => {
+const getChatAvatar = (_chat: Chat) => {
   return 'https://picsum.photos/48/48'
 }
 

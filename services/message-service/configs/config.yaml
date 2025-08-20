@@ -4,6 +4,18 @@ server:
   port: 8090
   domain: http://localhost:8090
 
+# 链路追踪配置
+tracing:
+  enabled: true
+  service_name: "message_service"
+  trace_service: "http://localhost:8097"
+  sampling_rate: 1.0
+  batch_size: 10
+  batch_timeout: "5s"
+  enable_retry: true
+  jwt_token: ""
+  debug: false
+
 database:
   mysql:
     host: localhost

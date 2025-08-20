@@ -78,7 +78,7 @@ import { QuillEditor } from '@vueup/vue-quill';
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
 import { createNews, updateNews, getNewsDetail } from '@/api/news';
 import { NewsCategory } from '@/types/news';
-import type { News, CreateNewsRequest, UpdateNewsRequest } from '@/types/news';
+import type { CreateNewsRequest, UpdateNewsRequest } from '@/types/news';
 
 const router = useRouter();
 const route = useRoute();
@@ -130,7 +130,7 @@ const newsFormRules = {
   publish_date: [
     {
       required: false, // 动态验证由v-if控制，这里设为false
-      validator: (rule: any, value: any, callback: any) => {
+      validator: (_rule: any, value: any, callback: any) => {
         if (newsForm.is_published && !value) {
           callback(new Error('请选择发布日期'));
         } else {

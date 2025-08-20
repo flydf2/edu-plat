@@ -1,5 +1,4 @@
 // 签到模拟API
-import { Transaction } from '../transaction';
 import { mockTransactions } from './transaction-mock';
 
 // 签到方法枚举
@@ -116,11 +115,11 @@ export const checkinAPI = {
   
   /**
    * 验证签到验证码
-   * @param transactionId 交易ID
+   * @param _transactionId 交易ID
    * @param code 验证码
    * @returns 验证结果
    */
-  verifyCheckinCode: async (transactionId: string | number, code: string): Promise<boolean> => {
+  verifyCheckinCode: async (_transactionId: string | number, code: string): Promise<boolean> => {
     await delay(500);
     
     // 简化实现，固定验证码为123456
