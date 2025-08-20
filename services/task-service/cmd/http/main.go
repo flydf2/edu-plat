@@ -53,6 +53,14 @@ func main() {
 
 	r.Use(middleware.LoggingMiddleware(logger))
 
+	// 初始化追踪中间件
+	tracingMiddleware := middleware.NewTracingMiddleware(conf.Tracing)
+
+	// 添加追踪中间件
+	if conf.Tracing.Enabled {
+		r.Use(tracingMiddleware.Trace())
+	}
+
 	// 设置路由
 	handler.SetupRoutes(r, authMiddleware, container.HealthHandler, container.TaskHandler, container.ApplicationHandler)
 
