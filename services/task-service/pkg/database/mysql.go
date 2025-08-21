@@ -2,6 +2,8 @@ package database
 
 import (
 	"fmt"
+	"log"
+	"os"
 
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/config"
 	"gorm.io/driver/mysql"
@@ -10,7 +12,7 @@ import (
 )
 
 // NewMySQLDB 创建MySQL数据库连接
-func NewMySQLDB(conf config.DatabaseConfig) (*gorm.DB, error) {
+func NewMySQLDB(conf config.DatabaseConfig, logConf config.LogConfig) (*gorm.DB, error) {
 	// 构建DSN
 	mysqlConf := conf.MySQL
 	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=%s&parseTime=true&loc=Local",
@@ -22,9 +24,32 @@ func NewMySQLDB(conf config.DatabaseConfig) (*gorm.DB, error) {
 		mysqlConf.Charset,
 	)
 
+	// 配置GORM日志
+	logLevel := logger.Warn // 默认使用Warn级别
+	if logConf.Level == "debug" || logConf.Level == "DEBUG" {
+		logLevel = logger.Info // Debug模式下，使用Info级别打印SQL语句和参数
+	} else if logConf.Level == "info" || logConf.Level == "INFO" {
+		logLevel = logger.Info // Info模式下，同样打印SQL语句
+	} else if logConf.Level == "warn" || logConf.Level == "WARN" {
+		logLevel = logger.Warn
+	} else if logConf.Level == "error" || logConf.Level == "ERROR" {
+		logLevel = logger.Error
+	}
+
+	// 创建自定义logger
+    newLogger := logger.New(
+        log.New(os.Stdout, "[GORM] ", log.LstdFlags), // 输出到标准输出
+        logger.Config{
+            SlowThreshold:             200 * 1000000, // 200ms
+            LogLevel:                  logLevel,      // 日志级别
+            IgnoreRecordNotFoundError: false,         // 忽略ErrRecordNotFound错误
+            Colorful:                  true,          // 彩色日志
+        },
+    )
+
 	// 配置GORM
 	gormConfig := &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Info),
+		Logger: newLogger,
 	}
 
 	// 连接数据库

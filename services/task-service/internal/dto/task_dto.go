@@ -199,6 +199,7 @@ type ApplicationQuery struct {
 	PageSize int    `form:"pageSize" binding:"min=1,max=100"`
 	Status   string `form:"status,omitempty" binding:"omitempty,oneof=pending accepted rejected cancelled"`
 	TaskType string `form:"task_type,omitempty" binding:"omitempty,oneof=tutoring_request teaching_offer"`
+	TaskID   uint   `form:"task_id,omitempty" binding:"omitempty"`
 }
 
 // HandleApplicationRequest 处理申请请求

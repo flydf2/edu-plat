@@ -13,22 +13,20 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/di"
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/handler"
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/middleware"
+	"github.com/edt-platform/service-edt-plat/services/task-service/pkg/database"
 	"github.com/edt-platform/service-edt-plat/services/task-service/pkg/logger"
 	"github.com/gin-gonic/gin"
-	"gorm.io/driver/mysql"
-	"gorm.io/gorm"
 )
 
 func main() {
 	// 加载配置
 	conf, err := config.LoadConfig("./configs/config.yaml")
+	if err != nil {
+		log.Fatalf("failed to load config: %v", err)
+	}
 
 	// 初始化数据库
-	dsn := conf.Database.DSN()
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
-		SkipDefaultTransaction: true,
-		PrepareStmt:            true,
-	})
+	db, err := database.NewMySQLDB(conf.Database, conf.Log)
 	if err != nil {
 		log.Fatalf("failed to connect database: %v", err)
 	}

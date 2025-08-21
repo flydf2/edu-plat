@@ -166,11 +166,82 @@
           </el-icon>
           {{ task.task_type === 'tutoring_request' ? '点我申请上课' : '点我开始教学' }}
         </el-button>
-        <el-button disabled v-else>
+        <el-button 
+          disabled 
+          v-else-if="applicationStatus === 'pending'"
+          @click="viewApplicationDetail"
+          class="cursor-pointer"
+        >
+          <el-icon><Clock /></el-icon>
+          等待审核
+        </el-button>
+        <el-button 
+          disabled 
+          v-else
+          @click="viewApplicationDetail"
+          class="cursor-pointer"
+        >
           <el-icon><Check /></el-icon>
-          已申请
+          {{ applicationStatus === 'approved' ? '已通过' : '已申请' }}
         </el-button>
       </el-card>
+    </div>
+
+    <!-- 申请记录 -->
+    <div v-if="!loading" class="applications-section">
+      <h2 class="section-title">申请记录</h2>
+      
+      <!-- 当前用户申请状态 -->
+      <div v-if="isLoggedIn() && myApplications.length > 0" class="my-application-status">
+        <h3>您的申请记录</h3>
+        <div v-for="app in myApplications" :key="app.id" class="my-application-item">
+          <el-card class="status-card">
+            <div class="status-header">
+              <h4>申请 #{{ app.id }}</h4>
+              <span :class="['status-badge', getApplicationStatusClass(app.status)]">
+                {{ getApplicationStatusText(app.status) }}
+              </span>
+            </div>
+            <div class="status-details">
+              <div class="status-item">
+                <el-icon><Message /></el-icon>
+                <span class="status-label">申请留言:</span>
+                <span class="status-value">{{ app.message }}</span>
+              </div>
+              <div class="status-item">
+                <el-icon><Clock /></el-icon>
+                <span class="status-label">申请时间:</span>
+                <span class="status-value">{{ formatDate(app.created_at) }}</span>
+              </div>
+              <div v-if="app.status === 'rejected' && app.reason" class="status-item">
+                <el-icon><Warning /></el-icon>
+                <span class="status-label">拒绝原因:</span>
+                <span class="status-value">{{ app.reason }}</span>
+              </div>
+            </div>
+          </el-card>
+        </div>
+      </div>
+      
+      <!-- 所有申请记录 -->
+      <div class="all-applications">
+        <div v-if="applicationLoading" class="loading-container">
+          <el-skeleton :loading="applicationLoading" :rows="5" class="loading-skeleton" />
+        </div>
+        <el-table v-else :data="allApplications" style="width: 100%" :empty-text="'暂无申请记录'">
+          <el-table-column prop="applicant_name" label="申请人" width="120" />
+          <el-table-column prop="message" label="申请留言" min-width="200" />
+          <el-table-column prop="created_at" label="申请时间" width="180" :formatter="formatDate" />
+          <el-table-column prop="status" label="状态" width="100">
+            <template #default="scope">
+              <span :class="['status-badge', getApplicationStatusClass(scope.row.status)]">
+                {{ getApplicationStatusText(scope.row.status) }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="reason" label="备注" min-width="150" v-if="task.user?.id === getUserInfo()?.id" />
+        </el-table>
+      </div>
     </div>
 
     <!-- 相关推荐 -->
@@ -207,15 +278,18 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { 
-  User, 
-  UserFilled, 
-  Reading, 
-  MapLocation, 
-  Star, 
-  School, 
+import {
+  User,
+  UserFilled,
+  Reading,
+  MapLocation,
+  Star,
+  School,
   Check,
-  Calendar
+  Calendar,
+  Clock,
+  Message,
+  Warning
 } from '@element-plus/icons-vue';
 import { taskAPI } from '@/api/task';
 import { applicationAPI } from '@/api/application';
@@ -237,6 +311,13 @@ const relatedTasks = ref([]);
 // 统计数据
 const viewsCount = ref(0);
 const canApply = ref(true);
+const applicationStatus = ref(''); // 新增：存储申请状态
+const currentApplicationId = ref(null); // 新增：存储当前申请ID
+
+// 申请记录相关
+const allApplications = ref([]);
+const myApplications = ref([]);
+const applicationLoading = ref(false);
 
 // 加载状态
 const loading = ref(true);
@@ -308,6 +389,28 @@ const getGradeText = (grade) => {
   return gradeMap[grade] || grade;
 };
 
+// 获取申请状态文本
+const getApplicationStatusText = (status) => {
+  const statusMap = {
+    'pending': '待审核',
+    'approved': '已通过',
+    'rejected': '已拒绝',
+    'withdrawn': '已撤回'
+  };
+  return statusMap[status] || status;
+};
+
+// 获取申请状态样式
+const getApplicationStatusClass = (status) => {
+  const classMap = {
+    'pending': 'status-pending',
+    'approved': 'status-approved',
+    'rejected': 'status-rejected',
+    'withdrawn': 'status-withdrawn'
+  };
+  return classMap[status] || '';
+};
+
 // 联系发布者
 const contactPublisher = async () => {
   try {
@@ -351,6 +454,15 @@ const contactPublisher = async () => {
       message: '联系失败，请稍后重试',
       type: 'error'
     });
+  }
+};
+
+// 查看申请详情
+const viewApplicationDetail = () => {
+  if (currentApplicationId.value) {
+    // 这里假设申请详情页面的路由是 /application/:id
+    // 实际应该根据项目的路由配置进行调整
+    router.push(`/application/${currentApplicationId.value}`);
   }
 };
 
@@ -420,7 +532,15 @@ onMounted(async () => {
     // 检查用户是否已经申请过该任务
      if (isLoggedIn()) {
       checkApplicationStatus();
+      await fetchMyApplications();
+      console.info('我的申请记录:', myApplications.value);
+
     }
+    
+    // 获取所有申请记录
+    await fetchAllApplications();
+    console.info('所有申请记录:', allApplications.value);
+
   } catch (error) {
     ElMessage({
       message: '获取任务详情失败',
@@ -449,21 +569,67 @@ onMounted(async () => {
 // 检查用户是否已经申请过该任务
 const checkApplicationStatus = async () => {
   try {
-    const myApplications = await applicationAPI.getMyApplications({
-      page: 1,
-      pageSize: 10,
-      status: 'pending'
+    // 使用新API查询指定任务的申请状态
+    const response = await applicationAPI.getMyApplicationsByTaskIds({
+      task_ids: [Number(taskId)]
     });
     
-    const hasApplied = myApplications.data.list.some(
-      app => app.task_id === Number(taskId)
-    );
-    
-    canApply.value = !hasApplied;
+    if (response && response.length > 0) {
+      const application = response[0];
+      canApply.value = false;
+      applicationStatus.value = application.status;
+      currentApplicationId.value = application.id;
+    } else {
+      canApply.value = true;
+      applicationStatus.value = '';
+      currentApplicationId.value = null;
+    }
   } catch (error) {
     console.error('检查申请状态失败:', error);
   }
 };
+
+// 获取当前任务的所有申请记录
+const fetchAllApplications = async () => {
+  try {
+    applicationLoading.value = true;
+    const response = await applicationAPI.getTaskApplications(Number(taskId),{
+      page: 1,
+      pageSize: 100,
+    });
+    allApplications.value = response.data.list;
+  } catch (error) {
+    console.error('获取所有申请记录失败:', error);
+    ElMessage({
+      message: '获取申请记录失败，请稍后重试',
+      type: 'error'
+    });
+  } finally {
+    applicationLoading.value = false;
+  }
+};
+
+// 获取当前用户的申请记录
+async function fetchMyApplications() {
+  try {
+    if (isLoggedIn()) {
+      // 直接调用API获取当前用户的申请，API内部会处理用户ID
+      const response = await applicationAPI.getMyApplications({
+        task_id: Number(taskId),
+        page: 1,
+        pageSize: 100,
+      });
+      if (response && response.data && response.data.list.length > 0) {
+        myApplications.value = response.data.list;
+      } else {
+        myApplications.value = [];
+      }
+    }
+  } catch (error) {
+    ElMessage.error('获取申请记录失败');
+    console.error('获取申请记录失败:', error);
+  }
+}
 
 // 获取当前流程步骤
 const getCurrentProcessStep = () => {
@@ -872,6 +1038,129 @@ const getProcessTip = () => {
     background-color: #fafafa;
     border-radius: 4px;
     width: 100%;
+  }
+  
+  /* 申请记录样式 */
+  .applications-section {
+    margin-bottom: 40px;
+    padding: 20px;
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  .my-application-status {
+  margin-bottom: 20px;
+}
+
+.my-application-status h3 {
+  margin-bottom: 15px;
+  font-size: 18px;
+  color: #333;
+}
+
+.my-application-item {
+  margin-bottom: 15px;
+}
+  
+  .status-card {
+    border-left: 4px solid #409eff;
+  }
+  
+  .status-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e4e7ed;
+  }
+  
+  .status-header h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #333;
+    margin: 0;
+  }
+  
+  .status-badge {
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  
+  .status-pending {
+    background-color: #fff7e6;
+    color: #fa8c16;
+    border: 1px solid #ffd591;
+  }
+  
+  .status-approved {
+    background-color: #f6ffed;
+    color: #52c41a;
+    border: 1px solid #b7eb8f;
+  }
+  
+  .status-rejected {
+    background-color: #fff1f0;
+    color: #f5222d;
+    border: 1px solid #ffccc7;
+  }
+  
+  .status-withdrawn {
+    background-color: #f5f5f5;
+    color: #8c8c8c;
+    border: 1px solid #d9d9d9;
+  }
+  
+  .status-details {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .status-label {
+    font-size: 14px;
+    color: #666;
+    min-width: 80px;
+  }
+  
+  .status-value {
+    font-size: 14px;
+    color: #333;
+    flex: 1;
+  }
+  
+  .all-applications {
+    margin-top: 20px;
+  }
+  
+  .el-table .status-badge {
+    display: inline-block;
+  }
+  
+  /* 适配响应式布局 */
+  @media (max-width: 768px) {
+    .applications-section {
+      padding: 15px;
+    }
+    
+    .status-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    
+    .status-item {
+      flex-wrap: wrap;
+    }
   }
 
   @media (max-width: 768px) {

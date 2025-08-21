@@ -12,6 +12,18 @@ const teacherRoutes = [
     }
   },
 
+  // ==================== 教学全流程 ====================
+  {
+    path: 'workflow',
+    name: 'TeacherWorkFlow',
+    component: () => import('../views/work/TeacherWorkFlow.vue'),
+    meta: {
+      title: '教学全流程',
+      requiresAuth: true,
+      roles: ['teacher']
+    }
+  },
+
   // ==================== 任务管理 ====================
   // 任务列表
   {

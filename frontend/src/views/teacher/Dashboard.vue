@@ -31,6 +31,16 @@
             <span class="stat-label">{{ stat.label }}</span>
           </template>
         </el-statistic>
+        
+        <!-- 教学全流程快速访问卡片 -->
+        <div class="workflow-card" @click="goToWorkflow">
+          <div class="workflow-icon">🚀</div>
+          <div class="workflow-content">
+            <div class="workflow-title">教学全流程</div>
+            <div class="workflow-desc">管理教学全流程</div>
+            <el-button type="primary" size="small">进入流程</el-button>
+          </div>
+        </div>
       </div>
 
       <div class="dashboard-content">
@@ -254,6 +264,11 @@ const viewStudentDetail = (studentId: number) => {
   router.push(`/teacher/students/${studentId}`)
 }
 
+// 跳转到教学全流程
+const goToWorkflow = () => {
+  router.push('/teacher/workflow')
+}
+
 // 刷新仪表板数据
 const refreshDashboard = async () => {
   isRefreshing.value = true
@@ -464,6 +479,47 @@ onMounted(() => {
   .stat-label {
     font-size: 0.9rem;
     color: #606266;
+  }
+}
+
+.workflow-card {
+  flex: 1;
+  min-width: 200px;
+  background: linear-gradient(135deg, #52c41a 0%, #389e0d 100%);
+  color: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(82, 196, 26, 0.3);
+  }
+
+  .workflow-icon {
+    font-size: 2rem;
+  }
+
+  .workflow-content {
+    flex: 1;
+    text-align: left;
+
+    .workflow-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .workflow-desc {
+      font-size: 0.9rem;
+      opacity: 0.9;
+      margin-bottom: 10px;
+    }
   }
 }
 

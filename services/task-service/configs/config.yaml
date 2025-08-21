@@ -30,7 +30,7 @@ log:
   level: info
   output: stdout
 tracing:
-  enabled: true
+  enabled: false
   service_name: "task_service"
   trace_service: "http://localhost:8097"
   sampling_rate: 1.0

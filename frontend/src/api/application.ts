@@ -106,6 +106,7 @@ export const applicationAPI = {
     pageSize: number
     status?: ApplicationStatus
     task_type?: string
+    task_id?: number
   }) => {
     return request<{ list: Application[], total: number }>({
       url: '/api/v1/applications/my',
@@ -137,7 +138,8 @@ export const applicationAPI = {
     return request<{ list: Application[], total: number }>({
       url: `/api/v1/tasks/${taskId}/applications`,
       method: 'get',
-      params
+      params,
+      
     })
   },
 
@@ -198,6 +200,17 @@ export const applicationAPI = {
       url: '/api/v1/applications/batch',
       method: 'post',
       data
+    })
+  },
+
+  // 查询指定任务的我的申请状态
+  getMyApplicationsByTaskIds: (params: {
+    task_ids: number[]
+  }) => {
+    return request<Application[]>({
+      url: '/api/v1/applications/my/status',
+      method: 'get',
+      params
     })
   }
 }

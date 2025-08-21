@@ -9,11 +9,11 @@ import teacherRoutes from './teacher'
 // @ts-ignore - 忽略JavaScript模块的类型检查
 import adminRoutes from './admin'
 
-// 基础路由 - 使用公共布局
+// 基础路由 - 使用动态布局
 const baseRoute = {
   path: '',
-  name: 'CommonLayout',
-  component: () => import('../layout/CommonLayout.vue'),
+  name: 'DynamicLayout',
+  component: () => import('../layout/DynamicLayout.vue'),
   children: [
     {
       path: '/',
@@ -83,6 +83,35 @@ const baseRoute = {
       name: 'TaskDetail',
       component: () => import('../views/task/common/TaskDetail.vue'),
       meta: { title: '任务详情', requiresAuth: false }
+    },
+    // 任务全流程页面
+    {
+      path: '/workflow',
+      name: 'WorkFlow',
+      component: () => import('../views/work/WorkFlow.vue'),
+      meta: { title: '任务全流程', requiresAuth: false }
+    },
+    // 任务全流程iframe页面
+    {
+      path: '/workflow-iframe',
+      name: 'WorkFlowIframe',
+      component: () => import('../views/work/WorkFlowIframe.vue'),
+      meta: { title: '任务全流程', requiresAuth: false }
+    },
+    // 工作流步骤页面
+    {
+      path: '/workflow/:step',
+      name: 'WorkFlowStep',
+      component: () => import('../views/work/WorkFlowStep.vue'),
+      meta: { title: '工作流步骤', requiresAuth: false },
+      props: true
+    },
+    // 老师教学全流程页面
+    {
+      path: '/teacher-workflow',
+      name: 'TeacherWorkFlow',
+      component: () => import('../views/work/TeacherWorkFlow.vue'),
+      meta: { title: '教学全流程', requiresAuth: true, roles: ['teacher'] }
     }
   ]
 }
@@ -187,7 +216,14 @@ const router = createRouter({
 router.beforeEach((to, _from, next) => {
   // 设置页面标题
   const title = to.meta.title
-  document.title = title ? `${title} - 家教平台` : '家教平台'
+  const iframeParam = to.query.iframe
+  
+  // 如果是iframe模式，简化标题
+  if (iframeParam === 'Simple') {
+    document.title = title ? `${title}` : '家教平台'
+  } else {
+    document.title = title ? `${title} - 家教平台` : '家教平台'
+  }
   
   // 检查是否需要认证
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
@@ -214,13 +250,29 @@ router.beforeEach((to, _from, next) => {
   
   if (requiresAuth && !isAuthenticated) {
     // 需要认证但未登录，重定向到登录页
-    next({ name: 'Login', query: { redirect: to.fullPath } })
+    // 在iframe模式下，保持iframe参数
+    const redirectQuery = { redirect: to.fullPath }
+    if (iframeParam) {
+      redirectQuery.iframe = iframeParam
+    }
+    next({ name: 'Login', query: redirectQuery })
   } else if (isAuthenticated && to.meta.guest) {
     // 已登录但访问guest页面，重定向到对应仪表板
-    next(`/${userRole}/dashboard`)
+    // 在iframe模式下，保持iframe参数
+    const dashboardPath = `/${userRole}/dashboard`
+    if (iframeParam) {
+      next({ path: dashboardPath, query: { iframe: iframeParam } })
+    } else {
+      next(dashboardPath)
+    }
   } else if (requiredRoles && Array.isArray(requiredRoles) && !requiredRoles.includes(userRole)) {
     // 需要特定角色但不匹配，重定向到首页
-    next('/')
+    // 在iframe模式下，保持iframe参数
+    if (iframeParam) {
+      next({ path: '/', query: { iframe: iframeParam } })
+    } else {
+      next('/')
+    }
   } else {
     // 其他情况，正常跳转
     next()

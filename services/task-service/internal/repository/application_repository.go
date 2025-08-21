@@ -166,7 +166,7 @@ func (r *applicationRepository) GetReceivedApplications(ctx context.Context, use
 
 	// 应用分页和排序
 	offset := (query.Page - 1) * query.PageSize
-	db = db.Order("applications.created_at DESC")
+	db = db.Order("task_service_applications.created_at DESC")
 
 	// 获取数据
 	err := db.
@@ -180,11 +180,14 @@ func (r *applicationRepository) GetReceivedApplications(ctx context.Context, use
 
 // applyFilters 应用查询过滤器
 func (r *applicationRepository) applyFilters(db *gorm.DB, query *dto.ApplicationQuery) *gorm.DB {
+	if query.TaskID != 0 {
+		db = db.Where("task_id = ?", query.TaskID)
+	}
 	if query.Status != "" {
-		db = db.Where("applications.status = ?", query.Status)
+		db = db.Where("status = ?", query.Status)
 	}
 	if query.TaskType != "" {
-		db = db.Where("tasks.task_type = ?", query.TaskType)
+		db = db.Where("task_type = ?", query.TaskType)
 	}
 	return db
 }

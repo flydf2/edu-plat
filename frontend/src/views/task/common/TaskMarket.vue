@@ -7,25 +7,7 @@
         <p class="page-subtitle">发现最新的家教需求和教学机会</p>
         <div class="header-brief">连接教育供需，赋能优质教学</div>
       </div>
-      
-      <!-- 接单流程步骤指示器 -->
-      <div class="order-process-steps">
-        <el-steps :active="getCurrentProcessStep()" finish-status="success" align-center size="small">
-          <el-step title="浏览任务" description="查看任务广场的任务列表" />
-          <el-step title="筛选任务" description="根据条件筛选合适任务" />
-          <el-step title="查看详情" description="了解任务具体要求和细节" />
-          <el-step title="提交申请" description="填写申请信息并提交" />
-          <el-step title="等待回复" description="等待任务发布者审核" />
-          <el-step title="确认合作" description="双方确认合作细节" />
-          <el-step title="开始工作" description="按约定开始教学服务" />
-        </el-steps>
-        <div class="process-description">
-          <p>当前阶段：<strong>{{ getCurrentProcessDescription() }}</strong></p>
-          <p class="process-tip">{{ getProcessTip() }}</p>
-        </div>
-      </div>
     </div>
-
     <!-- 筛选和搜索区域 -->
     <div class="filter-section">
       <div class="filter-row">
@@ -104,6 +86,13 @@
         <div class="stat-content">
           <div class="stat-number">{{ newTasksToday }}</div>
           <div class="stat-label">今日新增</div>
+        </div>
+      </el-card>
+      <el-card class="stat-card workflow-card">
+        <div class="stat-content">
+          <div class="stat-icon">🚀</div>
+          <div class="stat-label">任务全流程</div>
+          <el-button type="primary" size="small" @click="goToWorkflow">查看流程</el-button>
         </div>
       </el-card>
     </div>
@@ -596,6 +585,11 @@ const viewTaskDetails = (taskId) => {
   router.push(`/task/${taskId}`);
 };
 
+// 跳转到任务全流程页面
+const goToWorkflow = () => {
+  router.push('/workflow');
+};
+
 // 教师任务分页处理
 const handleTeacherSizeChange = (size) => {
   teacherPageSize.value = size;
@@ -794,6 +788,34 @@ onMounted(() => {
     .stat-label {
       font-size: 16px;
       color: #666;
+    }
+
+    /* 工作流卡片特殊样式 */
+    .workflow-card {
+      background: linear-gradient(135deg, #fff7e6 0%, #fff2d9 100%);
+      border: 1px solid #ffd591;
+    }
+
+    .workflow-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(255, 173, 51, 0.2);
+    }
+
+    .workflow-card .stat-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .workflow-card .stat-icon {
+      font-size: 32px;
+      margin-bottom: 5px;
+    }
+
+    .workflow-card .stat-label {
+      font-weight: 500;
+      color: #d46b08;
     }
 
     /* 主要内容布局 */

@@ -1,8 +1,7 @@
 <template>
-  <div class="teacher-profile-page">
-    <el-loading v-loading="loading" element-loading-text="加载中..." element-loading-spinner="el-icon-loading">
-      <!-- 教师信息不存在时的空状态 -->
-      <div v-if="!teacher.id && !loading" class="empty-teacher-container">
+  <div class="teacher-profile-page" v-loading="loading" element-loading-text="加载中..." element-loading-spinner="el-icon-loading">
+    <!-- 教师信息不存在时的空状态 -->
+    <div v-if="!teacher.id && !loading" class="empty-teacher-container">
         <el-empty 
           description="教师信息不存在"
           image-size="200"
@@ -103,15 +102,13 @@
       </el-card>
 
       <!-- 评价列表 -->
-      <el-card class="info-card">
+      <el-card class="info-card" v-loading="reviewsLoading" element-loading-text="加载评价中...">
         <template #header>
           <div class="card-header">
             <span>学生评价</span>
           </div>
         </template>
         
-        <el-loading v-loading="reviewsLoading" element-loading-text="加载评价中...">
-
         <!-- 空状态 -->
         <div v-if="teacher.reviews.length === 0" class="empty-state">
           <el-empty description="暂无评价" image-size="120" />
@@ -144,16 +141,15 @@
         </div>
 
         <!-- 分页 -->
-          <div class="pagination-container" v-if="teacher.reviews.length > 0">
-            <el-pagination
-              v-model:current-page="currentPage"
-              :page-size="pageSize"
-              layout="total, prev, pager, next"
-              :total="teacher.reviewCount"
-              @current-change="handleCurrentChange"
-            />
-          </div>
-        </el-loading>
+        <div class="pagination-container" v-if="teacher.reviews.length > 0">
+          <el-pagination
+            v-model:current-page="currentPage"
+            :page-size="pageSize"
+            layout="total, prev, pager, next"
+            :total="teacher.reviewCount"
+            @current-change="handleCurrentChange"
+          />
+        </div>
       </el-card>
 
       <!-- 相关课程 -->
