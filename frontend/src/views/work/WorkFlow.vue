@@ -15,6 +15,7 @@
             @save-draft="handleSaveDraft"
             @go-back-to-detail="handleGoBackToDetail"
             @application-submitted="handleApplicationSubmitted"
+            @select-task="handleSelectTask"
           />
         </el-tab-pane>
         
@@ -52,7 +53,7 @@
         
         <el-tab-pane label="成就总结" name="achievements">
           <AchievementSummary
-            :user-id="currentUserId"
+            :user-id="currentUserId || undefined"
             :auto-load="true"
             @achievement-clicked="handleAchievementClicked"
             @achievement-completed="handleAchievementCompleted"
@@ -62,7 +63,7 @@
         
         <el-tab-pane label="工作统计" name="statistics">
           <WorkStatistics
-            :user-id="currentUserId"
+            :user-id="currentUserId || undefined"
             :auto-load="true"
             @statistics-loaded="handleStatisticsLoaded"
             @export-statistics="handleExportStatistics"
@@ -422,6 +423,12 @@ const handleStatisticsLoaded = (statistics: any) => {
 // 导出统计数据处理
 const handleExportStatistics = (data: any) => {
   console.log('导出统计数据:', data);
+};
+
+// 选择任务处理
+const handleSelectTask = (task: Task) => {
+  selectedTask.value = task;
+  ElMessage.success('任务已选择！');
 };
 
 // 模拟API调用

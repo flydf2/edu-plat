@@ -167,19 +167,17 @@
           {{ task.task_type === 'tutoring_request' ? '点我申请上课' : '点我开始教学' }}
         </el-button>
         <el-button 
-          disabled 
+          :class="['cursor-pointer', applicationStatus === 'pending' ? 'is-disabled' : '']"
           v-else-if="applicationStatus === 'pending'"
           @click="viewApplicationDetail"
-          class="cursor-pointer"
         >
           <el-icon><Clock /></el-icon>
           等待审核
         </el-button>
         <el-button 
-          disabled 
+          class="cursor-pointer"
           v-else
           @click="viewApplicationDetail"
-          class="cursor-pointer"
         >
           <el-icon><Check /></el-icon>
           {{ applicationStatus === 'approved' ? '已通过' : '已申请' }}
@@ -531,8 +529,8 @@ onMounted(async () => {
     
     // 检查用户是否已经申请过该任务
      if (isLoggedIn()) {
-      checkApplicationStatus();
       await fetchMyApplications();
+      checkApplicationStatus();
       console.info('我的申请记录:', myApplications.value);
 
     }
@@ -569,13 +567,9 @@ onMounted(async () => {
 // 检查用户是否已经申请过该任务
 const checkApplicationStatus = async () => {
   try {
-    // 使用新API查询指定任务的申请状态
-    const response = await applicationAPI.getMyApplicationsByTaskIds({
-      task_ids: [Number(taskId)]
-    });
-    
-    if (response && response.length > 0) {
-      const application = response[0];
+    // 使用已获取的我的申请记录来判断申请状态
+    if (myApplications.value && myApplications.value.length > 0) {
+      const application = myApplications.value[0];
       canApply.value = false;
       applicationStatus.value = application.status;
       currentApplicationId.value = application.id;

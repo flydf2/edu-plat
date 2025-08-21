@@ -5,44 +5,144 @@
       <p>耐心等待任务发布者的回复和决定</p>
     </div>
     
-    <div class="waiting-section">
-      <div class="waiting-status">
-        <div class="status-card">
-          <div class="status-icon">📤</div>
-          <div class="status-title">申请已提交</div>
-          <div class="status-time">{{ formatDate(applicationSubmitTime) }}</div>
+    <div v-if="applicationId && currentApplication" class="waiting-section">
+      <!-- 申请状态卡片 -->
+      <div class="application-status-card">
+        <div class="status-header">
+          <h4>申请状态</h4>
+          <el-tag :type="getApplicationStatusType(currentApplication.status)" size="large">
+            {{ getApplicationStatusText(currentApplication.status) }}
+          </el-tag>
         </div>
         
         <div class="status-timeline">
-          <div class="timeline-item active">
+          <div class="timeline-item" :class="{ active: currentApplication.status === 'pending' }">
             <div class="timeline-dot"></div>
             <div class="timeline-content">
               <div class="timeline-title">申请提交成功</div>
               <div class="timeline-desc">您的申请已成功提交，等待审核中</div>
-              <div class="timeline-time">{{ formatDate(applicationSubmitTime) }}</div>
+              <div class="timeline-time">{{ formatDate(currentApplication.created_at) }}</div>
             </div>
           </div>
           
-          <div class="timeline-item">
+          <div class="timeline-item" :class="{ active: currentApplication.status === 'reviewing' }">
             <div class="timeline-dot"></div>
             <div class="timeline-content">
               <div class="timeline-title">任务发布者查看</div>
               <div class="timeline-desc">任务发布者正在查看您的申请</div>
-              <div class="timeline-time">预计1-3天</div>
+              <div class="timeline-time">
+                {{ currentApplication.status === 'reviewing' ? '正在查看中' : '预计1-3天' }}
+              </div>
             </div>
           </div>
           
-          <div class="timeline-item">
+          <div class="timeline-item" :class="{ active: currentApplication.status === 'accepted' || currentApplication.status === 'rejected' }">
             <div class="timeline-dot"></div>
             <div class="timeline-content">
               <div class="timeline-title">收到回复</div>
-              <div class="timeline-desc">任务发布者将回复您的申请</div>
-              <div class="timeline-time">等待中...</div>
+              <div class="timeline-desc">
+                {{ currentApplication.status === 'accepted' ? '申请已被接受！' : 
+                   currentApplication.status === 'rejected' ? '申请未被接受' : '等待中...' }}
+              </div>
+              <div class="timeline-time">
+                {{ currentApplication.status === 'accepted' || currentApplication.status === 'rejected' ? 
+                   formatDate(currentApplication.updated_at) : '等待中...' }}
+              </div>
             </div>
           </div>
         </div>
       </div>
-      
+
+      <!-- 任务信息展示 -->
+      <div class="task-info-section">
+        <h4>任务信息</h4>
+        <div class="task-card">
+          <div class="task-header">
+            <h5>{{ currentApplication.task?.title || '任务标题' }}</h5>
+            <div class="task-meta">
+              <el-tag size="small" type="primary">{{ currentApplication.task?.subject || '学科' }}</el-tag>
+              <el-tag size="small" type="success">{{ currentApplication.task?.grade || '年级' }}</el-tag>
+              <el-tag size="small" type="info">{{ currentApplication.task?.task_type === 'tutoring_request' ? '家教需求' : '教学提供' }}</el-tag>
+            </div>
+          </div>
+          
+          <div class="task-body">
+            <p class="task-description">{{ currentApplication.task?.description || '任务描述' }}</p>
+            
+            <div class="task-details-grid">
+              <div class="detail-item">
+                <span class="label">任务价格：</span>
+                <span class="value">¥{{ currentApplication.task?.price?.amount || '0' }}/{{ currentApplication.task?.price?.unit === 'per_hour' ? '小时' : '次' }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="label">任务地点：</span>
+                <span class="value">{{ currentApplication.task?.location?.address || '线上' }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="label">学生数量：</span>
+                <span class="value">{{ currentApplication.task?.student_count || '1' }}人</span>
+              </div>
+              <div class="detail-item">
+                <span class="label">发布时间：</span>
+                <span class="value">{{ formatDate(currentApplication.task?.created_at) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 申请详情展示 -->
+      <div class="application-details-section">
+        <h4>申请详情</h4>
+        <div class="application-card">
+          <div class="application-header">
+            <h5>我的申请内容</h5>
+            <span class="application-time">申请时间：{{ formatDate(currentApplication.created_at) }}</span>
+          </div>
+          
+          <div class="application-content">
+            <div class="content-item">
+              <span class="label">申请理由：</span>
+              <p class="content-text">{{ currentApplication.message || '暂无内容' }}</p>
+            </div>
+            
+            <div class="content-item">
+              <span class="label">相关经验：</span>
+              <p class="content-text">{{ currentApplication.experience || '暂无内容' }}</p>
+            </div>
+            
+            <div class="content-item">
+              <span class="label">教学方案：</span>
+              <p class="content-text">{{ currentApplication.plan || '暂无内容' }}</p>
+            </div>
+            
+            <div class="content-item">
+              <span class="label">期望价格：</span>
+              <span class="content-value">¥{{ currentApplication.price_offer || '面议' }}</span>
+            </div>
+            
+            <div class="content-item">
+              <span class="label">联系方式：</span>
+              <span class="content-value">{{ currentApplication.contact || '未提供' }}</span>
+            </div>
+          </div>
+          
+          <div class="application-actions">
+            <el-button 
+              type="danger" 
+              v-if="currentApplication.status === 'pending'"
+              @click="cancelApplication"
+              :loading="cancelling"
+            >
+              取消申请
+            </el-button>
+            <el-button @click="viewTaskDetail">查看任务详情</el-button>
+            <el-button type="primary" @click="refreshApplication">刷新状态</el-button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 等待期间的建议 -->
       <div class="waiting-tips">
         <h4>等待期间的建议</h4>
         <ul>
@@ -50,146 +150,37 @@
           <li>可以继续浏览其他任务机会</li>
           <li>完善个人资料，提高竞争力</li>
           <li>准备相关教学材料</li>
+          <li>关注申请状态更新</li>
         </ul>
-      </div>
-
-      <!-- 我的申请列表 -->
-      <div class="my-applications">
-        <div class="section-header">
-          <h4>我的申请记录</h4>
-          <div class="section-actions">
-            <el-input
-              v-model="searchKeyword"
-              placeholder="搜索任务标题或描述"
-              style="width: 200px; margin-right: 10px;"
-              clearable
-              @input="handleSearch"
-            >
-              <template #prefix>
-                <el-icon><Search /></el-icon>
-              </template>
-            </el-input>
-            <el-select
-              v-model="statusFilter"
-              placeholder="状态筛选"
-              style="width: 120px; margin-right: 10px;"
-              clearable
-              @change="handleStatusFilter"
-            >
-              <el-option label="全部" value="" />
-              <el-option label="等待中" value="pending" />
-              <el-option label="已接受" value="accepted" />
-              <el-option label="已拒绝" value="rejected" />
-              <el-option label="已取消" value="cancelled" />
-            </el-select>
-            <el-button size="small" @click="refreshApplications" :loading="refreshing">
-              <el-icon><Refresh /></el-icon>
-              刷新
-            </el-button>
-            <el-button size="small" @click="exportApplications" :loading="exporting">
-              <el-icon><Download /></el-icon>
-              导出
-            </el-button>
-          </div>
-        </div>
-        
-        <div class="applications-list">
-          <div v-if="loading" class="loading-container">
-            <el-skeleton :rows="3" animated />
-          </div>
-          
-          <div v-else-if="myApplications.length === 0" class="empty-container">
-            <el-empty description="暂无申请记录" />
-          </div>
-          
-          <div v-else>
-            <div v-for="app in myApplications" :key="app.id" class="application-item">
-              <div class="app-header">
-                <h5>{{ app.task?.title }}</h5>
-                <el-tag :type="getApplicationStatusType(app.status)">
-                  {{ getApplicationStatusText(app.status) }}
-                </el-tag>
-              </div>
-              <div class="app-body">
-                <p class="app-message">{{ app.message }}</p>
-                <div class="app-info">
-                  <span class="price">期望价格: ¥{{ app.price_offer || '面议' }}</span>
-                  <span class="time">申请时间: {{ formatDate(app.created_at) }}</span>
-                </div>
-                <div class="app-details">
-                  <span class="subject">学科: {{ app.task?.subject }}</span>
-                  <span class="grade">年级: {{ app.task?.grade }}</span>
-                  <span class="location">地点: {{ app.task?.location?.address || '线上' }}</span>
-                </div>
-              </div>
-              <div class="app-actions">
-                <el-button size="small" @click="viewApplicationDetail(app)">
-                  查看详情
-                </el-button>
-                <el-button 
-                  size="small" 
-                  type="danger" 
-                  v-if="app.status === 'pending'"
-                  @click="cancelApplication(app.id)"
-                  :loading="cancellingId === app.id"
-                >
-                  取消申请
-                </el-button>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        <!-- 分页 -->
-        <div v-if="total > 0" class="pagination-container">
-          <el-pagination
-            v-model:current-page="currentPage"
-            v-model:page-size="pageSize"
-            :page-sizes="[10, 20, 50, 100]"
-            :total="total"
-            layout="total, sizes, prev, pager, next, jumper"
-            @size-change="handleSizeChange"
-            @current-change="handleCurrentChange"
-          />
-        </div>
-        
-        <!-- 申请统计 -->
-        <div class="application-stats">
-          <h5>申请统计</h5>
-          <div class="stats-summary">
-            <div class="stat-item">
-              <span class="label">总申请数:</span>
-              <span class="value">{{ stats.total }}</span>
-            </div>
-            <div class="stat-item">
-              <span class="label">等待中:</span>
-              <span class="value">{{ stats.pending }}</span>
-            </div>
-            <div class="stat-item">
-              <span class="label">已接受:</span>
-              <span class="value">{{ stats.accepted }}</span>
-            </div>
-            <div class="stat-item">
-              <span class="label">已拒绝:</span>
-              <span class="value">{{ stats.rejected }}</span>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
 
+    <!-- 无申请ID时的提示 -->
+    <div v-else-if="!applicationId" class="no-application">
+      <el-empty description="请先选择要查看的申请">
+        <el-button type="primary" @click="goToSubmit">去提交申请</el-button>
+      </el-empty>
+    </div>
+
     <!-- 加载状态 -->
+    <div v-else class="loading-container">
+      <el-skeleton :rows="5" animated />
+    </div>
+
+    <!-- 全局通知 -->
     <el-loading v-model:visible="loading" />
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted, watch } from 'vue';
-import { Search, Refresh, Download } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { workflowAPI } from '@/api/workflow';
 
 const props = defineProps({
+  applicationId: {
+    type: [Number, String],
+    default: null
+  },
   applicationSubmitTime: {
     type: Date,
     default: () => new Date()
@@ -200,145 +191,112 @@ const emit = defineEmits([
   'refresh-applications',
   'export-applications',
   'view-application-detail',
-  'cancel-application'
+  'cancel-application',
+  'view-task-detail',
+  'go-to-submit'
 ]);
 
 // 响应式数据
 const loading = ref(false);
-const refreshing = ref(false);
-const exporting = ref(false);
-const cancellingId = ref(null);
-const searchKeyword = ref('');
-const statusFilter = ref('');
-const currentPage = ref(1);
-const pageSize = ref(10);
-const total = ref(0);
-
-const myApplications = ref([]);
-const stats = reactive({
-  total: 0,
-  pending: 0,
-  accepted: 0,
-  rejected: 0
-});
-
-// 监听筛选条件变化
-watch([searchKeyword, statusFilter], () => {
-  currentPage.value = 1;
-  fetchApplications();
-});
+const cancelling = ref(false);
+const currentApplication = ref(null);
 
 // 组件挂载时获取数据
 onMounted(() => {
-  fetchApplications();
-  fetchStats();
+  if (props.applicationId) {
+    fetchApplicationData();
+  }
 });
 
-// 获取申请列表
-const fetchApplications = async () => {
+// 监听申请ID变化
+watch(() => props.applicationId, (newId) => {
+  if (newId) {
+    fetchApplicationData();
+  } else {
+    currentApplication.value = null;
+  }
+});
+
+// 获取申请数据
+const fetchApplicationData = async () => {
+  if (!props.applicationId) return;
+  
   try {
     loading.value = true;
     
-    const params = {
-      page: currentPage.value,
-      pageSize: pageSize.value,
-      status: statusFilter.value || undefined,
-      keyword: searchKeyword.value || undefined
-    };
-    
-    const response = await workflowAPI.getMyWorkflowApplications(params);
-    
-    myApplications.value = response.list;
-    total.value = response.total;
+    // 模拟API调用 - 实际项目中应该调用真实的API
+    const mockData = await mockFetchApplication(props.applicationId);
+    currentApplication.value = mockData;
     
   } catch (error) {
-    console.error('获取申请列表失败:', error);
-    ElMessage.error('获取申请列表失败，请重试');
+    console.error('获取申请数据失败:', error);
+    ElMessage.error('获取申请数据失败，请重试');
   } finally {
     loading.value = false;
   }
 };
 
-// 获取统计数据
-const fetchStats = async () => {
-  try {
-    const response = await workflowAPI.getApplicationStats();
-    Object.assign(stats, response);
-  } catch (error) {
-    console.error('获取统计数据失败:', error);
-  }
-};
-
-// 刷新申请列表
-const refreshApplications = async () => {
-  refreshing.value = true;
-  await fetchApplications();
-  await fetchStats();
-  refreshing.value = false;
-  ElMessage.success('刷新成功');
-};
-
-// 导出申请记录
-const exportApplications = async () => {
-  try {
-    exporting.value = true;
-    
-    const params = {
-      start_date: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 最近30天
-      end_date: new Date().toISOString().split('T')[0],
-      status: statusFilter.value || undefined,
-      format: 'excel'
-    };
-    
-    const response = await workflowAPI.exportApplications(params);
-    
-    // 创建下载链接
-    const link = document.createElement('a');
-    link.href = response.download_url;
-    link.download = `申请记录_${new Date().toISOString().split('T')[0]}.xlsx`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    
-    ElMessage.success('导出成功');
-    
-  } catch (error) {
-    console.error('导出失败:', error);
-    ElMessage.error('导出失败，请重试');
-  } finally {
-    exporting.value = false;
-  }
-};
-
-// 查看申请详情
-const viewApplicationDetail = (application) => {
-  emit('view-application-detail', application);
+// 模拟获取申请数据的API
+const mockFetchApplication = async (id) => {
+  // 模拟网络延迟
+  await new Promise(resolve => setTimeout(resolve, 500));
+  
+  // 返回模拟数据
+  return {
+    id: id,
+    status: 'pending', // pending, reviewing, accepted, rejected
+    message: '我对这个任务很感兴趣，有丰富的教学经验。我擅长数学教学，有3年以上的教学经验，熟悉教学大纲和考试要求。',
+    experience: '有3年以上高中数学教学经验，熟悉教学大纲和考试要求，曾帮助多名学生提高成绩。',
+    plan: '根据学生情况制定个性化教学方案，注重基础巩固和能力提升，采用互动式教学方法。',
+    price_offer: 150,
+    contact: '微信：teacher123，电话：138****5678',
+    created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2天前
+    updated_at: null,
+    task: {
+      id: 1,
+      title: '高中数学辅导 - 函数与导数专题',
+      subject: '数学',
+      grade: '高中',
+      task_type: 'tutoring_request',
+      description: '需要一位有经验的数学老师帮助辅导函数与导数专题，学生基础一般，需要系统性的讲解和练习。',
+      price: {
+        amount: 120,
+        unit: 'per_hour'
+      },
+      location: {
+        address: '北京市朝阳区'
+      },
+      student_count: 1,
+      created_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) // 5天前
+    }
+  };
 };
 
 // 取消申请
-const cancelApplication = async (applicationId) => {
+const cancelApplication = async () => {
   try {
-    await ElMessageBox.prompt('请输入取消原因', '取消申请', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      inputPlaceholder: '请输入取消原因...',
-      inputValidator: (value) => {
-        if (!value || value.trim().length < 5) {
-          return '取消原因至少需要5个字符';
-        }
-        return true;
+    await ElMessageBox.confirm(
+      '确定要取消这个申请吗？取消后无法恢复。',
+      '取消申请确认',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
       }
-    });
+    );
     
-    cancellingId.value = applicationId;
+    cancelling.value = true;
     
-    await workflowAPI.cancelApplication(applicationId, ElMessageBox.promptValue);
+    // 模拟API调用
+    await new Promise(resolve => setTimeout(resolve, 1000));
     
     ElMessage.success('申请已取消');
     
-    // 刷新数据
-    await fetchApplications();
-    await fetchStats();
+    // 更新状态
+    currentApplication.value.status = 'cancelled';
+    currentApplication.value.updated_at = new Date();
+    
+    emit('cancel-application', currentApplication.value.id);
     
   } catch (error) {
     if (error !== 'cancel') {
@@ -346,39 +304,27 @@ const cancelApplication = async (applicationId) => {
       ElMessage.error('取消申请失败，请重试');
     }
   } finally {
-    cancellingId.value = null;
+    cancelling.value = false;
   }
 };
 
-// 搜索处理
-const handleSearch = () => {
-  // 防抖处理
-  clearTimeout(searchTimeout.value);
-  searchTimeout.value = setTimeout(() => {
-    fetchApplications();
-  }, 500);
+// 查看任务详情
+const viewTaskDetail = () => {
+  emit('view-task-detail', currentApplication.value.task);
 };
 
-// 状态筛选处理
-const handleStatusFilter = () => {
-  fetchApplications();
+// 刷新申请状态
+const refreshApplication = async () => {
+  await fetchApplicationData();
+  ElMessage.success('状态已刷新');
 };
 
-// 分页处理
-const handleSizeChange = (newSize) => {
-  pageSize.value = newSize;
-  currentPage.value = 1;
-  fetchApplications();
+// 去提交申请
+const goToSubmit = () => {
+  emit('go-to-submit');
 };
 
-const handleCurrentChange = (newPage) => {
-  currentPage.value = newPage;
-  fetchApplications();
-};
-
-// 防抖定时器
-const searchTimeout = ref(null);
-
+// 工具函数
 const formatDate = (date) => {
   if (!date) return '';
   const d = new Date(date);
@@ -388,6 +334,7 @@ const formatDate = (date) => {
 const getApplicationStatusText = (status) => {
   const statusMap = {
     'pending': '等待中',
+    'reviewing': '审核中',
     'accepted': '已接受',
     'rejected': '已拒绝',
     'cancelled': '已取消'
@@ -398,6 +345,7 @@ const getApplicationStatusText = (status) => {
 const getApplicationStatusType = (status) => {
   const typeMap = {
     'pending': 'warning',
+    'reviewing': 'info',
     'accepted': 'success',
     'rejected': 'danger',
     'cancelled': 'info'
@@ -429,29 +377,26 @@ const getApplicationStatusType = (status) => {
   gap: 30px;
 }
 
-.status-card {
+/* 申请状态卡片 */
+.application-status-card {
   background: linear-gradient(135deg, #e6f7ff 0%, #f0f9ff 100%);
   border: 1px solid #d9ecff;
   border-radius: 12px;
-  padding: 30px;
-  text-align: center;
+  padding: 25px;
 }
 
-.status-icon {
-  font-size: 48px;
-  margin-bottom: 15px;
+.status-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
 }
 
-.status-title {
+.status-header h4 {
   font-size: 20px;
   font-weight: bold;
-  color: #1890ff;
-  margin-bottom: 10px;
-}
-
-.status-time {
-  font-size: 14px;
-  color: #666;
+  color: #333;
+  margin: 0;
 }
 
 .status-timeline {
@@ -515,6 +460,161 @@ const getApplicationStatusType = (status) => {
   color: #999;
 }
 
+/* 任务信息展示 */
+.task-info-section {
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  padding: 25px;
+}
+
+.task-info-section h4 {
+  font-size: 20px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 20px;
+}
+
+.task-card {
+  background-color: white;
+  border-radius: 8px;
+  padding: 20px;
+  border: 1px solid #e9ecef;
+}
+
+.task-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 15px;
+}
+
+.task-header h5 {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
+  margin: 0;
+  flex: 1;
+  margin-right: 15px;
+}
+
+.task-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.task-body {
+  color: #666;
+}
+
+.task-description {
+  line-height: 1.6;
+  margin-bottom: 20px;
+  color: #555;
+}
+
+.task-details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+}
+
+.detail-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.detail-item .label {
+  font-weight: 500;
+  color: #333;
+}
+
+.detail-item .value {
+  color: #666;
+}
+
+/* 申请详情展示 */
+.application-details-section {
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  padding: 25px;
+}
+
+.application-details-section h4 {
+  font-size: 20px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 20px;
+}
+
+.application-card {
+  background-color: white;
+  border-radius: 8px;
+  padding: 20px;
+  border: 1px solid #e9ecef;
+}
+
+.application-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.application-header h5 {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
+  margin: 0;
+}
+
+.application-time {
+  font-size: 14px;
+  color: #999;
+}
+
+.application-content {
+  margin-bottom: 20px;
+}
+
+.content-item {
+  margin-bottom: 15px;
+}
+
+.content-item .label {
+  font-weight: 500;
+  color: #333;
+  display: block;
+  margin-bottom: 5px;
+}
+
+.content-text {
+  color: #666;
+  line-height: 1.5;
+  margin: 0;
+  padding: 10px;
+  background-color: #f8f9fa;
+  border-radius: 6px;
+  border-left: 3px solid #409eff;
+}
+
+.content-value {
+  color: #409eff;
+  font-weight: 500;
+}
+
+.application-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding-top: 15px;
+  border-top: 1px solid #f0f0f0;
+}
+
+/* 等待建议 */
 .waiting-tips {
   background-color: #f8f9fa;
   border-radius: 8px;
@@ -538,175 +638,47 @@ const getApplicationStatusType = (status) => {
   color: #666;
 }
 
-.my-applications {
-  margin-top: 30px;
-}
-
-.my-applications h4 {
-  font-size: 20px;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 15px;
-}
-
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.section-actions {
-  display: flex;
-  gap: 10px;
+/* 其他状态 */
+.no-application {
+  text-align: center;
+  padding: 60px 20px;
 }
 
 .loading-container {
-  padding: 20px;
-  text-align: center;
-}
-
-.empty-container {
   padding: 40px 20px;
-  text-align: center;
 }
 
-.applications-list {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.application-item {
-  background-color: #f8f9fa;
-  border-radius: 8px;
-  padding: 15px;
-  border: 1px solid #e9ecef;
-}
-
-.app-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.app-header h5 {
-  font-size: 18px;
-  font-weight: bold;
-  color: #333;
-  flex: 1;
-  margin-right: 10px;
-}
-
-.app-body {
-  color: #666;
-  font-size: 14px;
-}
-
-.app-message {
-  line-height: 1.5;
-  margin-bottom: 10px;
-  color: #555;
-}
-
-.app-info {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  color: #999;
-}
-
-.app-info .price {
-  color: #409eff;
-  font-weight: bold;
-}
-
-.app-info .time {
-  color: #999;
-}
-
-.app-details {
-  margin-top: 10px;
-  font-size: 12px;
-  color: #999;
-}
-
-.app-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid #f0f0f0;
-}
-
-.pagination-container {
-  margin-top: 20px;
-  text-align: center;
-}
-
-.application-stats {
-  margin-top: 30px;
-  background-color: #f8f9fa;
-  border-radius: 8px;
-  padding: 20px;
-}
-
-.application-stats h5 {
-  font-size: 18px;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 15px;
-}
-
-.stats-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 15px;
-}
-
-.stats-summary .stat-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: white;
-  border-radius: 6px;
-  padding: 12px;
-  border: 1px solid #e9ecef;
-}
-
-.stats-summary .stat-item .label {
-  font-size: 14px;
-  color: #666;
-}
-
-.stats-summary .stat-item .value {
-  font-size: 16px;
-  font-weight: bold;
-  color: #409eff;
-}
-
+/* 响应式设计 */
 @media (max-width: 768px) {
-  .app-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .app-info {
-    flex-direction: column;
-    gap: 5px;
-  }
-  
-  .section-header {
+  .status-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
   }
   
-  .section-actions {
-    width: 100%;
+  .task-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  
+  .task-meta {
     justify-content: flex-start;
+  }
+  
+  .task-details-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .application-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  
+  .application-actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 </style>
