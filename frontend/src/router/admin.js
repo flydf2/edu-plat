@@ -1,6 +1,6 @@
-// 管理员路由配置 - 按菜单顺序排列
+// 管理员路由配置 - 按功能组和操作顺序排列
 export default [
-  // 系统总览
+  // ==================== 系统总览 ====================
   {
     path: 'dashboard',
     name: 'AdminDashboard',
@@ -18,7 +18,8 @@ export default [
     }
   },
 
-  // 用户管理
+  // ==================== 用户管理 ====================
+  // 用户列表
   {
     path: 'users',
     name: 'AdminUserManagement',
@@ -27,6 +28,7 @@ export default [
       title: '用户管理'
     }
   },
+  // 用户详情
   {
     path: 'users/detail/:id',
     name: 'AdminUserDetail',
@@ -35,6 +37,7 @@ export default [
       title: '用户详情'
     }
   },
+  // 教师审核
   {
     path: 'teacher-verify',
     name: 'AdminTeacherVerify',
@@ -44,49 +47,97 @@ export default [
     }
   },
 
-  // 内容管理
+  // ==================== 课程管理 ====================
+  // 课程列表
   {
     path: 'courses',
     name: 'AdminCourseManagement',
-    component: () => import('../views/admin/CourseManagement.vue'),
+    component: () => import('../views/course/admin/CourseManagement.vue'),
     meta: {
       title: '课程管理'
     }
   },
+  // 课程详情
   {
     path: 'courses/detail/:id',
     name: 'AdminCourseDetail',
-    component: () => import('../views/admin/CourseDetail.vue'),
+    component: () => import('../views/course/admin/CourseDetail.vue'),
     meta: {
       title: '课程详情'
     }
   },
+
+  // ==================== 任务管理 ====================
+  // 任务列表
+  {
+    path: 'tasks',
+    name: 'AdminTaskManagement',
+    component: () => import('../views/task/admin/TaskManagement.vue'),
+    meta: {
+      title: '任务管理'
+    }
+  },
+  // 任务详情
+  {
+    path: 'tasks/detail/:id',
+    name: 'AdminTaskDetail',
+    component: () => import('../views/task/admin/TaskDetail.vue'),
+    meta: {
+      title: '任务详情'
+    }
+  },
+
+  // ==================== 新闻管理 ====================
+  // 新闻列表
   {
     path: 'news',
     name: 'NewsManagement',
-    component: () => import('../views/admin/NewsManagement.vue'),
+    component: () => import('../views/news/admin/NewsManagement.vue'),
     meta: {
       title: '新闻管理'
     }
   },
+  // 创建/编辑新闻
   {
     path: 'news/edit/:id?',
     name: 'NewsEdit',
-    component: () => import('../views/admin/NewsEdit.vue'),
+    component: () => import('../views/news/admin/NewsEdit.vue'),
     meta: {
       title: '编辑新闻'
     }
   },
+  // 新闻详情
   {
     path: 'news/detail/:id',
     name: 'NewsDetailAdmin',
-    component: () => import('../views/admin/NewsDetail.vue'),
+    component: () => import('../views/news/admin/NewsDetail.vue'),
     meta: {
       title: '新闻详情'
     }
   },
 
-  // 财务管理
+  // ==================== 订单管理 ====================
+  // 订单列表
+  {
+    path: 'orders',
+    name: 'AdminOrderManagement',
+    component: () => import('../views/order/admin/OrderManagement.vue'),
+    meta: {
+      title: '订单管理'
+    }
+  },
+  // 订单详情
+  {
+    path: 'orders/detail/:id',
+    name: 'AdminOrderDetail',
+    component: () => import('../views/order/admin/OrderDetail.vue'),
+    meta: {
+      title: '订单详情'
+    }
+  },
+
+  // ==================== 财务管理 ====================
+  // 支付管理
   {
     path: 'payment',
     name: 'AdminPayment',
@@ -95,163 +146,37 @@ export default [
       title: '支付管理'
     }
   },
+
+  // ==================== 活动管理 ====================
+  // 活动列表
   {
-    path: 'orders',
-    name: 'AdminOrderManagement',
-    component: () => import('../views/admin/OrderManagement.vue'),
+    path: 'activities',
+    name: 'AdminActivitiesManagement',
+    component: () => import('../views/admin/ActivitiesManagement.vue'),
     meta: {
-      title: '订单管理'
-    }
-  },
-  {
-    path: 'orders/detail/:id',
-    name: 'AdminOrderDetail',
-    component: () => import('../views/admin/OrderDetail.vue'),
-    meta: {
-      title: '订单详情'
+      title: '活动管理'
     }
   },
 
-  // 社区管理
-  // 收藏管理
+  // ==================== 公告管理 ====================
+  // 公告列表
   {
-    path: 'collects',
-    name: 'AdminCollects',
-    component: () => import('../views/collect/Analytics.vue'),
+    path: 'announcements',
+    name: 'AdminAnnouncementsManagement',
+    component: () => import('../views/admin/AnnouncementsManagement.vue'),
     meta: {
-      title: '收藏统计/分析',
-      requiresAuth: true,
-      roles: ['admin']
-    }
-  },
-  // 我的点赞
-  {
-    path: 'likes',
-    name: 'AdminLikeList',
-    component: () => import('../views/like/Analytics.vue'),
-    meta: {
-      title: '点赞统计/分析',
-      requiresAuth: true,
-      roles: ['admin']
-    }
-  },
-  // 关系管理
-  {
-    path: 'relations',
-    name: 'AdminRelations',
-    component: () => import('../views/relation/Analytics.vue'),
-    meta: {
-      title: '关系管理统计/分析',
-      requiresAuth: true,
-      roles: ['admin']
-    },
-  },
-  // 通知管理
-  {
-    path: 'notifications',
-    name: 'AdminNotifications',
-    component: () => import('../views/notice/NotificationList.vue'),
-    meta: {
-      title: '通知管理',
-      requiresAuth: true,
-      roles: ['admin']
-    }
-  },
-  {
-    path: 'notifications/:id',
-    name: 'AdminNotificationDetail',
-    component: () => import('../views/notice/NotificationDetail.vue'),
-    meta: {
-      title: '通知详情',
-      requiresAuth: true,
-      roles: ['admin']
-    }
-  },
-  {
-    path: 'messages',
-    name: 'AdminMessages',
-    component: () => import('../views/admin/Messages.vue'),
-    meta: {
-      title: '消息中心',
-      requiresAuth: true,
-      roles: ['admin']
+      title: '公告管理'
     }
   },
 
-  // 系统管理
-  {
-    path: 'settings',
-    name: 'AdminSystemSettings',
-    component: () => import('../views/admin/SystemSettings.vue'),
-    meta: {
-      title: '系统设置'
-    }
-  },
+  // ==================== 系统日志 ====================
+  // 日志列表
   {
     path: 'logs',
     name: 'AdminLogs',
     component: () => import('../views/admin/Logs.vue'),
     meta: {
       title: '系统日志'
-    }
-  },
-  {
-    path: 'ReminderCustom',
-    name: 'AdminReminderCustom',
-    component: () => import('../views/reminder/ReminderCustom.vue'),
-    meta: {
-      title: '日程提醒'
-    }
-  },
-  {
-    path: 'reminder',
-    name: 'AdminReminder',
-    component: () => import('../views/reminder/Reminder.vue'),
-    meta: {
-      title: '日程提醒'
-    }
-  },
-  {
-    path: 'reminderSimple',
-    name: 'AdminReminderSimple',
-    component: () => import('../views/reminder/ReminderSimple.vue'),
-    meta: {
-      title: '日程提醒'
-    }
-  },
-  {
-    path: 'reminderNative',
-    name: 'AdminReminderNative',
-    component: () => import('../views/reminder/ReminderNative.vue'),
-    meta: {
-      title: '日程提醒'
-    }
-  },
-  // 专题管理
-  {
-    path: 'specials',
-    name: 'AdminSpecials',
-    component: () => import('../views/admin/SpecialsManagement.vue'),
-    meta: {
-      title: '专题管理'
-    }
-  },
-  // 活动管理
-  {
-    path: 'activities',
-    name: 'AdminActivities',
-    component: () => import('../views/admin/ActivitiesManagement.vue'),
-    meta: {
-      title: '活动管理'
-    }
-  },
-  // 公告管理
-  {
-    path: 'announcements',
-    name: 'AdminAnnouncements',
-    component: () => import('../views/admin/AnnouncementsManagement.vue'),
-    meta: {
-      title: '公告管理'
     }
   }
 ]

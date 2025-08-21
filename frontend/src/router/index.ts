@@ -33,24 +33,8 @@ const baseRoute = {
         requiresAuth: false 
       }
     },
-    {
-      path: '/news',
-      name: 'NewsList',
-      component: () => import('../views/common/NewsList.vue'),
-      meta: {
-        title: '新闻资讯',
-        requiresAuth: false 
-      }
-    },
-    {
-      path: '/news/:id',
-      name: 'NewsDetail',
-      component: () => import('../views/common/NewsDetail.vue'),
-      meta: {
-        title: '新闻详情',
-        requiresAuth: false 
-      }
-    },
+    {      path: '/news',      name: 'NewsList',      component: () => import('../views/news/common/NewsList.vue'),      meta: {        title: '新闻资讯',        requiresAuth: false       }    },
+    {      path: '/news/:id',      name: 'NewsDetail',      component: () => import('../views/news/common/NewsDetail.vue'),      meta: {        title: '新闻详情',        requiresAuth: false       }    },
     {
       path: '/about',
       name: 'About',
@@ -85,19 +69,19 @@ const baseRoute = {
     {
       path: '/tasks',
       name: 'TaskMarket',
-      component: () => import('../views/common/TaskMarket.vue'),
+      component: () => import('../views/task/common/TaskMarket.vue'),
       meta: { title: '任务广场', requiresAuth: false }
     },
     {
       path: '/task-search',
       name: 'TaskSearchResult',
-      component: () => import('../views/common/TaskSearchResult.vue'),
+      component: () => import('../views/task/common/TaskSearchResult.vue'),
       meta: { title: '任务搜索结果', requiresAuth: false }
     },
     {
       path: '/task/:id',
       name: 'TaskDetail',
-      component: () => import('../views/common/TaskDetail.vue'),
+      component: () => import('../views/task/common/TaskDetail.vue'),
       meta: { title: '任务详情', requiresAuth: false }
     }
   ]

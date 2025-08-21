@@ -6,7 +6,7 @@ import (
 
 // CreateTaskRequest 创建任务请求
 type CreateTaskRequest struct {
-	TaskType     string      `json:"task_type" binding:"required,oneof=tutoring_request teaching_offer"`
+	TaskType     string      `json:"task_type" binding:"required,oneof=tutoring_request teaching_offer one_on_one small_group large_lecture"`
 	Title        string      `json:"title" binding:"required,min=2,max=255"`
 	Description  string      `json:"description" binding:"required,min=10,max=2000"`
 	Subject      string      `json:"subject" binding:"required,min=1,max=50"`
@@ -20,15 +20,21 @@ type CreateTaskRequest struct {
 
 // UpdateTaskRequest 更新任务请求
 type UpdateTaskRequest struct {
-	Title        *string      `json:"title,omitempty" binding:"omitempty,min=2,max=255"`
-	Description  *string      `json:"description,omitempty" binding:"omitempty,min=10,max=2000"`
-	Subject      *string      `json:"subject,omitempty" binding:"omitempty,min=1,max=50"`
-	Grade        *string      `json:"grade,omitempty" binding:"omitempty,min=1,max=20"`
-	Location     *LocationDTO `json:"location,omitempty"`
-	Schedule     *ScheduleDTO `json:"schedule,omitempty"`
-	Price        *PriceDTO    `json:"price,omitempty"`
-	StudentCount *int         `json:"student_count,omitempty" binding:"omitempty,min=1,max=10"`
-	Requirements *string      `json:"requirements,omitempty" binding:"omitempty,max=1000"`
+	TaskType        string       `json:"task_type" binding:"required,oneof=tutoring_request teaching_offer one_on_one small_group large_lecture"`
+	Title           *string      `json:"title,omitempty" binding:"omitempty,min=2,max=255"`
+	Description     *string      `json:"description,omitempty" binding:"omitempty,min=10,max=2000"`
+	Subject         *string      `json:"subject,omitempty" binding:"omitempty,min=1,max=50"`
+	Grade           *string      `json:"grade,omitempty" binding:"omitempty,min=1,max=20"`
+	Level           string       `json:"level,omitempty"`
+	Location        *LocationDTO `json:"location,omitempty"`
+	Schedule        *ScheduleDTO `json:"schedule,omitempty"`
+	Price           *PriceDTO    `json:"price,omitempty"`
+	PaymentMethods  []string     `json:"payment_methods" binding:"required"`
+	StudentCount    *int         `json:"student_count,omitempty" binding:"omitempty,min=1,max=10"`
+	Requirements    *string      `json:"requirements,omitempty" binding:"omitempty,max=1000"`
+	Objectives      string       `json:"objectives" binding:"required"`
+	TeachingMethods string       `json:"teaching_methods" binding:"required"`
+	Commitments     string       `json:"commitments" binding:"required"`
 }
 
 // UpdateTaskStatusRequest 更新任务状态请求
@@ -88,11 +94,16 @@ type TaskResponse struct {
 	Description       string        `json:"description"`
 	Subject           string        `json:"subject"`
 	Grade             string        `json:"grade"`
+	Level             string        `json:"level"`
 	Location          LocationDTO   `json:"location"`
 	Schedule          ScheduleDTO   `json:"schedule"`
 	Price             PriceDTO      `json:"price"`
+	PaymentMethods    []string      `json:"payment_methods"`
 	StudentCount      int           `json:"student_count"`
 	Requirements      string        `json:"requirements"`
+	Objectives        string        `json:"objectives"`
+	TeachingMethods   string        `json:"teaching_methods"`
+	Commitments       string        `json:"commitments"`
 	Status            string        `json:"status"`
 	ApplicationsCount int           `json:"applications_count"`
 	CreatedAt         time.Time     `json:"created_at"`
@@ -102,10 +113,10 @@ type TaskResponse struct {
 
 // EligibilityResult 接单资格检查结果
 type EligibilityResult struct {
-	IsEligible  bool              `json:"is_eligible"`              // 是否有资格接单
-	Reasons     []string          `json:"reasons"`                  // 不满足资格的原因列表
-	MissingInfo map[string]string `json:"missing_info,omitempty"`   // 缺少的信息字段
-	Score       float64           `json:"score,omitempty"`          // 匹配度评分
+	IsEligible  bool              `json:"is_eligible"`            // 是否有资格接单
+	Reasons     []string          `json:"reasons"`                // 不满足资格的原因列表
+	MissingInfo map[string]string `json:"missing_info,omitempty"` // 缺少的信息字段
+	Score       float64           `json:"score,omitempty"`        // 匹配度评分
 }
 
 // TaskListResponse 任务列表响应
@@ -134,13 +145,13 @@ type BatchTaskActionRequest struct {
 
 // TeacherTaskStatsRequest 教师任务统计请求
 type TeacherTaskStatsRequest struct {
-	TaskType  string  `form:"task_type,omitempty" binding:"omitempty,oneof=tutoring_request teaching_offer"`
-	Subject   string  `form:"subject,omitempty"`
-	Grade     string  `form:"grade,omitempty"`
-	PriceMin  float64 `form:"price_min,omitempty" binding:"min=0"`
-	PriceMax  float64 `form:"price_max,omitempty" binding:"min=0"`
-	Location  string  `form:"location,omitempty"`
-	Status    string  `form:"status,omitempty" binding:"omitempty,oneof=active paused completed cancelled"`
+	TaskType string  `form:"task_type,omitempty" binding:"omitempty,oneof=tutoring_request teaching_offer"`
+	Subject  string  `form:"subject,omitempty"`
+	Grade    string  `form:"grade,omitempty"`
+	PriceMin float64 `form:"price_min,omitempty" binding:"min=0"`
+	PriceMax float64 `form:"price_max,omitempty" binding:"min=0"`
+	Location string  `form:"location,omitempty"`
+	Status   string  `form:"status,omitempty" binding:"omitempty,oneof=active paused completed cancelled"`
 }
 
 // TeacherTaskStats 教师任务统计响应

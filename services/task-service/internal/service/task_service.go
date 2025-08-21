@@ -41,10 +41,7 @@ func NewTaskService(taskRepo repository.TaskRepository, applicationRepo reposito
 
 // CreateTask 创建任务
 func (s *taskService) CreateTask(ctx context.Context, req *dto.CreateTaskRequest, userID uint) (*dto.TaskResponse, error) {
-	// 验证任务类型
-	if req.TaskType != "tutoring_request" && req.TaskType != "teaching_offer" {
-		return nil, errors.New("invalid task type")
-	}
+	// 任务类型已在DTO层验证，此处不再重复验证
 
 	// 创建任务模型
 	task := &model.Task{
@@ -54,11 +51,11 @@ func (s *taskService) CreateTask(ctx context.Context, req *dto.CreateTaskRequest
 		Description: req.Description,
 		Subject:     req.Subject,
 		Grade:       req.Grade,
-		Location: model.Location{
+		Location: model.TaskLocation{
 			Address:   req.Location.Address,
 			Latitude:  req.Location.Latitude,
 			Longitude: req.Location.Longitude,
-			Radius:    float64(req.Location.Radius),
+			Radius:    req.Location.Radius,
 		},
 		Schedule: model.Schedule{
 			StartDate:      req.Schedule.StartDate,
@@ -138,6 +135,7 @@ func (s *taskService) UpdateTask(ctx context.Context, id uint, req *dto.UpdateTa
 	}
 
 	// 更新字段
+	task.TaskType = req.TaskType
 	if req.Title != nil {
 		task.Title = *req.Title
 	}
@@ -150,12 +148,14 @@ func (s *taskService) UpdateTask(ctx context.Context, id uint, req *dto.UpdateTa
 	if req.Grade != nil {
 		task.Grade = *req.Grade
 	}
+	task.Level = req.Level
+	// 更新位置
 	if req.Location != nil {
-		task.Location = model.Location{
+		task.Location = model.TaskLocation{
 			Address:   req.Location.Address,
 			Latitude:  req.Location.Latitude,
 			Longitude: req.Location.Longitude,
-			Radius:    float64(req.Location.Radius),
+			Radius:    req.Location.Radius,
 		}
 	}
 	if req.Schedule != nil {
@@ -173,12 +173,16 @@ func (s *taskService) UpdateTask(ctx context.Context, id uint, req *dto.UpdateTa
 			Unit:   req.Price.Unit,
 		}
 	}
+	task.PaymentMethods = joinStringArray(req.PaymentMethods)
 	if req.StudentCount != nil {
 		task.StudentCount = *req.StudentCount
 	}
 	if req.Requirements != nil {
 		task.Requirements = *req.Requirements
 	}
+	task.Objectives = req.Objectives
+	task.TeachingMethods = req.TeachingMethods
+	task.Commitments = req.Commitments
 
 	// 保存更新
 	if err := s.taskRepo.Update(ctx, task); err != nil {
@@ -378,11 +382,12 @@ func (s *taskService) convertToTaskResponse(task *model.Task) *dto.TaskResponse 
 		Description: task.Description,
 		Subject:     task.Subject,
 		Grade:       task.Grade,
+		Level:       task.Level,
 		Location: dto.LocationDTO{
 			Address:   task.Location.Address,
 			Latitude:  task.Location.Latitude,
 			Longitude: task.Location.Longitude,
-			Radius:    int(task.Location.Radius),
+			Radius:    task.Location.Radius,
 		},
 		Schedule: dto.ScheduleDTO{
 			StartDate:      task.Schedule.StartDate,
@@ -395,8 +400,12 @@ func (s *taskService) convertToTaskResponse(task *model.Task) *dto.TaskResponse 
 			Amount: task.Price.Amount,
 			Unit:   task.Price.Unit,
 		},
+		PaymentMethods:    splitStringArray(task.PaymentMethods),
 		StudentCount:      task.StudentCount,
 		Requirements:      task.Requirements,
+		Objectives:        task.Objectives,
+		TeachingMethods:   task.TeachingMethods,
+		Commitments:       task.Commitments,
 		Status:            task.Status,
 		ApplicationsCount: task.ApplicationsCount,
 		CreatedAt:         task.CreatedAt,
@@ -469,23 +478,17 @@ func (s *taskService) CheckEligibility(ctx context.Context, taskID uint, userID 
 			nil
 	}
 
-	// 3. 查询当前任务用户是否有正在进行中的申请
-	applicationQuery := &dto.ApplicationQuery{
-		Status:   "pending",
-		Page:     1,
-		PageSize: 1,
-	}
-
-	ongoingApplications, _, err := s.applicationRepo.GetMyApplications(ctx, userID, applicationQuery)
+	// 3. 查询用户是否已经申请了该任务
+	hasExistingApplication, err := s.applicationRepo.HasExistingApplication(ctx, taskID, userID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get user's ongoing applications: %w", err)
+		return nil, fmt.Errorf("failed to check existing application: %w", err)
 	}
 
-	// 检查是否有正在进行中的申请
-	if len(ongoingApplications) > 0 {
+	// 检查是否已经申请了该任务
+	if hasExistingApplication {
 		return &dto.EligibilityResult{
 				IsEligible: false,
-				Reasons:    []string{"您已有正在进行中的申请"},
+				Reasons:    []string{"您已经申请了该任务"},
 			},
 			nil
 	}

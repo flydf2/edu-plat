@@ -7,6 +7,23 @@
         <p class="page-subtitle">发现最新的家教需求和教学机会</p>
         <div class="header-brief">连接教育供需，赋能优质教学</div>
       </div>
+      
+      <!-- 接单流程步骤指示器 -->
+      <div class="order-process-steps">
+        <el-steps :active="getCurrentProcessStep()" finish-status="success" align-center size="small">
+          <el-step title="浏览任务" description="查看任务广场的任务列表" />
+          <el-step title="筛选任务" description="根据条件筛选合适任务" />
+          <el-step title="查看详情" description="了解任务具体要求和细节" />
+          <el-step title="提交申请" description="填写申请信息并提交" />
+          <el-step title="等待回复" description="等待任务发布者审核" />
+          <el-step title="确认合作" description="双方确认合作细节" />
+          <el-step title="开始工作" description="按约定开始教学服务" />
+        </el-steps>
+        <div class="process-description">
+          <p>当前阶段：<strong>{{ getCurrentProcessDescription() }}</strong></p>
+          <p class="process-tip">{{ getProcessTip() }}</p>
+        </div>
+      </div>
     </div>
 
     <!-- 筛选和搜索区域 -->
@@ -328,6 +345,48 @@ const newTasksToday = ref(0);
 
 // 通用加载状态
 const loading = ref(false);
+
+// 流程步骤相关方法
+const getCurrentProcessStep = () => {
+  // 根据用户操作状态返回当前步骤
+  if (searchKeyword.value || taskType.value || subject.value || grade.value) {
+    return 2; // 筛选任务
+  }
+  
+  if (router.currentRoute.value.query.taskId) {
+    return 3; // 查看详情
+  }
+  
+  return 1; // 浏览任务
+};
+
+const getCurrentProcessDescription = () => {
+  const step = getCurrentProcessStep();
+  const descriptions = [
+    '浏览任务',
+    '筛选任务',
+    '查看详情',
+    '提交申请',
+    '等待回复',
+    '确认合作',
+    '开始工作'
+  ];
+  return descriptions[step - 1] || '准备中';
+};
+
+const getProcessTip = () => {
+  const step = getCurrentProcessStep();
+  const tips = [
+    '浏览任务广场，发现适合的机会',
+    '使用筛选条件找到最匹配的任务',
+    '仔细阅读任务详情和要求',
+    '填写申请信息并提交',
+    '耐心等待任务发布者回复',
+    '确认合作细节和时间安排',
+    '按约定开始提供教学服务'
+  ];
+  return tips[step - 1] || '开始浏览任务吧！';
+};
 
 // 格式化日期
 const formatDate = (dateString) => {
@@ -992,6 +1051,30 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   margin-top: 30px;
+}
+
+/* 接单流程步骤指示器 */
+.order-process-steps {
+  margin-top: 20px;
+  padding: 20px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+}
+
+.process-description {
+  text-align: center;
+  color: #666;
+  font-size: 14px;
+}
+
+.process-tip {
+  font-style: italic;
+  color: #999;
 }
 
 @media (max-width: 768px) {

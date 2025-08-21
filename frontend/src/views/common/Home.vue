@@ -90,6 +90,26 @@
         </div>
       </div>
     </div>
+
+    <!-- 活动侧边栏测试说明 -->
+    <div class="test-section">
+      <div class="container">
+        <h2 class="section-title">🎯 活动侧边栏测试</h2>
+        <div class="test-content">
+          <p>请查看页面右侧的活动侧边栏：</p>
+          <ul>
+            <li>✅ 右侧应该有一个可收缩的活动侧边栏</li>
+            <li>✅ 点击左侧的收缩按钮可以展开/收起侧边栏</li>
+            <li>✅ 收起后显示白色"点摊开"按钮</li>
+            <li>✅ 侧边栏中显示"找家教/学生"活动</li>
+            <li>✅ 点击"找一找"按钮可以跳转到任务广场页面</li>
+          </ul>
+          <div class="test-tips">
+            <strong>提示：</strong>如果看不到侧边栏，请检查浏览器控制台是否有错误信息。
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -294,6 +314,48 @@ const learnMore = () => {
   .stats-section {
     .stat-number {
       font-size: 2.5rem;
+    }
+  }
+}
+
+.test-section {
+  background: #fff;
+  padding: 60px 0;
+  border-top: 1px solid #e4e7ed;
+  
+  .test-content {
+    max-width: 800px;
+    margin: 0 auto;
+    text-align: center;
+    
+    p {
+      font-size: 1.2rem;
+      color: vars.$text-regular;
+      margin-bottom: 20px;
+    }
+    
+    ul {
+      text-align: left;
+      max-width: 600px;
+      margin: 0 auto 30px;
+      
+      li {
+        margin-bottom: 10px;
+        color: vars.$text-regular;
+        font-size: 1.1rem;
+      }
+    }
+    
+    .test-tips {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 20px;
+      color: #0369a1;
+      
+      strong {
+        color: #075985;
+      }
     }
   }
 }

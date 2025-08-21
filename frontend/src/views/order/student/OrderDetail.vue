@@ -472,23 +472,9 @@ const getClassStatusTagType = (status: string): 'primary' | 'success' | 'warning
   return typeMap[status] || 'info'
 }
 
-// 获取状态描述
-const getStatusDescription = (status: string) => {
-  const descMap: Record<string, string> = {
-    'pending': '您的需求正在等待教师接单',
-    'in_progress': '已匹配教师，课程正在进行中',
-    'completed': '订单已完成，感谢您的使用',
-    'cancelled': '订单已取消'
-  }
-  return descMap[status] || ''
-}
 
-// 检查日期是否有课程
-const hasClassOnDate = (date: string) => {
-  if (!order.value.classes || order.value.classes.length === 0) return false
-  const targetDate = date.split('T')[0]
-  return order.value.classes.some(cls => cls.date.split('T')[0] === targetDate)
-}
+
+
 
 // 获取订单详情
 const fetchOrderDetail = async () => {
@@ -511,47 +497,6 @@ const fetchOrderDetail = async () => {
     loading.value = false
   }
 }
-
-// 编辑需求
-const editOrder = () => {
-  router.push(`/student/edit-order/${orderId}`)
-}
-
-// 取消需求
-const cancelOrder = () => {
-  ElMessageBox.prompt(
-    '请输入取消需求的原因：',
-    '取消需求',
-    {
-      confirmButtonText: '确认取消',
-      cancelButtonText: '取消',
-      inputType: 'textarea',
-      placeholder: '请简要描述取消需求的原因',
-      validate: (value: string) => {
-        if (!value.trim()) {
-          return '请输入取消原因'
-        }
-        if (value.length < 10) {
-          return '取消原因至少10个字符'
-        }
-        return true
-      }
-    }
-  )
-    .then(async ({ value }) => {
-      try {
-        await orderAPI.cancelOrder(orderId, value)
-        ElMessage.success('需求已取消')
-        router.push('/student/order-management')
-      } catch (error: any) {
-        ElMessage.error('操作失败：' + (error.message || '未知错误'))
-      }
-    })
-    .catch(() => {
-      // 用户取消操作
-    })
-}
-
 // 接受教师申请
 const acceptApplication = (applicationId: number) => {
   ElMessageBox.confirm(
@@ -576,8 +521,6 @@ const acceptApplication = (applicationId: number) => {
       // 用户取消操作
     })
 }
-
-// 拒绝教师申请
 const rejectApplication = (applicationId: number) => {
   ElMessageBox('请输入拒绝理由', '拒绝申请', {
       showCancelButton: true,
@@ -603,11 +546,6 @@ const rejectApplication = (applicationId: number) => {
     .catch(() => {
       // 用户取消操作
     })
-}
-
-// 查看教师资料
-const viewTeacherProfile = (teacherId: number) => {
-  router.push(`/student/teacher-profile/${teacherId}`)
 }
 
 // 联系教师
@@ -689,16 +627,7 @@ const getClassStatusText = (status: string) => {
   return statusMap[status] || status
 }
 
-// 获取课程状态标签类型
-const getClassStatusTagType = (status: string) => {
-  const tagTypeMap: Record<string, string> = {
-    'scheduled': 'info',
-    'completed': 'success',
-    'cancelled': 'danger',
-    'ongoing': 'warning'
-  }
-  return tagTypeMap[status] || 'default'
-}
+
 
 // 获取学科文本
 const getSubjectText = (subject: string) => {
@@ -726,39 +655,6 @@ const getDifficultyText = (difficulty: string) => {
   }
   return difficultyMap[difficulty] || difficulty
 }
-
-// 格式化日期时间
-const formatTime = (timeString: string) => {
-  if (!timeString) return ''
-  try {
-    return formatDateTime(timeString)
-  } catch (error) {
-    return timeString
-  }
-}
-
-// 格式化时间
-const formatTime = (timeString: string) => {
-  if (!timeString) return ''
-  try {
-    return formatDateTime(timeString).split(' ')[1]
-  } catch (error) {
-    return timeString
-  }
-}
-
-// 格式化日期
-const formatDate = (dateString: string) => {
-  if (!dateString) return ''
-  try {
-    return format(new Date(dateString), 'yyyy-MM-dd', { locale: zhCN })
-  } catch (error) {
-    return dateString
-  }
-}
-
-
-
 // 获取申请列表
 const fetchApplications = async () => {
   try {
@@ -824,57 +720,8 @@ const fetchSchedule = async () => {
   }
 }
 
-const formatTeachingMethod = (method: string) => {
-    const methodMap: Record<string, string> = {
-      online: '线上',
-      offline: '线下',
-      both: '线上线下均可'
-    }
-    return methodMap[method] || method
-  }
 
-  const formatDay = (day: string) => {
-    const dayMap: Record<string, string> = {
-      'mon': '周一',
-      'tue': '周二',
-      'wed': '周三',
-      'thu': '周四',
-      'fri': '周五',
-      'sat': '周六',
-      'sun': '周日'
-    }
-    return dayMap[day] || day
-  }
 
-  const formatGender = (gender: string) => {
-    const genderMap: Record<string, string> = {
-      'any': '不限',
-      'male': '男',
-      'female': '女'
-    }
-    return genderMap[gender] || gender
-  }
-
-  const formatExperience = (experience: string) => {
-    const experienceMap: Record<string, string> = {
-      'any': '不限',
-      '<1': '1年以内',
-      '1-3': '1-3年',
-      '3-5': '3-5年',
-      '>5': '5年以上'
-    }
-    return experienceMap[experience] || experience
-  }
-
-  const formatStatus = (status: string) => {
-    const statusMap: Record<string, string> = {
-      pending: '待处理',
-      in_progress: '进行中',
-      completed: '已完成',
-      cancelled: '已取消'
-    }
-    return statusMap[status] || status
-  }
 
   // 处理申请列表分页变更
   const handlePageChange = (page: number) => {
@@ -882,35 +729,11 @@ const formatTeachingMethod = (method: string) => {
     fetchApplications()
   }
 
-const formatClassStatus = (status: string) => {
-  const statusMap: Record<string, string> = {
-    'upcoming': '待上课',
-    'completed': '已完成',
-    'cancelled': '已取消'
-  }
-  return statusMap[status] || status
-}
 
-// 获取状态标签类型
-const getStatusTagType = (status: string) => {
-  const typeMap: Record<string, string> = {
-    'pending': 'info',
-    'in_progress': 'primary',
-    'completed': 'success',
-    'cancelled': 'danger'
-  }
-  return typeMap[status] || 'default'
-}
 
-// 获取课程状态标签类型
-const getClassStatusTagType = (status: string) => {
-  const typeMap: Record<string, string> = {
-    'upcoming': 'primary',
-    'completed': 'success',
-    'cancelled': 'danger'
-  }
-  return typeMap[status] || 'default'
-}
+
+
+
 
 // 获取状态描述
 const getStatusDescription = (status: string) => {
@@ -930,24 +753,7 @@ const hasClassOnDate = (date: string) => {
   return order.value.classes.some(cls => cls.date.split('T')[0] === targetDate)
 }
 
-// 获取订单详情
-const fetchOrderDetail = async () => {
-  try {
-    loading.value = true
-    const response = await orderAPI.getOrderDetail(orderId)
-    order.value = response
-    applications.value = response.applications || []
-    matchedTeacher.value = response.matchedTeacher
-    upcomingClasses.value = (response.classes || [])
-      .filter((cls: any) => new Date(cls.date) >= new Date())
-      .sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime())
-      .slice(0, 3)
-  } catch (error: any) {
-    ElMessage.error('获取订单详情失败：' + (error.message || '未知错误'))
-  } finally {
-    loading.value = false
-  }
-}
+
 
 // 编辑需求
 const editOrder = () => {
@@ -989,109 +795,10 @@ const cancelOrder = () => {
     })
 }
 
-// 接受教师申请
-const acceptApplication = (applicationId: number) => {
-  ElMessageBox.confirm(
-    '确认接受该教师的申请吗？',
-    '确认接单',
-    {
-      confirmButtonText: '确认',
-      cancelButtonText: '取消',
-      type: 'warning'
-    }
-  )
-    .then(async () => {
-      try {
-        await orderAPI.acceptApplication(applicationId)
-        ElMessage.success('已接受教师申请')
-        fetchOrderDetail()
-      } catch (error: any) {
-        ElMessage.error('操作失败：' + (error.message || '未知错误'))
-      }
-    })
-    .catch(() => {
-      // 用户取消操作
-    })
-}
-
-// 拒绝教师申请
-const rejectApplication = (applicationId: number) => {
-  ElMessageBox('请输入拒绝理由', '拒绝申请', {
-      showCancelButton: true,
-      inputType: 'textarea',
-      inputPlaceholder: '请详细描述拒绝理由',
-      validateInput: (value) => {
-        if (!value) {
-          return '拒绝理由不能为空';
-        }
-        return null;
-      }
-    })
-    .then(async ({ value }) => {
-      try {
-        await orderAPI.rejectApplication(applicationId, value)
-        ElMessage.success('已拒绝教师申请')
-        // 从列表中移除已拒绝的申请
-        applications.value = applications.value.filter(app => app.id !== applicationId)
-      } catch (error: any) {
-        ElMessage.error('操作失败：' + (error.message || '未知错误'))
-      }
-    })
-    .catch(() => {
-      // 用户取消操作
-    })
-}
-
 // 查看教师资料
 const viewTeacherProfile = (teacherId: number) => {
   router.push(`/student/teacher-profile/${teacherId}`)
 }
-
-// 联系教师
-const contactTeacher = () => {
-  ElMessage.info('跳转到消息界面与教师联系')
-  // 实际开发中应跳转到消息界面
-}
-
-// 进入课堂
-const joinClass = (classId: number) => {
-  ElMessage.info('进入课堂 ID: ' + classId)
-  // 实际开发中应跳转到课堂界面
-}
-
-// 查看课程详情
-const viewClassDetails = (classId: number) => {
-  router.push(`/student/class-details/${classId}`)
-}
-
-// 提交评价
-const submitReview = async () => {
-  if (reviewContent.value.trim().length < 10) {
-    ElMessage.warning('评价内容至少10个字符')
-    return
-  }
-
-  try {
-    isSubmittingReview.value = true
-    await orderAPI.submitReview(orderId, reviewRating.value, reviewContent.value)
-    ElMessage.success('评价提交成功')
-    order.value.reviewed = true
-  } catch (error: any) {
-    ElMessage.error('评价提交失败：' + (error.message || '未知错误'))
-  } finally {
-    isSubmittingReview.value = false
-  }
-}
-
-// 组件挂载时执行
-onMounted(() => {
-  if (orderId) {
-    fetchOrderDetail()
-  } else {
-    ElMessage.error('无效的订单ID')
-    router.push('/student/order-management')
-  }
-})
 </script>
 
 <style scoped lang="scss">

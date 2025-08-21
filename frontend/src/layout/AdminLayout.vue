@@ -14,6 +14,7 @@
             <div class="nav-group-title" @click="toggleNavGroup('overview')">系统总览</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'overview' }">
               <router-link to="/admin/dashboard">管理仪表板</router-link>
+              <router-link to="/admin/analytics">数据分析</router-link>
             </div>
           </li>
 
@@ -22,36 +23,69 @@
             <div class="nav-group-title" @click="toggleNavGroup('users')">用户管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'users' }">
               <router-link to="/admin/users">用户管理</router-link>
+              <router-link to="/admin/users/detail/:id">用户详情</router-link>
               <router-link to="/admin/teacher-verify">教师审核</router-link>
             </div>
           </li>
 
-          <!-- 📚 内容管理 -->
+          <!-- 📚 课程管理 -->
           <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('content')">内容管理</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'content' }">
+            <div class="nav-group-title" @click="toggleNavGroup('courses')">课程管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'courses' }">
               <router-link to="/admin/courses">课程管理</router-link>
-              <router-link to="/admin/news">新闻管理</router-link>
+              <router-link to="/admin/courses/detail/:id">课程详情</router-link>
             </div>
           </li>
 
-          <!-- 📚 财务管理 -->
+          <!-- 📋 任务管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('tasks')">任务管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'tasks' }">
+              <router-link to="/admin/tasks">任务管理</router-link>
+              <router-link to="/admin/tasks/detail/:id">任务详情</router-link>
+            </div>
+          </li>
+
+          <!-- 📰 新闻管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('news')">新闻管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'news' }">
+              <router-link to="/admin/news">新闻管理</router-link>
+              <router-link to="/admin/news/edit/:id?">编辑新闻</router-link>
+              <router-link to="/admin/news/detail/:id">新闻详情</router-link>
+            </div>
+          </li>
+
+          <!-- 💼 订单管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('orders')">订单管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'orders' }">
+              <router-link to="/admin/orders">订单管理</router-link>
+              <router-link to="/admin/orders/detail/:id">订单详情</router-link>
+            </div>
+          </li>
+
+          <!-- 💰 财务管理 -->
           <li class="nav-group">
             <div class="nav-group-title" @click="toggleNavGroup('finance')">财务管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'finance' }">
-              <router-link to="/admin/orders">订单管理</router-link>
               <router-link to="/admin/payment">支付管理</router-link>
             </div>
           </li>
           
-          <!-- 🔧 社区管理 -->
+          <!-- 🎉 活动管理 -->
           <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('community')">社区管理</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'community' }">
-              <router-link to="/admin/messages">消息聊天会话管理</router-link>
-              <router-link to="/admin/collects">收藏管理</router-link>
-              <router-link to="/admin/likes">点赞管理</router-link>
-              <router-link to="/admin/relations">关注/黑名单统计</router-link>
+            <div class="nav-group-title" @click="toggleNavGroup('activities')">活动管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'activities' }">
+              <router-link to="/admin/activities">活动管理</router-link>
+            </div>
+          </li>
+
+          <!-- 📢 公告管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('announcements')">公告管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'announcements' }">
+              <router-link to="/admin/announcements">公告管理</router-link>
             </div>
           </li>
 
@@ -59,24 +93,7 @@
           <li class="nav-group">
             <div class="nav-group-title" @click="toggleNavGroup('system')">系统管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'system' }">
-              <router-link to="/admin/settings">系统设置</router-link>
               <router-link to="/admin/logs">系统日志</router-link>
-            </div>
-          </li>
-
-          <!-- 📅 运营工具 -->
-          <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('operations')">运营工具</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'operations' }">
-              <router-link to="/admin/ReminderCustom">日程提醒</router-link>
-              <router-link to="/admin/reminderSimple">reminderSimple</router-link>
-              <router-link to="/admin/reminderNative">reminderNative</router-link>
-              <router-link to="/admin/reminder">reminder1</router-link>
-
-              <router-link to="/admin/specials">专题管理</router-link>
-              <router-link to="/admin/activities">活动管理</router-link>
-              <router-link to="/admin/announcements">公告管理</router-link>
-              <router-link to="/admin/notifications">通知管理</router-link>
             </div>
           </li>
         </ul>
@@ -97,6 +114,9 @@
       <router-view />
     </main>
 
+    <!-- 活动侧边栏 -->
+    <ActivitySidebar />
+
     <!-- 页脚 -->
     <footer class="footer">
       <p>© 2023 家教平台 版权所有</p>
@@ -108,6 +128,7 @@
 import { ref, reactive, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import ActivitySidebar from '@/components/Common/ActivitySidebar.vue'
 
 declare interface UserInfo {
   avatar: string

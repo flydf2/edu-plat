@@ -15,6 +15,7 @@ type ApplicationService interface {
 	CreateApplication(ctx context.Context, req *dto.CreateApplicationRequest, applicantID uint, applicantType string) (*dto.ApplicationResponse, error)
 	GetMyApplications(ctx context.Context, userID uint, query *dto.ApplicationQuery) (*dto.ApplicationListResponse, error)
 	GetTaskApplications(ctx context.Context, taskID uint, userID uint, query *dto.ApplicationQuery) (*dto.ApplicationListResponse, error)
+	GetReceivedApplications(ctx context.Context, userID uint, query *dto.ApplicationQuery) (*dto.ApplicationListResponse, error)
 	HandleApplication(ctx context.Context, id uint, req *dto.HandleApplicationRequest, userID uint) error
 	CancelApplication(ctx context.Context, id uint, userID uint, reason string) error
 	ContactApplicant(ctx context.Context, id uint, req *dto.ContactApplicationRequest, userID uint) error
@@ -349,6 +350,35 @@ func (s *applicationService) convertToApplicationResponse(application *model.App
 	}
 
 	return response
+}
+
+// GetReceivedApplications 获取用户收到的申请列表
+func (s *applicationService) GetReceivedApplications(ctx context.Context, userID uint, query *dto.ApplicationQuery) (*dto.ApplicationListResponse, error) {
+	// 设置默认值
+	if query.Page <= 0 {
+		query.Page = 1
+	}
+	if query.PageSize <= 0 {
+		query.PageSize = 20
+	}
+
+	applications, total, err := s.applicationRepo.GetReceivedApplications(ctx, userID, query)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get received applications: %w", err)
+	}
+
+	// 转换响应
+	responses := make([]dto.ApplicationResponse, len(applications))
+	for i, app := range applications {
+		responses[i] = *s.convertToApplicationResponse(&app)
+	}
+
+	return &dto.ApplicationListResponse{
+		List:     responses,
+		Total:    total,
+		Page:     query.Page,
+		PageSize: query.PageSize,
+	}, nil
 }
 
 // ApplicationListResponse 申请列表响应

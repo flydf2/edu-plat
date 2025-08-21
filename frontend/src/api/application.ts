@@ -114,6 +114,20 @@ export const applicationAPI = {
     })
   },
 
+  // 获取收到的申请列表
+  getReceivedApplications: (params: {
+    page: number
+    pageSize: number
+    status?: ApplicationStatus
+    task_type?: string
+  }) => {
+    return request<{ list: Application[], total: number }>({
+      url: '/api/v1/applications/received',
+      method: 'get',
+      params
+    })
+  },
+
   // 获取任务的申请列表
   getTaskApplications: (taskId: number, params: {
     page: number

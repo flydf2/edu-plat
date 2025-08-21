@@ -13,7 +13,6 @@
           <li><router-link to="/news">新闻动态</router-link></li>
           <li><router-link to="/student">学生中心</router-link></li>
           <li><router-link to="/teacher">教师中心</router-link></li>
-
         </ul>
       </nav>
       <!-- 认证区域：根据登录状态显示不同内容 -->
@@ -36,6 +35,9 @@
     <main class="content">
       <router-view />
     </main>
+
+    <!-- 活动侧边栏 -->
+    <ActivitySidebar />
 
     <!-- 页脚 -->
     <footer class="footer">
@@ -79,6 +81,7 @@ import { ref, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/store/modules/auth';
 import { ElMessage } from 'element-plus';
+import ActivitySidebar from '@/components/Common/ActivitySidebar.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();

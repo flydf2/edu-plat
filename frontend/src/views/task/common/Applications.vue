@@ -105,7 +105,7 @@
       <el-card>
         <el-table v-loading="loading" :data="myApplicationsData" style="width: 100%">
           <el-table-column prop="id" label="申请ID" width="80" />
-          <el-table-column prop="task.title" label="任务标题" min-width="200">
+          <el-table-column prop="task.title" label="任务标题" min-width="180" show-overflow-tooltip>
             <template #default="scope">
               <span class="task-title" @click="viewTaskDetail(scope.row.task.id)">{{ scope.row.task.title }}</span>
             </template>
@@ -130,7 +130,7 @@
               <el-tag :type="getStatusType(scope.row.status)">{{ formatApplicationStatus(scope.row.status) }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="created_at" label="申请时间" width="180" :formatter="formatDate" />
+          <el-table-column prop="created_at" label="申请时间" width="150" :formatter="formatDate" />
           <el-table-column label="操作" width="180" fixed="right">
             <template #default="scope">
               <div class="action-buttons">
@@ -168,16 +168,16 @@
       <el-card>
         <el-table v-loading="loading" :data="receivedApplicationsData" style="width: 100%">
           <el-table-column prop="id" label="申请ID" width="80" />
-          <el-table-column prop="task.title" label="任务标题" min-width="200">
+          <el-table-column prop="task.title" label="任务标题" min-width="180" show-overflow-tooltip>
             <template #default="scope">
               <span class="task-title" @click="viewTaskDetail(scope.row.task.id)">{{ scope.row.task.title }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="applicant.display_name" label="申请人" width="150">
+          <el-table-column prop="applicant.nickname" label="申请人" width="120" show-overflow-tooltip>
             <template #default="scope">
               <div class="applicant-info">
-                <img :src="scope.row.applicant.avatar" alt="头像" class="avatar" />
-                <span>{{ scope.row.applicant.display_name }}</span>
+                <img :src="scope.row.applicant?.avatar_url || '/default-avatar.svg'" alt="头像" class="avatar" />
+                <span>{{ scope.row.applicant ? (scope.row.applicant.nickname || scope.row.applicant.username) : '此人未上线' }}</span>
               </div>
             </template>
           </el-table-column>
@@ -191,8 +191,8 @@
               <el-tag :type="getStatusType(scope.row.status)">{{ formatApplicationStatus(scope.row.status) }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="created_at" label="申请时间" width="180" :formatter="formatDate" />
-          <el-table-column label="操作" width="200" fixed="right">
+          <el-table-column prop="created_at" label="申请时间" width="150" :formatter="formatDate" />
+          <el-table-column label="操作" width="180" fixed="right">
             <template #default="scope">
               <div class="action-buttons">
                 <el-button size="small" @click="viewApplicationDetail(scope.row.id)">详情</el-button>
@@ -237,6 +237,7 @@
       <div v-if="selectedApplication" class="application-detail">
         <div class="detail-section">
           <h3>任务信息</h3>
+          <p><strong>任务标题：</strong>{{ selectedApplication.task?.title || '未知任务' }}</p>
           <p><strong>任务ID：</strong>{{ selectedApplication.task_id }}</p>
           <p><strong>申请状态：</strong><el-tag :type="getStatusType(selectedApplication.status)">{{ formatApplicationStatus(selectedApplication.status) }}</el-tag></p>
           <p><strong>申请留言：</strong>{{ selectedApplication.message }}</p>
@@ -249,13 +250,23 @@
           <p><strong>申请留言：</strong>{{ selectedApplication.message }}</p>
           <p v-if="selectedApplication.price_offer"><strong>价格报价：</strong>¥{{ selectedApplication.price_offer }}</p>
         </div>
-        <div v-if="activeTab === 'receivedApplications'" class="detail-section">
+        <div v-if="activeTab === 'receivedApplications' && selectedApplication.applicant" class="detail-section">
           <h3>申请人信息</h3>
           <div class="applicant-detail">
-            <img :src="selectedApplication.applicant.avatar" alt="头像" class="avatar-large" />
+            <img :src="selectedApplication.applicant.avatar_url || '/default-avatar.png'" alt="头像" class="avatar-large" />
             <div class="applicant-info">
-              <p><strong>姓名：</strong>{{ selectedApplication.applicant.display_name }}</p>
+              <p><strong>姓名：</strong>{{ selectedApplication.applicant.nickname || selectedApplication.applicant.username }}</p>
               <el-button type="primary" size="small" @click="contactApplicant(selectedApplication.id)">联系申请人</el-button>
+            </div>
+          </div>
+        </div>
+        <div v-else-if="activeTab === 'receivedApplications'" class="detail-section">
+          <h3>申请人信息</h3>
+          <div class="applicant-detail">
+            <img src="/default-avatar.svg" alt="默认头像" class="avatar-large" />
+            <div class="applicant-info">
+              <p><strong>状态：</strong><el-tag type="info">此人未上线</el-tag></p>
+              <p><strong>说明：</strong>申请人信息暂时不可用</p>
             </div>
           </div>
         </div>
@@ -286,7 +297,7 @@ import { ElMessage } from 'element-plus'
 import type { ElTableColumn } from 'element-plus'
 import { Refresh, MapLocation } from '@element-plus/icons-vue'
 import { applicationAPI } from '@/api/application'
-import type { Application } from '@/types/teacher'
+import type { Application } from '@/api/application'
 
 // 标签页状态
 const activeTab = ref('myApplications')
@@ -418,8 +429,20 @@ const loadMyApplications = async () => {
       pageSize: myApplicationsPagination.value.pageSize,
       status: myApplicationsSearchForm.value.status as any
     })
-    myApplicationsData.value = response.data.list
-    myApplicationsPagination.value.total = response.data.total
+    
+    // 如果有关键词搜索，在前端进行过滤
+    let filteredData = response.data.list
+    if (myApplicationsSearchForm.value.keyword) {
+      const keyword = myApplicationsSearchForm.value.keyword.toLowerCase()
+      filteredData = response.data.list.filter(app => 
+        app.task.title.toLowerCase().includes(keyword) ||
+        app.task.subject.toLowerCase().includes(keyword) ||
+        app.message.toLowerCase().includes(keyword)
+      )
+    }
+    
+    myApplicationsData.value = filteredData
+    myApplicationsPagination.value.total = filteredData.length
   } catch (error) {
     ElMessage.error('获取申请列表失败')
     console.error('获取申请列表失败:', error)
@@ -432,12 +455,29 @@ const loadMyApplications = async () => {
 const loadReceivedApplications = async () => {
   loading.value = true
   try {
-    // 注意：这里需要根据实际API调整，目前API中没有直接获取收到的申请的接口
-    // 这里使用模拟数据作为示例
-    // 实际实现时可能需要从任务列表中获取与自己相关的申请
-    receivedApplicationsData.value = []
-    receivedApplicationsPagination.value.total = 0
-    ElMessage.info('暂无收到的申请数据')
+    const response = await applicationAPI.getReceivedApplications({
+      page: receivedApplicationsPagination.value.currentPage,
+      pageSize: receivedApplicationsPagination.value.pageSize,
+      status: receivedApplicationsSearchForm.value.status as any
+    })
+    
+    // 如果有关键词搜索，在前端进行过滤
+    let filteredData = response.data.list
+    if (receivedApplicationsSearchForm.value.keyword) {
+      const keyword = receivedApplicationsSearchForm.value.keyword.toLowerCase()
+      filteredData = response.data.list.filter(app => 
+        app.task.title.toLowerCase().includes(keyword) ||
+        app.applicant.nickname?.toLowerCase().includes(keyword) ||
+        app.applicant.username.toLowerCase().includes(keyword) ||
+        app.message.toLowerCase().includes(keyword)
+      )
+    }
+    
+    receivedApplicationsData.value = filteredData
+    receivedApplicationsPagination.value.total = filteredData.length
+    
+    // 更新统计数据
+    await loadStats()
   } catch (error) {
     ElMessage.error('获取收到的申请失败')
     console.error('获取收到的申请失败:', error)
@@ -666,6 +706,12 @@ onMounted(() => {
 
 .applications-list-section {
   margin-bottom: 20px;
+  overflow-x: auto;
+}
+
+.applications-list-section .el-table {
+  width: 100%;
+  min-width: 800px;
 }
 
 .pagination {
@@ -676,7 +722,14 @@ onMounted(() => {
 
 .action-buttons {
   display: flex;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.action-buttons .el-button {
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 12px;
 }
 
 .task-title {

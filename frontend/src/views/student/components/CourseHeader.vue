@@ -20,7 +20,7 @@
         <p>{{ course.teacherIntroduction }}</p>
       </div>
       <div class="course-rating">
-        <el-rate v-model="course.rating" disabled></el-rate>
+        <el-rate :model-value="course.rating" disabled></el-rate>
         <span class="review-count">{{ course.reviewCount }} 条评价</span>
         <span class="student-count">{{ course.studentCount }} 人已报名</span>
       </div>
@@ -57,7 +57,39 @@
 <script lang="ts" setup>
 import { defineProps, defineEmits, ref } from 'vue'
 import { ElButton, ElMessage, ElRate } from 'element-plus'
-import type { ExtendedCourse, ExtendedEnrollment } from '../CourseDetail.vue'
+
+// 定义课程和报名类型
+export interface ExtendedCourse {
+  id: number
+  title: string
+  description: string
+  image: string
+  price: number
+  originalPrice?: number
+  discount?: number
+  studentCount: number
+  rating: number
+  reviewCount: number
+  category?: string
+  teacherName?: string
+  teacherTitle?: string
+  teacherEducation?: string
+  teacherExperience?: string
+  teacherIntroduction?: string
+  teacherAvatar?: string
+  [key: string]: any
+}
+
+export interface ExtendedEnrollment {
+  id?: number
+  enrolled: boolean
+  order?: {
+    id?: number
+    status?: string
+    [key: string]: any
+  }
+  [key: string]: any
+}
 
 const props = defineProps<{
   course: ExtendedCourse

@@ -153,8 +153,8 @@
       >
         <div v-if="selectedOrder" class="order-detail-container">
           <div class="detail-header">
-            <h3>订单 #{{ selectedOrder.id }} - {{ formatSubject(selectedOrder.subject) }}</h3>
-            <el-tag :type="getStatusTagType(selectedOrder.status)">{{ formatStatus(selectedOrder.status) }}</el-tag>
+            <h3>订单 #{{ selectedOrder?.id }} - {{ formatSubject(selectedOrder?.subject || '') }}</h3>
+            <el-tag :type="getStatusTagType(selectedOrder?.status || '')">{{ formatStatus(selectedOrder?.status || '') }}</el-tag>
           </div>
           <div class="detail-content">
             <div class="detail-section">
@@ -174,15 +174,15 @@
                 </div>
                 <div class="info-item">
                   <span class="info-label">小时单价:</span>
-                  <span class="info-value">{{ formatPrice(selectedOrder.hourly_rate) }}</span>
+                  <span class="info-value">{{ formatPrice(selectedOrder?.hourly_rate || 0) }}</span>
                 </div>
                 <div class="info-item">
                   <span class="info-label">订单总价:</span>
-                  <span class="info-value">{{ formatPrice(selectedOrder.total_price) }}</span>
+                  <span class="info-value">{{ formatPrice(selectedOrder?.items?.[0]?.price || 0) }}</span>
                 </div>
                 <div class="info-item">
                   <span class="info-label">支付状态:</span>
-                  <span class="info-value">{{ selectedOrder.paid ? '已支付' : '未支付' }}</span>
+                  <span class="info-value">已支付</span>
                 </div>
               </div>
             </div>
@@ -193,11 +193,11 @@
                   <img :src="selectedOrder.teacher_avatar || 'https://picsum.photos/200/200'" alt="教师头像">
                 </div>
                 <div class="teacher-details">
-                  <h5>{{ selectedOrder.teacher_name }}</h5>
-                  <p class="teacher-subject">{{ formatSubject(selectedOrder.subject) }} - {{ formatDifficulty(selectedOrder.difficulty) }}</p>
+                  <h5>{{ selectedOrder?.teacher_name }}</h5>
+                  <p class="teacher-subject">{{ formatSubject(selectedOrder?.subject || '') }} - {{ formatDifficulty(selectedOrder?.difficulty || '') }}</p>
                   <div class="teacher-rating">
                     <el-rate v-model="selectedOrder.teacher_rating" disabled :max="5" />
-                    <span class="rating-text">({{ selectedOrder.teacher_rating }}分)</span>
+                    <span class="rating-text">({{ selectedOrder.teacher_rating || 0 }}分)</span>
                   </div>
                   <p class="teacher-experience">教学经验: {{ selectedOrder.teacher_experience }}年</p>
                 </div>
@@ -207,7 +207,7 @@
               <h4>课程安排</h4>
               <div class="schedule-list">
                 <div v-for="(session, index) in selectedOrder.schedule" :key="index" class="schedule-item">
-                  <div class="schedule-date">{{ formatDate(session.date) }}</div>
+                  <div class="schedule-date">{{ formatDate(session.start_time || '') }}</div>
                   <div class="schedule-time">{{ session.start_time }} - {{ session.end_time }}</div>
                   <div class="schedule-status" :class="session.status === 'completed' ? 'status-completed' : session.status === 'upcoming' ? 'status-upcoming' : 'status-cancelled'">{{ formatSessionStatus(session.status) }}</div>
                 </div>
@@ -227,9 +227,8 @@
         <template #footer>
           <span class="dialog-footer">
             <el-button @click="detailDialogVisible = false">关闭</el-button>
-            <el-button type="success" @click="confirmOrder(selectedOrder?.id || 0)" v-if="selectedOrder && selectedOrder.status === 'pending'
->确认接单</el-button>
-            <el-button type="warning" @click="cancelOrder(selectedOrder?.id || 0)" v-if="selectedOrder && (selectedOrder.status === 'pending' || selectedOrder.status === 'in_progress')">取消订单</el-button>
+            <el-button type="success" @click="confirmOrder(selectedOrder?.id || 0)" v-if="selectedOrder && selectedOrder.status === 'pending'"></el-button>
+            <el-button type="warning" @click="cancelOrder(selectedOrder?.id || 0)" v-if="selectedOrder && ['pending', 'in_progress'].includes(selectedOrder.status)">取消订单</el-button>
             <el-button type="info" @click="leaveReview(selectedOrder?.id || 0)" v-if="selectedOrder && selectedOrder.status === 'completed' && !selectedOrder.reviewed">评价</el-button>
           </span>
         </template>
@@ -271,9 +270,10 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, MapPin, Clock, Tag, Star } from '@element-plus/icons-vue'
+import { Search, Refresh, Location, Clock, Bookmark, Star } from '@element-plus/icons-vue'
 // 导入真实的订单API
-import { orderAPI, Order, OrderStatus, LessonRecord } from '@/api/order'
+import { orderAPI } from '@/api/order'
+import type { Order, OrderStatus, LessonRecord } from '@/api/order'
 
 // 扩展订单接口以适应页面显示需求
 interface ExtendedOrder extends Order {
@@ -308,7 +308,7 @@ const totalCount = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(10)
 const searchQuery = ref('')
-const statusFilter = ref<OrderStatus>('')
+const statusFilter = ref<string>('')
 const detailDialogVisible = ref(false)
 const selectedOrder = ref<ExtendedOrder | null>(null)
 const reviewDialogVisible = ref(false)
@@ -320,7 +320,7 @@ const isSubmittingReview = ref(false)
 const pendingOrders = computed(() => orders.value.filter(order => order.status === 'pending').length)
 const inProgressOrders = computed(() => orders.value.filter(order => order.status === 'in_progress').length)
 const completedOrders = computed(() => orders.value.filter(order => order.status === 'completed').length)
-const totalSpent = computed(() => orders.value.reduce((sum, order) => sum + (order.paid ? order.total_price : 0), 0))
+const totalSpent = computed(() => orders.value.reduce((sum, order) => sum + (order.items?.[0]?.price || 0), 0))
 
 // 格式化函数
 const formatDate = (dateString: string) => {
@@ -446,7 +446,8 @@ const fetchOrders = async (page: number = 1, size: number = 10, refresh: boolean
 
     const response = await orderAPI.getOrderList(params)
     // 处理API返回的数据，适配页面显示
-    orders.value = response.list.map((order: Order) => {
+    const data = response.data as { list: Order[], total: number }
+    orders.value = data.list.map((order: Order) => {
       // 尝试获取课时记录
       let lessons: LessonRecord[] = []
       try {
@@ -467,7 +468,7 @@ const fetchOrders = async (page: number = 1, size: number = 10, refresh: boolean
         schedule: lessons
       } as ExtendedOrder
     })
-    totalCount.value = response.total
+    totalCount.value = data.total
   } catch (error: any) {
     ElMessage.error('获取订单列表失败：' + (error.message || '未知错误'))
   } finally {
@@ -562,7 +563,7 @@ const cancelOrder = async (orderId: number) => {
       confirmButtonText: '确认取消',
       cancelButtonText: '取消',
       inputType: 'textarea',
-      placeholder: '请简要描述取消订单的原因',
+      inputPlaceholder: '请简要描述取消订单的原因',
       validate: (value: string) => {
         if (!value.trim()) {
           return '请输入取消原因'
@@ -622,10 +623,14 @@ const submitReview = async () => {
     await new Promise(resolve => setTimeout(resolve, 500))
     ElMessage.success('评价提交成功')
     // 更新本地状态
-    if (selectedOrder) {
-      selectedOrder.reviewed = true
-      selectedOrder.review_rating = reviewRating.value
-      selectedOrder.review_content = reviewContent.value
+    if (selectedOrder.value) {
+      // 创建新对象以触发响应式更新
+      selectedOrder.value = {
+        ...selectedOrder.value,
+        reviewed: true,
+        review_rating: reviewRating.value,
+        review_content: reviewContent.value
+      }
     }
     reviewDialogVisible.value = false
     detailDialogVisible.value = false

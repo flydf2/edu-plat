@@ -395,7 +395,7 @@ func (r *taskRepository) applySorting(db *gorm.DB, query *dto.TaskQuery) *gorm.D
 	sortOrder := query.SortOrder
 
 	if sortBy == "" {
-		sortBy = "created_at"
+		sortBy = "id"
 	}
 	if sortOrder == "" {
 		sortOrder = "desc"

@@ -10,22 +10,11 @@
       </div>
       <nav class="main-nav">
         <ul>
-          <!-- 📊 教学中心 -->
+          <!-- 📊 仪表板 -->
           <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('teaching')">教学中心</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'teaching' }">
-              <router-link to="/teacher/dashboard">仪表板</router-link>
-              <router-link to="/teacher/analytics">课程分析</router-link>
-              <router-link to="/teacher/earnings">收入统计</router-link>
-            </div>
-          </li>
-
-          <!-- 🎓 课程管理 -->
-          <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('courses')">课程管理</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'courses' }">
-              <router-link to="/teacher/courses">课程列表</router-link>
-              <router-link to="/teacher/courses/create">创建课程</router-link>
+            <div class="nav-group-title" @click="toggleNavGroup('dashboard')">仪表板</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'dashboard' }">
+              <router-link to="/teacher/dashboard">教师仪表板</router-link>
             </div>
           </li>
 
@@ -35,44 +24,98 @@
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'tasks' }">
               <router-link to="/teacher/tasks">我的任务</router-link>
               <router-link to="/teacher/tasks/create">发布任务</router-link>
+              <router-link to="/teacher/tasks/:id/edit">编辑任务</router-link>
+              <router-link to="/teacher/tasks/:id">任务详情</router-link>
             </div>
           </li>
 
-          <!-- 💼 订单处理 -->
+          <!-- 💼 接单管理 -->
           <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('orders')">订单交易</div>
+            <div class="nav-group-title" @click="toggleNavGroup('orders')">接单管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'orders' }">
               <router-link to="/teacher/orders">接单管理</router-link>
-              <router-link to="/teacher/transactions">教学交易</router-link>
+              <router-link to="/teacher/orders/:id">接单详情</router-link>
+            </div>
+          </li>
+
+          <!-- 📋 申请管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('applications')">申请管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'applications' }">
               <router-link to="/teacher/applications">申请管理</router-link>
             </div>
           </li>
 
-          <!-- 👥 学生管理 -->
+          <!-- 💰 交易管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('transactions')">交易管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'transactions' }">
+              <router-link to="/teacher/transactions">教学交易</router-link>
+              <router-link to="/teacher/transaction-complete/:id">交易完成确认</router-link>
+              <router-link to="/teacher/transaction-control">交易控制</router-link>
+            </div>
+          </li>
+
+          <!-- 👥 面试管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('interviews')">面试管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'interviews' }">
+              <router-link to="/teacher/interviews">面试安排</router-link>
+            </div>
+          </li>
+
+          <!-- 👨‍🎓 学生管理 -->
           <li class="nav-group">
             <div class="nav-group-title" @click="toggleNavGroup('students')">学生管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'students' }">
               <router-link to="/teacher/students">学生列表</router-link>
+              <router-link to="/teacher/students/:id">学生详情</router-link>
             </div>
           </li>
 
-          <!-- 💬 沟通中心 -->
+          <!-- 📖 课程管理 -->
           <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('communication')">沟通安排</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'communication' }">
-              <router-link to="/teacher/messages">消息中心</router-link>
-              <router-link to="/teacher/notifications">通知管理</router-link>
-              <router-link to="/teacher/interviews">面试安排</router-link>
-              <router-link to="/teacher/reminder">日程提醒</router-link>
+            <div class="nav-group-title" @click="toggleNavGroup('courses')">课程管理</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'courses' }">
+              <router-link to="/teacher/courses">课程列表</router-link>
+              <router-link to="/teacher/courses/create">创建课程</router-link>
+              <router-link to="/teacher/courses/new/content">创建课程内容</router-link>
             </div>
           </li>
 
-          <!-- 🎯 个人品牌 -->
+          <!-- 📊 数据分析 -->
           <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('profile')">个人品牌</div>
+            <div class="nav-group-title" @click="toggleNavGroup('analytics')">数据分析</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'analytics' }">
+              <router-link to="/teacher/analytics">课程分析</router-link>
+              <router-link to="/teacher/earnings">收入统计</router-link>
+            </div>
+          </li>
+
+          <!-- 👤 个人管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('profile')">个人管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'profile' }">
               <router-link to="/teacher/profile">个人资料</router-link>
+              <router-link to="/teacher/profile-setup">个人资料设置</router-link>
               <router-link to="/teacher/certification">教师认证</router-link>
+            </div>
+          </li>
+
+          <!-- 💬 消息通知 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('messages')">消息通知</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'messages' }">
+              <router-link to="/teacher/messages">消息中心</router-link>
+              <router-link to="/teacher/notifications">通知管理</router-link>
+            </div>
+          </li>
+
+          <!-- 📅 日程提醒 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('reminder')">日程提醒</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'reminder' }">
+              <router-link to="/teacher/reminder">日程提醒</router-link>
             </div>
           </li>
 
@@ -104,6 +147,9 @@
       <router-view />
     </main>
 
+    <!-- 活动侧边栏 -->
+    <ActivitySidebar />
+
     <!-- 页脚 -->
     <footer class="footer">
       <p>© 2023 家教平台 版权所有</p>
@@ -115,6 +161,7 @@
 import { ref, reactive, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import ActivitySidebar from '@/components/Common/ActivitySidebar.vue'
 
 declare interface UserInfo {
   avatar: string

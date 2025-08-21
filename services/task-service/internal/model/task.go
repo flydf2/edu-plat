@@ -15,11 +15,16 @@ type Task struct {
 	Description     string         `gorm:"type:text" json:"description"`
 	Subject         string         `gorm:"type:varchar(50);index" json:"subject"`
 	Grade           string         `gorm:"type:varchar(20);index" json:"grade"`
-	Location        Location       `gorm:"embedded;embeddedPrefix:location_" json:"location"`
+	Level           string         `gorm:"type:varchar(20);index" json:"level"`
+	Location        TaskLocation   `gorm:"embedded;embeddedPrefix:location_" json:"location"`
 	Schedule        Schedule       `gorm:"embedded;embeddedPrefix:schedule_" json:"schedule"`
 	Price           Price          `gorm:"embedded;embeddedPrefix:price_" json:"price"`
+	PaymentMethods  string         `gorm:"type:varchar(500)" json:"payment_methods"` // JSON数组
 	StudentCount    int            `gorm:"default:1" json:"student_count"`
 	Requirements    string         `gorm:"type:text" json:"requirements"`
+	Objectives      string         `gorm:"type:text" json:"objectives"`
+	TeachingMethods string         `gorm:"type:text" json:"teaching_methods"`
+	Commitments     string         `gorm:"type:text" json:"commitments"`
 	Status          string         `gorm:"type:varchar(20);index;default:active" json:"status"` // active, paused, completed, cancelled
 	ApplicationsCount int          `gorm:"default:0" json:"applications_count"`
 	CreatedAt       time.Time      `json:"created_at"`
@@ -97,9 +102,9 @@ type TaskTransaction struct {
 
 // ScheduleInfo 交易时间安排嵌入结构
 type ScheduleInfo struct {
-	StartTime time.Time `gorm:"type:datetime" json:"start_time"`
-	EndTime   time.Time `gorm:"type:datetime" json:"end_time"`
-	Location  Location  `gorm:"embedded;embeddedPrefix:location_" json:"location"`
+	StartTime time.Time     `gorm:"type:datetime" json:"start_time"`
+	EndTime   time.Time     `gorm:"type:datetime" json:"end_time"`
+	Location  TaskLocation  `gorm:"embedded;embeddedPrefix:location_" json:"location"`
 }
 
 // PriceInfo 交易价格嵌入结构

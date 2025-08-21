@@ -512,9 +512,31 @@ export const taskServiceMockAPI = {
       throw new Error('任务不存在')
     }
     
+    // 添加默认值处理
+    const processedData = {
+      ...data,
+      location: data.location ? {
+        address: data.location.address || '',
+        latitude: data.location.latitude || 39.9042, // 默认北京坐标
+        longitude: data.location.longitude || 116.4074, // 默认北京坐标
+        radius: data.location.radius || 5 // 默认5公里服务半径
+      } : undefined,
+      schedule: data.schedule ? {
+        start_date: data.schedule.start_date || new Date().toISOString().split('T')[0],
+        end_date: data.schedule.end_date || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        duration: data.schedule.duration || 30, // 默认30分钟，满足后端最小值验证
+        frequency: data.schedule.frequency || 'weekly', // 默认每周
+        preferred_times: data.schedule.preferred_times || ['周六下午']
+      } : undefined,
+      price: data.price ? {
+        amount: data.price.amount || 0,
+        unit: data.price.unit || 'per_hour' // 默认按小时计费
+      } : undefined
+    };
+    
     const updatedTask = {
       ...mockTasks[index],
-      ...data,
+      ...processedData,
       updated_at: new Date().toISOString()
     }
     mockTasks[index] = updatedTask
@@ -695,6 +717,32 @@ export const taskServiceMockAPI = {
     return {
       list: myApplications.slice(startIndex, endIndex),
       total: myApplications.length,
+      page,
+      pageSize
+    }
+  },
+
+  // 获取收到的申请列表
+  getReceivedApplications: async (params: ApplicationQueryParams): Promise<ApplicationListResponse> => {
+    await delay(400)
+    // 模拟收到的申请：查找申请的任务属于当前用户的申请
+    let receivedApplications = mockApplications.filter(app => {
+      const task = mockTasks.find(t => t.id === app.task_id)
+      return task && task.user_id === 1001 // 假设当前用户ID为1001
+    })
+
+    if (params.status) {
+      receivedApplications = receivedApplications.filter(app => app.status === params.status)
+    }
+
+    const page = params.page || 1
+    const pageSize = params.pageSize || 10
+    const startIndex = (page - 1) * pageSize
+    const endIndex = startIndex + pageSize
+
+    return {
+      list: receivedApplications.slice(startIndex, endIndex),
+      total: receivedApplications.length,
       page,
       pageSize
     }

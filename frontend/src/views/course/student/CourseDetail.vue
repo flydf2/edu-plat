@@ -112,7 +112,7 @@
               <h3>{{ course.teacher?.name }}</h3>
               <p class="teacher-title">{{ course.teacher?.title }}</p>
               <div class="teacher-rating">
-                <el-rate v-model="course.teacher?.rating" disabled :max="5" :precision="0.5" />
+                <el-rate :model-value="course.teacher?.rating" disabled :max="5" :precision="0.5" />
                 <span class="rating-score">{{ course.teacher?.rating }}</span>
               </div>
               <p class="teacher-experience">{{ course.teacher?.experience }} 年教学经验</p>

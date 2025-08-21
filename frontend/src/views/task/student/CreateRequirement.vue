@@ -6,6 +6,22 @@
           <h1>发布家教需求</h1>
         </div>
         <p>填写您的学习需求，我们将为您匹配合适的教师</p>
+        
+        <!-- 完整流程步骤指示器 -->
+        <div class="complete-process-steps">
+          <el-steps :active="getCompleteProcessStep()" finish-status="success" align-center size="small">
+            <el-step title="填写需求" description="填写学习需求信息" />
+            <el-step title="发布需求" description="提交需求等待匹配" />
+            <el-step title="教师匹配" description="系统匹配合适教师" />
+            <el-step title="教师申请" description="教师查看并申请" />
+            <el-step title="选择教师" description="学生选择合适教师" />
+            <el-step title="确认合作" description="双方确认合作细节" />
+            <el-step title="开始学习" description="按约定时间上课" />
+          </el-steps>
+          <div class="process-description">
+            <p>当前阶段：<strong>{{ getCurrentProcessDescription() }}</strong></p>
+          </div>
+        </div>
       </div>
 
       <el-card class="form-card">
@@ -271,6 +287,46 @@ const disabledPastDates = (time: Date) => {
   return time.getTime() < Date.now() - 8.64e7 // 禁止选择今天以前的日期
 }
 
+// 流程步骤相关方法
+const getCompleteProcessStep = () => {
+  // 根据表单完成度判断当前步骤
+  if (!form.value.title || !form.value.subject || !form.value.grade) {
+    return 1; // 基本信息未完成
+  }
+  
+  if (!form.value.totalHours || !form.value.lessonDuration || !form.value.startDate) {
+    return 1; // 时间安排未完成
+  }
+  
+  if (!form.value.location || !form.value.budgetRange) {
+    return 1; // 地点和预算未完成
+  }
+  
+  if (!form.value.learningGoals || !form.value.difficulties) {
+    return 1; // 学习目标未完成
+  }
+  
+  if (!form.value.contactName || !form.value.contactPhone) {
+    return 1; // 联系信息未完成
+  }
+  
+  return 2; // 信息填写完成，准备发布
+};
+
+const getCurrentProcessDescription = () => {
+  const step = getCompleteProcessStep();
+  const descriptions = [
+    '填写需求',
+    '发布需求',
+    '教师匹配',
+    '教师申请',
+    '选择教师',
+    '确认合作',
+    '开始学习'
+  ];
+  return descriptions[step - 1] || '准备中';
+};
+
 // 打开位置选择器（模拟）
 const openLocationPicker = () => {
   ElMessageBox.alert(
@@ -368,6 +424,28 @@ onMounted(() => {
     font-size: 14px;
     color: #606266;
   }
+}
+
+.complete-process-steps {
+  margin-top: 20px;
+  padding: 15px;
+  background-color: #f0f9eb;
+  border-radius: 4px;
+}
+
+.process-description {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.process-description p {
+  font-size: 14px;
+  color: #606266;
+  margin: 0;
+}
+
+.process-description strong {
+  color: #409eff;
 }
 
 .form-card {

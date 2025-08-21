@@ -8,6 +8,23 @@
         <el-breadcrumb-item><router-link to="/tasks">任务广场</router-link></el-breadcrumb-item>
         <el-breadcrumb-item>任务详情</el-breadcrumb-item>
       </el-breadcrumb>
+      
+      <!-- 申请接单流程步骤指示器 -->
+      <div class="application-process-steps">
+        <el-steps :active="getCurrentProcessStep()" finish-status="success" align-center size="small">
+          <el-step title="查看详情" description="了解任务具体要求" />
+          <el-step title="评估匹配" description="评估是否适合自己" />
+          <el-step title="准备申请" description="准备申请材料和信息" />
+          <el-step title="提交申请" description="填写并提交申请" />
+          <el-step title="等待回复" description="等待任务发布者审核" />
+          <el-step title="确认合作" description="双方确认合作细节" />
+          <el-step title="开始工作" description="按约定提供服务" />
+        </el-steps>
+        <div class="process-description">
+          <p>当前阶段：<strong>{{ getCurrentProcessDescription() }}</strong></p>
+          <p class="process-tip">{{ getProcessTip() }}</p>
+        </div>
+      </div>
     </div>
 
     <!-- 任务基本信息卡片 -->
@@ -447,6 +464,33 @@ const checkApplicationStatus = async () => {
     console.error('检查申请状态失败:', error);
   }
 };
+
+// 获取当前流程步骤
+const getCurrentProcessStep = () => {
+  if (canApply.value) {
+    return 0; // 查看详情
+  } else {
+    return 6; // 已申请
+  }
+};
+
+// 获取当前流程描述
+const getCurrentProcessDescription = () => {
+  if (canApply.value) {
+    return '查看详情';
+  } else {
+    return '已申请';
+  }
+};
+
+// 获取流程提示
+const getProcessTip = () => {
+  if (canApply.value) {
+    return '请先查看任务详情，评估是否符合您的条件，然后准备申请材料。';
+  } else {
+    return '您已成功申请该任务，请等待任务发布者审核。';
+  }
+};
 </script>
 
 <style scoped>
@@ -733,6 +777,25 @@ const checkApplicationStatus = async () => {
 
 .teacher-task-card .stat-number {
   color: #52c41a;
+}
+
+.application-process-steps {
+  margin-top: 20px;
+  padding: 20px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #ebeef5;
+}
+
+.process-description {
+  margin-top: 15px;
+  font-size: 14px;
+  color: #606266;
+}
+
+.process-tip {
+  color: #909399;
+  font-style: italic;
 }
 
 .related-tasks {
