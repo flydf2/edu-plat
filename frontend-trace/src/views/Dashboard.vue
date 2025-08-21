@@ -381,6 +381,7 @@ import TimeRangePicker from '@/components/common/TimeRangePicker.vue';
 import { formatDuration, formatMicroTime } from '@/utils/time';
 import { getServiceColor, getDurationColor } from '@/utils/color';
 import { ElMessage } from 'element-plus';
+import type { TimeSeriesPoint } from '@/types';
 
 // 注册 ECharts 组件
 registerECharts();
@@ -562,13 +563,13 @@ const pvUvChartOption = computed<EChartsOption>(() => {
     return {};
   }
   
-  const xAxisData = chartData.value.points.map(p => {
+  const xAxisData = chartData.value.points.map((p: TimeSeriesPoint) => {
     const formatted = formatMicroTime(p.timestamp, 'MM-DD HH:mm');
     console.log('时间格式化:', { timestamp: p.timestamp, formatted });
     return formatted;
   });
   
-  const seriesData = chartData.value.points.map(p => {
+  const seriesData = chartData.value.points.map((p: TimeSeriesPoint) => {
     console.log('数据点:', { timestamp: p.timestamp, value: p.value });
     return p.value;
   });
@@ -656,8 +657,8 @@ const durationChartOption = computed<EChartsOption>(() => {
   
   console.log('生成响应时间图表配置，数据:', durationData.value);
   
-  const xAxisData = durationData.value.points.map(p => formatMicroTime(p.timestamp, 'MM-DD HH:mm'));
-  const seriesData = durationData.value.points.map(p => p.value); // 直接使用值，因为已经是毫秒单位
+  const xAxisData = durationData.value.points.map((p: TimeSeriesPoint) => formatMicroTime(p.timestamp, 'MM-DD HH:mm'));
+  const seriesData = durationData.value.points.map((p: TimeSeriesPoint) => p.value); // 直接使用值，因为已经是毫秒单位
   
   console.log('响应时间图表数据:', { xAxisData, seriesData });
   console.log('原始数据点:', durationData.value.points);
@@ -714,16 +715,16 @@ const successRateChartOption = computed<EChartsOption>(() => {
   console.log('生成成功率图表配置，数据源:', dataSource);
   console.log('数据类型:', dataType);
   
-  const xAxisData = dataSource.points.map(p => formatMicroTime(p.timestamp, 'MM-DD HH:mm'));
+  const xAxisData = dataSource.points.map((p: TimeSeriesPoint) => formatMicroTime(p.timestamp, 'MM-DD HH:mm'));
   let seriesData;
   
   if (dataType === 'success_rate') {
     // 成功率数据：转换为百分比
-    seriesData = dataSource.points.map(p => p.value * 100);
+    seriesData = dataSource.points.map((p: TimeSeriesPoint) => p.value * 100);
     console.log('使用成功率数据，转换为百分比');
   } else {
     // 错误率数据：计算成功率 (1 - 错误率) * 100
-    seriesData = dataSource.points.map(p => (1 - p.value) * 100);
+    seriesData = dataSource.points.map((p: TimeSeriesPoint) => (1 - p.value) * 100);
     console.log('使用错误率数据，计算成功率');
   }
   
