@@ -14,10 +14,17 @@ func RegisterInterviewRoutes(router *gin.RouterGroup, authMiddleware *middleware
 		{
 			interviewGroup.POST("", interviewHandler.CreateInterview)
 			interviewGroup.GET("", interviewHandler.GetInterviewList)
+			interviewGroup.GET("/my", interviewHandler.GetMyInterviewList)
 			interviewGroup.GET("/:id", interviewHandler.GetInterviewDetail)
 			interviewGroup.PUT("/:id", interviewHandler.UpdateInterview)
 			interviewGroup.PATCH("/:id/status", interviewHandler.UpdateInterviewStatus)
 			interviewGroup.DELETE("/:id", interviewHandler.CancelInterview)
+			interviewGroup.GET("/:id/result", interviewHandler.GetInterviewResult)
+			interviewGroup.POST("/:id/continue", interviewHandler.ContinueInterview)
+			interviewGroup.POST("/:id/start", interviewHandler.StartInterview)
+			interviewGroup.PUT("/:id/schedule", interviewHandler.UpdateInterviewSchedule)
+			interviewGroup.POST("/:id/confirm", interviewHandler.ConfirmInterview)
+			interviewGroup.POST("/:id/complete", interviewHandler.CompleteInterview)
 		}
 	}
 }
@@ -35,10 +42,17 @@ func SetupInterviewRoutes(router *gin.RouterGroup, interviewHandler *InterviewHa
 		{
 			interviewGroup.POST("", interviewHandler.CreateInterview)
 			interviewGroup.GET("", interviewHandler.GetInterviewList)
+			interviewGroup.GET("/my", interviewHandler.GetMyInterviewList)
 			interviewGroup.GET("/:id", interviewHandler.GetInterviewDetail)
 			interviewGroup.PUT("/:id", interviewHandler.UpdateInterview)
 			interviewGroup.PATCH("/:id/status", interviewHandler.UpdateInterviewStatus)
 			interviewGroup.DELETE("/:id", interviewHandler.CancelInterview)
+			interviewGroup.GET("/:id/result", interviewHandler.GetInterviewResult)
+			interviewGroup.POST("/:id/continue", interviewHandler.ContinueInterview)
+			interviewGroup.POST("/:id/start", interviewHandler.StartInterview)
+			interviewGroup.PUT("/:id/schedule", interviewHandler.UpdateInterviewSchedule)
+			interviewGroup.POST("/:id/confirm", interviewHandler.ConfirmInterview)
+			interviewGroup.POST("/:id/complete", interviewHandler.CompleteInterview)
 		}
 	}
 }

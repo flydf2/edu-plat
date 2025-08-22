@@ -370,7 +370,7 @@ const fetchTeacherCourses = async () => {
       status: 'published'
     });
     
-    courses.value = courseResponse.list.map(course => ({
+    courses.value = courseresponse.data.list.map(course => ({
       id: course.id,
       title: course.title,
       description: course.description,
@@ -416,9 +416,9 @@ const fetchTeacherReviews = async () => {
     // 收集所有课程的评论
     const allReviews: TeacherReview[] = [];
     
-    if (courseResponse.list.length > 0) {
+    if (courseresponse.data.list.length > 0) {
       // 对每个课程获取评论
-      for (const course of courseResponse.list) {
+      for (const course of courseresponse.data.list) {
         const reviewResponse = await commentAPI.getCourseComments(course.id, {
           page: 1,
           pageSize: 10

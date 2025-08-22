@@ -249,7 +249,7 @@ const fetchTransactionDetail = async () => {
     transaction.value = response
     
     // 初始化表单数据
-    form.value.actualHours = response.total_hours
+    form.value.actualHours = response.data.total_hours
   } catch (error: any) {
     error.value = '获取交易详情失败：' + (error.message || '未知错误')
   } finally {

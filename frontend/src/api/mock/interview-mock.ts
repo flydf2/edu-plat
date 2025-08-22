@@ -36,7 +36,7 @@ const mockInterviews: Interview[] = [
       meeting_password: '123456',
       platform: 'zoom' as any
     },
-    scheduled_time: '2024-01-15T14:00:00Z',
+    scheduled_at: '2024-01-15T14:00:00Z',
     duration: 60,
     status: InterviewStatus.SCHEDULED,
     result: 'pending' as any,
@@ -75,7 +75,7 @@ export const interviewAPIMock = {
         meeting_password: Math.random().toString(36).substring(2, 8),
         platform: params.platform
       },
-      scheduled_time: params.scheduled_time,
+      scheduled_at: params.scheduled_at,
       duration: params.duration,
       status: InterviewStatus.SCHEDULED,
       result: 'pending' as any,

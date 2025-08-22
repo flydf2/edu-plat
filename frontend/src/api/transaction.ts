@@ -101,6 +101,7 @@ export interface CreateTransactionParams {
   task_id: number
   partner_id: number
   interview_required: boolean
+  interview_id?: number
   schedule: TransactionSchedule
 }
 

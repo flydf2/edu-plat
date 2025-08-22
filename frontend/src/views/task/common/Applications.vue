@@ -173,6 +173,7 @@
               <span class="task-title" @click="viewTaskDetail(scope.row.task.id)">{{ scope.row.task.title }}</span>
             </template>
           </el-table-column>
+          <el-table-column prop="applicant_id" label="申请人ID" width="80" />
           <el-table-column prop="applicant.nickname" label="申请人" width="120" show-overflow-tooltip>
             <template #default="scope">
               <div class="applicant-info">
@@ -270,6 +271,46 @@
             </div>
           </div>
         </div>
+        
+        <!-- 面试信息部分 -->
+        <div v-if="applicationInterviews.length > 0" class="detail-section">
+          <h3>面试信息</h3>
+          <div v-loading="loadingInterviews" class="interviews-list">
+            <el-timeline>
+              <el-timeline-item
+                v-for="interview in applicationInterviews"
+                :key="interview.id"
+                :timestamp="formatDate(interview.scheduled_at)"
+                placement="top"
+              >
+                <div class="timeline-item">
+                  <div class="timeline-header">
+                    <span class="timeline-title">面试 {{ interview.id }}</span>
+                    <el-tag :type="getInterviewStatusType(interview.status)">
+                      {{ formatInterviewStatus(interview.status) }}
+                    </el-tag>
+                  </div>
+                  <div class="timeline-content">
+                    <p><strong>面试类型：</strong>{{ interview.platform || '未知' }}</p>
+                    <p><strong>时长：</strong>{{ interview.duration || 30 }} 分钟</p>
+                    <p v-if="interview.meeting_info?.meeting_url"><strong>会议链接：</strong>
+                      <a :href="interview.meeting_info.meeting_url" target="_blank" class="meeting-link">{{ interview.meeting_info.meeting_url }}</a>
+                    </p>
+                    <p v-if="interview.meeting_info?.meeting_password"><strong>会议密码：</strong>{{ interview.meeting_info.meeting_password }}</p>
+                    <p v-if="interview.notes"><strong>备注：</strong>{{ interview.notes }}</p>
+                    <div v-if="interview.status === 'scheduled' || interview.status === 'pending'" class="interview-actions">
+                      <el-button type="primary" size="small" @click="joinInterview(interview.id)">加入面试</el-button>
+                    </div>
+                  </div>
+                </div>
+              </el-timeline-item>
+            </el-timeline>
+          </div>
+        </div>
+        <div v-else-if="!loadingInterviews" class="detail-section">
+          <h3>面试信息</h3>
+          <p class="no-interviews">暂无面试记录</p>
+        </div>
       </div>
       <template #footer>
         <div class="dialog-footer">
@@ -297,7 +338,8 @@ import { ElMessage } from 'element-plus'
 import type { ElTableColumn } from 'element-plus'
 import { Refresh, MapLocation } from '@element-plus/icons-vue'
 import { applicationAPI } from '@/api/application'
-import type { Application } from '@/api/application'
+import { interviewAPI } from '@/api/interview'
+import type { Application, InterviewRecord } from '@/api/application'
 
 // 标签页状态
 const activeTab = ref('myApplications')
@@ -344,6 +386,8 @@ const receivedApplicationsPagination = ref({
 // 申请详情相关
 const applicationDetailVisible = ref(false)
 const selectedApplication = ref<Application | null>(null)
+const applicationInterviews = ref<InterviewRecord[]>([])
+const loadingInterviews = ref(false)
 
 // 确认弹窗相关
 const confirmDialogVisible = ref(false)
@@ -353,6 +397,31 @@ const confirmAction = ref<() => void>(() => {})
 // 格式化函数
 const formatDate = (dateString: string) => {
   return new Date(dateString).toLocaleString('zh-CN')
+}
+
+const formatInterviewStatus = (status: string) => {
+  const statusMap: Record<string, string> = {
+    pending: '待进行',
+    scheduled: '已安排',
+    in_progress: '进行中',
+    completed: '已完成',
+    cancelled: '已取消',
+    no_show: '未到场'
+  }
+  return statusMap[status] || status
+}
+
+const getInterviewStatusType = (status: string) => {
+  const typeMap: Record<string, string> =
+{
+    pending: 'warning',
+    scheduled: 'info',
+    in_progress: 'primary',
+    completed: 'success',
+    cancelled: 'danger',
+    no_show: 'danger'
+  }
+  return typeMap[status] || 'default'
 }
 
 const formatSubject = (subject: string) => {
@@ -486,12 +555,32 @@ const loadReceivedApplications = async () => {
   }
 }
 
+// 加载申请的面试记录
+const loadApplicationInterviews = async (applicationId: number) => {
+  loadingInterviews.value = true
+  try {
+    // 使用类型断言确保TypeScript正确识别API方法
+    const response = await (applicationAPI as any).getInterviewRecords(applicationId)
+    applicationInterviews.value = response.data.list
+  } catch (error) {
+    ElMessage.error('获取面试记录失败')
+    console.error('获取面试记录失败:', error)
+  } finally {
+    loadingInterviews.value = false
+  }
+}
+
 // 查看申请详情
 const viewApplicationDetail = async (id: number) => {
   try {
     const response = await applicationAPI.getApplicationDetail(id)
     selectedApplication.value = response.data
     applicationDetailVisible.value = true
+    
+    // 加载该申请的面试记录
+    if (selectedApplication.value) {
+      await loadApplicationInterviews(selectedApplication.value.id)
+    }
   } catch (error) {
     ElMessage.error('获取申请详情失败')
     console.error('获取申请详情失败:', error)
@@ -557,6 +646,20 @@ const contactApplicant = async (applicationId: number) => {
   } catch (error) {
     ElMessage.error('联系失败')
     console.error('联系失败:', error)
+  }
+}
+
+// 加入面试
+const joinInterview = async (interviewId: number) => {
+  try {
+    // 使用类型断言确保TypeScript正确识别API方法
+    const response = await (applicationAPI as any).joinInterview(interviewId)
+    ElMessage.success('正在进入面试')
+    console.log('加入面试响应:', response)
+    // 实际项目中可能需要打开新窗口或重定向到会议链接
+  } catch (error) {
+    ElMessage.error('加入面试失败')
+    console.error('加入面试失败:', error)
   }
 }
 
@@ -647,6 +750,7 @@ const handleConfirm = () => {
 const handleApplicationDetailClose = () => {
   applicationDetailVisible.value = false
   selectedApplication.value = null
+  applicationInterviews.value = []
 }
 
 // 初始加载
@@ -759,6 +863,28 @@ onMounted(() => {
 
   .detail-section p {
     margin-bottom: 5px;
+  }
+
+  /* 面试列表样式 */
+  .interviews-list {
+    margin-top: 10px;
+  }
+
+  .meeting-link {
+    color: #1890ff;
+    text-decoration: underline;
+  }
+
+  .no-interviews {
+    color: #909399;
+    text-align: center;
+    padding: 20px;
+    background-color: #f5f5f5;
+    border-radius: 4px;
+  }
+
+  .interview-actions {
+    margin-top: 10px;
   }
 
   .applicant-info {

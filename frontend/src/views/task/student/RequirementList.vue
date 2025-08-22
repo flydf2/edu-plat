@@ -304,7 +304,7 @@ const fetchRequirements = async (page: number = 1, size: number = 10, refresh: b
 
     const response = await taskAPI.getMyTasks(params)
     // 转换Task数据为Requirement格式
-    requirements.value = response.list.map((task: any) => ({
+    requirements.value = response.data.list.map((task: any) => ({
       id: task.id,
       title: task.title,
       subject: task.subject,
@@ -322,7 +322,7 @@ const fetchRequirements = async (page: number = 1, size: number = 10, refresh: b
       budget_range: task.price ? `${task.price.amount} ${task.price.unit === 'per_hour' ? '元/小时' : '元/次'}` : '未设置',
       application_count: task.applications_count
     }))
-    totalCount.value = response.total
+    totalCount.value = response.data.total
     
     // 更新统计数据
     updateStats()

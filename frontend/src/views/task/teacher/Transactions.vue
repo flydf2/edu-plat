@@ -260,8 +260,8 @@ const fetchTransactions = async (page: number = 1, size: number = 10, refresh: b
     }
 
     const response = await transactionAPI.getTeacherTransactions(params)
-    transactions.value = response.list
-    totalCount.value = response.total
+    transactions.value = response.data.list
+    totalCount.value = response.data.total
     
     // 更新统计数据
     updateStats()

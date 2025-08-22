@@ -327,7 +327,7 @@ const fetchTransactions = async (page: number = 1, size: number = 10, refresh: b
 
     const response = await transactionAPI.getMyTransactions(params)
     // 转换交易数据以适应表格展示
-    transactions.value = response.list.map(transaction => ({
+    transactions.value = response.data.list.map(transaction => ({
       ...transaction,
       transaction_id: `TX${transaction.id}`,
       task_title: transaction.task?.title || '未知课程',
@@ -338,7 +338,7 @@ const fetchTransactions = async (page: number = 1, size: number = 10, refresh: b
       start_date: transaction.schedule?.start_time || '',
       end_date: transaction.schedule?.end_time || ''
     }))
-    totalCount.value = response.total
+    totalCount.value = response.data.total
     
     // 更新统计数据
     updateStats()

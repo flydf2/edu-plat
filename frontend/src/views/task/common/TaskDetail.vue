@@ -218,6 +218,11 @@
                 <span class="status-value">{{ app.reason }}</span>
               </div>
             </div>
+            <div class="status-actions">
+              <el-button type="primary" size="small" @click="viewApplicationDetail(app.id)">
+                点击查看
+              </el-button>
+            </div>
           </el-card>
         </div>
       </div>
@@ -457,12 +462,8 @@ const contactPublisher = async () => {
 };
 
 // 查看申请详情
-const viewApplicationDetail = () => {
-  if (currentApplicationId.value) {
-    // 这里假设申请详情页面的路由是 /application/:id
-    // 实际应该根据项目的路由配置进行调整
-    router.push(`/application/${currentApplicationId.value}`);
-  }
+const viewApplicationDetail = (applicationId) => {
+  router.push(`/application/${applicationId}`);
 };
 
 // 申请接单

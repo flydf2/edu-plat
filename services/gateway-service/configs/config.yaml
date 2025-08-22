@@ -110,7 +110,7 @@ upstream:
 
     task-service:
       url: "http://localhost:8095"
-      prefix: "/api/v1/task,/api/v1/application"
+      prefix: "/api/v1/task,/api/v1/application,/api/v1/interviews,/api/v1/transactions"
       health_check: "/api/v1/task/health"
       timeout: "30s"
       retry_count: 3

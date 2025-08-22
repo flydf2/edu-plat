@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 	"time"
@@ -36,7 +37,7 @@ func NewTransactionHandler(transactionService *service.TransactionService) *Tran
 func (h *TransactionHandler) CreateTransaction(c *gin.Context) {
 	var req dto.CreateTransactionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, dto.NewAPIResponse(http.StatusBadRequest, "参数错误", nil))
+		c.JSON(http.StatusBadRequest, dto.NewAPIResponse(http.StatusBadRequest, "参数错误", fmt.Sprintf("%v", err)))
 		return
 	}
 
@@ -68,7 +69,7 @@ func (h *TransactionHandler) CreateTransaction(c *gin.Context) {
 // @Failure 500 {object} dto.APIResponse
 // @Router /api/v1/transactions [get]
 func (h *TransactionHandler) GetTransactionList(c *gin.Context) {
-	userID := c.GetUint("user_id")
+	userID := getUserIDFromContext(c)
 
 	params := dto.TransactionQueryParams{
 		Type:     c.Query("type"),
@@ -123,7 +124,7 @@ func (h *TransactionHandler) GetTransactionDetail(c *gin.Context) {
 		return
 	}
 
-	userID := c.GetUint("user_id")
+	userID := getUserIDFromContext(c)
 	transaction, err := h.transactionService.GetTransactionDetail(c.Request.Context(), userID, uint(transactionID))
 	if err != nil {
 		c.JSON(http.StatusNotFound, dto.NewAPIResponse(http.StatusNotFound, "交易不存在", nil))
@@ -172,7 +173,7 @@ func (h *TransactionHandler) CreatePayment(c *gin.Context) {
 		return
 	}
 
-	userID := c.GetUint("user_id")
+	userID := getUserIDFromContext(c)
 	payment, err := h.transactionService.CreatePayment(c.Request.Context(), userID, req.TransactionID, req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, dto.NewAPIResponse(http.StatusInternalServerError, err.Error(), nil))
@@ -202,7 +203,7 @@ func (h *TransactionHandler) GetPaymentDetail(c *gin.Context) {
 		return
 	}
 
-	userID := c.GetUint("user_id")
+	userID := getUserIDFromContext(c)
 	payment, err := h.transactionService.GetPaymentDetail(c.Request.Context(), userID, uint(paymentID))
 	if err != nil {
 		c.JSON(http.StatusNotFound, dto.NewAPIResponse(http.StatusNotFound, "支付不存在", nil))
@@ -235,7 +236,7 @@ func (h *TransactionHandler) ProcessRefund(c *gin.Context) {
 	// 简化实现：由于缺少ProcessRefundRequest类型和相关定义，这里直接返回功能暂不可用的响应
 	c.JSON(http.StatusOK, dto.NewAPIResponse(http.StatusOK, "退款功能暂不可用", nil))
 	return
-	
+
 	// 实际实现时应使用如下代码，但需要完善相关类型定义
 	// if req.TaskID == nil {
 	//	 c.JSON(http.StatusBadRequest, dto.NewAPIResponse(http.StatusBadRequest, "任务ID不能为空", nil))

@@ -664,8 +664,8 @@ const fetchApplications = async () => {
       pageSize: applicationPageSize.value,
       status: 'pending'
     })
-    applicationList.value = response.list
-    applicationTotal.value = response.total
+    applicationList.value = response.data.list
+    applicationTotal.value = response.data.total
   } catch (error) {
     ElMessage.error('获取申请列表失败')
     console.error('Failed to fetch applications:', error)

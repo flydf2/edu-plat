@@ -60,7 +60,7 @@ func main() {
 	}
 
 	// 设置路由
-	handler.SetupRoutes(r, authMiddleware, container.HealthHandler, container.TaskHandler, container.ApplicationHandler)
+	handler.SetupRoutes(r, authMiddleware, container.HealthHandler, container.TaskHandler, container.ApplicationHandler, container.InterviewHandler, container.LocationHandler, container.TransactionHandler)
 
 	// 启动服务器
 	srv := &http.Server{

@@ -51,6 +51,24 @@ export interface ContactRecord {
   created_at: string
 }
 
+// 面试记录接口
+export interface InterviewRecord {
+  id: number
+  application_id: number
+  scheduled_at: string
+  duration: number
+  platform: string
+  meeting_info: {
+    platform: string
+    meeting_url?: string
+    meeting_password?: string
+  }
+  status: string
+  notes?: string
+  created_at: string
+  updated_at: string
+}
+
 // 申请接单参数接口
 export interface CreateApplicationParams {
   task_id: number
@@ -211,6 +229,62 @@ export const applicationAPI = {
       url: '/api/v1/applications/my/status',
       method: 'get',
       params
+    })
+  },
+
+  // 获取申请下的面试记录
+  getInterviewRecords: (applicationId: number) => {
+    return request<{ list: InterviewRecord[], total: number }>({
+      url: `/api/v1/applications/${applicationId}/interviews`,
+      method: 'get'
+    })
+  },
+
+  // 开始面试
+  startInterview: (interviewId: number) => {
+    return request({
+      url: `/api/v1/interviews/${interviewId}/start`,
+      method: 'post'
+    })
+  },
+
+  // 加入面试
+  joinInterview: (interviewId: number) => {
+    return request({
+      url: `/api/v1/interviews/${interviewId}/join`,
+      method: 'post'
+    })
+  },
+
+  // 获取面试结果
+  getInterviewResult: (interviewId: number) => {
+    return request({
+      url: `/api/v1/interviews/${interviewId}/result`,
+      method: 'get'
+    })
+  },
+
+  // 重新安排面试
+  rescheduleInterview: (interviewId: number) => {
+    return request({
+      url: `/api/v1/interviews/${interviewId}/reschedule`,
+      method: 'post'
+    })
+  },
+
+  // 提交合作
+  submitCooperation: (applicationId: number) => {
+    return request({
+      url: `/api/v1/applications/${applicationId}/cooperation`,
+      method: 'post'
+    })
+  },
+
+  // 申请面试
+  requestInterview: (applicationId: number) => {
+    return request({
+      url: `/api/v1/applications/${applicationId}/interview-request`,
+      method: 'post'
     })
   }
 }

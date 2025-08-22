@@ -217,7 +217,7 @@ export default {
         
         // 转换API返回的数据格式为组件所需的格式
         this.teachers = response.data.list.map(this.convertToTeacherFormat);
-        this.total = response.total;
+        this.total = response.data.total;
       } catch (error) {
         console.error('获取教师列表失败:', error);
         if (this.$message) {

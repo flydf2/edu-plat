@@ -151,7 +151,7 @@ export default {
       try {
         const response = await logAPI.getAdminLogs(params);
         this.logsData = response.items || [];
-        this.total = response.total || 0;
+        this.total = response.data.total || 0;
       } catch (error) {
         ElMessage.error('获取日志失败: ' + (error.message || '未知错误'));
         // 使用模拟数据作为后备

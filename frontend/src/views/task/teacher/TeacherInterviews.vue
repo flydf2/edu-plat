@@ -274,12 +274,12 @@ const fetchInterviews = async (page: number = 1, pageSize: number = 10, refresh:
       id: interview.id,
       task_title: interview.task?.title || '未知任务',
       student_name: interview.interviewee?.name || '未知学生',
-      interview_time: interview.scheduled_time,
+      interview_time: interview.scheduled_at,
       interview_type: interview.meeting_info.platform === MeetingPlatform.TENCENT_MEETING || 
                       interview.meeting_info.platform === MeetingPlatform.ZOOM ? 'online' : 'offline',
       status: interview.status
     }))
-    totalCount.value = response.total
+    totalCount.value = response.data.total
     updateStats()
   } catch (error: any) {
     ElMessage.error('获取面试列表失败：' + (error.message || '未知错误'))
@@ -416,8 +416,8 @@ const rescheduleInterview = (interviewId: number) => {
       }
       
       try {
-        // API 需要的参数格式是 { scheduled_time: value }
-        await interviewAPI.updateInterviewSchedule(interviewId, { scheduled_time: value })
+        // API 需要的参数格式是 { scheduled_at: value }
+        await interviewAPI.updateInterviewSchedule(interviewId, { scheduled_at: value })
         ElMessage.success('面试时间已重新安排')
         // 重新加载面试列表
         fetchInterviews(currentPage.value, pageSize.value)
