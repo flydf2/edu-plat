@@ -13,10 +13,16 @@
         :enrollment="enrollment"
         :payment-status="paymentStatus"
         :join-status="join"
+        :favorite-status="favoriteStatus"
+        :join-button-text="joinButtonText"
+        :join-button-type="joinButtonType"
         @enroll-course="enrollCourse"
         @handle-payment="handlePayment"
         @enroll-course-join="enrollCourseJoin"
         @add-to-favorite="addToFavorite"
+        @remove-from-favorite="removeFromFavorite"
+        @toggle-favorite="toggleFavorite"
+        @join-button-click="handleJoinButtonClick"
       />
 
       <!-- 课程标签页组件 -->
@@ -39,7 +45,7 @@
   <!-- 支付对话框组件 -->
   <PaymentDialog
     :visible="showPaymentDialog"
-    @update:model-value="(value) => showPaymentDialog = value"
+    @update:model-value="(value: boolean) => showPaymentDialog = value"
     :order-id="orderId!"
     :course-price="course.price"
     :PaymentChannels="paymentChannels"
@@ -55,7 +61,7 @@
 
 
 <script setup lang="ts">
-import { ref, onMounted, reactive, onErrorCaptured, defineAsyncComponent } from 'vue'
+import { ref, onMounted, reactive, onErrorCaptured, defineAsyncComponent, onUnmounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 console.log('CourseDetail script loaded')
 import { ArrowLeft } from '@element-plus/icons-vue'
@@ -70,6 +76,8 @@ import type { OrderStatus } from '@/api/order' // 导入OrderStatus类型
 // 修复导入路径问题
 import { commentAPI } from '@/api/comment'
 import type { Comment } from '@/api/comment'
+// 导入收藏API
+import { createCollect, deleteCollect, checkCollectStatus, getCollectCountByContentType } from '@/api/collect'
 
 // 导出类型供子组件使用
 export type { ExtendedCourse, ExtendedEnrollment, CourseSection, CourseReview };
@@ -151,11 +159,25 @@ interface ExtendedEnrollment {
   course?: {id: number, title: string, price: number} // 最小课程信息结构
 }
 
+// 统一的报名状态管理
+interface EnrollmentState {
+  enrolled: boolean           // 是否已报名
+  orderId?: number           // 订单ID
+  paymentStatus: OrderStatus // 支付状态
+  joinStatus: boolean        // 是否已加入学习
+}
+
 interface PaymentInfo {
   orderId: number
   amount: number
   status: string
   channel: PaymentChannel
+}
+
+// 收藏状态接口
+interface FavoriteStatus {
+  isFavorite: boolean
+  favoriteCount: number
 }
 
 // 常量定义
@@ -199,11 +221,71 @@ const reviewPagination = reactive<Pagination>({
   currentPage: 1,
   pageSize: 10
 })
-const enrollment = ref<ExtendedEnrollment>({ enrolled: false })
-const join = ref('no')
-const paymentStatus = ref<OrderStatus>() // 更新支付状态类型为OrderStatus","},{
+
+// 统一的报名状态管理
+const enrollmentState = ref<EnrollmentState>({
+  enrolled: false,
+  orderId: undefined,
+  paymentStatus: 'pending' as OrderStatus,
+  joinStatus: false
+})
+
+// 使用计算属性提供向后兼容的接口
+const enrollment = computed(() => ({
+  enrolled: enrollmentState.value.enrolled,
+  orderId: enrollmentState.value.orderId,
+  course: { id: course.value.id, title: course.value.title, price: course.value.price }
+}))
+
+const join = computed(() => enrollmentState.value.joinStatus ? 'yes' : 'no')
+const paymentStatus = computed(() => enrollmentState.value.paymentStatus)
+
+// 加入状态文案和操作
+const joinButtonText = computed(() => {
+  if (enrollmentState.value.enrolled && enrollmentState.value.joinStatus) {
+    return '进入课程'
+  } else if (enrollmentState.value.enrolled && !enrollmentState.value.joinStatus) {
+    return '确认加入'
+  } else {
+    return '加入学习'
+  }
+})
+
+const joinButtonType = computed(() => {
+  if (enrollmentState.value.enrolled && enrollmentState.value.joinStatus) {
+    return 'success'
+  } else if (enrollmentState.value.enrolled && !enrollmentState.value.joinStatus) {
+    return 'warning'
+  } else {
+    return 'primary'
+  }
+})
+
+// 处理加入/进入课程按钮点击
+const handleJoinButtonClick = async () => {
+  if (enrollmentState.value.enrolled && enrollmentState.value.joinStatus) {
+    // 已报名且已加入，跳转到课程学习页面
+    const courseId = Number(route.params.id)
+    router.push(`/courses/${courseId}/learn`)
+  } else if (enrollmentState.value.enrolled && !enrollmentState.value.joinStatus) {
+    // 已报名但未加入，调用加入接口
+    await enrollCourseJoin()
+  } else {
+    // 未报名，调用报名接口
+    await enrollCourse()
+  }
+}
+
+// 收藏状态管理
+const favoriteStatus = ref<FavoriteStatus>({
+  isFavorite: false,
+  favoriteCount: 0
+})
+
+// 支付相关状态
 const paymentChannels = ref<{id: number, name: string, code: string, icon: string}[]>([])
 const selectedPaymentChannel = ref<PaymentChannel>(PaymentChannel.WECHAT)
+
 // 评论相关状态
 const commentForm = reactive({
   content: '',
@@ -258,12 +340,21 @@ const enrollCourse = async () => {
       teacher_name: course.value.teacherName ?? "--nn--",
       teacher_id: course.value.teacherId
     })
-    orderId.value = orderResponse.data.id
-    // paymentStatus.value = 'pending' as OrderStatus
-    // 更新enrollment状态
-    enrollment.value = {
-      enrolled: false,
-      orderId: orderId.value
+    
+    if (orderResponse && orderResponse.data) {
+      const newOrderId = orderResponse.data.id
+      
+      // 同步更新两个状态
+      enrollmentState.value.orderId = newOrderId
+      orderId.value = newOrderId
+      
+      enrollmentState.value.paymentStatus = 'pending' as OrderStatus
+      enrollmentState.value.enrolled = false
+      
+      // 自动打开支付对话框
+      await handlePayment()
+    } else {
+      throw new Error('创建订单失败：响应数据为空')
     }
 
   } catch (error) {
@@ -276,12 +367,18 @@ const enrollCourse = async () => {
 const enrollCourseJoin = async () => {
   try {
     const courseId = Number(route.params.id)
-    await enrollmentAPI.enrollCourse(courseId, orderId.value!)
+    
+    if (!enrollmentState.value.orderId) {
+      ElMessage.warning('请先创建订单')
+      return
+    }
+    
+    await enrollmentAPI.enrollCourse(courseId, enrollmentState.value.orderId)
     ElMessage.success('报名成功！')
-    enrollment.value.enrolled = true
-    join.value = 'yes'
-    // 更新学生数量
-    course.value.studentCount += 1
+    
+    // 使用统一的状态更新
+    updateEnrollmentAfterPayment()
+    
   } catch (error) {
     console.error('确认订单或报名失败:', error)
     ElMessage.error('报名课程失败，请重试')
@@ -293,11 +390,85 @@ const enrollCourseJoin = async () => {
 const addToFavorite = async () => {
   try {
     const courseId = Number(route.params.id)
-    await userAPI.addToFavorite(courseId)
+    await createCollect({
+      content_id: courseId,
+      content_type: 'course'
+    })
     ElMessage.success('收藏成功！')
+    // 更新收藏状态
+    favoriteStatus.value.isFavorite = true
+    favoriteStatus.value.favoriteCount += 1
   } catch (error) {
     console.error('添加收藏失败:', error)
     ElMessage.error('添加收藏失败，请重试')
+  }
+}
+
+// 取消收藏
+const removeFromFavorite = async () => {
+  try {
+    const courseId = Number(route.params.id)
+    await deleteCollect(courseId, 'course')
+    ElMessage.success('取消收藏成功！')
+    // 更新收藏状态
+    favoriteStatus.value.isFavorite = false
+    favoriteStatus.value.favoriteCount = Math.max(0, favoriteStatus.value.favoriteCount - 1)
+  } catch (error) {
+    console.error('取消收藏失败:', error)
+    ElMessage.error('取消收藏失败，请重试')
+  }
+}
+
+// 切换收藏状态
+const toggleFavorite = async () => {
+  if (favoriteStatus.value.isFavorite) {
+    await removeFromFavorite()
+  } else {
+    await addToFavorite()
+  }
+}
+
+// 检查收藏状态
+const checkFavoriteStatus = async (courseId: number) => {
+  try {
+    const response = await checkCollectStatus(courseId, 'course')
+    
+    // 使用类型断言安全访问响应数据
+    const responseData = response.data as any
+    
+    if (responseData && typeof responseData.is_collected === 'boolean') {
+      favoriteStatus.value.isFavorite = responseData.is_collected
+    } else {
+      console.warn('收藏状态响应数据格式异常:', responseData)
+      favoriteStatus.value.isFavorite = false
+    }
+    
+    // 尝试从状态响应中获取收藏数量，如果没有则单独获取
+    if (responseData && typeof responseData.collect_count === 'number') {
+      favoriteStatus.value.favoriteCount = responseData.collect_count
+    } else {
+      // 获取收藏数量
+      try {
+        const countResponse = await getCollectCountByContentType(courseId, 'course')
+        const countData = countResponse.data as any
+        
+        if (countData && typeof countData.count === 'number') {
+          favoriteStatus.value.favoriteCount = countData.count
+        } else {
+          console.warn('收藏数量响应数据格式异常:', countData)
+          favoriteStatus.value.favoriteCount = 0
+        }
+      } catch (countError) {
+        console.error('获取收藏数量失败:', countError)
+        // 如果获取数量失败，不影响收藏状态检查
+        favoriteStatus.value.favoriteCount = 0
+      }
+    }
+  } catch (error) {
+    console.error('检查收藏状态失败:', error)
+    // 静默处理，不影响主要功能
+    favoriteStatus.value.isFavorite = false
+    favoriteStatus.value.favoriteCount = 0
   }
 }
 
@@ -319,8 +490,8 @@ const loadCourseReviews = async (courseId: number) => {
       pageSize: reviewPagination.pageSize
     })
     course.value.reviews = response.data.list
-    course.value.reviewCount = response.data.total
-    course.value.rating = response.data.rating
+    course.value.reviewCount = response.data.total || 0
+    course.value.rating = response.data.rating || 0
   } catch (error) {
     console.error('获取课程评论失败:', error)
     ElMessage.error('获取课程评论失败')
@@ -370,7 +541,7 @@ const loadCourseDetail = async () => {
     const courseId = Number(route.params.id)
     if (isNaN(courseId)) {
       ElMessage.error('无效的课程ID: ' + route.params.id)
-      router.push('/courses')
+      router.push('/student/courses')
       return
     }
     console.log('Loading course detail for ID:', courseId)
@@ -436,6 +607,9 @@ const loadCourseDetail = async () => {
     await loadCourseChapters(courseId)
     // 获取课程评论
     await loadCourseReviews(courseId)
+    
+    // 获取收藏状态
+    await checkFavoriteStatus(courseId)
 
     console.log('Loading course detail done for ID:', courseId)
     console.log('Course detail:', course)
@@ -504,7 +678,7 @@ const formatDuration = (seconds: number) => {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`
 }
 
-// 声明orderId变量
+// 声明orderId变量（保持向后兼容）
 const orderId = ref<number | undefined>(undefined)
 console.log('CourseDetail component initialized')
 
@@ -512,46 +686,106 @@ console.log('CourseDetail component initialized')
 const checkEnrollmentStatus = async (courseId: number) => {
   try {
     const enrollmentResponse = await enrollmentAPI.checkEnrollment(courseId)
-    enrollment.value.enrolled = enrollmentResponse.data.enrolled
-
-    // 如果已经报名，尝试获取订单ID和支付状态
-    if (enrollment.value.enrolled) {
-      // 假设报名状态API会返回订单信息，这里先设置为undefined
-      orderId.value = undefined
-      enrollment.value.orderId = orderId.value
-      // 只有当有订单ID时才获取支付状态
-      if (orderId.value) {
-        await fetchPaymentStatus()
+    const enrollmentData = enrollmentResponse.data as any
+    
+    // 更新报名状态
+    enrollmentState.value.enrolled = enrollmentData.enrolled || false
+    
+    if (enrollmentData.enrolled) {
+      // 如果已报名，尝试获取订单信息
+      if (enrollmentData.orderId || enrollmentData.order_id) {
+        const orderId = enrollmentData.orderId || enrollmentData.order_id
+        enrollmentState.value.orderId = orderId
+        // 获取支付状态
+        await fetchPaymentStatus(orderId)
+      } else {
+        // 如果没有订单ID，设置为已加入状态
+        enrollmentState.value.joinStatus = true
+        enrollmentState.value.paymentStatus = 'paid' as OrderStatus
       }
     }
   } catch (error) {
     console.error('检查报名状态失败:', error)
-    enrollment.value.enrolled = false
+    // 重置为未报名状态
+    enrollmentState.value = {
+      enrolled: false,
+      orderId: undefined,
+      paymentStatus: 'pending' as OrderStatus,
+      joinStatus: false
+    }
   }
 }
 
-
 // 新增获取支付状态函数
-const fetchPaymentStatus = async () => {
-  if (!orderId.value) return
+const fetchPaymentStatus = async (orderId: number) => {
   try {// 调用API获取订单详情
-    const response = await orderAPI.getOrderDetail(orderId.value!)
-    paymentStatus.value = response.data.status as OrderStatus
+    const response = await orderAPI.getOrderDetail(orderId)
+    enrollmentState.value.paymentStatus = response.data.status as OrderStatus
+    
+    // 如果支付成功，更新报名状态
+    if (enrollmentState.value.paymentStatus === 'paid' as OrderStatus) {
+      enrollmentState.value.enrolled = true
+      
+      // 检查是否需要更新学生数量（避免重复更新）
+      if (!enrollmentState.value.enrolled) {
+        course.value.studentCount += 1
+      }
+    }
   } catch (error) {
     console.error('获取支付状态失败:', error)
     ElMessage.error('获取支付状态失败')
   }
 }
 
+// 支付成功后的统一状态更新
+const updateEnrollmentAfterPayment = () => {
+  enrollmentState.value.paymentStatus = 'paid' as OrderStatus
+  enrollmentState.value.enrolled = true
+  enrollmentState.value.joinStatus = true
+  
+  // 只在第一次支付成功时更新学生数量
+  if (!enrollmentState.value.enrolled) {
+    course.value.studentCount += 1
+  }
+}
+
+// 支付状态轮询
+let paymentStatusPolling: NodeJS.Timeout | null = null
+
+const startPaymentStatusPolling = () => {
+  if (paymentStatusPolling) return
+  
+  paymentStatusPolling = setInterval(async () => {
+    const currentState = enrollmentState.value
+    
+    if (currentState.orderId && currentState.paymentStatus !== 'paid' as OrderStatus) {
+      await fetchPaymentStatus(currentState.orderId)
+      
+      // 如果支付成功，停止轮询
+      if (enrollmentState.value.paymentStatus === 'paid' as OrderStatus) {
+        stopPaymentStatusPolling()
+        ElMessage.success('支付成功！')
+        showPaymentDialog.value = false
+      }
+    }
+  }, 3000) // 每3秒检查一次
+}
+
+const stopPaymentStatusPolling = () => {
+  if (paymentStatusPolling) {
+    clearInterval(paymentStatusPolling)
+    paymentStatusPolling = null
+  }
+}
 
 // 修改支付按钮点击事件
 const handlePayment = async () => {
-  if (!orderId.value) {
+  if (!enrollmentState.value.orderId) {
     ElMessage.warning('请先创建订单')
     return
   }
   
-  if (paymentStatus.value === 'paid') {
+  if (enrollmentState.value.paymentStatus === 'paid' as OrderStatus) {
     ElMessage.info('订单已支付')
     return
   }
@@ -570,6 +804,9 @@ const handlePayment = async () => {
     
     // 显示支付渠道选择弹窗
     showPaymentDialog.value = true
+    
+    // 开始支付状态轮询
+    startPaymentStatusPolling()
   } catch (error) {
     console.error('获取支付渠道失败:', error)
     ElMessage.error('获取支付渠道失败，请重试')
@@ -580,12 +817,12 @@ const handlePayment = async () => {
 const handlePaymentChannelSelect = async (method: string) => {
   selectedPaymentChannel.value = method as PaymentChannel
   
-  if (!orderId.value) return
+  if (!enrollmentState.value.orderId) return
   
   try {
     // 获取支付渠道凭证
     const credentialsResponse = await paymentAPI.createPayment({
-      order_id: orderId.value!,
+      order_id: enrollmentState.value.orderId!,
       channel: selectedPaymentChannel.value,
       amount: course.value.price
     })
@@ -606,20 +843,24 @@ const handlePaymentChannelSelect = async (method: string) => {
 
 // 处理线下支付确认
 const handleOfflinePaymentConfirm = async () => {
-  if (!orderId.value) return
+  if (!enrollmentState.value.orderId) return
   
   try {
     // 调用线下支付确认接口
-    await paymentAPI.confirmOfflinePayment(orderId.value,1)
+    await paymentAPI.confirmOfflinePayment(enrollmentState.value.orderId!,1)
     
     // 确认订单
-    await orderAPI.confirmOrder(orderId.value!)
-    paymentStatus.value = 'paid' as OrderStatus
+    await orderAPI.confirmOrder(enrollmentState.value.orderId!)
+    enrollCourseJoin()
+    
     ElMessage.success('支付成功！')
     
     // 关闭弹窗
     showPaymentDialog.value = false
     isCountdownVisible.value = false
+    
+    // 停止支付状态轮询
+    stopPaymentStatusPolling()
   } catch (error) {
     console.error('确认线下支付失败:', error)
     ElMessage.error('确认支付失败，请重试')
@@ -635,8 +876,14 @@ const handleCountdownFinish = () => {
 const handlePaymentCancel = () => {
   showPaymentDialog.value = false
   isCountdownVisible.value = false
+  // 停止支付状态轮询
+  stopPaymentStatusPolling()
 }
 
+// 组件卸载时清理轮询
+onUnmounted(() => {
+  stopPaymentStatusPolling()
+})
 
 
 // 初始加载

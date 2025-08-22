@@ -58,57 +58,25 @@ func main() {
 	// 初始化处理器
 	orderHandler := handler.NewOrderHandler(orderServiceInstance, logger)
 
-	// JWT认证中间件
+	// 初始化中间件
 	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
+	tracingMiddleware := middleware.NewTracingMiddleware(conf.Tracing)
 
 	// 设置路由
 	router := gin.Default()
-	
-	// 初始化追踪中间件
-	tracingMiddleware := middleware.NewTracingMiddleware(conf.Tracing)
 
+	// 添加全局中间件
 	router.Use(gin.Recovery())
 	router.Use(middleware.CorsMiddleware())
 	router.Use(middleware.LoggingMiddleware(logger))
-	
+
 	// 添加追踪中间件
 	if conf.Tracing.Enabled {
 		router.Use(tracingMiddleware.Trace())
 	}
 
-	// 健康检查端点
-	router.GET("/health", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{
-			"status":    "ok",
-			"timestamp": time.Now().Format(time.RFC3339),
-			"version":   "1.0.0",
-			"service":   "order-service",
-		})
-	})
-
-	// 公开路由
-	public := router.Group("/api/v1/orders")
-	{
-		public.GET("/:id", orderHandler.GetOrder)
-	}
-
-	// 支付回调路由
-	callback := router.Group("/api/v1/orders/payment/callback")
-	{
-		callback.POST("", orderHandler.HandlePaymentCallback)
-	}
-
-	// 受保护路由
-	protected := router.Group("/api/v1/orders")
-	protected.Use(authMiddleware.JWTAuth())
-	{
-		protected.POST("", orderHandler.CreateOrder)
-		protected.GET("", orderHandler.GetUserOrders)
-		protected.PUT("/:id/cancel", orderHandler.CancelOrder)
-		protected.PUT("/:id/confirm", orderHandler.ConfirmOrder)
-		protected.PUT("/:id/complete", orderHandler.CompleteOrder)
-		protected.POST("/:id/refund", orderHandler.ApplyRefund)
-	}
+	// 注册路由
+	orderHandler.RegisterRoutes(router, authMiddleware.JWTAuth())
 
 	// 启动服务器
 	srv := &http.Server{

@@ -40,7 +40,14 @@ export const deleteCollect = async (contentId: number, contentType: string) => {
 export const checkCollectStatus = async (contentId: number, contentType: string) => {
   return request.get<CheckCollectStatusResponse>(`/api/v1/collects/status/${contentType}/${contentId}`);
 };
-
+/**
+ * 获取收藏对象的收藏数
+ * @param contentType 内容类型(可选)
+ * @returns 收藏数量
+ */
+export const getCollectCountByContentType = async (contentId: number, contentType: string) => {
+  return request.get<CheckCollectStatusResponse>(`/api/v1/collects/count/${contentType}/${contentId}`);
+};
 /**
  * 获取收藏列表
  * @param contentType 内容类型(可选)
@@ -74,3 +81,5 @@ export const getCollectCount = async (contentType?: string) => {
     }
   });
 };
+
+

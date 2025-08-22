@@ -29,6 +29,7 @@
         <span class="original-price" v-if="course.originalPrice">¥{{ course.originalPrice }}</span>
       </div>
       <div class="course-actions">
+        <!-- 报名按钮 -->
         <template v-if="!enrollment.enrolled">
           <el-button type="primary" size="large" @click="handleEnroll">立即报名</el-button>
         </template>
@@ -36,18 +37,36 @@
           <el-button type="success" size="large" disabled>已报名</el-button>
         </template>
 
+        <!-- 支付按钮 -->
+        <template v-if="enrollment.enrolled && enrollment.orderId">
+          <el-button 
+            :type="paymentStatus === 'paid' ? 'success' : 'primary'" 
+            size="large"
+            @click="handlePayment" 
+            :loading="paymentStatus === 'pending'" 
+            :disabled="paymentStatus === 'paid'">
+            {{ paymentStatus === 'paid' ? '已支付' : '支付订单' }}
+          </el-button>
+        </template>
 
-        <!-- 新增支付按钮 -->
-       <el-button :type="paymentStatus === 'paid' ? 'success' : 'primary'" size="large"
-         @click="handlePayment" :loading="paymentStatus === 'pending'" :disabled="paymentStatus === 'paid'">
-         {{ paymentStatus === 'paid' ? '已支付' : '支付订单' }}
-       </el-button>
+        <!-- 加入/进入课程按钮 -->
+        <template v-if="enrollment.enrolled">
+          <el-button 
+            :type="joinButtonType || 'success'" 
+            size="large" 
+            @click="handleJoinButtonClick">
+            {{ joinButtonText || '加入学习' }}
+          </el-button>
+        </template>
 
-          <el-button type="success" size="large" @click="handleJoin">加入学习</el-button>
-
-
-        <el-button size="large" @click="handleFavorite">
-          <i :class="isFavorite ? 'el-icon-star-on' : 'el-icon-star-off'"></i> 收藏
+        <!-- 收藏按钮 -->
+        <el-button size="large" @click="handleFavorite" :type="isFavorite ? 'warning' : 'default'">
+          <el-icon>
+            <Star v-if="isFavorite" />
+            <StarFilled v-else />
+          </el-icon>
+          {{ isFavorite ? '已收藏' : '收藏' }}
+          <span v-if="favoriteCount > 0" class="favorite-count">({{ favoriteCount }})</span>
         </el-button>
       </div>
     </div>
@@ -55,8 +74,9 @@
 </template>
 
 <script lang="ts" setup>
-import { defineProps, defineEmits, ref } from 'vue'
+import { defineProps, defineEmits, ref, computed } from 'vue'
 import { ElButton, ElMessage, ElRate } from 'element-plus'
+import { Star, StarFilled } from '@element-plus/icons-vue'
 
 // 定义课程和报名类型
 export interface ExtendedCourse {
@@ -91,11 +111,20 @@ export interface ExtendedEnrollment {
   [key: string]: any
 }
 
+// 收藏状态接口
+export interface FavoriteStatus {
+  isFavorite: boolean
+  favoriteCount: number
+}
+
 const props = defineProps<{
   course: ExtendedCourse
   enrollment: ExtendedEnrollment
   paymentStatus?: string
   joinStatus?: string
+  favoriteStatus?: FavoriteStatus
+  joinButtonText?: string
+  joinButtonType?: 'primary' | 'success' | 'warning' | 'info' | 'danger' | 'default'
 }>()
 
 const emits = defineEmits<{
@@ -103,9 +132,14 @@ const emits = defineEmits<{
   (e: 'handle-payment'): void
   (e: 'enroll-course-join'): void
   (e: 'add-to-favorite'): void
+  (e: 'remove-from-favorite'): void
+  (e: 'toggle-favorite'): void
+  (e: 'join-button-click'): void
 }>()
 
-const isFavorite = ref(false)
+// 使用props中的收藏状态，而不是本地状态
+const isFavorite = computed(() => props.favoriteStatus?.isFavorite || false)
+const favoriteCount = computed(() => props.favoriteStatus?.favoriteCount || 0)
 
 const handleEnroll = () => {
   if (props.enrollment.enrolled) {
@@ -123,10 +157,16 @@ const handleJoin = () => {
   emits('enroll-course-join')
 }
 
+const handleJoinButtonClick = () => {
+  emits('join-button-click')
+}
+
 const handleFavorite = () => {
-  isFavorite.value = !isFavorite.value
-  emits('add-to-favorite')
-  ElMessage.success(isFavorite.value ? '收藏成功' : '取消收藏成功')
+  if (isFavorite.value) {
+    emits('remove-from-favorite')
+  } else {
+    emits('add-to-favorite')
+  }
 }
 </script>
 
@@ -269,6 +309,12 @@ const handleFavorite = () => {
 .course-actions {
   display: flex;
   gap: 10px;
+  
+  .favorite-count {
+    margin-left: 5px;
+    font-size: 0.9em;
+    color: #909399;
+  }
 }
 
 @media (max-width: 768px) {

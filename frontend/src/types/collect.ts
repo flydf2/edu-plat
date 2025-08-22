@@ -41,6 +41,7 @@ export interface CheckCollectStatusResponse {
   message: string;
   data: {
     is_collected: boolean;
+    collect_count?: number;
   };
 }
 

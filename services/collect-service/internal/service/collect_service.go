@@ -23,6 +23,9 @@ type CollectService interface {
 	
 	// GetCollectCount 获取收藏数量
 	GetCollectCount(ctx context.Context, userID uint, contentType string) (int64, error)
+	
+	// GetCollectCountByContentTypeAndContentID 获取指定内容对象的收藏数量
+	GetCollectCountByContentTypeAndContentID(ctx context.Context, contentType string, contentID uint) (int64, error)
 }
 
 // CreateCollectRequest 创建收藏请求
@@ -83,4 +86,9 @@ func (s *collectService) GetCollectList(ctx context.Context, userID uint, conten
 // GetCollectCount 获取收藏数量
 func (s *collectService) GetCollectCount(ctx context.Context, userID uint, contentType string) (int64, error) {
 	return s.collectRepo.CountByUserIDAndContentType(ctx, userID, contentType)
+}
+
+// GetCollectCountByContentTypeAndContentID 获取指定内容对象的收藏数量
+func (s *collectService) GetCollectCountByContentTypeAndContentID(ctx context.Context, contentType string, contentID uint) (int64, error) {
+	return s.collectRepo.CountByContentTypeAndContentID(ctx, contentType, contentID)
 }

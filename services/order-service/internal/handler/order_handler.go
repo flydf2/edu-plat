@@ -21,7 +21,6 @@ type OrderHandler struct {
 }
 
 // NewOrderHandler 创建订单处理器实例
-
 func NewOrderHandler(service service.OrderService, logger logger.Logger) *OrderHandler {
 	return &OrderHandler{
 		service: service,
@@ -30,22 +29,22 @@ func NewOrderHandler(service service.OrderService, logger logger.Logger) *OrderH
 }
 
 // RegisterRoutes 注册订单相关路由
-
-func (h *OrderHandler) RegisterRoutes(router *gin.Engine) {
+func (h *OrderHandler) RegisterRoutes(router *gin.Engine, authMiddleware interface{}) {
+	router.GET("/health", h.HealthCheck)
 	// 公开路由
-	order := router.Group("/api/v1/orders")
+	public := router.Group("/api/v1/orders")
 	{
 		// 支付回调路由
-		order.POST("/payment/callback", h.HandlePaymentCallback)
+		public.POST("/payment/callback", h.HandlePaymentCallback)
 	}
 
 	// 受保护路由
 	protected := router.Group("/api/v1/orders")
-	protected.Use(AuthMiddleware())
+	protected.Use(authMiddleware.(gin.HandlerFunc))
 	{
 		protected.POST("", h.CreateOrder)
-		protected.GET("/:id", h.GetOrder)
 		protected.GET("", h.GetUserOrders)
+		protected.GET("/:id", h.GetOrder)
 		protected.PUT("/:id/cancel", h.CancelOrder)
 		protected.PUT("/:id/confirm", h.ConfirmOrder)
 		protected.PUT("/:id/complete", h.CompleteOrder)
@@ -64,7 +63,7 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
 			http.StatusBadRequest,
 			"Invalid request body",
-			nil,
+			err.Error(),
 		))
 		return
 	}
@@ -507,38 +506,12 @@ func (h *OrderHandler) HandlePaymentCallback(c *gin.Context) {
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"message": "Payment processed successfully"}))
 }
 
-// AuthMiddleware 认证中间件
-
-func AuthMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// 从请求头获取令牌
-		token := c.GetHeader("Authorization")
-		if token == "" {
-			c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
-				http.StatusUnauthorized,
-				"Authorization token is required",
-				nil,
-			))
-			c.Abort()
-			return
-		}
-
-		// 移除Bearer前缀
-		if len(token) > 7 && token[:7] == "Bearer " {
-			token = token[7:]
-		}
-
-		// 验证令牌 (此处应该调用认证服务验证令牌)
-		// 为简化实现，这里假设令牌有效，并提取用户ID
-		// 实际应用中应该调用auth-service进行验证
-
-		// 假设令牌验证成功，提取用户ID
-		// 这里简单模拟，实际应根据JWT或其他认证方式解析
-		userID := int64(1) // 模拟用户ID
-
-		// 将用户ID存入上下文
-		c.Set("user_id", userID)
-
-		c.Next()
-	}
+// HealthCheck 健康检查端点
+func (h *OrderHandler) HealthCheck(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"status":    "ok",
+		"timestamp": time.Now().Format(time.RFC3339),
+		"version":   "1.0.0",
+		"service":   "order-service",
+	})
 }

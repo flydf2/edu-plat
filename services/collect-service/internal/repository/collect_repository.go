@@ -22,6 +22,9 @@ type CollectRepository interface {
 	
 	// CountByUserIDAndContentType 统计用户某类型的收藏数量
 	CountByUserIDAndContentType(ctx context.Context, userID uint, contentType string) (int64, error)
+	
+	// CountByContentTypeAndContentID 统计指定内容对象的收藏数量
+	CountByContentTypeAndContentID(ctx context.Context, contentType string, contentID uint) (int64, error)
 }
 
 // collectRepository 收藏仓库实现
@@ -96,5 +99,17 @@ func (r *collectRepository) CountByUserIDAndContentType(ctx context.Context, use
 	}
 
 	err := query.Count(&count).Error
+	return count, err
+}
+
+// CountByContentTypeAndContentID 统计指定内容对象的收藏数量
+func (r *collectRepository) CountByContentTypeAndContentID(ctx context.Context, contentType string, contentID uint) (int64, error) {
+	var count int64
+
+	err := r.db.WithContext(ctx).
+		Model(&model.Collect{}).
+		Where("content_type = ? AND content_id = ?", contentType, contentID).
+		Count(&count).Error
+
 	return count, err
 }

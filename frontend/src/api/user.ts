@@ -344,13 +344,6 @@ export const userAPI = {
 
   
 
-  // 添加课程到收藏夹
-  addToFavorite: (courseId: number) => {
-    return userRequest<null>({
-      url: `/api/v1/courses/${courseId}/favorite`,
-      method: 'post'
-    });
-  },
 
   // 获取待审核教师认证申请列表
   getPendingTeacherCertifications: (params: {

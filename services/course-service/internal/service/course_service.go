@@ -50,7 +50,7 @@ type CourseService interface {
 	// 取消报名课程
 	UnEnrollCourse(ctx context.Context, userID, courseID int64) error
 	// 检查学员是否已报名课程
-	CheckEnrollment(ctx context.Context, userID, courseID int64) (bool, error)
+	CheckEnrollment(ctx context.Context, userID, courseID int64) (*model.Enrollment, error)
 	// 获取学员已报名课程
 	GetUserEnrollments(ctx context.Context, userID int64, page, pageSize int) ([]*model.Enrollment, int64, error)
 	// 获取推荐课程

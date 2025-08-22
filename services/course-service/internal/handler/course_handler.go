@@ -761,6 +761,7 @@ func (h *CourseHandler) CheckEnrollmentStatus(c *gin.Context) {
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"course_id": courseID,
 		"enrolled":  enrolled,
+		"order_id":  enrolled.OrderID,
 	}))
 }
 
