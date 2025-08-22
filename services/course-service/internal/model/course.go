@@ -67,6 +67,11 @@ type Enrollment struct {
 	OrderID   int64     `gorm:"index:idx_order_id" json:"order_id"`
 	Status    string    `gorm:"type:enum('active','expired','refunded')" json:"status"`
 	ExpiresAt time.Time `gorm:"index:idx_expires_at" json:"expires_at"`
+	
+	// 新增字段
+	Progress         int       `gorm:"default:0" json:"progress"`                    // 学习进度(0-100)
+	CurrentLessonID *int64    `gorm:"index:idx_current_lesson_id" json:"current_lesson_id"` // 当前学习的课时ID
+	LastStudyTime   time.Time `gorm:"index:idx_last_study_time" json:"last_study_time"`     // 最后学习时间
 
 	Course Course `gorm:"foreignKey:CourseID;references:ID" json:"course"`
 }

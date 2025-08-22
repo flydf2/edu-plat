@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"gorm.io/gorm"
@@ -70,6 +71,22 @@ type CourseRepository interface {
 	GetCourseProgress(ctx context.Context, studentID int64, page, pageSize int) ([]*model.CourseProgress, int64, error)
 	// 获取教师收入
 	GetTeacherRevenue(ctx context.Context, teacherID int64) (map[string]interface{}, error)
+
+	// 报名状态管理
+	UpdateEnrollmentStatus(ctx context.Context, enrollmentID int64, status string) error
+
+	// 学习进度管理
+	UpdateLearningProgress(ctx context.Context, userID, courseID int64, progress int, currentLessonID *int64, lastStudyTime *time.Time) error
+	GetLearningProgress(ctx context.Context, userID, courseID int64) (map[string]interface{}, error)
+	MarkLessonCompleted(ctx context.Context, userID, courseID, lessonID int64) error
+
+	// 学习笔记管理
+	SaveLearningNotes(ctx context.Context, userID, courseID, lessonID int64, notes string) error
+	GetLearningNotes(ctx context.Context, userID, courseID, lessonID int64) (string, error)
+
+	// 测验和学习时长
+	SubmitQuizAnswers(ctx context.Context, userID, courseID, lessonID int64, answers []int) (map[string]interface{}, error)
+	RecordStudyTime(ctx context.Context, userID, courseID, lessonID int64, duration int) error
 }
 
 // courseRepository 课程仓库实现
@@ -262,7 +279,7 @@ func (r *courseRepository) GetTeacherRevenue(ctx context.Context, teacherID int6
 	}
 
 	response := map[string]interface{}{
-		"total_revenue":  result.TotalRevenue,
+		"total_revenue":   result.TotalRevenue,
 		"monthly_revenue": monthlyRevenueMap,
 	}
 

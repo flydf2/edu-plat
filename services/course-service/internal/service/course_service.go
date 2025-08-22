@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/repository"
@@ -50,7 +51,7 @@ type CourseService interface {
 	// 取消报名课程
 	UnEnrollCourse(ctx context.Context, userID, courseID int64) error
 	// 检查学员是否已报名课程
-	CheckEnrollment(ctx context.Context, userID, courseID int64) (*model.Enrollment, error)
+	CheckEnrollment(ctx context.Context, userID, courseID int64) (bool, error)
 	// 获取学员已报名课程
 	GetUserEnrollments(ctx context.Context, userID int64, page, pageSize int) ([]*model.Enrollment, int64, error)
 	// 获取推荐课程
@@ -71,6 +72,22 @@ type CourseService interface {
 	GetCourseProgress(ctx context.Context, studentID int64, page, pageSize int) ([]*model.CourseProgress, int64, error)
 	// 获取教师收入
 	GetTeacherRevenue(ctx context.Context, teacherID int64) (map[string]interface{}, error)
+
+	// 报名状态管理
+	UpdateEnrollmentStatus(ctx context.Context, enrollmentID int64, status string) error
+
+	// 学习进度管理
+	UpdateLearningProgress(ctx context.Context, userID, courseID int64, progress int, currentLessonID *int64, lastStudyTime *time.Time) error
+	GetLearningProgress(ctx context.Context, userID, courseID int64) (map[string]interface{}, error)
+	MarkLessonCompleted(ctx context.Context, userID, courseID, lessonID int64) error
+
+	// 学习笔记管理
+	SaveLearningNotes(ctx context.Context, userID, courseID, lessonID int64, notes string) error
+	GetLearningNotes(ctx context.Context, userID, courseID, lessonID int64) (string, error)
+
+	// 测验和学习时长
+	SubmitQuizAnswers(ctx context.Context, userID, courseID, lessonID int64, answers []int) (map[string]interface{}, error)
+	RecordStudyTime(ctx context.Context, userID, courseID, lessonID int64, duration int) error
 }
 
 // courseService 课程服务实现

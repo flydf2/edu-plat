@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
@@ -401,4 +402,124 @@ func (s *courseService) GetTeacherCourseStudents(ctx context.Context, teacherID 
 
 	log.Info("Get teacher course students successfully", zap.Int64("teacherID", teacherID), zap.Int("page", page), zap.Int("pageSize", pageSize), zap.Int64("total", total))
 	return enrollments, total, nil
+}
+
+// UpdateEnrollmentStatus 更新报名状态
+func (s *courseService) UpdateEnrollmentStatus(ctx context.Context, enrollmentID int64, status string) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 验证状态值
+	validStatus := map[string]bool{
+		"active":    true,
+		"completed": true,
+		"cancelled": true,
+		"expired":   true,
+	}
+
+	if !validStatus[status] {
+		log.Error("Invalid enrollment status", zap.String("status", status))
+		return fmt.Errorf("invalid enrollment status: %s", status)
+	}
+
+	if err := s.repo.UpdateEnrollmentStatus(ctx, enrollmentID, status); err != nil {
+		log.Error("Failed to update enrollment status", zap.Error(err), zap.Int64("enrollmentID", enrollmentID))
+		return err
+	}
+
+	log.Info("Enrollment status updated successfully", zap.Int64("enrollmentID", enrollmentID), zap.String("status", status))
+	return nil
+}
+
+// UpdateLearningProgress 更新学习进度
+func (s *courseService) UpdateLearningProgress(ctx context.Context, userID, courseID int64, progress int, currentLessonID *int64, lastStudyTime *time.Time) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.UpdateLearningProgress(ctx, userID, courseID, progress, currentLessonID, lastStudyTime); err != nil {
+		log.Error("Failed to update learning progress", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID))
+		return err
+	}
+
+	log.Info("Learning progress updated successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int("progress", progress))
+	return nil
+}
+
+// GetLearningProgress 获取学习进度详情
+func (s *courseService) GetLearningProgress(ctx context.Context, userID, courseID int64) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	progress, err := s.repo.GetLearningProgress(ctx, userID, courseID)
+	if err != nil {
+		log.Error("Failed to get learning progress", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID))
+		return nil, err
+	}
+
+	log.Info("Get learning progress successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID))
+	return progress, nil
+}
+
+// MarkLessonCompleted 标记课时完成
+func (s *courseService) MarkLessonCompleted(ctx context.Context, userID, courseID, lessonID int64) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.MarkLessonCompleted(ctx, userID, courseID, lessonID); err != nil {
+		log.Error("Failed to mark lesson completed", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+		return err
+	}
+
+	log.Info("Lesson marked as completed successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+	return nil
+}
+
+// SaveLearningNotes 保存学习笔记
+func (s *courseService) SaveLearningNotes(ctx context.Context, userID, courseID, lessonID int64, notes string) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.SaveLearningNotes(ctx, userID, courseID, lessonID, notes); err != nil {
+		log.Error("Failed to save learning notes", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+		return err
+	}
+
+	log.Info("Learning notes saved successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+	return nil
+}
+
+// GetLearningNotes 获取学习笔记
+func (s *courseService) GetLearningNotes(ctx context.Context, userID, courseID, lessonID int64) (string, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	notes, err := s.repo.GetLearningNotes(ctx, userID, courseID, lessonID)
+	if err != nil {
+		log.Error("Failed to get learning notes", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+		return "", err
+	}
+
+	log.Info("Get learning notes successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+	return notes, nil
+}
+
+// SubmitQuizAnswers 提交测验答案
+func (s *courseService) SubmitQuizAnswers(ctx context.Context, userID, courseID, lessonID int64, answers []int) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	result, err := s.repo.SubmitQuizAnswers(ctx, userID, courseID, lessonID, answers)
+	if err != nil {
+		log.Error("Failed to submit quiz answers", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+		return nil, err
+	}
+
+	log.Info("Quiz answers submitted successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+	return result, nil
+}
+
+// RecordStudyTime 记录学习时长
+func (s *courseService) RecordStudyTime(ctx context.Context, userID, courseID, lessonID int64, duration int) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.RecordStudyTime(ctx, userID, courseID, lessonID, duration); err != nil {
+		log.Error("Failed to record study time", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+		return err
+	}
+
+	log.Info("Study time recorded successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID), zap.Int("duration", duration))
+	return nil
 }
