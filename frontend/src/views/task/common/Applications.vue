@@ -651,8 +651,13 @@ const handleApplicationDetailClose = () => {
 
 // 初始加载
 onMounted(() => {
+  // 未登录用户也可以查看统计数据和申请列表
   loadStats()
-  loadMyApplications()
+  if (activeTab.value === 'myApplications') {
+    loadMyApplications()
+  } else {
+    loadReceivedApplications()
+  }
 })
 </script>
 
@@ -738,48 +743,129 @@ onMounted(() => {
 }
 
 .application-detail {
-  max-height: 500px;
-  overflow-y: auto;
-}
+    max-height: 500px;
+    overflow-y: auto;
+  }
 
-.detail-section {
-  margin-bottom: 20px;
-}
+  .detail-section {
+    margin-bottom: 20px;
+  }
 
-.detail-section h3 {
-  margin-bottom: 10px;
-  border-bottom: 1px solid #eee;
-  padding-bottom: 5px;
-}
+  .detail-section h3 {
+    margin-bottom: 10px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 5px;
+  }
 
-.detail-section p {
-  margin-bottom: 5px;
-}
+  .detail-section p {
+    margin-bottom: 5px;
+  }
 
-.applicant-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+  .applicant-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
 
-.avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-}
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+  }
 
-.applicant-detail {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 10px;
-  background-color: #f5f5f5;
-  border-radius: 5px;
-}
+  .applicant-detail {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 10px;
+    background-color: #f5f5f5;
+    border-radius: 5px;
+  }
 
-.avatar-large {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-}
+  .avatar-large {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+  }
+
+  /* 时间线组件样式 */
+  .timeline-section {
+    margin-bottom: 24px;
+  }
+
+  .el-timeline {
+    padding-left: 20px;
+  }
+
+  .timeline-item {
+    background-color: #fff;
+    padding: 16px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  }
+
+  .timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .timeline-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #303133;
+  }
+
+  .timeline-tag {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    background-color: #f0f0f0;
+    color: #606266;
+  }
+
+  .timeline-tag.success {
+    background-color: #f0f9eb;
+    color: #67c23a;
+  }
+
+  .timeline-tag.warning {
+    background-color: #fdf6ec;
+    color: #e6a23c;
+  }
+
+  .timeline-tag.danger {
+    background-color: #fef0f0;
+    color: #f56c6c;
+  }
+
+  .timeline-tag.info {
+    background-color: #edf2fc;
+    color: #909399;
+  }
+
+  .timeline-content {
+    padding-top: 8px;
+    border-top: 1px solid #f0f0f0;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .info-item {
+    padding: 12px;
+    background-color: #fff;
+    border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  }
+
+  @media (max-width: 768px) {
+    .info-grid {
+      grid-template-columns: 1fr;
+    }
+  }
 </style>

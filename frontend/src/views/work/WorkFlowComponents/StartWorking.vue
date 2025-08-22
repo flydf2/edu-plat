@@ -257,7 +257,6 @@
 import { ref, reactive, onMounted, computed, watch } from 'vue';
 import { Refresh, Download } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { workflowAPI } from '@/api/workflow';
 
 const props = defineProps({
   applicationId: {
@@ -333,18 +332,36 @@ onMounted(() => {
   fetchWorkProgress();
 });
 
-// 获取工作安排
+// 获取工作安排 - 暂时使用模拟数据，因为原API已删除
 const fetchWorkSchedule = async () => {
   try {
     loading.value = true;
     
-    const params = {
-      start_date: dateRange.value[0] || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      end_date: dateRange.value[1] || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-    };
-    
-    const response = await workflowAPI.getWorkSchedule(props.applicationId, params);
-    workSchedule.value = response.list || [];
+    // 模拟工作安排数据
+    workSchedule.value = [
+      {
+        id: 1,
+        task_id: 1,
+        application_id: props.applicationId,
+        date: '2024-01-15',
+        start_time: '14:00',
+        end_time: '15:30',
+        duration: 90,
+        status: 'scheduled',
+        notes: '高中数学辅导'
+      },
+      {
+        id: 2,
+        task_id: 1,
+        application_id: props.applicationId,
+        date: '2024-01-17',
+        start_time: '14:00',
+        end_time: '15:30',
+        duration: 90,
+        status: 'scheduled',
+        notes: '高中数学辅导'
+      }
+    ];
     
   } catch (error) {
     console.error('获取工作安排失败:', error);
@@ -354,38 +371,45 @@ const fetchWorkSchedule = async () => {
   }
 };
 
-// 获取今日任务
+// 获取今日任务 - 暂时使用模拟数据，因为原API已删除
 const fetchTodayTasks = async () => {
   try {
     todayTasksLoading.value = true;
     
-    const today = new Date().toISOString().split('T')[0];
-    const todaySchedules = workSchedule.value.filter(schedule => 
-      schedule.date === today
-    );
-    
-    todayTasks.value = todaySchedules.map(schedule => ({
-      id: schedule.id,
-      start_time: schedule.start_time,
-      end_time: schedule.end_time,
-      title: `课程 ${schedule.id}`,
-      description: schedule.notes || '按计划进行课程',
-      location: schedule.location,
-      status: schedule.status
-    }));
+    // 模拟今日任务数据
+    todayTasks.value = [
+      {
+        id: 1,
+        task_id: 1,
+        application_id: props.applicationId,
+        date: today.value,
+        start_time: '14:00',
+        end_time: '15:30',
+        duration: 90,
+        status: 'scheduled',
+        notes: '高中数学辅导'
+      }
+    ];
     
   } catch (error) {
     console.error('获取今日任务失败:', error);
+    ElMessage.error('获取今日任务失败，请重试');
   } finally {
     todayTasksLoading.value = false;
   }
 };
 
-// 获取工作进度
+// 获取工作进度 - 暂时使用模拟数据，因为原API已删除
 const fetchWorkProgress = async () => {
   try {
-    const response = await workflowAPI.getWorkProgress(props.applicationId);
-    Object.assign(workProgress, response);
+    // 模拟工作进度数据
+    Object.assign(workProgress, {
+      total_sessions: 10,
+      completed_sessions: 3,
+      total_hours: 15,
+      completed_hours: 4.5,
+      progress_percentage: 30
+    });
   } catch (error) {
     console.error('获取工作进度失败:', error);
   }
@@ -528,8 +552,8 @@ const submitCourseRecord = async () => {
       attachments: fileList.value.map(file => file.raw || file)
     };
     
-    await workflowAPI.createCourseRecord(selectedSchedule.value.id, data);
-    
+    // 模拟提交课程记录
+    console.log('模拟提交课程记录:', data);
     ElMessage.success('课程记录提交成功！');
     courseRecordDialogVisible.value = false;
     

@@ -180,7 +180,8 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Refresh, Grid, Setting, Star, Share } from '@element-plus/icons-vue';
-import { workflowAPI } from '@/api/workflow';
+import { taskAPI } from '@/api/task';
+import { collectAPI } from '@/api/collect';
 import { useUserStore } from '@/store/modules/user';
 
 const props = defineProps({
@@ -271,7 +272,7 @@ watch(() => props.favoriteTasks, (newFavorites) => {
 // API调用方法
 const loadTaskStats = async () => {
   try {
-    const response = await workflowAPI.getTaskStats();
+    const response = await taskAPI.getTaskStats();
     localTaskStats.value = response;
   } catch (error) {
     console.error('加载任务统计失败:', error);
@@ -288,17 +289,14 @@ const loadRecommendedTasks = async () => {
       return;
     }
 
-    const response = await workflowAPI.getRecommendedTasks({
-      teacher_id: teacherId,
-      page: localTaskPagination.value.current,
-      pageSize: localTaskPagination.value.pageSize
-    });
-
-    localRecommendedTasks.value = response.list.map(task => ({
+    const response = await taskAPI.getRecommendedTasks();
+    
+    // 处理返回的数据，添加收藏状态
+    localRecommendedTasks.value = response.data.list.map(task => ({
       ...task,
-      is_favorite: localFavoriteTasks.value.some(fav => fav.task_id === task.id)
+      is_favorite: localFavoriteTasks.value.some(fav => fav.content_id === task.id)
     }));
-    localTaskPagination.value.total = response.total;
+    localTaskPagination.value.total = response.data.total;
   } catch (error) {
     console.error('加载推荐任务失败:', error);
     ElMessage.error('加载推荐任务失败');
@@ -309,11 +307,8 @@ const loadRecommendedTasks = async () => {
 
 const loadFavoriteTasks = async () => {
   try {
-    const response = await workflowAPI.getFavoriteTasks({
-      page: 1,
-      pageSize: 10
-    });
-    localFavoriteTasks.value = response.list;
+    const response = await collectAPI.getCollects('task', 1, 10);
+    localFavoriteTasks.value = response.data.list;
   } catch (error) {
     console.error('加载收藏任务失败:', error);
     ElMessage.error('加载收藏任务失败');
@@ -331,7 +326,7 @@ const selectTask = (task) => {
 
 const removeFavorite = async (taskId) => {
   try {
-    await workflowAPI.removeFavoriteTask(taskId);
+    await collectAPI.deleteCollect(taskId, 'task');
     ElMessage.success('已移除收藏');
     await loadFavoriteTasks();
     // 更新推荐任务中的收藏状态
@@ -350,10 +345,13 @@ const toggleFavorite = async (task) => {
     favoriteLoading.value = task.id;
     
     if (task.is_favorite) {
-      await workflowAPI.removeFavoriteTask(task.id);
+      await collectAPI.deleteCollect(task.id, 'task');
       ElMessage.success('已取消收藏');
     } else {
-      await workflowAPI.addFavoriteTask(task.id);
+      await collectAPI.createCollect({
+        content_id: task.id,
+        content_type: 'task'
+      });
       ElMessage.success('已添加到收藏');
     }
     
@@ -370,10 +368,25 @@ const toggleFavorite = async (task) => {
 
 const shareTask = async (task) => {
   try {
-    const response = await workflowAPI.shareTask(task.id, 'wechat');
-    // 这里可以打开分享弹窗或复制链接
-    ElMessage.success('分享链接已生成');
-    console.log('分享链接:', response.share_url);
+    // 生成任务分享链接
+    const shareUrl = `${window.location.origin}/task/${task.id}`;
+    
+    // 复制链接到剪贴板
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(shareUrl);
+      ElMessage.success('链接已复制到剪贴板');
+    } else {
+      // 降级处理：创建临时输入框
+      const tempInput = document.createElement('input');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      ElMessage.success('链接已复制到剪贴板');
+    }
+    
+    console.log('分享链接:', shareUrl);
   } catch (error) {
     console.error('生成分享链接失败:', error);
     ElMessage.error('生成分享链接失败');

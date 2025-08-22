@@ -21,7 +21,7 @@ const baseRoute = {
       component: () => import('../views/common/Home.vue'),
       meta: {
         title: '首页',
-        requiresAuth: false 
+        requiresAuth: false
       }
     },
     {
@@ -30,18 +30,28 @@ const baseRoute = {
       component: () => import('../views/common/Home.vue'),
       meta: {
         title: '首页',
-        requiresAuth: false 
+        requiresAuth: false
       }
     },
-    {      path: '/news',      name: 'NewsList',      component: () => import('../views/news/common/NewsList.vue'),      meta: {        title: '新闻资讯',        requiresAuth: false       }    },
-    {      path: '/news/:id',      name: 'NewsDetail',      component: () => import('../views/news/common/NewsDetail.vue'),      meta: {        title: '新闻详情',        requiresAuth: false       }    },
+    {
+      path: '/news',
+      name: 'NewsList',
+      component: () => import('../views/news/common/NewsList.vue'),
+      meta: { title: '新闻资讯', requiresAuth: false }
+    },
+    {
+      path: '/news/:id',
+      name: 'NewsDetail',
+      component: () => import('../views/news/common/NewsDetail.vue'),
+      meta: { title: '新闻详情', requiresAuth: false }
+    },
     {
       path: '/about',
       name: 'About',
       component: () => import('../views/common/About.vue'),
       meta: {
         title: '关于我们',
-        requiresAuth: false 
+        requiresAuth: false
       }
     },
     {
@@ -50,7 +60,7 @@ const baseRoute = {
       component: () => import('../views/common/Contact.vue'),
       meta: {
         title: '联系我们',
-        requiresAuth: false 
+        requiresAuth: false
       }
     },
     {
@@ -84,6 +94,34 @@ const baseRoute = {
       component: () => import('../views/task/common/TaskDetail.vue'),
       meta: { title: '任务详情', requiresAuth: false }
     },
+    // 申请列表
+  {
+    path: 'applications',
+    name: 'ApplicationManagement',
+    component: () => import('../views/task/common/Applications.vue'),
+    meta: {
+      title: '申请管理',
+      requiresAuth: false
+    }
+  },// 申请详情
+  {
+    path: 'application/:id',
+    name: 'ApplicationDetail',
+    component: () => import('../views/task/common/ApplicationDetail.vue'),
+    meta: {
+      title: '申请详情',
+      requiresAuth: false
+    }
+  },// 申请详情
+  {
+    path: 'applicationv2/:id',
+    name: 'ApplicationDetailV2',
+    component: () => import('../views/task/common/ApplicationDetailV2.vue'),
+    meta: {
+      title: '申请详情',
+      requiresAuth: false
+    }
+  },
     // 任务全流程页面
     {
       path: '/workflow',
@@ -125,7 +163,7 @@ const authRoutes = [
     meta: {
       title: '登录',
       guest: true,
-      requiresAuth: false 
+      requiresAuth: false
     }
   },
   {
@@ -135,7 +173,7 @@ const authRoutes = [
     meta: {
       title: '注册',
       guest: true,
-      requiresAuth: false 
+      requiresAuth: false
     }
   }
 ]
@@ -147,9 +185,9 @@ const studentRoute = {
   component: () => import('../layout/StudentLayout.vue'),
   redirect: '/student/dashboard',
   meta: {
-      requiresAuth: true,
-      roles: ['student'] 
-    },
+    requiresAuth: true,
+    roles: ['student']
+  },
   children: studentRoutes
 }
 
@@ -160,9 +198,9 @@ const teacherRoute = {
   component: () => import('../layout/TeacherLayout.vue'),
   redirect: '/teacher/dashboard',
   meta: {
-      requiresAuth: true,
-      roles: ['teacher'] 
-    },
+    requiresAuth: true,
+    roles: ['teacher']
+  },
   children: teacherRoutes
 }
 
@@ -173,9 +211,9 @@ const adminRoute = {
   component: () => import('../layout/AdminLayout.vue'),
   redirect: '/admin/dashboard',
   meta: {
-      requiresAuth: true,
-      roles: ['admin'] 
-    },
+    requiresAuth: true,
+    roles: ['admin']
+  },
   children: adminRoutes
 }
 
@@ -184,8 +222,8 @@ const notFoundRoute = {
   path: '/:pathMatch(.*)*',
   name: 'NotFound',
   component: () => import('../views/common/NotFound.vue'),
-  meta: { 
-    title: '页面未找到' 
+  meta: {
+    title: '页面未找到'
   }
 }
 
@@ -217,17 +255,17 @@ router.beforeEach((to, _from, next) => {
   // 设置页面标题
   const title = to.meta.title
   const iframeParam = to.query.iframe
-  
+
   // 如果是iframe模式，简化标题
   if (iframeParam === 'Simple') {
     document.title = title ? `${title}` : '家教平台'
   } else {
     document.title = title ? `${title} - 家教平台` : '家教平台'
   }
-  
+
   // 检查是否需要认证
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
-  
+
   // 检查是否需要特定角色
   const requiredRoles = to.meta.roles
 
@@ -235,7 +273,7 @@ router.beforeEach((to, _from, next) => {
   const authData = localStorage.getItem('auth')
   let isAuthenticated = false
   let userRole = ''
-  
+
   if (authData) {
     try {
       const parsedAuth = JSON.parse(authData)
@@ -247,11 +285,11 @@ router.beforeEach((to, _from, next) => {
       localStorage.removeItem('auth')
     }
   }
-  
+
   if (requiresAuth && !isAuthenticated) {
     // 需要认证但未登录，重定向到登录页
     // 在iframe模式下，保持iframe参数
-    const redirectQuery = { redirect: to.fullPath }
+    const redirectQuery: any = { redirect: to.fullPath }
     if (iframeParam) {
       redirectQuery.iframe = iframeParam
     }

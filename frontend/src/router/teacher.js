@@ -102,8 +102,7 @@ const teacherRoutes = [
     component: () => import('../views/task/common/Applications.vue'),
     meta: {
       title: '申请管理',
-      requiresAuth: true,
-      roles: ['teacher']
+      requiresAuth: false
     }
   },
 

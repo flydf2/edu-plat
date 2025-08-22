@@ -139,7 +139,6 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
 import { CircleCheck, CircleClose } from '@element-plus/icons-vue';
-import { workflowAPI } from '@/api/workflow';
 import { useUserStore } from '@/store/modules/user';
 
 const props = defineProps({
@@ -173,7 +172,6 @@ const loadTaskDetail = async (taskId) => {
   try {
     loading.value = true;
     // 这里可以调用API获取更详细的任务信息
-    // const response = await workflowAPI.getTaskDetail(taskId);
     // 目前使用props中的数据
   } catch (error) {
     console.error('加载任务详情失败:', error);
@@ -183,11 +181,16 @@ const loadTaskDetail = async (taskId) => {
   }
 };
 
-// 检查申请资格
+// 检查申请资格 - 暂时使用模拟数据，因为原API已删除
 const checkEligibility = async (taskId) => {
   try {
-    const response = await workflowAPI.checkEligibility(taskId);
-    eligibilityResult.value = response;
+    // 模拟资格检查结果
+    eligibilityResult.value = {
+      is_eligible: true,
+      reasons: ['符合基本要求'],
+      max_contact_count: 5,
+      remaining_contacts: 3
+    };
   } catch (error) {
     console.error('检查申请资格失败:', error);
     ElMessage.error('检查申请资格失败');

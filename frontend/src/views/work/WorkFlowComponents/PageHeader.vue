@@ -31,8 +31,8 @@
             <div class="stat-label">活跃任务</div>
           </div>
           <div class="stat-item">
-            <div class="stat-number">{{ taskStats.new_tasks_today }}</div>
-            <div class="stat-label">今日新增</div>
+            <div class="stat-number">{{ taskStats.completed_tasks }}</div>
+            <div class="stat-label">已完成</div>
           </div>
         </div>
       </div>
@@ -42,7 +42,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
-import { workflowAPI } from '@/api/workflow';
+import { taskAPI } from '@/api/task';
 
 interface BreadcrumbItem {
   title: string;
@@ -72,7 +72,9 @@ const props = withDefaults(defineProps<Props>(), {
 const taskStats = ref<{
   total_tasks: number;
   active_tasks: number;
-  new_tasks_today: number;
+  completed_tasks: number;
+  applications_received: number;
+  success_rate: number;
 } | null>(null);
 const loading = ref(false);
 
@@ -82,7 +84,7 @@ const fetchTaskStats = async () => {
   
   try {
     loading.value = true;
-    const response = await workflowAPI.getTaskStats();
+    const response = await taskAPI.getTaskStats();
     taskStats.value = response.data;
   } catch (error) {
     console.error('获取任务统计失败:', error);
@@ -90,7 +92,9 @@ const fetchTaskStats = async () => {
     taskStats.value = {
       total_tasks: 0,
       active_tasks: 0,
-      new_tasks_today: 0
+      completed_tasks: 0,
+      applications_received: 0,
+      success_rate: 0
     };
   } finally {
     loading.value = false;

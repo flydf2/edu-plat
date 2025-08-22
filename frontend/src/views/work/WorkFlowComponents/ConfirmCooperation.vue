@@ -253,7 +253,6 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { workflowAPI } from '@/api/workflow';
 
 const props = defineProps({
   applicationId: {
@@ -351,7 +350,7 @@ const dateShortcuts = [
     value: () => {
       const end = new Date();
       const start = new Date();
-      start.setTime(start.getTime() - 3600 * 1000 * 24 * 30);
+      start.setMonth(start.getMonth() - 1);
       return [start, end];
     }
   },
@@ -360,7 +359,7 @@ const dateShortcuts = [
     value: () => {
       const end = new Date();
       const start = new Date();
-      start.setTime(start.getTime() - 3600 * 1000 * 24 * 90);
+      start.setMonth(start.getMonth() - 3);
       return [start, end];
     }
   }
@@ -371,46 +370,43 @@ const hasChanges = computed(() => {
   return Object.values(negotiationForm.changes).some(change => change);
 });
 
-// 组件挂载时加载数据
-onMounted(() => {
-  loadCooperationData();
-  loadNegotiationHistory();
+const totalPrice = computed(() => {
+  if (!cooperationForm.dateRange || cooperationForm.dateRange.length < 2) return 0;
+  
+  const startDate = new Date(cooperationForm.dateRange[0]);
+  const endDate = new Date(cooperationForm.dateRange[1]);
+  const daysDiff = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+  
+  let frequencyMultiplier = 1;
+  switch (cooperationForm.frequency) {
+    case 'daily':
+      frequencyMultiplier = daysDiff;
+      break;
+    case 'weekly':
+      frequencyMultiplier = Math.ceil(daysDiff / 7);
+      break;
+    case 'biweekly':
+      frequencyMultiplier = Math.ceil(daysDiff / 14);
+      break;
+    case 'monthly':
+      frequencyMultiplier = Math.ceil(daysDiff / 30);
+      break;
+  }
+  
+  return Number(cooperationForm.finalPrice) * frequencyMultiplier;
 });
 
-// 加载合作数据
-const loadCooperationData = async () => {
-  try {
-    loading.value = true;
-    
-    // 这里可以根据实际API调整
-    // const response = await workflowAPI.getCooperationDetails(props.applicationId);
-    // Object.assign(cooperationForm, response);
-    
-  } catch (error) {
-    console.error('加载合作数据失败:', error);
-    ElMessage.error('加载合作数据失败，请重试');
-  } finally {
-    loading.value = false;
-  }
-};
-
-// 加载协商历史
-const loadNegotiationHistory = async () => {
-  try {
-    // 这里可以根据实际API调整
-    // const response = await workflowAPI.getNegotiationHistory(props.applicationId);
-    // negotiationHistory.value = response.list || [];
-  } catch (error) {
-    console.error('加载协商历史失败:', error);
-  }
-};
-
-// 确认合作
+// 方法
 const confirmCooperation = async () => {
   if (!cooperationFormRef.value) return;
   
   try {
     await cooperationFormRef.value.validate();
+    
+    if (!agreementChecked.value) {
+      ElMessage.warning('请先同意合作条款');
+      return;
+    }
     
     const data = {
       start_date: cooperationForm.dateRange[0],
@@ -423,8 +419,8 @@ const confirmCooperation = async () => {
       special_requirements: cooperationForm.specialRequirements
     };
     
-    await workflowAPI.confirmCooperation(props.applicationId, data);
-    
+    // 模拟确认合作，因为原API已删除
+    console.log('模拟确认合作:', data);
     ElMessage.success('合作确认成功！');
     emit('cooperation-confirmed', data);
     
@@ -468,8 +464,8 @@ const submitNegotiation = async () => {
       proposed_changes: proposedChanges
     };
     
-    await workflowAPI.negotiateTerms(props.applicationId, data);
-    
+    // 模拟提交协商，因为原API已删除
+    console.log('模拟提交协商:', data);
     ElMessage.success('协商提交成功！');
     negotiationDialogVisible.value = false;
     

@@ -225,26 +225,6 @@
           />
         </el-form-item>
         
-        <el-form-item label="相关经验" prop="experience">
-          <el-input
-            v-model="applicationForm.experience"
-            type="textarea"
-            :rows="3"
-            placeholder="请描述您的相关教学经验..."
-            :disabled="submitting"
-          />
-        </el-form-item>
-        
-        <el-form-item label="教学方案" prop="plan">
-          <el-input
-            v-model="applicationForm.plan"
-            type="textarea"
-            :rows="3"
-            placeholder="请简要描述您的教学计划和方案..."
-            :disabled="submitting"
-          />
-        </el-form-item>
-        
         <el-form-item label="期望价格" prop="price_offer">
           <el-input 
             v-model="applicationForm.price_offer" 
@@ -255,33 +235,6 @@
           >
             <template #append>元/{{ selectedTask.price?.unit === 'per_hour' ? '小时' : '次' }}</template>
           </el-input>
-        </el-form-item>
-        
-        <el-form-item label="联系方式" prop="contact">
-          <el-input 
-            v-model="applicationForm.contact" 
-            placeholder="请输入您的联系电话或微信"
-            :disabled="submitting"
-          />
-        </el-form-item>
-        
-        <el-form-item label="附件上传">
-          <el-upload
-            action="#"
-            :auto-upload="false"
-            :on-change="handleFileChange"
-            :file-list="fileList"
-            :before-upload="beforeFileUpload"
-            :disabled="submitting"
-            :on-remove="handleFileRemove"
-          >
-            <el-button type="primary" :disabled="submitting">选择文件</el-button>
-            <template #tip>
-              <div class="el-upload__tip">
-                可上传简历、证书等相关文件，支持jpg/png/pdf格式，单个文件不超过10MB
-              </div>
-            </template>
-          </el-upload>
         </el-form-item>
         
         <el-form-item>
@@ -314,8 +267,6 @@
           <p><strong>申请状态：</strong><el-tag :type="getStatusType(selectedApplication.status)">{{ formatApplicationStatus(selectedApplication.status) }}</el-tag></p>
           <p><strong>申请留言：</strong>{{ selectedApplication.message }}</p>
           <p v-if="selectedApplication.price_offer"><strong>价格报价：</strong>¥{{ selectedApplication.price_offer }}</p>
-          <p v-if="selectedApplication.experience"><strong>相关经验：</strong>{{ selectedApplication.experience }}</p>
-          <p v-if="selectedApplication.plan"><strong>教学方案：</strong>{{ selectedApplication.plan }}</p>
         </div>
       </div>
       <template #footer>
@@ -339,10 +290,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, watch } from 'vue';
+import { ref, reactive, onMounted, watch, computed } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Refresh, Plus } from '@element-plus/icons-vue';
-import { workflowAPI } from '@/api/workflow';
+import { applicationAPI } from '@/api/application';
+import { taskAPI } from '@/api/task';
 import { useUserStore } from '@/store/modules/user';
 
 const props = defineProps({
@@ -366,33 +318,201 @@ const emit = defineEmits([
 
 const userStore = useUserStore();
 const applicationFormRef = ref();
-const loading = ref(false);
-const recommendationLoading = ref(false);
 
 // 响应式数据
 const myApplications = ref([]);
 const recommendedTasks = ref([]);
+const loading = ref(false);
+const recommendationLoading = ref(false);
+
+// 申请记录相关状态
+const applicationDetailVisible = ref(false);
+const selectedApplication = ref(null);
+const confirmDialogVisible = ref(false);
+const confirmMessage = ref('');
+const confirmAction = ref(() => {});
+
+// 搜索筛选表单
+const applicationSearchForm = ref({
+  keyword: '',
+  status: ''
+});
+
+// 分页配置
+const pagination = ref({
+  currentPage: 1,
+  pageSize: 10,
+  total: 0
+});
+
+// 统计数据
+const applicationStats = ref({
+  totalCount: 0,
+  pendingCount: 0,
+  acceptedCount: 0,
+  rejectedCount: 0
+});
+
+// 计算属性 - 过滤后的申请数据
+const filteredApplicationsData = computed(() => {
+  let filteredData = myApplications.value;
+  
+  // 状态筛选
+  if (applicationSearchForm.value.status) {
+    filteredData = filteredData.filter(app => app.status === applicationSearchForm.value.status);
+  }
+  
+  // 关键词搜索
+  if (applicationSearchForm.value.keyword) {
+    const keyword = applicationSearchForm.value.keyword.toLowerCase();
+    filteredData = filteredData.filter(app => 
+      app.task?.title?.toLowerCase().includes(keyword) ||
+      app.task?.subject?.toLowerCase().includes(keyword) ||
+      app.message?.toLowerCase().includes(keyword)
+    );
+  }
+  
+  // 更新分页总数
+  pagination.value.total = filteredData.length;
+  
+  // 分页处理
+  const start = (pagination.value.currentPage - 1) * pagination.value.pageSize;
+  const end = start + pagination.value.pageSize;
+  
+  return filteredData.slice(start, end);
+});
+
+// 格式化函数
+const formatSubject = (subject) => {
+  const subjectMap = {
+    'chinese': '语文',
+    'math': '数学',
+    'english': '英语',
+    'physics': '物理',
+    'chemistry': '化学',
+    'biology': '生物',
+    'history': '历史',
+    'geography': '地理',
+    'politics': '政治'
+  };
+  return subjectMap[subject] || subject;
+};
+
+const formatGrade = (grade) => {
+  const gradeMap = {
+    'primary_school': '小学',
+    'middle_school': '初中',
+    'high_school': '高中'
+  };
+  return gradeMap[grade] || grade;
+};
+
+const formatApplicationStatus = (status) => {
+  const statusMap = {
+    'pending': '待审核',
+    'accepted': '已通过',
+    'rejected': '已拒绝',
+    'cancelled': '已取消'
+  };
+  return statusMap[status] || status;
+};
+
+const getStatusType = (status) => {
+  const typeMap = {
+    'pending': 'warning',
+    'accepted': 'success',
+    'rejected': 'danger',
+    'cancelled': 'info'
+  };
+  return typeMap[status] || 'default';
+};
+
+// 更新统计数据
+const updateApplicationStats = () => {
+  const total = myApplications.value.length;
+  const pending = myApplications.value.filter(app => app.status === 'pending').length;
+  const accepted = myApplications.value.filter(app => app.status === 'accepted').length;
+  const rejected = myApplications.value.filter(app => app.status === 'rejected').length;
+  
+  applicationStats.value = {
+    totalCount: total,
+    pendingCount: pending,
+    acceptedCount: accepted,
+    rejectedCount: rejected
+  };
+};
+
+// 搜索申请记录
+const searchApplications = () => {
+  pagination.value.currentPage = 1;
+  // 数据已经在computed中过滤，这里只需要重置分页
+};
+
+// 重置筛选条件
+const resetFilters = () => {
+  applicationSearchForm.value = {
+    keyword: '',
+    status: ''
+  };
+  pagination.value.currentPage = 1;
+};
+
+// 分页处理
+const handleSizeChange = (size) => {
+  pagination.value.pageSize = size;
+  pagination.value.currentPage = 1;
+};
+
+const handleCurrentChange = (current) => {
+  pagination.value.currentPage = current;
+};
+
+// 查看任务详情
+const viewTaskDetail = (taskId) => {
+  ElMessage.info(`查看任务详情：${taskId}`);
+  // 这里可以跳转到任务详情页面或打开任务详情弹窗
+};
+
+// 取消申请
+const cancelApplication = (applicationId) => {
+  confirmMessage.value = '确定要取消该申请吗？';
+  confirmAction.value = async () => {
+    try {
+      await applicationAPI.cancelApplication(applicationId, { reason: '申请人主动取消' });
+      ElMessage.success('申请已取消');
+      confirmDialogVisible.value = false;
+      await loadMyApplications();
+    } catch (error) {
+      console.error('取消申请失败:', error);
+      ElMessage.error('取消申请失败');
+    }
+  };
+  confirmDialogVisible.value = true;
+};
+
+// 处理确认操作
+const handleConfirm = () => {
+  confirmAction.value();
+};
+
+// 关闭申请详情弹窗
+const handleApplicationDetailClose = () => {
+  applicationDetailVisible.value = false;
+  selectedApplication.value = null;
+};
 
 const applicationForm = reactive({
   message: '',
-  experience: '',
-  plan: '',
-  price_offer: '',
-  contact: ''
+  price_offer: ''
 });
 
 const applicationRules = {
   message: [{ required: true, message: '请填写申请理由', trigger: 'blur' }],
-  experience: [{ required: true, message: '请填写相关经验', trigger: 'blur' }],
-  plan: [{ required: true, message: '请填写教学方案', trigger: 'blur' }],
   price_offer: [
     { required: true, message: '请填写期望价格', trigger: 'blur' },
     { type: 'number', min: 0, message: '价格必须大于0', trigger: 'blur' }
-  ],
-  contact: [{ required: true, message: '请填写联系方式', trigger: 'blur' }]
+  ]
 };
-
-const fileList = ref([]);
 
 // 组件挂载时加载数据
 onMounted(async () => {
@@ -416,17 +536,22 @@ watch(() => props.selectedTask.id, (newTaskId) => {
 // API调用方法
 const loadMyApplications = async () => {
   try {
-    const response = await workflowAPI.getMyApplications({
-      page: 1,
-      pageSize: 10
+    loading.value = true;
+    const response = await applicationAPI.getMyApplications({
+      page: pagination.value.currentPage,
+      pageSize: pagination.value.pageSize
     });
-    myApplications.value = response.list;
+    myApplications.value = response.data.list;
+    updateApplicationStats(); // 更新统计数据
   } catch (error) {
     console.error('加载申请记录失败:', error);
     ElMessage.error('加载申请记录失败');
+  } finally {
+    loading.value = false;
   }
 };
 
+// 加载推荐任务
 const loadRecommendedTasks = async () => {
   try {
     recommendationLoading.value = true;
@@ -436,12 +561,8 @@ const loadRecommendedTasks = async () => {
       return;
     }
 
-    const response = await workflowAPI.getRecommendedTasks({
-      teacher_id: teacherId,
-      page: 1,
-      pageSize: 5
-    });
-    recommendedTasks.value = response.list;
+    const response = await taskAPI.getRecommendedTasks();
+    recommendedTasks.value = response.data.list;
   } catch (error) {
     console.error('加载推荐任务失败:', error);
     ElMessage.error('加载推荐任务失败');
@@ -465,11 +586,6 @@ const selectTask = (task) => {
   emit('select-task', task);
 };
 
-const viewTaskDetail = (task) => {
-  // 这里可以打开任务详情对话框或跳转到详情页面
-  ElMessage.info(`查看任务详情：${task.title}`);
-};
-
 const clearSelection = () => {
   emit('select-task', {});
 };
@@ -490,52 +606,7 @@ const viewApplicationDetail = (applicationId) => {
   }
 };
 
-const cancelApplication = async (applicationId) => {
-  try {
-    await ElMessageBox.confirm('确定要取消这个申请吗？', '确认取消', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    });
-    
-    await workflowAPI.cancelApplication(applicationId, '用户主动取消');
-    ElMessage.success('申请已取消');
-    await loadMyApplications();
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('取消申请失败:', error);
-      ElMessage.error('取消申请失败');
-    }
-  }
-};
-
 // 表单相关方法
-const handleFileChange = (file) => {
-  fileList.value.push(file);
-};
-
-const handleFileRemove = (file) => {
-  const index = fileList.value.indexOf(file);
-  if (index > -1) {
-    fileList.value.splice(index, 1);
-  }
-};
-
-const beforeFileUpload = (file) => {
-  const isValidType = ['image/jpeg', 'image/png', 'application/pdf'].includes(file.type);
-  const isLt10M = file.size / 1024 / 1024 < 10;
-  
-  if (!isValidType) {
-    ElMessage.error('只能上传JPG/PNG/PDF格式的文件!');
-    return false;
-  }
-  if (!isLt10M) {
-    ElMessage.error('文件大小不能超过10MB!');
-    return false;
-  }
-  return true;
-};
-
 const submitApplication = async () => {
   if (!applicationFormRef.value) return;
   
@@ -547,14 +618,10 @@ const submitApplication = async () => {
     const data = {
       task_id: props.selectedTask.id,
       message: applicationForm.message,
-      experience: applicationForm.experience,
-      plan: applicationForm.plan,
-      price_offer: Number(applicationForm.price_offer),
-      contact: applicationForm.contact,
-      files: fileList.value.map(file => file.raw || file)
+      price_offer: Number(applicationForm.price_offer)
     };
     
-    const response = await workflowAPI.submitApplication(data);
+    const response = await applicationAPI.createApplication(data);
     
     ElMessage.success('申请提交成功！');
     
@@ -565,7 +632,7 @@ const submitApplication = async () => {
     await loadMyApplications();
     
     // 通知父组件
-    emit('application-submitted', response);
+    emit('application-submitted', response.data);
     
   } catch (error) {
     console.error('提交申请失败:', error);
@@ -586,11 +653,7 @@ const saveDraft = async () => {
     const draft = {
       task_id: props.selectedTask.id,
       message: applicationForm.message,
-      experience: applicationForm.experience,
-      plan: applicationForm.plan,
-      price_offer: Number(applicationForm.price_offer) || 0,
-      contact: applicationForm.contact,
-      files: fileList.value
+      price_offer: Number(applicationForm.price_offer) || 0
     };
     
     // 这里应该调用保存草稿的API
@@ -615,23 +678,12 @@ const loadDraft = async () => {
     // 暂时使用模拟数据
     const draft = {
       message: '',
-      experience: '',
-      plan: '',
-      price_offer: '',
-      contact: '',
-      files: []
+      price_offer: ''
     };
     
     if (draft) {
       applicationForm.message = draft.message || '';
-      applicationForm.experience = draft.experience || '';
-      applicationForm.plan = draft.plan || '';
       applicationForm.price_offer = draft.price_offer || '';
-      applicationForm.contact = draft.contact || '';
-      
-      if (draft.files) {
-        fileList.value = draft.files;
-      }
     }
     
   } catch (error) {
@@ -643,11 +695,7 @@ const loadDraft = async () => {
 
 const resetForm = () => {
   applicationForm.message = '';
-  applicationForm.experience = '';
-  applicationForm.plan = '';
   applicationForm.price_offer = '';
-  applicationForm.contact = '';
-  fileList.value = [];
   
   if (applicationFormRef.value) {
     applicationFormRef.value.resetFields();
@@ -655,45 +703,10 @@ const resetForm = () => {
 };
 
 // 工具方法
-const getStatusType = (status) => {
-  const statusMap = {
-    'pending': 'warning',
-    'accepted': 'success',
-    'rejected': 'danger',
-    'cancelled': 'info'
-  };
-  return statusMap[status] || 'info';
-};
-
-const getStatusText = (status) => {
-  const statusMap = {
-    'pending': '等待回复',
-    'accepted': '已接受',
-    'rejected': '已拒绝',
-    'cancelled': '已取消'
-  };
-  return statusMap[status] || '未知状态';
-};
-
 const formatDate = (date) => {
   if (!date) return '';
   const d = new Date(date);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
-// 状态管理
-const applicationDetailVisible = ref(false);
-const selectedApplication = ref(null);
-const handleApplicationDetailClose = () => {
-  applicationDetailVisible.value = false;
-  selectedApplication.value = null;
-};
-
-const confirmDialogVisible = ref(false);
-const confirmMessage = ref('');
-const handleConfirm = () => {
-  confirmDialogVisible.value = false;
-  // 执行确认操作
 };
 
 </script>
@@ -738,47 +751,120 @@ const handleConfirm = () => {
   margin-bottom: 30px;
 }
 
-.application-list {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.application-item {
-  background-color: white;
-  border-radius: 8px;
-  padding: 20px;
-  border: 1px solid #e9ecef;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-}
-
-.application-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.application-header h5 {
-  font-size: 16px;
-  font-weight: bold;
-  color: #333;
-  margin: 0;
-}
-
-.application-info {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 15px;
-  font-size: 14px;
-  color: #666;
-}
-
-.application-actions {
+.header-actions {
   display: flex;
   gap: 10px;
 }
 
+.filter-section {
+  margin-bottom: 20px;
+}
+
+.search-form {
+  margin-bottom: 0;
+}
+
+.stats-section {
+  margin-bottom: 20px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.stat-card {
+  text-align: center;
+}
+
+.stat-content {
+  padding: 20px;
+}
+
+.stat-number {
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 10px;
+  color: #409eff;
+}
+
+.stat-label {
+  color: #666;
+  font-size: 14px;
+}
+
+.applications-list-section {
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+
+.applications-list-section .el-table {
+  width: 100%;
+  min-width: 800px;
+}
+
+.pagination {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.action-buttons .el-button {
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.task-title {
+  color: #1890ff;
+  cursor: pointer;
+}
+
+.task-title:hover {
+  text-decoration: underline;
+}
+
+/* 申请详情弹窗 */
+.application-detail {
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.detail-section {
+  margin-bottom: 20px;
+}
+
+.detail-section h3 {
+  margin-bottom: 10px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 5px;
+  color: #333;
+  font-size: 16px;
+}
+
+.detail-section p {
+  margin-bottom: 8px;
+  line-height: 1.6;
+}
+
+.detail-section strong {
+  color: #333;
+  font-weight: 600;
+}
+
+/* 确认弹窗 */
+.dialog-footer {
+  text-align: right;
+}
+
+/* 空状态处理 */
 .empty-applications {
   padding: 40px 20px;
   text-align: center;

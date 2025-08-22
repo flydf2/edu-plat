@@ -172,15 +172,16 @@
           @click="viewApplicationDetail"
         >
           <el-icon><Clock /></el-icon>
-          等待审核
+          等待审核 - 点击跳转申请详情
         </el-button>
+
         <el-button 
           class="cursor-pointer"
           v-else
           @click="viewApplicationDetail"
         >
           <el-icon><Check /></el-icon>
-          {{ applicationStatus === 'approved' ? '已通过' : '已申请' }}
+          {{ applicationStatus === 'approved' ? '已通过' : '已申请' }} - 点击跳转申请详情
         </el-button>
       </el-card>
     </div>

@@ -20,7 +20,7 @@ func AuthMiddleware(authService service.AuthService, log logger.Logger) gin.Hand
 			c.Abort()
 			return
 		}
-
+		//
 		// 移除Bearer前缀
 		if len(token) > 7 && token[:7] == "Bearer " {
 			token = token[7:]

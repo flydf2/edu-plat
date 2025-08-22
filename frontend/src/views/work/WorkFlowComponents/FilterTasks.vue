@@ -75,7 +75,6 @@
         <el-form-item>
           <el-button type="primary" @click="applyFilter" :loading="filterLoading">应用筛选</el-button>
           <el-button @click="resetFilter">重置</el-button>
-        </el-button>
         </el-form-item>
       </el-form>
     </div>
@@ -167,7 +166,7 @@
 import { ref, reactive, onMounted, computed } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Warning } from '@element-plus/icons-vue';
-import { workflowAPI } from '@/api/workflow';
+import { taskAPI } from '@/api/task';
 
 const props = defineProps({
   filteredTasks: {
@@ -226,15 +225,14 @@ const applyFilter = async () => {
     
     // 构建筛选参数
     const params = {
-      keyword: filterForm.keyword || undefined,
+      page: pagination.value.current,
+      pageSize: pagination.value.pageSize,
       task_type: filterForm.task_type || undefined,
       subject: filterForm.subject || undefined,
       grade: filterForm.grade || undefined,
       price_min: filterForm.price_min ? Number(filterForm.price_min) : undefined,
       price_max: filterForm.price_max ? Number(filterForm.price_max) : undefined,
-      sort_by: filterForm.sort_by,
-      page: pagination.value.current,
-      pageSize: pagination.value.pageSize
+      status: 'active' // 只获取活跃状态的任务
     };
     
     // 移除undefined的参数
@@ -244,15 +242,36 @@ const applyFilter = async () => {
       }
     });
     
-    const response = await workflowAPI.filterTasks(params);
+    const response = await taskAPI.getTaskList(params);
     
-    localFilteredTasks.value = response.list;
-    pagination.value.total = response.total;
+    // 如果有关键词搜索，进行本地过滤
+    let filteredList = response.data.list;
+    if (filterForm.keyword) {
+      const keyword = filterForm.keyword.toLowerCase();
+      filteredList = filteredList.filter(task => 
+        task.title.toLowerCase().includes(keyword) ||
+        task.description.toLowerCase().includes(keyword) ||
+        task.subject.toLowerCase().includes(keyword)
+      );
+    }
+    
+    // 根据排序方式排序
+    if (filterForm.sort_by === 'price_asc') {
+      filteredList.sort((a, b) => a.price.amount - b.price.amount);
+    } else if (filterForm.sort_by === 'price_desc') {
+      filteredList.sort((a, b) => b.price.amount - a.price.amount);
+    } else if (filterForm.sort_by === 'applications_desc') {
+      filteredList.sort((a, b) => b.applications_count - a.applications_count);
+    }
+    // created_at_desc 是默认排序，不需要额外处理
+    
+    localFilteredTasks.value = filteredList;
+    pagination.value.total = filteredList.length;
     
     // 重置分页到第一页
     pagination.value.current = 1;
     
-    ElMessage.success(`找到 ${response.total} 个符合条件的任务`);
+    ElMessage.success(`找到 ${filteredList.length} 个符合条件的任务`);
     
     // 如果父组件提供了filteredTasks，则发送事件
     if (props.filteredTasks.length === 0) {

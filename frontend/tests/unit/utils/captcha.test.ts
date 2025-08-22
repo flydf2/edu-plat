@@ -1,4 +1,4 @@
-import { authAPI } from '../../src/api/auth'
+import { authAPI, type CaptchaResult } from '../../../src/api/auth'
 import { describe, it, expect, vi } from 'vitest'
 import axios from 'axios'
 import type { Mock } from 'vitest'
@@ -13,24 +13,26 @@ const mockCaptchaResponse = {
 
 describe('Captcha API', () => {
   it('should fetch captcha successfully', async () => {
-    // 模拟axios.get返回值（由于authRequest响应拦截器直接返回response.data，这里直接返回数据）
-    (axios.get as Mock).mockResolvedValueOnce(mockCaptchaResponse)
+    // 模拟axios.get返回值，包含response.data
+    (axios.get as Mock).mockResolvedValueOnce({ data: mockCaptchaResponse })
 
     // 调用getCaptcha函数
-    const result = await authAPI.getCaptcha()
+    const result = (await authAPI.getCaptcha()) as unknown as CaptchaResult
 
     // 验证结果
     expect(result).toEqual(mockCaptchaResponse)
+    expect(result).toHaveProperty('captcha_id')
+    expect(result).toHaveProperty('image_base64')
     expect(result.captcha_id).toBe('KiSwesdcM4lpROeHVYN7')
     expect(result.image_base64).not.toBe('')
   })
 
   it('should handle captcha response without code field', async () => {
-    // 模拟axios.get返回值（没有code字段）
-    (axios.get as Mock).mockResolvedValueOnce(mockCaptchaResponse)
+    // 模拟axios.get返回值，包含response.data（没有code字段）
+    (axios.get as Mock).mockResolvedValueOnce({ data: mockCaptchaResponse })
 
     // 调用getCaptcha函数
-    const result = await authAPI.getCaptcha()
+    const result = (await authAPI.getCaptcha()) as unknown as CaptchaResult
 
     // 验证结果
     expect(result).toEqual(mockCaptchaResponse)

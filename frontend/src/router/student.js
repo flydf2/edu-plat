@@ -64,8 +64,7 @@ const studentRoutes = [
     component: () => import('../views/task/common/Applications.vue'),
     meta: {
       title: '我的申请',
-      requiresAuth: true,
-      roles: ['student']
+      requiresAuth: false
     }
   },
 

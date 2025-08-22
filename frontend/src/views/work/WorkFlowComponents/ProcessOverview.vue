@@ -50,7 +50,16 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
-import { workflowAPI, WorkflowStatus } from '@/api/workflow';
+
+// 定义工作流程状态枚举，因为原workflow.ts已删除
+enum WorkflowStatus {
+  BROWSE = 'browse',           // 浏览任务
+  APPLY = 'apply',             // 申请任务
+  WAITING = 'waiting',         // 等待回复
+  CONFIRM = 'confirm',         // 确认合作
+  WORKING = 'working',         // 开始工作
+  COMPLETED = 'completed'      // 完成任务
+}
 
 interface Props {
   activeStep: WorkflowStatus;
@@ -97,19 +106,20 @@ const activeStepIndex = computed(() => {
   return displaySteps.value.findIndex(s => s.id === props.activeStep);
 });
 
-// 方法
+// 方法 - 暂时使用模拟数据，因为原API已删除
 const fetchWorkStats = async () => {
   if (!props.showStats) return;
   
   try {
-    const startDate = new Date();
-    startDate.setMonth(startDate.getMonth() - 1); // 最近一个月
-    
-    const response = await workflowAPI.getWorkStats({
-      start_date: startDate.toISOString().split('T')[0],
-      end_date: new Date().toISOString().split('T')[0]
-    });
-    workStats.value = response.data;
+    // 模拟工作统计数据
+    workStats.value = {
+      total_tasks: 15,
+      completed_tasks: 8,
+      in_progress_tasks: 4,
+      total_hours: 120,
+      total_earnings: 3600,
+      success_rate: 85
+    };
   } catch (error) {
     console.error('获取工作统计失败:', error);
   }

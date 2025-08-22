@@ -512,7 +512,8 @@ export const taskServiceMockAPI = {
       throw new Error('任务不存在')
     }
     
-    // 添加默认值处理
+    // 添加默认值处理 - 确保location不会是undefined
+    const currentLocation = mockTasks[index].location;
     const processedData = {
       ...data,
       location: data.location ? {
@@ -520,18 +521,18 @@ export const taskServiceMockAPI = {
         latitude: data.location.latitude || 39.9042, // 默认北京坐标
         longitude: data.location.longitude || 116.4074, // 默认北京坐标
         radius: data.location.radius || 5 // 默认5公里服务半径
-      } : undefined,
+      } : currentLocation, // 使用当前任务的location而不是undefined
       schedule: data.schedule ? {
         start_date: data.schedule.start_date || new Date().toISOString().split('T')[0],
         end_date: data.schedule.end_date || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         duration: data.schedule.duration || 30, // 默认30分钟，满足后端最小值验证
         frequency: data.schedule.frequency || 'weekly', // 默认每周
         preferred_times: data.schedule.preferred_times || ['周六下午']
-      } : undefined,
+      } : mockTasks[index].schedule, // 使用当前任务的schedule而不是undefined
       price: data.price ? {
         amount: data.price.amount || 0,
         unit: data.price.unit || 'per_hour' // 默认按小时计费
-      } : undefined
+      } : mockTasks[index].price // 使用当前任务的price而不是undefined
     };
     
     const updatedTask = {

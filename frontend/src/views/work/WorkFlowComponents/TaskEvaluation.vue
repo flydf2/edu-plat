@@ -47,7 +47,6 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue';
-import { workflowAPI } from '@/api/workflow';
 import CompletionStatus from './components/CompletionStatus.vue';
 import WorkScheduleSummary from './components/WorkScheduleSummary.vue';
 import AchievementSummary from './components/AchievementSummary.vue';
@@ -112,28 +111,49 @@ const completionStatus = computed(() => {
   return props.completionStatus;
 });
 
-// 方法
+// 方法 - 暂时使用模拟数据，因为原API已删除
 const fetchTaskData = async () => {
   if (!props.taskId) return;
   
   try {
     loading.value = true;
     
-    // 获取工作安排
-    const startDate = new Date();
-    startDate.setMonth(startDate.getMonth() - 1); // 最近一个月
-    
-    const [scheduleResponse] = await Promise.all([
-      workflowAPI.getWorkSchedule({
-        start_date: startDate.toISOString().split('T')[0],
-        end_date: new Date().toISOString().split('T')[0]
-      }).catch(() => ({ data: { list: [], total: 0 } }))
-    ]);
-    
-    // 更新工作安排
-    workSchedules.value = scheduleResponse.data.list.filter(
-      schedule => schedule.task_id === props.taskId
-    );
+    // 模拟工作安排数据
+    workSchedules.value = [
+      {
+        id: 1,
+        task_id: props.taskId,
+        application_id: 1,
+        date: '2024-01-15',
+        start_time: '14:00',
+        end_time: '15:30',
+        duration: 90,
+        status: 'completed',
+        notes: '高中数学辅导'
+      },
+      {
+        id: 2,
+        task_id: props.taskId,
+        application_id: 1,
+        date: '2024-01-17',
+        start_time: '14:00',
+        end_time: '15:30',
+        duration: 90,
+        status: 'completed',
+        notes: '高中数学辅导'
+      },
+      {
+        id: 3,
+        task_id: props.taskId,
+        application_id: 1,
+        date: '2024-01-19',
+        start_time: '14:00',
+        end_time: '15:30',
+        duration: 90,
+        status: 'completed',
+        notes: '高中数学辅导'
+      }
+    ];
     
     // 计算总工时
     totalHours.value = workSchedules.value.reduce((total, schedule) => {
