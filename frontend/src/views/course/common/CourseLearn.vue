@@ -25,6 +25,77 @@
           </el-button>
         </div>
       </div>
+      
+      <!-- 学习统计信息 -->
+      <div class="learning-stats" :class="{ collapsed: statsCollapsed }">
+        <div class="stats-header" @click="toggleStats">
+          <h4>学习统计</h4>
+          <el-button type="text" size="small" class="toggle-btn">
+            <el-icon><Expand v-if="statsCollapsed" /><Fold v-else /></el-icon>
+          </el-button>
+        </div>
+        
+        <div class="stats-container" v-show="!statsCollapsed">
+          <div class="stat-item">
+            <div class="stat-icon">
+              <el-icon><Clock /></el-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ totalStudyTime }}</div>
+              <div class="stat-label">总学习时长</div>
+            </div>
+          </div>
+          
+          <div class="stat-item">
+            <div class="stat-icon">
+              <el-icon><Check /></el-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ completedLessonsCount }}</div>
+              <div class="stat-label">已完成课时</div>
+            </div>
+          </div>
+          
+          <div class="stat-item">
+            <div class="stat-icon">
+              <el-icon><Document /></el-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ totalLessonsCount }}</div>
+              <div class="stat-label">总课时数</div>
+            </div>
+          </div>
+          
+          <div class="stat-item">
+            <div class="stat-icon">
+              <el-icon><Star /></el-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ averageScore }}</div>
+              <div class="stat-label">平均得分</div>
+            </div>
+          </div>
+          
+          <div class="stat-item highlight">
+            <div class="stat-icon">
+              <el-icon><Trophy /></el-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ Math.round(learningProgress) }}%</div>
+              <div class="stat-label">学习进度</div>
+            </div>
+            <div class="progress-ring">
+              <el-progress 
+                type="circle" 
+                :percentage="learningProgress" 
+                :width="50"
+                :stroke-width="4"
+                :color="getProgressColor(learningProgress)"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="learn-content">
@@ -192,10 +263,17 @@
     <!-- 底部导航 -->
     <div class="learn-footer">
       <div class="footer-content">
-        <el-button @click="previousLesson" :disabled="!hasPreviousLesson">
-          <el-icon><ArrowLeft /></el-icon>
-          上一节
-        </el-button>
+        <div class="navigation-group">
+          <el-button @click="previousLesson" :disabled="!hasPreviousLesson" class="nav-btn prev-btn">
+            <el-icon><ArrowLeft /></el-icon>
+            上一节
+          </el-button>
+          
+          <el-button @click="nextLesson" :disabled="!hasNextLesson" class="nav-btn next-btn">
+            下一节
+            <el-icon><ArrowRight /></el-icon>
+          </el-button>
+        </div>
         
         <div class="lesson-navigation">
           <span class="current-lesson">
@@ -204,10 +282,17 @@
           <span class="lesson-title">{{ currentLesson?.title }}</span>
         </div>
         
-        <el-button @click="nextLesson" :disabled="!hasNextLesson" type="primary">
-          下一节
-          <el-icon><ArrowRight /></el-icon>
-        </el-button>
+        <div class="navigation-group">
+          <el-button @click="previousLesson" :disabled="!hasPreviousLesson" class="nav-btn prev-btn">
+            <el-icon><ArrowLeft /></el-icon>
+            上一节
+          </el-button>
+          
+          <el-button @click="nextLesson" :disabled="!hasNextLesson" class="nav-btn next-btn">
+            下一节
+            <el-icon><ArrowRight /></el-icon>
+          </el-button>
+        </div>
       </div>
     </div>
   </div>
@@ -231,7 +316,9 @@ import {
   QuestionFilled,
   Reading,
   Check,
-  Clock
+  Clock,
+  Star,
+  Trophy
 } from '@element-plus/icons-vue'
 import { courseAPI } from '@/api/course'
 import { enrollmentAPI } from '@/api/enrollment'
@@ -247,6 +334,7 @@ const showNotes = ref(false)
 const sidebarCollapsed = ref(false)
 const savingNotes = ref(false)
 const notesContent = ref('')
+const statsCollapsed = ref(false)
 
 // 课程数据
 const course = ref<any>(null)
@@ -254,6 +342,12 @@ const currentLesson = ref<any>(null)
 const currentChapterIndex = ref(0)
 const currentLessonIndex = ref(0)
 const learningProgress = ref(0)
+
+// 统计数据
+const totalStudyTime = ref('0小时')
+const completedLessonsCount = ref(0)
+const totalLessonsCount = ref(0)
+const averageScore = ref(0)
 
 // 视频播放相关
 const videoRef = ref<HTMLVideoElement | null>(null)
@@ -325,6 +419,27 @@ const toggleChapter = (chapterIndex: number) => {
 }
 
 const selectLesson = (lesson: any, chapterIndex: number, lessonIndex: number) => {
+  // 清除所有课时的选中状态
+  if (course.value?.chapters) {
+    course.value.chapters.forEach((chapter: any) => {
+      if (chapter.lessons) {
+        chapter.lessons.forEach((lesson: any) => {
+          lesson.active = false
+        })
+      }
+    })
+  }
+  
+  // 设置当前课时的选中状态
+  if (course.value?.chapters?.[chapterIndex]?.lessons?.[lessonIndex]) {
+    course.value.chapters[chapterIndex].lessons[lessonIndex].active = true
+  }
+  
+  // 确保当前章节是展开状态
+  if (course.value?.chapters?.[chapterIndex]) {
+    course.value.chapters[chapterIndex].expanded = true
+  }
+  
   currentLesson.value = lesson
   currentChapterIndex.value = chapterIndex
   currentLessonIndex.value = lessonIndex
@@ -339,6 +454,11 @@ const selectLesson = (lesson: any, chapterIndex: number, lessonIndex: number) =>
   
   // 更新学习进度
   updateLearningProgress()
+  
+  // 滚动到当前选中的课时
+  nextTick(() => {
+    scrollToCurrentLesson()
+  })
 }
 
 const previousLesson = () => {
@@ -358,7 +478,22 @@ const previousLesson = () => {
   
   const newLesson = chapters[currentChapterIndex.value]?.lessons?.[currentLessonIndex.value]
   if (newLesson) {
-    selectLesson(newLesson, currentChapterIndex.value, currentLessonIndex.value)
+    // 更新当前课程
+    currentLesson.value = newLesson
+    
+    // 同步更新课程目录的选中状态
+    updateCourseDirectorySelection()
+    
+    // 重置测验答案
+    if (newLesson.type === 'quiz') {
+      quizAnswers.value = new Array(newLesson.questions?.length || 0).fill(null)
+    }
+    
+    // 加载笔记
+    loadNotes()
+    
+    // 更新学习进度
+    updateLearningProgress()
   }
 }
 
@@ -379,7 +514,66 @@ const nextLesson = () => {
   
   const newLesson = chapters[currentChapterIndex.value]?.lessons?.[currentLessonIndex.value]
   if (newLesson) {
-    selectLesson(newLesson, currentChapterIndex.value, currentLessonIndex.value)
+    // 更新当前课程
+    currentLesson.value = newLesson
+    
+    // 同步更新课程目录的选中状态
+    updateCourseDirectorySelection()
+    
+    // 重置测验答案
+    if (newLesson.type === 'quiz') {
+      quizAnswers.value = new Array(newLesson.questions?.length || 0).fill(null)
+    }
+    
+    // 加载笔记
+    loadNotes()
+    
+    // 更新学习进度
+    updateLearningProgress()
+  }
+}
+
+// 同步更新课程目录的选中状态
+const updateCourseDirectorySelection = () => {
+  if (!course.value?.chapters) return
+  
+  // 清除所有课时的选中状态
+  course.value.chapters.forEach((chapter: any) => {
+    if (chapter.lessons) {
+      chapter.lessons.forEach((lesson: any) => {
+        lesson.active = false
+      })
+    }
+  })
+  
+  // 设置当前课时的选中状态
+  const currentChapter = course.value.chapters[currentChapterIndex.value]
+  if (currentChapter?.lessons) {
+    const currentLessonInChapter = currentChapter.lessons[currentLessonIndex.value]
+    if (currentLessonInChapter) {
+      currentLessonInChapter.active = true
+    }
+  }
+  
+  // 确保当前章节是展开状态
+  if (currentChapter) {
+    currentChapter.expanded = true
+  }
+  
+  // 滚动到当前选中的课时
+  nextTick(() => {
+    scrollToCurrentLesson()
+  })
+}
+
+// 滚动到当前选中的课时
+const scrollToCurrentLesson = () => {
+  const activeLessonElement = document.querySelector('.lesson-item.active')
+  if (activeLessonElement) {
+    activeLessonElement.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center'
+    })
   }
 }
 
@@ -438,19 +632,21 @@ const onVideoLoaded = () => {
 
 // 工具方法
 const formatDuration = (seconds: number) => {
+  if (!seconds || seconds <= 0) return '0:00'
   const minutes = Math.floor(seconds / 60)
   const remainingSeconds = seconds % 60
   return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`
 }
 
 const formatTime = (seconds: number) => {
+  if (!seconds || seconds <= 0) return '0:00'
   const minutes = Math.floor(seconds / 60)
   const remainingSeconds = Math.floor(seconds % 60)
   return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`
 }
 
 const getChapterProgress = (chapter: any) => {
-  if (!chapter.lessons) return 0
+  if (!chapter.lessons || chapter.lessons.length === 0) return 0
   const completedLessons = chapter.lessons.filter((lesson: any) => lesson.completed).length
   return Math.round((completedLessons / chapter.lessons.length) * 100)
 }
@@ -544,6 +740,10 @@ const updateLearningProgress = async () => {
   
   learningProgress.value = totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0
   
+  // 更新统计数据
+  completedLessonsCount.value = completedLessons
+  totalLessonsCount.value = totalLessons
+  
   try {
     // 更新服务器端的学习进度
     await enrollmentAPI.updateProgress(courseId.value, {
@@ -554,6 +754,14 @@ const updateLearningProgress = async () => {
   } catch (error) {
     console.error('更新学习进度失败:', error)
   }
+}
+
+// 获取进度颜色
+const getProgressColor = (progress: number) => {
+  if (progress >= 80) return '#67c23a'
+  if (progress >= 60) return '#e6a23c'
+  if (progress >= 40) return '#f56c6c'
+  return '#909399'
 }
 
 // 加载课程数据
@@ -568,10 +776,25 @@ const loadCourseData = async () => {
     // 获取课程章节和课时信息
     try {
       const chaptersResponse = await enrollmentAPI.getCourseChapters(courseId.value)
-      course.value.chapters = chaptersResponse.data.chapters.map(chapter => ({
-        ...chapter,
-        expanded: chapter.order === 1 // 默认展开第一章
-      }))
+      
+      // 根据实际接口返回的数据结构处理
+      const chaptersData = chaptersResponse.data || []
+      
+      // 确保chaptersData是数组类型，然后进行排序
+      if (Array.isArray(chaptersData)) {
+        // 按 sort_order 排序章节（如果存在该属性）
+        const sortedChapters = [...chaptersData].sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))
+        
+        course.value.chapters = sortedChapters.map((chapter: any) => ({
+          ...chapter,
+          expanded: (chapter.sort_order || 0) === 1, // 默认展开第一章
+          // 按 sort_order 排序课时（如果存在该属性）
+          lessons: Array.isArray(chapter.lessons) ? [...chapter.lessons].sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0)) : []
+        }))
+      } else {
+        course.value.chapters = []
+      }
+      
     } catch (error) {
       console.log('使用模拟章节数据')
       // 如果API不存在，使用模拟数据
@@ -580,7 +803,7 @@ const loadCourseData = async () => {
           id: 1,
           title: '第一章：基础入门',
           expanded: true,
-          order: 1,
+          sort_order: 1,
           lessons: [
             {
               id: 1,
@@ -589,7 +812,7 @@ const loadCourseData = async () => {
               duration: 600,
               video_url: 'https://sample-videos.com/zip/10/mp4/SampleVideo_1280x720_1mb.mp4',
               completed: false,
-              order: 1
+              sort_order: 1
             },
             {
               id: 2,
@@ -598,7 +821,7 @@ const loadCourseData = async () => {
               duration: 300,
               content: '<h3>基础概念</h3><p>这里是课程的基础概念内容...</p>',
               completed: false,
-              order: 2
+              sort_order: 2
             },
             {
               id: 3,
@@ -613,7 +836,7 @@ const loadCourseData = async () => {
                 }
               ],
               completed: false,
-              order: 3
+              sort_order: 3
             }
           ]
         },
@@ -621,7 +844,7 @@ const loadCourseData = async () => {
           id: 2,
           title: '第二章：进阶学习',
           expanded: false,
-          order: 2,
+          sort_order: 2,
           lessons: [
             {
               id: 4,
@@ -630,12 +853,15 @@ const loadCourseData = async () => {
               duration: 900,
               video_url: 'https://sample-videos.com/zip/10/mp4/SampleVideo_1280x720_2mb.mp4',
               completed: false,
-              order: 1
+              sort_order: 1
             }
           ]
         }
       ]
     }
+    
+    // 计算并设置统计数据
+    calculateLearningStats()
     
     // 获取学习进度
     try {
@@ -643,8 +869,8 @@ const loadCourseData = async () => {
       const { completed_lessons, progress, current_lesson_id } = progressResponse.data
       
       // 更新完成状态
-      course.value.chapters?.forEach(chapter => {
-        chapter.lessons?.forEach(lesson => {
+      course.value.chapters?.forEach((chapter: any) => {
+        chapter.lessons?.forEach((lesson: any) => {
           if (completed_lessons.includes(lesson.id)) {
             lesson.completed = true
           }
@@ -656,8 +882,8 @@ const loadCourseData = async () => {
       // 设置当前课程
       if (current_lesson_id) {
         let found = false
-        course.value.chapters?.forEach((chapter, chapterIndex) => {
-          chapter.lessons?.forEach((lesson, lessonIndex) => {
+        course.value.chapters?.forEach((chapter: any, chapterIndex: number) => {
+          chapter.lessons?.forEach((lesson: any, lessonIndex: number) => {
             if (lesson.id === current_lesson_id && !found) {
               selectLesson(lesson, chapterIndex, lessonIndex)
               found = true
@@ -680,6 +906,50 @@ const loadCourseData = async () => {
   } finally {
     loading.value = false
   }
+}
+
+// 计算学习统计数据
+const calculateLearningStats = () => {
+  if (!course.value?.chapters) return
+  
+  let totalLessons = 0
+  let completedLessons = 0
+  let totalDuration = 0
+  let totalScore = 0
+  let quizCount = 0
+  
+  course.value.chapters.forEach((chapter: any) => {
+    if (chapter.lessons) {
+      chapter.lessons.forEach((lesson: any) => {
+        totalLessons++
+        if (lesson.completed) {
+          completedLessons++
+        }
+        if (lesson.duration) {
+          totalDuration += lesson.duration
+        }
+        if (lesson.type === 'quiz' && lesson.score) {
+          totalScore += lesson.score
+          quizCount++
+        }
+      })
+    }
+  })
+  
+  // 更新统计数据
+  totalLessonsCount.value = totalLessons
+  completedLessonsCount.value = completedLessons
+  
+  // 计算总学习时长
+  const totalHours = Math.round(totalDuration / 3600 * 10) / 10
+  totalStudyTime.value = totalHours > 0 ? `${totalHours}小时` : '0小时'
+  
+  // 计算平均得分
+  averageScore.value = quizCount > 0 ? Math.round(totalScore / quizCount) : 0
+}
+
+const toggleStats = () => {
+  statsCollapsed.value = !statsCollapsed.value
 }
 
 // 键盘快捷键
@@ -796,6 +1066,8 @@ watch(() => playbackSpeed.value, (newSpeed) => {
   max-width: 1400px;
   margin: 0 auto;
   width: 100%;
+  min-height: calc(100vh - 200px); /* 防止内容区域高度变化导致屏幕跳动 */
+  padding-bottom: 80px; /* 为固定底部导航留出空间 */
 }
 
 .sidebar {
@@ -940,6 +1212,7 @@ watch(() => playbackSpeed.value, (newSpeed) => {
   flex: 1;
   display: flex;
   transition: all 0.3s ease;
+  min-height: calc(100vh - 200px); /* 防止内容区域高度变化导致屏幕跳动 */
   
   &.sidebar-collapsed {
     margin-left: 0;
@@ -948,12 +1221,14 @@ watch(() => playbackSpeed.value, (newSpeed) => {
   .content-area {
     flex: 1;
     padding: 20px;
+    min-height: calc(100vh - 200px); /* 防止内容区域高度变化导致屏幕跳动 */
     
     .video-container {
       background: white;
       border-radius: 8px;
       overflow: hidden;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      min-height: 400px; /* 设置最小高度防止切换时跳动 */
       
       .video-player {
         position: relative;
@@ -995,6 +1270,7 @@ watch(() => playbackSpeed.value, (newSpeed) => {
       border-radius: 8px;
       padding: 24px;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      min-height: 400px; /* 设置最小高度防止切换时跳动 */
       
       .document-content {
         line-height: 1.6;
@@ -1012,6 +1288,7 @@ watch(() => playbackSpeed.value, (newSpeed) => {
       border-radius: 8px;
       padding: 24px;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      min-height: 400px; /* 设置最小高度防止切换时跳动 */
       
       .quiz-content {
         h3 {
@@ -1047,6 +1324,7 @@ watch(() => playbackSpeed.value, (newSpeed) => {
       align-items: center;
       justify-content: center;
       height: 400px;
+      min-height: 400px; /* 设置最小高度防止切换时跳动 */
     }
   }
   
@@ -1056,6 +1334,7 @@ watch(() => playbackSpeed.value, (newSpeed) => {
     border-left: 1px solid #e4e7ed;
     display: flex;
     flex-direction: column;
+    min-height: calc(100vh - 200px); /* 防止内容区域高度变化导致屏幕跳动 */
     
     .notes-header {
       padding: 16px;
@@ -1094,6 +1373,12 @@ watch(() => playbackSpeed.value, (newSpeed) => {
   background: white;
   border-top: 1px solid #e4e7ed;
   padding: 16px 0;
+  position: fixed; /* 改为固定定位 */
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000; /* 提高层级确保在最上层 */
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
   
   .footer-content {
     max-width: 1400px;
@@ -1102,6 +1387,34 @@ watch(() => playbackSpeed.value, (newSpeed) => {
     display: flex;
     justify-content: space-between;
     align-items: center;
+  }
+  
+  .navigation-group {
+    display: flex;
+    gap: 12px;
+  }
+
+  .nav-btn {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: #f5f7fa;
+    color: #333;
+    border: 1px solid #e4e7ed;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background-color: #e4e7ed;
+      color: #409eff;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      color: #909399;
+    }
   }
   
   .lesson-navigation {
@@ -1121,10 +1434,175 @@ watch(() => playbackSpeed.value, (newSpeed) => {
   }
 }
 
+.learning-stats {
+  background: linear-gradient(135deg, #f5f7fa 0%, #e4e7ed 100%);
+  padding: 16px 20px; /* 减小默认padding */
+  border-bottom: 1px solid #e4e7ed;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.3s ease;
+
+  &.collapsed {
+    padding: 12px 20px;
+    .stats-header {
+      justify-content: center;
+      border-bottom: none;
+      margin-bottom: 0;
+      .toggle-btn {
+        transform: rotate(180deg);
+      }
+    }
+    .stats-container {
+      display: none; /* Hide content when collapsed */
+    }
+  }
+
+  .stats-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px; /* 减小padding */
+    border-bottom: 1px solid #e4e7ed;
+    margin-bottom: 12px; /* 减小margin */
+    cursor: pointer; /* 添加手型光标 */
+
+    h4 {
+      margin: 0;
+      font-size: 14px; /* 减小字体 */
+      font-weight: 600;
+    }
+
+    .toggle-btn {
+      padding: 4px;
+      transition: transform 0.3s ease;
+    }
+  }
+
+  .stats-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); /* 减小最小宽度 */
+    gap: 12px; /* 减小间距 */
+    max-width: 1200px;
+    width: 100%;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px; /* 减小间距 */
+    background: white;
+    border-radius: 8px; /* 减小圆角 */
+    padding: 16px 12px; /* 减小padding */
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+
+    &:hover {
+      transform: translateY(-2px); /* 减小悬停效果 */
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px; /* 减小顶部线条高度 */
+      background: linear-gradient(90deg, #409eff, #67c23a);
+    }
+
+    .stat-icon {
+      font-size: 20px; /* 减小图标大小 */
+      color: #409eff;
+      margin-bottom: 6px; /* 减小margin */
+    }
+
+    .stat-content {
+      text-align: center;
+
+      .stat-value {
+        font-size: 18px; /* 减小字体大小 */
+        font-weight: 700;
+        color: #303133;
+        margin-bottom: 3px; /* 减小margin */
+        line-height: 1;
+      }
+
+      .stat-label {
+        font-size: 11px; /* 减小字体大小 */
+        color: #606266;
+        font-weight: 500;
+      }
+    }
+  }
+
+  .highlight {
+    background: linear-gradient(135deg, #e6f7ff 0%, #d9ecff 100%);
+    border: 1px solid #409eff; /* 减小边框 */
+    transform: scale(1.02); /* 减小缩放效果 */
+
+    &::before {
+      background: linear-gradient(90deg, #409eff, #67c23a);
+      height: 3px; /* 减小顶部线条高度 */
+    }
+
+    .stat-value {
+      color: #409eff;
+    }
+
+    .stat-label {
+      color: #409eff;
+    }
+
+    .stat-icon {
+      color: #409eff;
+    }
+
+    .progress-ring {
+      margin-top: 6px; /* 减小margin */
+      
+      .el-progress {
+        margin: 0;
+      }
+    }
+  }
+}
+
 // 响应式设计
+@media (max-width: 1200px) {
+  .learning-stats {
+    .stats-container {
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); /* 进一步减小最小宽度 */
+      gap: 8px; /* 减小间距 */
+    }
+
+    .stat-item {
+      padding: 12px 8px; /* 减小padding */
+
+      .stat-icon {
+        font-size: 18px; /* 减小图标大小 */
+      }
+
+      .stat-content {
+        .stat-value {
+          font-size: 16px; /* 减小字体大小 */
+        }
+
+        .stat-label {
+          font-size: 10px; /* 减小字体大小 */
+        }
+      }
+    }
+  }
+}
+
 @media (max-width: 768px) {
   .learn-content {
     flex-direction: column;
+    padding-bottom: 80px; /* 保持底部空间 */
   }
   
   .sidebar {
@@ -1152,6 +1630,82 @@ watch(() => playbackSpeed.value, (newSpeed) => {
       flex-direction: column;
       gap: 16px;
       align-items: flex-start;
+    }
+  }
+  
+  .learning-stats {
+    padding: 12px 16px; /* 减小padding */
+
+    .stats-container {
+      grid-template-columns: repeat(2, 1fr); /* 移动端2列布局 */
+      gap: 8px;
+    }
+
+    .stat-item {
+      padding: 10px 6px; /* 减小padding */
+
+      .stat-icon {
+        font-size: 16px; /* 减小图标大小 */
+        margin-bottom: 4px; /* 减小margin */
+      }
+
+      .stat-content {
+        .stat-value {
+          font-size: 14px; /* 减小字体大小 */
+        }
+
+        .stat-label {
+          font-size: 9px; /* 减小字体大小 */
+        }
+      }
+    }
+
+    .highlight {
+      transform: none; /* 移动端取消缩放效果 */
+    }
+  }
+  
+  .learn-footer {
+    .footer-content {
+      flex-direction: column;
+      gap: 12px;
+      
+      .navigation-group {
+        order: 1; /* 导航按钮放在最上面 */
+      }
+      
+      .lesson-navigation {
+        order: 2; /* 课程信息放在中间 */
+      }
+    }
+    
+    .navigation-group {
+      justify-content: center; /* 居中显示导航按钮 */
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .learning-stats {
+    .stats-container {
+      grid-template-columns: 1fr; /* 超小屏幕单列布局 */
+    }
+    
+    .stat-item {
+      flex-direction: row; /* 横向布局 */
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      
+      .stat-icon {
+        margin-bottom: 0;
+        margin-right: 12px;
+      }
+      
+      .stat-content {
+        text-align: left;
+        flex: 1;
+      }
     }
   }
 }

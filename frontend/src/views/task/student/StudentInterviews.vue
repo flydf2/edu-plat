@@ -44,43 +44,65 @@
       </div>
 
       <div class="interview-stats-container">
-        <div class="stats-grid">
-          <el-statistic
-            :value="totalInterviews"
-            :precision="0"
-            class="stat-card"
-          >
-            <template #label>
-              <span class="stat-label">总面试数</span>
-            </template>
-          </el-statistic>
-          <el-statistic
-            :value="pendingInterviews"
-            :precision="0"
-            class="stat-card"
-          >
-            <template #label>
-              <span class="stat-label">待处理面试</span>
-            </template>
-          </el-statistic>
-          <el-statistic
-            :value="confirmedInterviews"
-            :precision="0"
-            class="stat-card"
-          >
-            <template #label>
-              <span class="stat-label">已安排面试</span>
-            </template>
-          </el-statistic>
-          <el-statistic
-            :value="todayInterviews"
-            :precision="0"
-            class="stat-card"
-          >
-            <template #label>
-              <span class="stat-label">今日面试</span>
-            </template>
-          </el-statistic>
+        <div class="stats-container">
+          <div class="stat-item">
+            <div class="stat-icon">
+              <el-icon><Document /></el-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ totalInterviews }}</div>
+              <div class="stat-label">总面试数</div>
+            </div>
+          </div>
+          
+          <div class="stat-item">
+            <div class="stat-icon">
+              <el-icon><Clock /></el-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ pendingInterviews }}</div>
+              <div class="stat-label">待处理面试</div>
+            </div>
+          </div>
+          
+          <div class="stat-item">
+            <div class="stat-icon">
+              <el-icon><Check /></el-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ confirmedInterviews }}</div>
+              <div class="stat-label">已安排面试</div>
+            </div>
+          </div>
+          
+          <div class="stat-item">
+            <div class="stat-icon">
+              <el-icon><Calendar /></el-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ todayInterviews }}</div>
+              <div class="stat-label">今日面试</div>
+            </div>
+          </div>
+          
+          <div class="stat-item highlight">
+            <div class="stat-icon">
+              <el-icon><Star /></el-icon>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value">{{ Math.round((confirmedInterviews / Math.max(totalInterviews, 1)) * 100) }}%</div>
+              <div class="stat-label">面试安排率</div>
+            </div>
+            <div class="progress-ring">
+              <el-progress 
+                type="circle" 
+                :percentage="Math.round((confirmedInterviews / Math.max(totalInterviews, 1)) * 100)" 
+                :width="60"
+                :stroke-width="6"
+                :color="getProgressColor((confirmedInterviews / Math.max(totalInterviews, 1)) * 100)"
+              />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -224,7 +246,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh } from '@element-plus/icons-vue'
+import { Search, Refresh, Document, Clock, Check, Calendar, Star } from '@element-plus/icons-vue'
 import { interviewAPI, InterviewStatus } from '@/api/interview'
 import type { Interview } from '@/api/interview'
 import { TaskType, TaskStatus, PriceUnit } from '@/api/task'
@@ -296,6 +318,14 @@ const formatMethod = (method: string) => {
     'phone': '电话面试'
   }
   return methodMap[method] || method
+}
+
+// 获取进度颜色
+const getProgressColor = (progress: number) => {
+  if (progress >= 80) return '#67c23a'
+  if (progress >= 60) return '#e6a23c'
+  if (progress >= 40) return '#f56c6c'
+  return '#909399'
 }
 
 const formatStatus = (status: string) => {
@@ -743,20 +773,100 @@ onMounted(() => {
 
 .interview-stats-container {
   margin-bottom: 20px;
-  .stats-grid {
-    display: flex;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e4e7ed 100%);
+  padding: 24px 20px;
+  border-radius: 12px;
+  border: 1px solid #e4e7ed;
+
+  .stats-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 20px;
-    flex-wrap: wrap;
+    max-width: 1200px;
+    margin: 0 auto;
   }
-  .stat-card {
-    flex: 1;
-    min-width: 200px;
-    background-color: white;
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    background: white;
+    border-radius: 12px;
+    padding: 20px 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+
+    &:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #409eff, #67c23a);
+    }
+
+    .stat-icon {
+      font-size: 28px;
+      color: #409eff;
+      margin-bottom: 8px;
+    }
+
+    .stat-content {
+      text-align: center;
+
+      .stat-value {
+        font-size: 24px;
+        font-weight: 700;
+        color: #303133;
+        margin-bottom: 4px;
+        line-height: 1;
+      }
+
+      .stat-label {
+        font-size: 13px;
+        color: #606266;
+        font-weight: 500;
+      }
+    }
+
+    .progress-ring {
+      margin-top: 8px;
+      
+      .el-progress {
+        margin: 0;
+      }
+    }
+  }
+
+  .highlight {
+    background: linear-gradient(135deg, #e6f7ff 0%, #d9ecff 100%);
+    border: 2px solid #409eff;
+    transform: scale(1.05);
+
+    &::before {
+      background: linear-gradient(90deg, #409eff, #67c23a);
+      height: 4px;
+    }
+
+    .stat-value {
+      color: #409eff;
+    }
+
     .stat-label {
-      font-size: 14px;
-      color: #606266;
+      color: #409eff;
+    }
+
+    .stat-icon {
+      color: #409eff;
     }
   }
 }
@@ -848,6 +958,67 @@ onMounted(() => {
   .interviews-table {
     display: block;
     overflow-x: auto;
+  }
+  
+  // 统计信息响应式优化
+  .interview-stats-container {
+    padding: 16px 12px;
+    
+    .stats-container {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    
+    .stat-item {
+      padding: 16px 12px;
+      
+      .stat-icon {
+        font-size: 24px;
+        margin-bottom: 6px;
+      }
+      
+      .stat-content {
+        .stat-value {
+          font-size: 20px;
+        }
+        
+        .stat-label {
+          font-size: 12px;
+        }
+      }
+    }
+    
+    .highlight {
+      transform: none;
+    }
+  }
+}
+
+// 平板端适配
+@media (max-width: 1200px) and (min-width: 769px) {
+  .interview-stats-container {
+    .stats-container {
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+    }
+    
+    .stat-item {
+      padding: 18px 14px;
+      
+      .stat-icon {
+        font-size: 26px;
+      }
+      
+      .stat-content {
+        .stat-value {
+          font-size: 22px;
+        }
+        
+        .stat-label {
+          font-size: 12px;
+        }
+      }
+    }
   }
 }
 
