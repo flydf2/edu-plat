@@ -8,8 +8,9 @@
       <nav class="main-nav">
         <ul>
           <li><router-link to="/home">首页</router-link></li>
-          <li><router-link to="/tasks">任务广场</router-link></li>
+          <li><router-link to="/tasks">任务广场(家教需求)</router-link></li>
           <li><router-link to="/workflow">任务全流程</router-link></li>
+          <li><router-link to="/courses">课程广场(线上课程)</router-link></li>
           <li><router-link to="/teachers">教师列表</router-link></li>
           <li><router-link to="/news">新闻动态</router-link></li>
           <li><router-link to="/student">学生中心</router-link></li>

@@ -64,6 +64,35 @@ const baseRoute = {
       }
     },
     {
+      path: '/courses',
+      name: 'CourseList',
+      component: () => import('../views/course/common/CourseList.vue'),
+      meta: {
+        title: '课程列表',
+        requiresAuth: true,
+      }
+    },
+    // 课程详情
+    {
+      path: '/courses/:id',
+      name: 'CourseDetail',
+      component: () => import('../views/course/common/CourseDetail.vue'),
+      meta: {
+        title: '课程详情',
+        requiresAuth: true,
+      }
+    },
+    // 在线学习
+    {
+      path: '/courses/:id/learn',
+      name: 'CourseLearn',
+      component: () => import('../views/course/common/CourseLearn.vue'),
+      meta: {
+        title: '在线学习',
+        requiresAuth: true,
+      }
+    },
+    {
       path: '/teachers',
       name: 'TeacherList',
       component: () => import('../views/common/TeacherList.vue'),

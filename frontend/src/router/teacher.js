@@ -179,39 +179,68 @@ const teacherRoutes = [
   },
 
   // ==================== 课程管理 ====================
-  // 课程列表
-  {
-    path: 'courses',
-    name: 'TeacherCourseList',
-    component: () => import('../views/course/teacher/CourseList.vue'),
-    meta: {
-      title: '课程列表',
-      requiresAuth: true,
-      roles: ['teacher']
-    }
-  },
-  // 创建课程
-  {
-    path: 'courses/create',
-    name: 'TeacherCreateCourse',
-    component: () => import('../views/course/teacher/CreateCourse.vue'),
-    meta: {
-      title: '创建课程',
-      requiresAuth: true,
-      roles: ['teacher']
-    }
-  },
-  // 课程内容
-  {
-    path: 'courses/new/content',
-    name: 'TeacherCourseContent',
-    component: () => import('../views/course/teacher/CourseContent.vue'),
-    meta: {
-      title: '创建课程内容',
-      requiresAuth: true,
-      roles: ['teacher']
-    }
-  },
+    // 课程管理
+    {
+      path: 'courses',
+      name: 'TeacherCourseManagement',
+      component: () => import('../views/course/teacher/CourseManage.vue'),
+      meta: {
+        title: '课程管理',
+        requiresAuth: true,
+        roles: ['teacher']
+      }
+    },
+    {
+      path: 'courses/create',
+      name: 'TeacherCreateCourse',
+      component: () => import('../views/course/teacher/CreateCourse.vue'),
+      meta: { 
+        title: '创建课程',
+        requiresAuth: true,
+        roles: ['teacher']
+      }
+    },
+    {
+      path: 'courses/:id/edit',
+      name: 'TeacherEditCourse',
+      component: () => import('../views/course/teacher/CreateCourse.vue'),
+      meta: { 
+        title: '编辑课程',
+        requiresAuth: true,
+        roles: ['teacher']
+      }
+    },
+    {
+      path: 'courses/:id',
+      name: 'TeacherCourseDetail',
+      component: () => import('../views/course/teacher/CourseDetail.vue'),
+      meta: { 
+        title: '课程详情',
+        requiresAuth: true,
+        roles: ['teacher']
+      }
+    },
+    {
+      path: 'courses/:id/content',
+      name: 'TeacherCourseContent',
+      component: () => import('../views/course/teacher/CourseContent.vue'),
+      meta: { 
+        title: '课程内容管理',
+        requiresAuth: true,
+        roles: ['teacher']
+      }
+    },
+    {
+      path: 'courses/new/content',
+      name: 'TeacherCreateCourseContent',
+      component: () => import('../views/course/teacher/CourseContent.vue'),
+      meta: { 
+        title: '创建课程内容',
+        requiresAuth: true,
+        roles: ['teacher']
+      }
+    },
+  
 
   // ==================== 数据分析 ====================
   // 课程分析
