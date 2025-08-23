@@ -114,7 +114,7 @@
     </div>
 
     <!-- 统计信息展示 -->
-    <div class="stats-overview" v-if="!loading && teachers.length > 0">
+    <div class="stats-overview" v-if="!statsLoading && teacherStats">
       <div class="stat-overview-item">
         <div class="stat-overview-icon">👨‍🏫</div>
         <div class="stat-overview-content">
@@ -218,6 +218,7 @@
 
 <script>
 import { userAPI } from '@/api/user'
+import { courseAPI } from '@/api/course'
 
 export default {
   name: 'TeacherList',
@@ -236,7 +237,10 @@ export default {
       ratingMin: '0',
       experienceMin: '0',
       studentCountMin: '0',
-      sortBy: 'rating'
+      sortBy: 'rating',
+      // 新增统计数据
+      teacherStats: null,
+      statsLoading: false
     };
   },
   computed: {
@@ -244,25 +248,57 @@ export default {
       return Math.ceil(this.total / this.pageSize);
     },
     averageRating() {
-      if (this.teachers.length === 0) return 0;
-      const totalRating = this.teachers.reduce((sum, teacher) => sum + (teacher.rating?.average || 0), 0);
-      return (totalRating / this.teachers.length).toFixed(1);
+      return this.teacherStats?.average_rating || 0;
     },
     averagePrice() {
-      if (this.teachers.length === 0) return 0;
-      const totalPrice = this.teachers.reduce((sum, teacher) => sum + (teacher.price_range?.min || 0), 0);
-      return Math.round(totalPrice / this.teachers.length);
+      return this.teacherStats?.average_price || 0;
     },
     averageExperience() {
-      if (this.teachers.length === 0) return 0;
-      const totalExperience = this.teachers.reduce((sum, teacher) => sum + (teacher.experience_years || 0), 0);
-      return Math.round(totalExperience / this.teachers.length);
+      return this.teacherStats?.average_experience || 0;
     }
   },
   created() {
+    this.fetchTeacherStats();
     this.fetchTeachers();
   },
   methods: {
+    // 获取教师统计数据
+    async fetchTeacherStats() {
+      this.statsLoading = true;
+      try {
+        const filters = {};
+        
+        if (this.selectedSubject) {
+          filters.subjects = [this.selectedSubject];
+        }
+        if (this.selectedGrade) {
+          filters.grades = [this.selectedGrade];
+        }
+        if (this.priceMin) {
+          filters.price_min = parseInt(this.priceMin);
+        }
+        if (this.priceMax) {
+          filters.price_max = parseInt(this.priceMax);
+        }
+        if (this.ratingMin > 0) {
+          filters.rating_min = parseFloat(this.ratingMin);
+        }
+        if (this.experienceMin > 0) {
+          filters.experience_min = parseInt(this.experienceMin);
+        }
+
+        const response = await courseAPI.getTeacherStats(filters);
+        this.teacherStats = response.data;
+      } catch (error) {
+        console.error('获取教师统计数据失败:', error);
+        if (this.$message) {
+          this.$message.error('获取统计数据失败');
+        }
+      } finally {
+        this.statsLoading = false;
+      }
+    },
+
     async fetchTeachers() {
       this.loading = true;
       try {
@@ -287,23 +323,23 @@ export default {
         }
 
         if (this.priceMin) {
-          queryParams.price_min = this.priceMin;
+          queryParams.price_min = parseInt(this.priceMin);
         }
 
         if (this.priceMax) {
-          queryParams.price_max = this.priceMax;
+          queryParams.price_max = parseInt(this.priceMax);
         }
 
         if (this.ratingMin > 0) {
-          queryParams.rating_min = this.ratingMin;
+          queryParams.rating_min = parseFloat(this.ratingMin);
         }
 
         if (this.experienceMin > 0) {
-          queryParams.experience_min = this.experienceMin;
+          queryParams.experience_min = parseInt(this.experienceMin);
         }
 
         if (this.studentCountMin > 0) {
-          queryParams.student_count_min = this.studentCountMin;
+          queryParams.student_count_min = parseInt(this.studentCountMin);
         }
 
         // 添加排序参数
@@ -316,6 +352,9 @@ export default {
         // 转换API返回的数据格式为组件所需的格式
         this.teachers = response.data.list.map(this.convertToTeacherFormat);
         this.total = response.data.total;
+        
+        // 更新统计数据
+        this.fetchTeacherStats();
       } catch (error) {
         console.error('获取教师列表失败:', error);
         if (this.$message) {

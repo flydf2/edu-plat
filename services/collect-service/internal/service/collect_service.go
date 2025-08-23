@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+
 	"github.com/edt-platform/service-edt-plat/services/collect-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/collect-service/internal/repository"
 )
@@ -11,19 +12,19 @@ import (
 type CollectService interface {
 	// CreateCollect 创建收藏
 	CreateCollect(ctx context.Context, userID, contentID uint, contentType string) error
-	
+
 	// CancelCollect 取消收藏
 	CancelCollect(ctx context.Context, userID, contentID uint, contentType string) error
-	
+
 	// IsCollected 检查是否已收藏
 	IsCollected(ctx context.Context, userID, contentID uint, contentType string) (bool, error)
-	
+
 	// GetCollectList 获取收藏列表
 	GetCollectList(ctx context.Context, userID uint, contentType string, page, pageSize int) ([]*model.Collect, int64, error)
-	
+
 	// GetCollectCount 获取收藏数量
 	GetCollectCount(ctx context.Context, userID uint, contentType string) (int64, error)
-	
+
 	// GetCollectCountByContentTypeAndContentID 获取指定内容对象的收藏数量
 	GetCollectCountByContentTypeAndContentID(ctx context.Context, contentType string, contentID uint) (int64, error)
 }
@@ -31,7 +32,7 @@ type CollectService interface {
 // CreateCollectRequest 创建收藏请求
 type CreateCollectRequest struct {
 	ContentID   uint   `json:"content_id" binding:"required"`
-	ContentType string `json:"content_type" binding:"required,oneof=course article video"`
+	ContentType string `json:"content_type" binding:"required,oneof=course article video teacher"`
 }
 
 // collectService 收藏服务实现
@@ -53,14 +54,14 @@ func (s *collectService) CreateCollect(ctx context.Context, userID, contentID ui
 	if err == nil {
 		return errors.New("already collected")
 	}
-	
+
 	// 创建收藏
 	collect := &model.Collect{
-		UserID:    userID,
-		ContentID: contentID,
+		UserID:      userID,
+		ContentID:   contentID,
 		ContentType: contentType,
 	}
-	
+
 	return s.collectRepo.Create(ctx, collect)
 }
 

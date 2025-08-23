@@ -179,7 +179,32 @@ const baseRoute = {
       name: 'TeacherWorkFlow',
       component: () => import('../views/work/TeacherWorkFlow.vue'),
       meta: { title: '教学全流程', requiresAuth: true, roles: ['teacher'] }
+    },
+
+
+    // ==================== 消息通知 ====================
+  // 消息中心
+  {
+    path: '/messages',
+    name: 'Messages',
+    component: () => import('../views/message/Messages.vue'),
+    meta: {
+      title: '消息中心',
+      requiresAuth: true,
+      roles: ['teacher']
     }
+  },
+  // 通知管理
+  {
+    path: '/notifications',
+    name: 'Notifications',
+    component: () => import('../views/notice/NotificationList.vue'),
+    meta: {
+      title: '通知管理',
+      requiresAuth: true,
+      roles: ['teacher']
+    }
+  }
   ]
 }
 

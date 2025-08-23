@@ -2,6 +2,9 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/store/modules/auth'
 
+// 导入教师相关类型定义
+import type { TeacherInfo, TeacherStats } from './user'
+
 // 创建课程服务专用axios实例
 const courseRequest = axios.create({
   baseURL: import.meta.env.VITE_APP_AUTH_API || 'http://localhost:8081/api/v1',
@@ -479,6 +482,63 @@ export const courseAPI = {
       url: `/api/v1/courses/${courseId}/reviews`,
       method: 'get'
     })
+  },
+
+
+  // 获取教师统计信息
+  getTeacherStats: (filters?: {
+    subjects?: string[]
+    grades?: string[]
+    price_min?: number
+    price_max?: number
+    rating_min?: number
+    experience_min?: number
+  }) => {
+    return courseRequest<TeacherStats>({
+      url: '/api/v1/courses/teachers/stats',
+      method: 'get',
+      params: filters
+    });
+  },
+
+  // 获取教师详细统计
+  getTeacherDetailStats: (teacherId: number) => {
+    return courseRequest<{
+      total_courses: number
+      total_students: number
+      total_hours: number
+      total_revenue: number
+      completion_rate: number
+      average_rating: number
+      rating_count: number
+      response_time: number
+      recent_courses: Array<{
+        id: number
+        title: string
+        status: string
+        student_count: number
+        created_at: string
+      }>
+      recent_reviews: Array<{
+        id: number
+        reviewer_name: string
+        rating: number
+        comment: string
+        created_at: string
+      }>
+    }>({
+      url: `/api/v1/courses/teachers/${teacherId}/stats`,
+      method: 'get'
+    });
+  },
+
+  // 获取相似教师推荐
+  getSimilarTeachers: (teacherId: number, limit?: number) => {
+    return courseRequest<TeacherInfo[]>({
+      url: `/api/v1/courses/teachers/${teacherId}/similar`,
+      method: 'get',
+      params: { limit: limit || 3 }
+    });
   }
   
 }

@@ -306,7 +306,7 @@ const teacherRoutes = [
   {
     path: 'messages',
     name: 'TeacherMessages',
-    component: () => import('../views/teacher/Messages.vue'),
+    component: () => import('../views/message/Messages.vue'),
     meta: {
       title: '消息中心',
       requiresAuth: true,

@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
+
+	"encoding/json"
 
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
@@ -1109,6 +1112,351 @@ func (r *courseRepository) GetTeacherRevenue(ctx context.Context, teacherID int6
 
 	log.Info("Get teacher revenue successfully", zap.Int64("teacherID", teacherID))
 	return response, nil
+}
+
+// GetTeacherStats 获取教师统计信息
+func (r *courseRepository) GetTeacherStats(ctx context.Context, filters map[string]interface{}) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 构建基础查询
+	query := r.db.WithContext(ctx).Table("user_service.teacher_profiles")
+
+	// 应用过滤条件
+	if subjects, ok := filters["subjects"]; ok {
+		if subjectList, ok := subjects.([]string); ok && len(subjectList) > 0 {
+			query = query.Where("JSON_CONTAINS(subjects, ?)", fmt.Sprintf(`"%s"`, subjectList[0]))
+		}
+	}
+	if grades, ok := filters["grades"]; ok {
+		if gradeList, ok := grades.([]string); ok && len(gradeList) > 0 {
+			query = query.Where("JSON_CONTAINS(grades, ?)", fmt.Sprintf(`"%s"`, gradeList[0]))
+		}
+	}
+	if priceMin, ok := filters["price_min"]; ok {
+		query = query.Where("hourly_rate >= ?", priceMin)
+	}
+	if priceMax, ok := filters["price_max"]; ok {
+		query = query.Where("hourly_rate <= ?", priceMax)
+	}
+	if ratingMin, ok := filters["rating_min"]; ok {
+		query = query.Where("rating >= ?", ratingMin)
+	}
+	if experienceMin, ok := filters["experience_min"]; ok {
+		query = query.Where("experience_years >= ?", experienceMin)
+	}
+
+	// 获取基础统计数据
+	var stats struct {
+		TotalTeachers     int64   `gorm:"column:total_teachers"`
+		AverageRating     float64 `gorm:"column:average_rating"`
+		AveragePrice      float64 `gorm:"column:average_price"`
+		AverageExperience float64 `gorm:"column:average_experience"`
+		TotalCourses      int64   `gorm:"column:total_courses"`
+		TotalStudents     int64   `gorm:"column:total_students"`
+		TotalHours        int64   `gorm:"column:total_hours"`
+	}
+
+	err := query.Select(`
+		COUNT(*) as total_teachers,
+		AVG(rating) as average_rating,
+		AVG(hourly_rate) as average_price,
+		AVG(experience_years) as average_experience,
+		SUM(total_courses) as total_courses,
+		SUM(total_students) as total_students,
+		SUM(total_hours) as total_hours
+	`).Scan(&stats).Error
+
+	if err != nil {
+		log.Error("Failed to get teacher stats", zap.Error(err))
+		return nil, err
+	}
+
+	// 获取学科分布
+	var subjectDistribution []struct {
+		Subject    string  `gorm:"column:subject"`
+		Count      int64   `gorm:"column:count"`
+		Percentage float64 `gorm:"column:percentage"`
+	}
+
+	err = r.db.WithContext(ctx).Raw(`
+		SELECT 
+			JSON_UNQUOTE(JSON_EXTRACT(subjects, '$[0]')) as subject,
+			COUNT(*) as count,
+			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM user_service.teacher_profiles), 2) as percentage
+		FROM user_service.teacher_profiles 
+		WHERE subjects IS NOT NULL AND JSON_LENGTH(subjects) > 0
+		GROUP BY JSON_UNQUOTE(JSON_EXTRACT(subjects, '$[0]'))
+		ORDER BY count DESC
+		LIMIT 10
+	`).Scan(&subjectDistribution).Error
+
+	if err != nil {
+		log.Error("Failed to get subject distribution", zap.Error(err))
+	}
+
+	// 获取经验分布
+	var experienceDistribution []struct {
+		Range      string  `gorm:"column:range"`
+		Count      int64   `gorm:"column:count"`
+		Percentage float64 `gorm:"column:percentage"`
+	}
+
+	err = r.db.WithContext(ctx).Raw(`
+		SELECT 
+			CASE 
+				WHEN experience_years < 1 THEN '1年以下'
+				WHEN experience_years < 3 THEN '1-3年'
+				WHEN experience_years < 5 THEN '3-5年'
+				WHEN experience_years < 10 THEN '5-10年'
+				ELSE '10年以上'
+			END as range,
+			COUNT(*) as count,
+			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM user_service.teacher_profiles), 2) as percentage
+		FROM user_service.teacher_profiles 
+		GROUP BY range
+		ORDER BY count DESC
+	`).Scan(&experienceDistribution).Error
+
+	if err != nil {
+		log.Error("Failed to get experience distribution", zap.Error(err))
+	}
+
+	// 获取评分分布
+	var ratingDistribution []struct {
+		Range      string  `gorm:"column:range"`
+		Count      int64   `gorm:"column:count"`
+		Percentage float64 `gorm:"column:percentage"`
+	}
+
+	err = r.db.WithContext(ctx).Raw(`
+		SELECT 
+			CASE 
+				WHEN rating < 3.0 THEN '3分以下'
+				WHEN rating < 4.0 THEN '3-4分'
+				WHEN rating < 4.5 THEN '4-4.5分'
+				WHEN rating < 4.8 THEN '4.5-4.8分'
+				ELSE '4.8分以上'
+			END as range,
+			COUNT(*) as count,
+			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM user_service.teacher_profiles), 2) as percentage
+		FROM user_service.teacher_profiles 
+		GROUP BY range
+		ORDER BY count DESC
+	`).Scan(&ratingDistribution).Error
+
+	if err != nil {
+		log.Error("Failed to get rating distribution", zap.Error(err))
+	}
+
+	response := map[string]interface{}{
+		"total_teachers":          stats.TotalTeachers,
+		"average_rating":          stats.AverageRating,
+		"average_price":           stats.AveragePrice,
+		"average_experience":      stats.AverageExperience,
+		"total_courses":           stats.TotalCourses,
+		"total_students":          stats.TotalStudents,
+		"total_hours":             stats.TotalHours,
+		"subject_distribution":    subjectDistribution,
+		"experience_distribution": experienceDistribution,
+		"rating_distribution":     ratingDistribution,
+	}
+
+	log.Info("Get teacher stats successfully")
+	return response, nil
+}
+
+// GetTeacherDetailStats 获取教师详细统计
+func (r *courseRepository) GetTeacherDetailStats(ctx context.Context, teacherID int64) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 获取教师基本信息
+	var teacherInfo struct {
+		TotalCourses  int64   `gorm:"column:total_courses"`
+		TotalStudents int64   `gorm:"column:total_students"`
+		TotalHours    int64   `gorm:"column:total_hours"`
+		AverageRating float64 `gorm:"column:average_rating"`
+		RatingCount   int64   `gorm:"column:rating_count"`
+	}
+
+	err := r.db.WithContext(ctx).Table("user_service.teacher_profiles").
+		Select("total_courses, total_students, total_hours, rating as average_rating, 0 as rating_count").
+		Where("id = ?", teacherID).
+		Scan(&teacherInfo).Error
+
+	if err != nil {
+		log.Error("Failed to get teacher basic stats", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, err
+	}
+
+	// 获取教师收入统计
+	revenue, err := r.GetTeacherRevenue(ctx, teacherID)
+	if err != nil {
+		log.Error("Failed to get teacher revenue", zap.Error(err), zap.Int64("teacherID", teacherID))
+		revenue = map[string]interface{}{"total_revenue": 0.0}
+	}
+
+	// 获取最近课程
+	var recentCourses []struct {
+		ID           int64  `gorm:"column:id"`
+		Title        string `gorm:"column:title"`
+		Status       string `gorm:"column:status"`
+		StudentCount int64  `gorm:"column:student_count"`
+		CreatedAt    string `gorm:"column:created_at"`
+	}
+
+	err = r.db.WithContext(ctx).Table("courses").
+		Select("id, title, status, 0 as student_count, created_at").
+		Where("teacher_id = ?", teacherID).
+		Order("created_at DESC").
+		Limit(5).
+		Scan(&recentCourses).Error
+
+	if err != nil {
+		log.Error("Failed to get recent courses", zap.Error(err), zap.Int64("teacherID", teacherID))
+	}
+
+	// 获取最近评价（这里需要从评价服务获取，暂时使用模拟数据）
+	recentReviews := []map[string]interface{}{
+		{
+			"id":            1,
+			"reviewer_name": "学生家长王先生",
+			"rating":        5,
+			"comment":       "老师教学非常认真负责，对孩子的学习帮助很大。",
+			"created_at":    "2023-11-20T14:30:00Z",
+		},
+		{
+			"id":            2,
+			"reviewer_name": "李同学",
+			"rating":        5,
+			"comment":       "老师的课非常生动有趣，原本觉得很难的知识点，经过老师的讲解变得简单易懂。",
+			"created_at":    "2023-11-15T10:20:00Z",
+		},
+	}
+
+	// 计算完成率（基于课程状态）
+	completionRate := 0.0
+	if teacherInfo.TotalCourses > 0 {
+		// 这里需要根据实际业务逻辑计算完成率
+		completionRate = 85.5 // 模拟数据
+	}
+
+	// 计算响应时间（模拟数据）
+	responseTime := 2.5 // 小时
+
+	response := map[string]interface{}{
+		"total_courses":   teacherInfo.TotalCourses,
+		"total_students":  teacherInfo.TotalStudents,
+		"total_hours":     teacherInfo.TotalHours,
+		"total_revenue":   revenue["total_revenue"],
+		"completion_rate": completionRate,
+		"average_rating":  teacherInfo.AverageRating,
+		"rating_count":    teacherInfo.RatingCount,
+		"response_time":   responseTime,
+		"recent_courses":  recentCourses,
+		"recent_reviews":  recentReviews,
+	}
+
+	log.Info("Get teacher detail stats successfully", zap.Int64("teacherID", teacherID))
+	return response, nil
+}
+
+// GetSimilarTeachers 获取相似教师推荐
+func (r *courseRepository) GetSimilarTeachers(ctx context.Context, teacherID int64, limit int) ([]map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 获取当前教师信息
+	var currentTeacher struct {
+		Subjects        string `gorm:"column:subjects"`
+		ExperienceYears int    `gorm:"column:experience_years"`
+		HourlyRate      int    `gorm:"column:hourly_rate"`
+	}
+
+	err := r.db.WithContext(ctx).Table("user_service.teacher_profiles").
+		Select("subjects, experience_years, hourly_rate").
+		Where("id = ?", teacherID).
+		Scan(&currentTeacher).Error
+
+	if err != nil {
+		log.Error("Failed to get current teacher info", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, err
+	}
+
+	// 查找相似教师（基于学科、经验和价格范围）
+	var similarTeachers []struct {
+		ID              int64   `gorm:"column:id"`
+		UserID          int64   `gorm:"column:user_id"`
+		RealName        string  `gorm:"column:real_name"`
+		AvatarURL       string  `gorm:"column:avatar_url"`
+		Subjects        string  `gorm:"column:subjects"`
+		Grades          string  `gorm:"column:grades"`
+		ExperienceYears int     `gorm:"column:experience_years"`
+		University      string  `gorm:"column:university"`
+		Major           string  `gorm:"column:major"`
+		HourlyRate      int     `gorm:"column:hourly_rate"`
+		Rating          float64 `gorm:"column:rating"`
+	}
+
+	// 构建相似性查询
+	query := r.db.WithContext(ctx).Table("user_service.teacher_profiles").
+		Where("id != ? AND verification_status = 'verified'", teacherID)
+
+	// 基于学科相似性
+	if currentTeacher.Subjects != "" {
+		// 提取第一个学科进行匹配
+		firstSubject := fmt.Sprintf(`"%s"`, strings.Split(currentTeacher.Subjects, ",")[0])
+		query = query.Where("JSON_CONTAINS(subjects, ?)", firstSubject)
+	}
+
+	// 基于经验范围（±2年）
+	expMin := max(0, currentTeacher.ExperienceYears-2)
+	expMax := currentTeacher.ExperienceYears + 2
+	query = query.Where("experience_years BETWEEN ? AND ?", expMin, expMax)
+
+	// 基于价格范围（±30%）
+	priceMin := int(float64(currentTeacher.HourlyRate) * 0.7)
+	priceMax := int(float64(currentTeacher.HourlyRate) * 1.3)
+	query = query.Where("hourly_rate BETWEEN ? AND ?", priceMin, priceMax)
+
+	// 按评分排序并限制数量
+	err = query.Select(`
+		id, user_id, real_name, avatar_url, subjects, grades, 
+		experience_years, university, major, hourly_rate, rating
+	`).
+		Order("rating DESC").
+		Limit(limit).
+		Scan(&similarTeachers).Error
+
+	if err != nil {
+		log.Error("Failed to get similar teachers", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, err
+	}
+
+	// 转换为map格式
+	result := make([]map[string]interface{}, len(similarTeachers))
+	for i, teacher := range similarTeachers {
+		// 解析JSON字段
+		var subjects []string
+		var grades []string
+		json.Unmarshal([]byte(teacher.Subjects), &subjects)
+		json.Unmarshal([]byte(teacher.Grades), &grades)
+
+		result[i] = map[string]interface{}{
+			"id":               teacher.ID,
+			"user_id":          teacher.UserID,
+			"real_name":        teacher.RealName,
+			"avatar_url":       teacher.AvatarURL,
+			"subjects":         subjects,
+			"grades":           grades,
+			"experience_years": teacher.ExperienceYears,
+			"university":       teacher.University,
+			"major":            teacher.Major,
+			"hourly_rate":      teacher.HourlyRate,
+			"rating":           teacher.Rating,
+		}
+	}
+
+	log.Info("Get similar teachers successfully", zap.Int64("teacherID", teacherID), zap.Int("limit", limit))
+	return result, nil
 }
 
 // courseRepository 课程仓库实现

@@ -217,7 +217,7 @@ const studentRoutes = [
   {
     path: 'messages',
     name: 'StudentMessages',
-    component: () => import('../views/student/Messages.vue'),
+    component: () => import('../views/message/Messages.vue'),
     meta: {
       title: '消息中心',
       requiresAuth: true,

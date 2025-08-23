@@ -86,4 +86,9 @@ type CourseRepository interface {
 	// 测验和学习时长
 	SubmitQuizAnswers(ctx context.Context, userID, courseID, lessonID int64, answers []int) (map[string]interface{}, error)
 	RecordStudyTime(ctx context.Context, userID, courseID, lessonID int64, duration int) error
+
+	// 教师统计相关方法
+	GetTeacherStats(ctx context.Context, filters map[string]interface{}) (map[string]interface{}, error)
+	GetTeacherDetailStats(ctx context.Context, teacherID int64) (map[string]interface{}, error)
+	GetSimilarTeachers(ctx context.Context, teacherID int64, limit int) ([]map[string]interface{}, error)
 }

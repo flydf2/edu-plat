@@ -113,6 +113,20 @@ export interface TeacherInfo {
   total_hours: number
   created_at: string
   updated_at: string
+  // 新增统计字段
+  total_courses?: number
+  total_revenue?: number
+  completion_rate?: number
+  response_time?: number
+  grades?: string[]
+  teaching_style?: string
+  skills?: string[]
+  languages?: string[]
+  research_interests?: string[]
+  publications?: string[]
+  linkedin?: string
+  website?: string
+  wechat?: string
 }
 
 // 教师认证参数接口
@@ -152,6 +166,50 @@ export interface UpdateStudentInfoParams {
   grade?: string
   subjects?: string[]
   learning_goals?: string
+}
+
+// 教师统计信息接口
+export interface TeacherStats {
+  total_teachers: number
+  average_rating: number
+  average_price: number
+  average_experience: number
+  total_courses: number
+  total_students: number
+  total_hours: number
+  subject_distribution: Array<{
+    subject: string
+    count: number
+    percentage: number
+  }>
+  experience_distribution: Array<{
+    range: string
+    count: number
+    percentage: number
+  }>
+  rating_distribution: Array<{
+    range: string
+    count: number
+    percentage: number
+  }>
+}
+
+// 教师列表查询参数接口
+export interface TeacherListParams {
+  page: number
+  pageSize: number
+  certification_status?: string
+  // 新增筛选参数
+  keyword?: string
+  subjects?: string
+  grades?: string
+  price_min?: number
+  price_max?: number
+  rating_min?: number
+  experience_min?: number
+  student_count_min?: number
+  sort_by?: 'rating' | 'price' | 'experience' | 'students' | 'hours'
+  sort_order?: 'asc' | 'desc'
 }
 
 export const userAPI = {
@@ -275,14 +333,16 @@ export const userAPI = {
     });
   },
 
-  // 获取教师列表
-  getTeacherList: (params: { page: number, pageSize: number, certification_status?: string }) => {
+  // 获取教师列表 - 扩展参数
+  getTeacherList: (params: TeacherListParams) => {
     return userRequest<{ list: TeacherInfo[], total: number, page: number, size: number }>({
       url: '/api/v1/teachers',
       method: 'get',
       params
     });
   },
+
+
 
   // 更新教师信息
   updateTeacherInfo: (userId: number, data: Partial<TeacherInfo>) => {

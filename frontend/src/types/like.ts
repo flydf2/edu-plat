@@ -1,7 +1,7 @@
 /**
  * 点赞目标类型
  */
-export type LikeTargetType = 'comment' | 'article' | 'course';
+export type LikeTargetType = 'comment' | 'article' | 'course' | 'teacher';
 
 /**
  * 点赞请求参数

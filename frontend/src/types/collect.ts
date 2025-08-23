@@ -1,7 +1,7 @@
 /**
  * 收藏内容类型
  */
-export type CollectContentType = 'course' | 'article' | 'video';
+export type CollectContentType = 'course' | 'article' | 'video' | 'teacher';
 
 /**
  * 创建收藏请求参数

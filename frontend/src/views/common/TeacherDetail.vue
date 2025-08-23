@@ -48,9 +48,26 @@
           <button class="contact-button" @click="contactTeacher">
             📞 联系老师
           </button>
-          <button class="favorite-button" @click="toggleFavorite" :class="{ favorited }">
-            {{ favorited ? '❤️ 已收藏' : '🤍 收藏' }}
+          <button class="favorite-button" @click="toggleFavorite" :class="{ favorited: collectStatus.isCollected }" :disabled="collectLoading">
+            <span v-if="collectLoading" class="loading-dots">...</span>
+            <span v-else>
+              {{ collectStatus.isCollected ? '❤️ 已收藏' : '🤍 收藏' }}
+            </span>
           </button>
+          <button class="like-button" @click="toggleLike" :class="{ liked: isLiked }" :disabled="likeLoading">
+            <span v-if="likeLoading" class="loading-dots">...</span>
+            <span v-else>
+              {{ isLiked ? '👍 已点赞' : '👍 点赞' }}
+            </span>
+          </button>
+          <!-- 收藏统计信息 -->
+          <div class="collect-stats" v-if="collectStatus.collectCount > 0">
+            <span class="collect-count">❤️ {{ collectStatus.collectCount }}人已收藏</span>
+          </div>
+          <!-- 点赞统计信息 -->
+          <div class="like-stats">
+            <span class="like-count">👍 {{ likeCount }}人已点赞</span>
+          </div>
         </div>
       </div>
     </div>
@@ -139,6 +156,24 @@
               <h3>平均评分</h3>
               <p class="stat-number">{{ teacher.rating?.average || 0 }}/5.0</p>
               <p class="stat-desc">学生评价分数</p>
+            </div>
+          </div>
+          <!-- 新增收藏统计卡片 -->
+          <div class="stat-card collect-stat-card">
+            <div class="stat-icon">❤️</div>
+            <div class="stat-content">
+              <h3>收藏数量</h3>
+              <p class="stat-number">{{ collectStatus.collectCount }}人</p>
+              <p class="stat-desc">已收藏该老师</p>
+            </div>
+          </div>
+          <!-- 新增点赞统计卡片 -->
+          <div class="stat-card like-stat-card">
+            <div class="stat-icon">👍</div>
+            <div class="stat-content">
+              <h3>点赞数量</h3>
+              <p class="stat-number">{{ likeCount }}人</p>
+              <p class="stat-desc">已点赞该老师</p>
             </div>
           </div>
         </div>
@@ -255,6 +290,20 @@
             </div>
           </div>
 
+          <!-- 评分分布详情 -->
+          <div class="rating-distribution" v-if="teacherStats && teacherStats.rating_count > 0">
+            <h4>评分分布</h4>
+            <div class="rating-bars">
+              <div class="rating-bar-item" v-for="(count, index) in [5, 4, 3, 2, 1]" :key="index">
+                <div class="rating-label">{{ index + 1 }}星</div>
+                <div class="rating-bar">
+                  <div class="rating-bar-fill" :style="{ width: `${(teacherStats[`${index === 0 ? 'five' : index === 1 ? 'four' : index === 2 ? 'three' : index === 3 ? 'two' : 'one'}_star`] || 0) / teacherStats.rating_count * 100}%` }"></div>
+                </div>
+                <div class="rating-count">{{ teacherStats[`${index === 0 ? 'five' : index === 1 ? 'four' : index === 2 ? 'three' : index === 3 ? 'two' : 'one'}_star`] || 0 }}</div>
+              </div>
+            </div>
+          </div>
+
           <div class="review-list">
             <div class="review-item" v-for="review in reviews" :key="review.id">
               <div class="review-header">
@@ -282,6 +331,59 @@
             <button class="page-button" :disabled="reviewPage === 1" @click="prevReviewPage">上一页</button>
             <span class="page-info">第 {{ reviewPage }} 页，共 {{ totalReviewPages }} 页</span>
             <button class="page-button" :disabled="reviewPage === totalReviewPages" @click="nextReviewPage">下一页</button>
+          </div>
+
+          <!-- 添加评论按钮 -->
+          <div class="add-review-section" v-if="!showReviewForm">
+            <button class="add-review-button" @click="showReviewForm = true">
+              ✍️ 写评价
+            </button>
+          </div>
+
+          <!-- 评论表单 -->
+          <div class="review-form-section" v-if="showReviewForm">
+            <div class="review-form">
+              <div class="form-header">
+                <h3>为 {{ teacher.display_name }} 写评价</h3>
+                <button class="close-form" @click="closeReviewForm">&times;</button>
+              </div>
+              <div class="form-content">
+                <div class="form-group">
+                  <label for="review-rating">评分</label>
+                  <div class="rating-input">
+                    <div class="star-rating">
+                      <span 
+                        v-for="i in 5" 
+                        :key="i" 
+                        class="star-input"
+                        :class="{ active: i <= reviewRating }"
+                        @click="reviewRating = i"
+                      >
+                        {{ i <= reviewRating ? '⭐' : '☆' }}
+                      </span>
+                    </div>
+                    <span class="rating-text">{{ reviewRating }}分</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="review-content">评价内容</label>
+                  <textarea 
+                    id="review-content" 
+                    v-model="reviewContent" 
+                    rows="4" 
+                    placeholder="请分享您对这位老师的教学体验..."
+                    maxlength="500"
+                  ></textarea>
+                  <div class="char-count">{{ reviewContent.length }}/500</div>
+                </div>
+                <div class="form-actions">
+                  <button class="submit-review" @click="submitReview" :disabled="submittingReview">
+                    {{ submittingReview ? '提交中...' : '提交评价' }}
+                  </button>
+                  <button class="cancel-review" @click="closeReviewForm">取消</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -356,8 +458,11 @@ import { useAuthStore } from '@/store/modules/auth'
 
 import { ElMessage } from 'element-plus'
 import { userAPI } from '@/api/user'
-import { createCollect, deleteCollect, checkCollectStatus } from '@/api/collect'
+import { courseAPI } from '@/api/course'
+import { createCollect, deleteCollect, checkCollectStatus, getCollectCountByContentType } from '@/api/collect'
+import { commentAPI } from '@/api/comment'
 import { isLoggedIn } from '@/utils/auth';
+import { like, unlike, checkLike, getLikeCount } from '@/api/like'
 
 
 // 路由和状态管理
@@ -417,6 +522,10 @@ interface Teacher {
   linkedin?: string;
   website?: string;
   wechat?: string;
+  // 收藏相关字段
+  collect_count?: number;
+  // 点赞相关字段
+  like_count?: number;
 }
 
 interface Review {
@@ -448,7 +557,7 @@ const teacher = ref<Teacher | null>(null)
 const reviews = ref<Review[]>([])
 const similarTeachers = ref<SimilarTeacher[]>([])
 const loading = ref(true)
-const favorited = ref(false)
+
 const reviewPage = ref(1)
 const reviewPageSize = ref(5)
 const totalReviews = ref(0)
@@ -458,6 +567,30 @@ const contactMessage = ref('')
 const contactType = ref('message')
 const submittingContact = ref(false)
 const error = ref<string | null>(null)
+// 新增统计数据
+const teacherStats = ref<any>(null)
+const statsLoading = ref(false)
+// 评论相关变量
+const showReviewForm = ref(false)
+const reviewRating = ref(5)
+const reviewContent = ref('')
+const submittingReview = ref(false)
+// 收藏状态管理
+interface CollectStatus {
+  isCollected: boolean
+  collectCount: number
+}
+
+// 收藏相关状态
+const collectStatus = ref<CollectStatus>({
+  isCollected: false,
+  collectCount: 0
+})
+const collectLoading = ref(false)
+// 点赞相关状态
+const isLiked = ref(false)
+const likeCount = ref(0)
+const likeLoading = ref(false)
 
 // 计算属性
 const totalReviewPages = computed(() => 
@@ -522,7 +655,9 @@ const fetchTeacherDetail = async (teacherId: string | number) => {
       publications: ['《现代教学方法论》', '《学生能力培养策略》'],
       linkedin: '',
       website: '',
-      wechat: ''
+      wechat: '',
+      // 收藏相关字段
+      collect_count: 0 // 默认值，后续通过API获取
     }
 
     // 设置默认咨询科目
@@ -535,9 +670,18 @@ const fetchTeacherDetail = async (teacherId: string | number) => {
       checkIfFavorited(teacherIdNum)
     }
     
-    // 获取评价和相似教师（使用模拟数据）
-    await fetchReviews(teacherIdNum)
-    await fetchSimilarTeachers(teacherIdNum)
+    // 检查点赞状态和获取点赞数量
+    await Promise.all([
+      checkIfLiked(teacherIdNum),
+      getLikeCountForTeacher(teacherIdNum)
+    ])
+    
+    // 获取评价、相似教师和评分统计
+    await Promise.all([
+      fetchReviews(teacherIdNum),
+      fetchSimilarTeachers(teacherIdNum),
+      fetchTeacherRatingStats(teacherIdNum)
+    ])
     
   } catch (err: any) {
     console.error('获取教师详情失败:', err)
@@ -548,12 +692,150 @@ const fetchTeacherDetail = async (teacherId: string | number) => {
   }
 }
 
+// 获取教师评分统计信息
+const fetchTeacherRatingStats = async (teacherId: number) => {
+  try {
+    statsLoading.value = true
+    
+    // 使用评论API获取教师评分统计
+    const response = await commentAPI.getTeacherRating(teacherId)
+    
+    if (response.code === 200 && response.data) {
+      const ratingData = response.data
+      
+      // 更新教师信息中的评分数据
+      if (teacher.value && teacher.value.rating) {
+        teacher.value.rating.average = ratingData.average || 0
+        teacher.value.rating.count = ratingData.count || 0
+      }
+      
+      // 保存评分统计信息
+      teacherStats.value = {
+        average_rating: ratingData.average || 0,
+        rating_count: ratingData.count || 0,
+        five_star: ratingData.five_star || 0,
+        four_star: ratingData.four_star || 0,
+        three_star: ratingData.three_star || 0,
+        two_star: ratingData.two_star || 0,
+        one_star: ratingData.one_star || 0
+      }
+    } else {
+      // 如果API失败，使用默认值
+      if (teacher.value && teacher.value.rating) {
+        teacher.value.rating.average = 4.7
+        teacher.value.rating.count = 0
+      }
+      teacherStats.value = {
+        average_rating: 4.7,
+        rating_count: 0,
+        five_star: 0,
+        four_star: 0,
+        three_star: 0,
+        two_star: 0,
+        one_star: 0
+      }
+    }
+  } catch (err: any) {
+    console.error('获取教师评分统计失败:', err)
+    // 如果API失败，使用默认值
+    if (teacher.value && teacher.value.rating) {
+      teacher.value.rating.average = 4.7
+      teacher.value.rating.count = 0
+    }
+    teacherStats.value = {
+      average_rating: 4.7,
+      rating_count: 0,
+      five_star: 0,
+      four_star: 0,
+      three_star: 0,
+      two_star: 0,
+      one_star: 0
+    }
+  } finally {
+    statsLoading.value = false
+  }
+}
+
 const fetchReviews = async (teacherId: number) => {
   try {
-    // 模拟API延迟
-    await new Promise(resolve => setTimeout(resolve, 500))
+    // 使用真实API获取教师评论
+    const response = await commentAPI.getTeacherComments(teacherId, {
+      page: reviewPage.value,
+      pageSize: reviewPageSize.value
+    })
     
-    // 使用模拟数据结构
+    if (response.code === 200 && response.data) {
+      // 转换API返回的评论数据格式
+      reviews.value = response.data.list.map(comment => ({
+        id: comment.id,
+        teacher_id: teacherId,
+        reviewer_id: comment.user_id,
+        reviewer_name: comment.user_name || '匿名用户',
+        rating: comment.rating,
+        comment: comment.content,
+        tags: generateTagsFromRating(comment.rating), // 根据评分生成标签
+        created_at: comment.created_at
+      }))
+      totalReviews.value = response.data.total
+      
+      // 如果获取评论成功，更新教师评分统计
+      if (response.data.stat) {
+        const statData = response.data.stat
+        if (teacher.value && teacher.value.rating) {
+          teacher.value.rating.average = statData.average || 0
+          teacher.value.rating.count = statData.count || 0
+        }
+        
+        // 更新评分统计信息
+        teacherStats.value = {
+          average_rating: statData.average || 0,
+          rating_count: statData.count || 0,
+          five_star: statData.five_star || 0,
+          four_star: statData.four_star || 0,
+          three_star: statData.three_star || 0,
+          two_star: statData.two_star || 0,
+          one_star: statData.one_star || 0
+        }
+      }
+    } else {
+      // 如果API失败，使用模拟数据作为后备
+      reviews.value = [
+        {
+          id: 1,
+          teacher_id: teacherId,
+          reviewer_id: 201,
+          reviewer_name: '学生家长王先生',
+          rating: 5,
+          comment: '老师教学非常认真负责，对孩子的学习帮助很大。',
+          tags: ['认真负责', '方法有效', '提升明显'],
+          created_at: '2023-11-20T14:30:00Z'
+        },
+        {
+          id: 2,
+          teacher_id: teacherId,
+          reviewer_id: 202,
+          reviewer_name: '李同学',
+          rating: 5,
+          comment: '老师的课非常生动有趣，原本觉得很难的知识点，经过老师的讲解变得简单易懂。',
+          tags: ['生动有趣', '深入浅出', '成绩提升'],
+          created_at: '2023-11-15T10:20:00Z'
+        },
+        {
+          id: 3,
+          teacher_id: teacherId,
+          reviewer_id: 203,
+          reviewer_name: '匿名用户',
+          rating: 4,
+          comment: '老师教学经验丰富，对考点把握精准。老师会根据学生的实际情况制定个性化的学习计划。',
+          tags: ['经验丰富', '针对性强', '耐心细致'],
+          created_at: '2023-11-10T16:45:00Z'
+        }
+      ]
+      totalReviews.value = 15
+    }
+  } catch (err: any) {
+    console.error('获取评价列表失败:', err)
+    // 如果API失败，使用模拟数据作为后备
     reviews.value = [
       {
         id: 1,
@@ -586,19 +868,47 @@ const fetchReviews = async (teacherId: number) => {
         created_at: '2023-11-10T16:45:00Z'
       }
     ]
-    totalReviews.value = 15; // 模拟总评价数
-  } catch (err: any) {
-    console.error('获取评价列表失败:', err)
-    ElMessage.error('获取评价列表失败')
+    totalReviews.value = 15
   }
+}
+
+// 根据评分生成标签的辅助函数
+const generateTagsFromRating = (rating: number): string[] => {
+  const tagMap: Record<number, string[]> = {
+    5: ['非常满意', '强烈推荐', '超出预期'],
+    4: ['比较满意', '值得推荐', '符合预期'],
+    3: ['一般满意', '基本符合', '有待提升'],
+    2: ['不太满意', '需要改进', '低于预期'],
+    1: ['非常不满意', '不推荐', '问题较多']
+  }
+  return tagMap[rating] || ['一般评价']
 }
 
 const fetchSimilarTeachers = async (teacherId: number) => {
   try {
-    // 模拟API延迟
-    await new Promise(resolve => setTimeout(resolve, 300))
+    // 暂时使用模拟数据，因为API不存在
+    // const response = await courseAPI.getSimilarTeachers(teacherId, 3)
+    // similarTeachers.value = response.data.map(teacher => ({
+    //   id: teacher.id,
+    //   user_id: teacher.user_id,
+    //   display_name: teacher.real_name,
+    //   avatar: teacher.avatar_url || '',
+    //   subjects: teacher.subjects || [],
+    //   grades: teacher.grades || ['高中'],
+    //   experience_years: teacher.experience_years || 0,
+    //   education_background: `${teacher.university || ''} ${teacher.major || ''}`.trim() || '教育背景未填写',
+    //   price_range: { 
+    //     min: (teacher.hourly_rate || 200) - 30, 
+    //     max: (teacher.hourly_rate || 200) + 50, 
+    //     unit: 'per_hour' 
+    //   },
+    //   rating: { 
+    //     average: teacher.rating || 4.7, 
+    //     count: Math.floor(Math.random() * 100) + 50 
+    //   }
+    // }))
     
-    // 使用模拟数据结构
+    // 使用模拟数据作为后备
     similarTeachers.value = [
       {
         id: 4,
@@ -639,7 +949,45 @@ const fetchSimilarTeachers = async (teacherId: number) => {
     ]
   } catch (err: any) {
     console.error('获取相似老师失败:', err)
-    ElMessage.error('获取相似老师失败')
+    // 如果API失败，使用模拟数据作为后备
+    similarTeachers.value = [
+      {
+        id: 4,
+        user_id: 104,
+        display_name: '刘老师',
+        avatar: '',
+        subjects: ['数学', '物理'],
+        grades: ['高中'],
+        experience_years: 6,
+        education_background: '清华大学数学博士',
+        price_range: { min: 220, max: 300, unit: 'per_hour' },
+        rating: { average: 4.8, count: 88 }
+      },
+      {
+        id: 5,
+        user_id: 105,
+        display_name: '陈老师',
+        avatar: '',
+        subjects: ['数学', '化学'],
+        grades: ['高中'],
+        experience_years: 7,
+        education_background: '复旦大学数学硕士',
+        price_range: { min: 190, max: 260, unit: 'per_hour' },
+        rating: { average: 4.7, count: 72 }
+      },
+      {
+        id: 6,
+        user_id: 106,
+        display_name: '杨老师',
+        avatar: '',
+        subjects: ['数学', '物理'],
+        grades: ['高中'],
+        experience_years: 5,
+        education_background: '上海交通大学物理博士',
+        price_range: { min: 210, max: 280, unit: 'per_hour' },
+        rating: { average: 4.9, count: 65 }
+      }
+    ]
   }
 }
 
@@ -647,12 +995,114 @@ const checkIfFavorited = async (teacherId: number) => {
   try {
     // 使用真实API检查收藏状态
     const response = await checkCollectStatus(teacherId, 'teacher')
-    // 修复响应访问方式
-    favorited.value = (response as any).is_collected || false
+    
+    // 使用类型断言处理API响应
+    const responseData = response as any
+    
+    if (responseData && responseData.data) {
+      collectStatus.value.isCollected = responseData.data.is_collected || false
+      collectStatus.value.collectCount = responseData.data.collect_count || 0
+    } else if (responseData && responseData.is_collected !== undefined) {
+      // 兼容不同的响应格式
+      collectStatus.value.isCollected = responseData.is_collected || false
+      collectStatus.value.collectCount = responseData.collect_count || 0
+    } else {
+      collectStatus.value.isCollected = false
+      collectStatus.value.collectCount = 0
+    }
+    
+    // 尝试从状态响应中获取收藏数量，如果没有则单独获取
+    if (responseData && typeof responseData.data.collect_count === 'number') {
+      collectStatus.value.collectCount = responseData.data.collect_count
+    } else {
+      // 获取收藏数量
+      try {
+        const countResponse = await getCollectCountByContentType(teacherId, 'teacher')
+        const countData = countResponse.data as any
+        
+        if (countData && typeof countData.count === 'number') {
+          collectStatus.value.collectCount = countData.count
+        } else {
+          console.warn('收藏数量响应数据格式异常:', countData)
+          collectStatus.value.collectCount = 0
+        }
+      } catch (countError) {
+        console.error('获取收藏数量失败:', countError)
+        // 如果获取数量失败，不影响收藏状态检查
+        collectStatus.value.collectCount = 0
+      }
+    }
   } catch (error: any) {
     console.error('检查收藏状态失败:', error)
     // 如果检查失败，默认设置为未收藏
-    favorited.value = false
+    collectStatus.value.isCollected = false
+    collectStatus.value.collectCount = 0
+    
+    // 只在非网络错误时显示提示
+    if (error.code !== 'NETWORK_ERROR' && error.code !== 'ERR_NETWORK') {
+      console.warn('收藏状态检查失败，使用默认值')
+    }
+  }
+}
+
+// 检查点赞状态
+const checkIfLiked = async (teacherId: number) => {
+  // 如果未登录，直接设置为未点赞状态
+  if (!isLoggedIn()) {
+    isLiked.value = false
+    return
+  }
+  
+  try {
+    const response = await checkLike(teacherId, 'teacher')
+    
+    // 使用类型断言处理API响应
+    const responseData = response as any
+    
+    if (responseData && responseData.data) {
+      isLiked.value = responseData.data.liked || false
+    } else if (responseData && responseData.liked !== undefined) {
+      // 兼容不同的响应格式
+      isLiked.value = responseData.liked || false
+    } else {
+      isLiked.value = false
+    }
+  } catch (error: any) {
+    console.error('检查点赞状态失败:', error)
+    // 如果检查失败，设置为未点赞状态
+    isLiked.value = false
+    
+    // 只在非认证错误时显示警告
+    if (error.response?.status !== 401 && error.code !== 'NETWORK_ERROR' && error.code !== 'ERR_NETWORK') {
+      console.warn('点赞状态检查失败，使用默认值')
+    }
+  }
+}
+
+// 获取教师点赞数量
+const getLikeCountForTeacher = async (teacherId: number) => {
+  try {
+    const response = await getLikeCount(teacherId, 'teacher')
+    
+    // 使用类型断言处理API响应
+    const responseData = response as any
+    
+    if (responseData && responseData.data) {
+      likeCount.value = responseData.data.count || 0
+    } else if (responseData && responseData.count !== undefined) {
+      // 兼容不同的响应格式
+      likeCount.value = responseData.count || 0
+    } else {
+      likeCount.value = 0
+    }
+  } catch (error: any) {
+    console.error('获取点赞数量失败:', error)
+    likeCount.value = 0
+    
+    // 只在非网络错误时显示提示
+    if (error.code !== 'NETWORK_ERROR' && error.code !== 'ERR_NETWORK') {
+      console.warn('点赞数量获取失败，使用默认值')
+    }
   }
 }
 
@@ -663,25 +1113,102 @@ const toggleFavorite = async () => {
     return
   }
 
+  if (collectLoading.value) {
+    return // 防止重复点击
+  }
+
   try {
+    collectLoading.value = true
     const teacherId = parseInt(route.params.id as string)
-    if (favorited.value) {
+    
+    if (collectStatus.value.isCollected) {
       // 取消收藏
       await deleteCollect(teacherId, 'teacher')
-      favorited.value = false
+      collectStatus.value.isCollected = false
+      collectStatus.value.collectCount = Math.max(0, collectStatus.value.collectCount - 1)
       ElMessage.success('已取消收藏')
     } else {
       // 添加收藏
       await createCollect({
         content_id: teacherId,
-        content_type: 'teacher' as any // 临时修复类型问题
+        content_type: 'teacher'
       })
-      favorited.value = true
+      collectStatus.value.isCollected = true
+      collectStatus.value.collectCount += 1
       ElMessage.success('收藏成功')
     }
+    
+    // 重新获取收藏状态和数量
+    await checkIfFavorited(teacherId)
+    
   } catch (err: any) {
     console.error('收藏操作失败:', err)
-    ElMessage.error('收藏操作失败，请稍后重试')
+    const errorMessage = err.response?.data?.message || err.message || '收藏操作失败，请稍后重试'
+    ElMessage.error(errorMessage)
+    
+    // 操作失败时恢复原状态
+    if (collectStatus.value.isCollected) {
+      collectStatus.value.collectCount = Math.max(0, collectStatus.value.collectCount - 1)
+    } else {
+      collectStatus.value.collectCount = Math.max(0, collectStatus.value.collectCount - 1)
+    }
+  } finally {
+    collectLoading.value = false
+  }
+}
+
+// 点赞/取消点赞
+const toggleLike = async () => {
+  if (!isLoggedIn()) {
+    router.push('/login')
+    ElMessage.warning('请先登录后点赞老师')
+    return
+  }
+
+  if (likeLoading.value) {
+    return // 防止重复点击
+  }
+
+  try {
+    likeLoading.value = true
+    const teacherId = parseInt(route.params.id as string)
+    
+    if (isLiked.value) {
+      // 取消点赞
+      await unlike(teacherId, 'teacher')
+      isLiked.value = false
+      likeCount.value = Math.max(0, likeCount.value - 1)
+      ElMessage.success('已取消点赞')
+    } else {
+      // 添加点赞
+      await like({
+        target_id: teacherId,
+        target_type: 'teacher'
+      })
+      isLiked.value = true
+      likeCount.value += 1
+      ElMessage.success('点赞成功')
+    }
+    
+    // 重新获取点赞状态和数量，确保状态同步
+    await Promise.all([
+      checkIfLiked(teacherId),
+      getLikeCountForTeacher(teacherId)
+    ])
+    
+  } catch (err: any) {
+    console.error('点赞操作失败:', err)
+    const errorMessage = err.response?.data?.message || err.message || '点赞操作失败，请稍后重试'
+    ElMessage.error(errorMessage)
+    
+    // 操作失败时恢复原状态
+    if (isLiked.value) {
+      likeCount.value = Math.max(0, likeCount.value - 1)
+    } else {
+      likeCount.value = Math.max(0, likeCount.value - 1)
+    }
+  } finally {
+    likeLoading.value = false
   }
 }
 
@@ -728,6 +1255,58 @@ const closeContactForm = () => {
   contactSubject.value = teacher.value?.subjects?.[0] || ''
   contactMessage.value = ''
   contactType.value = 'message'
+}
+
+// 评论相关函数
+const closeReviewForm = () => {
+  showReviewForm.value = false
+  reviewRating.value = 5
+  reviewContent.value = ''
+}
+
+const submitReview = async () => {
+  if (!reviewContent.value.trim()) {
+    ElMessage.warning('请输入评价内容')
+    return
+  }
+
+  if (!isLoggedIn()) {
+    router.push('/login')
+    ElMessage.warning('请先登录后提交评价')
+    return
+  }
+
+  submittingReview.value = true
+  
+  try {
+    const teacherId = parseInt(route.params.id as string)
+    
+    // 使用真实API提交教师评论
+    const response = await commentAPI.createTeacherComment(teacherId, {
+      content: reviewContent.value,
+      rating: reviewRating.value
+    })
+    
+    if (response.code === 200) {
+      ElMessage.success('评价提交成功！')
+      closeReviewForm()
+      
+      // 重新获取评论列表
+      await fetchReviews(teacherId)
+      
+      // 更新教师评分统计
+      if (teacher.value) {
+        await fetchTeacherRatingStats(teacherId)
+      }
+    } else {
+      ElMessage.error(response.message || '评价提交失败')
+    }
+  } catch (err: any) {
+    console.error('提交评价失败:', err)
+    ElMessage.error('评价提交失败，请稍后重试')
+  } finally {
+    submittingReview.value = false
+  }
 }
 
 const prevReviewPage = () => {
@@ -960,6 +1539,80 @@ onMounted(() => {
   color: #666;
 }
 
+/* 收藏统计卡片特殊样式 */
+.collect-stat-card {
+  background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+  border: 2px solid #ffcc02;
+  position: relative;
+  overflow: hidden;
+}
+
+.collect-stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  transition: left 0.5s;
+}
+
+.collect-stat-card:hover::before {
+  left: 100%;
+}
+
+.collect-stat-card .stat-icon {
+  background-color: #ffcc02;
+  color: #e65100;
+  animation: heartbeat 2s ease-in-out infinite;
+}
+
+.collect-stat-card .stat-number {
+  color: #e65100;
+}
+
+.collect-stat-card .stat-desc {
+  color: #ff8f00;
+}
+
+/* 点赞统计卡片特殊样式 */
+.like-stat-card {
+  background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+  border: 2px solid #4caf50;
+  position: relative;
+  overflow: hidden;
+}
+
+.like-stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  transition: left 0.5s;
+}
+
+.like-stat-card:hover::before {
+  left: 100%;
+}
+
+.like-stat-card .stat-icon {
+  background-color: #4caf50;
+  color: #2e7d32;
+  animation: heartbeat 2s ease-in-out infinite;
+}
+
+.like-stat-card .stat-number {
+  color: #2e7d32;
+}
+
+.like-stat-card .stat-desc {
+  color: #388e3c;
+}
+
 /* 专业技能样式 */
 .skills-section {
   display: grid;
@@ -1068,9 +1721,173 @@ onMounted(() => {
   text-decoration: underline;
 }
 
+/* 评论表单样式 */
+.add-review-section {
+  text-align: center;
+  margin-top: 30px;
+  padding: 20px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.add-review-button {
+  padding: 12px 24px;
+  background-color: #4285f4;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.add-review-button:hover {
+  background-color: #3367d6;
+}
+
+.review-form-section {
+  margin-top: 30px;
+  padding: 20px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+}
+
+.review-form {
+  background-color: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.review-form .form-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.review-form .form-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #333;
+}
+
+.review-form .form-content {
+  padding: 20px;
+}
+
+.review-form .form-group {
+  margin-bottom: 20px;
+}
+
+.review-form .form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+  color: #333;
+}
+
+.rating-input {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.star-rating {
+  display: flex;
+  gap: 5px;
+}
+
+.star-input {
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: transform 0.2s;
+  user-select: none;
+}
+
+.star-input:hover {
+  transform: scale(1.1);
+}
+
+.star-input.active {
+  color: #ff9800;
+}
+
+.rating-text {
+  font-size: 1rem;
+  color: #666;
+  font-weight: 500;
+}
+
+.review-form textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.3s;
+  resize: vertical;
+}
+
+.review-form textarea:focus {
+  border-color: #4285f4;
+}
+
+.char-count {
+  text-align: right;
+  font-size: 0.8rem;
+  color: #666;
+  margin-top: 5px;
+}
+
+.review-form .form-actions {
+  display: flex;
+  gap: 15px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.submit-review,
+.cancel-review {
+  padding: 10px 20px;
+  border-radius: 4px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  border: none;
+}
+
+.submit-review {
+  background-color: #4285f4;
+  color: white;
+}
+
+.submit-review:hover:not(:disabled) {
+  background-color: #3367d6;
+}
+
+.submit-review:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+
+.cancel-review {
+  background-color: #f5f5f5;
+  color: #666;
+  border: 1px solid #ddd;
+}
+
+.cancel-review:hover {
+  background-color: #e0e0e0;
+}
+
 .teacher-actions {
   display: flex;
   gap: 15px;
+  flex-wrap: wrap;
 }
 
 .contact-button,
@@ -1109,6 +1926,79 @@ onMounted(() => {
 .favorite-button.favorited {
   background-color: #ffebee;
   color: #e53935;
+}
+
+.favorite-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.favorite-button.favorited:disabled {
+  opacity: 0.8;
+}
+
+.like-button {
+  background-color: #f5f5f5;
+  color: #666;
+  border: 1px solid #ddd;
+  max-width: 150px;
+  flex: 1;
+  min-width: 120px;
+}
+
+.like-button:hover {
+  background-color: #e8f5e9;
+  color: #388e3c;
+}
+
+.like-button.liked {
+  background-color: #e8f5e9;
+  color: #388e3c;
+}
+
+.like-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.like-button.liked:disabled {
+  opacity: 0.8;
+}
+
+.collect-stats {
+  text-align: center;
+  margin-top: 15px;
+  padding: 8px 16px;
+  background-color: #fff3e0;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  color: #e65100;
+  border: 1px solid #ffcc02;
+  display: inline-block;
+}
+
+.collect-count {
+  font-weight: 500;
+  color: #e65100;
+}
+
+.like-stats {
+  text-align: center;
+  margin-top: 15px;
+  padding: 8px 16px;
+  background-color: #e8f5e9;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  color: #388e3c;
+  border: 1px solid #4caf50;
+  display: inline-block;
+  margin-left: 10px;
+  min-width: 120px;
+}
+
+.like-count {
+  font-weight: 500;
+  color: #388e3c;
 }
 
 .teacher-detail-content {
@@ -1301,6 +2191,64 @@ onMounted(() => {
   color: #666;
 }
 
+/* 评分分布样式 */
+.rating-distribution {
+  margin-top: 20px;
+  padding: 20px;
+  background-color: white;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+}
+
+.rating-distribution h4 {
+  margin: 0 0 15px 0;
+  font-size: 1.1rem;
+  color: #333;
+  text-align: center;
+}
+
+.rating-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rating-bar-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.rating-label {
+  min-width: 40px;
+  font-size: 0.9rem;
+  color: #666;
+  text-align: center;
+}
+
+.rating-bar {
+  flex: 1;
+  height: 20px;
+  background-color: #f0f0f0;
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+}
+
+.rating-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff9800, #ffc107);
+  border-radius: 10px;
+  transition: width 0.8s ease-in-out;
+}
+
+.rating-count {
+  min-width: 30px;
+  font-size: 0.9rem;
+  color: #666;
+  text-align: right;
+}
+
 .review-list {
   display: flex;
   flex-direction: column;
@@ -1486,6 +2434,134 @@ onMounted(() => {
   background-color: #e0e0e0;
 }
 
+.loading-state,
+.empty-state,
+.error-state {
+  text-align: center;
+  padding: 100px 20px;
+  color: #666;
+}
+
+.loading-spinner {
+  width: 60px;
+  height: 60px;
+  border: 6px solid #f3f3f3;
+  border-top: 6px solid #4285f4;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 20px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes heartbeat {
+  0%, 40%, 100% { transform: scale(1); }
+  20% { transform: scale(1.1); }
+}
+
+.back-to-list {
+  margin-top: 20px;
+  padding: 10px 20px;
+  background-color: #4285f4;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.back-to-list:hover {
+  background-color: #3367d6;
+}
+
+.error-state {
+  color: #e53935;
+}
+
+.error-state .back-to-list {
+  background-color: #e53935;
+}
+
+.error-state .back-to-list:hover {
+  background-color: #c62828;
+}
+
+/* 移动端响应式样式 */
+@media (max-width: 768px) {
+  .teacher-basic-info {
+    flex-direction: column;
+    text-align: center;
+    gap: 20px;
+  }
+  
+  .teacher-stats {
+    justify-content: center;
+    gap: 20px;
+  }
+  
+  .teaching-stats {
+    grid-template-columns: 1fr;
+  }
+  
+  .skills-section {
+    grid-template-columns: 1fr;
+  }
+  
+  .similar-teachers {
+    grid-template-columns: 1fr;
+  }
+  
+  .contact-form {
+    width: 95%;
+    margin: 20px;
+  }
+  
+  .review-form-section {
+    margin: 15px;
+    padding: 15px;
+  }
+  
+  .review-form .form-content {
+    padding: 15px;
+  }
+  
+  .review-form .form-actions {
+    flex-direction: column;
+  }
+  
+  .submit-review,
+  .cancel-review {
+    width: 100%;
+  }
+  
+  .rating-distribution {
+    margin: 15px;
+    padding: 15px;
+  }
+  
+  .rating-bar-item {
+    gap: 10px;
+  }
+  
+  .rating-label {
+    min-width: 35px;
+    font-size: 0.8rem;
+  }
+  
+  .rating-count {
+    min-width: 25px;
+    font-size: 0.8rem;
+  }
+}
+
+@keyframes blink {
+  0%, 40%, 100% { opacity: 0; }
+  20% { opacity: 1; }
+}
+
 .contact-form-section {
   position: fixed;
   top: 0;
@@ -1616,55 +2692,5 @@ onMounted(() => {
 
 .cancel-contact:hover {
   background-color: #e0e0e0;
-}
-
-.loading-state,
-.empty-state,
-.error-state {
-  text-align: center;
-  padding: 100px 20px;
-  color: #666;
-}
-
-.loading-spinner {
-  width: 60px;
-  height: 60px;
-  border: 6px solid #f3f3f3;
-  border-top: 6px solid #4285f4;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin: 0 auto 20px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.back-to-list {
-  margin-top: 20px;
-  padding: 10px 20px;
-  background-color: #4285f4;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 1rem;
-}
-
-.back-to-list:hover {
-  background-color: #3367d6;
-}
-
-.error-state {
-  color: #e53935;
-}
-
-.error-state .back-to-list {
-  background-color: #e53935;
-}
-
-.error-state .back-to-list:hover {
-  background-color: #c62828;
 }
 </style>

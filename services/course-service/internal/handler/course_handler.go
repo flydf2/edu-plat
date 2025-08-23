@@ -45,6 +45,10 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		courses.GET("/recommended", h.GetRecommendedCourses)
 		courses.GET("/teachers/:teacher_id/students", h.GetTeacherCourseStudents)
 		courses.GET("/teachers/:teacher_id/revenue", h.GetTeacherRevenue)
+		// 教师统计相关路由
+		courses.GET("/teachers/stats", h.GetTeacherStats)
+		courses.GET("/teachers/:teacher_id/stats", h.GetTeacherDetailStats)
+		courses.GET("/teachers/:teacher_id/similar", h.GetSimilarTeachers)
 	}
 
 	// 受保护路由
@@ -1764,4 +1768,117 @@ func (h *CourseHandler) RecordStudyTime(c *gin.Context) {
 		"lesson_id": lessonID,
 		"duration":  req.Duration,
 	}))
+}
+
+// GetTeacherStats 获取教师统计信息
+func (h *CourseHandler) GetTeacherStats(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取查询参数
+	filters := make(map[string]interface{})
+
+	if subjects := c.QueryArray("subjects"); len(subjects) > 0 {
+		filters["subjects"] = subjects
+	}
+	if grades := c.QueryArray("grades"); len(grades) > 0 {
+		filters["grades"] = grades
+	}
+	if priceMin := c.Query("price_min"); priceMin != "" {
+		if price, err := strconv.ParseFloat(priceMin, 64); err == nil {
+			filters["price_min"] = price
+		}
+	}
+	if priceMax := c.Query("price_max"); priceMax != "" {
+		if price, err := strconv.ParseFloat(priceMax, 64); err == nil {
+			filters["price_max"] = price
+		}
+	}
+	if ratingMin := c.Query("rating_min"); ratingMin != "" {
+		if rating, err := strconv.ParseFloat(ratingMin, 64); err == nil {
+			filters["rating_min"] = rating
+		}
+	}
+	if experienceMin := c.Query("experience_min"); experienceMin != "" {
+		if exp, err := strconv.ParseInt(experienceMin, 10, 64); err == nil {
+			filters["experience_min"] = exp
+		}
+	}
+
+	stats, err := h.service.GetTeacherStats(c.Request.Context(), filters)
+	if err != nil {
+		log.Error("Failed to get teacher stats", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get teacher stats",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(stats))
+}
+
+// GetTeacherDetailStats 获取教师详细统计
+func (h *CourseHandler) GetTeacherDetailStats(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	teacherID, err := strconv.ParseInt(c.Param("teacher_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid teacher ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid teacher ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	stats, err := h.service.GetTeacherDetailStats(c.Request.Context(), teacherID)
+	if err != nil {
+		log.Error("Failed to get teacher detail stats", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get teacher detail stats",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(stats))
+}
+
+// GetSimilarTeachers 获取相似教师推荐
+func (h *CourseHandler) GetSimilarTeachers(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	teacherID, err := strconv.ParseInt(c.Param("teacher_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid teacher ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid teacher ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	limit := 3 // 默认推荐3个相似教师
+	if limitStr := c.Query("limit"); limitStr != "" {
+		if l, err := strconv.ParseInt(limitStr, 10, 64); err == nil && l > 0 {
+			limit = int(l)
+		}
+	}
+
+	teachers, err := h.service.GetSimilarTeachers(c.Request.Context(), teacherID, limit)
+	if err != nil {
+		log.Error("Failed to get similar teachers", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get similar teachers",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(teachers))
 }

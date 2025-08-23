@@ -523,3 +523,45 @@ func (s *courseService) RecordStudyTime(ctx context.Context, userID, courseID, l
 	log.Info("Study time recorded successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID), zap.Int("duration", duration))
 	return nil
 }
+
+// GetTeacherStats 获取教师统计信息
+func (s *courseService) GetTeacherStats(ctx context.Context, filters map[string]interface{}) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	stats, err := s.repo.GetTeacherStats(ctx, filters)
+	if err != nil {
+		log.Error("Failed to get teacher stats", zap.Error(err))
+		return nil, err
+	}
+
+	log.Info("Get teacher stats successfully")
+	return stats, nil
+}
+
+// GetTeacherDetailStats 获取教师详细统计
+func (s *courseService) GetTeacherDetailStats(ctx context.Context, teacherID int64) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	stats, err := s.repo.GetTeacherDetailStats(ctx, teacherID)
+	if err != nil {
+		log.Error("Failed to get teacher detail stats", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, err
+	}
+
+	log.Info("Get teacher detail stats successfully", zap.Int64("teacherID", teacherID))
+	return stats, nil
+}
+
+// GetSimilarTeachers 获取相似教师推荐
+func (s *courseService) GetSimilarTeachers(ctx context.Context, teacherID int64, limit int) ([]map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	teachers, err := s.repo.GetSimilarTeachers(ctx, teacherID, limit)
+	if err != nil {
+		log.Error("Failed to get similar teachers", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, err
+	}
+
+	log.Info("Get similar teachers successfully", zap.Int64("teacherID", teacherID), zap.Int("limit", limit))
+	return teachers, nil
+}
