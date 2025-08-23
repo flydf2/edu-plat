@@ -17,6 +17,10 @@ type NotificationRepository interface {
 	GetByID(ctx context.Context, id uint) (*model.Notification, error)
 	// 获取用户的通知列表
 	GetByUserID(ctx context.Context, userID uint, page, pageSize int) ([]*model.Notification, int64, error)
+	// 获取用户通知列表（包括全局通知和用户专属通知）
+	GetByUserIDWithGlobal(ctx context.Context, userID uint, page, pageSize int) ([]*model.Notification, int64, error)
+	// 获取用户通知列表（包括全局通知和用户专属通知，带已读状态）
+	GetByUserIDWithGlobalAndReadStatus(ctx context.Context, userID uint, page, pageSize int) ([]*model.Notification, int64, error)
 	// 获取用户未读通知数量
 	GetUnreadCount(ctx context.Context, userID uint) (int64, error)
 	// 标记通知为已读
@@ -77,6 +81,69 @@ func (r *notificationRepository) GetByUserID(ctx context.Context, userID uint, p
 		Offset((page - 1) * pageSize).
 		Limit(pageSize).
 		Find(&notifications).Error
+
+	return notifications, total, err
+}
+
+// GetByUserIDWithGlobal 获取用户通知列表（包括全局通知和用户专属通知）
+func (r *notificationRepository) GetByUserIDWithGlobal(ctx context.Context, userID uint, page, pageSize int) ([]*model.Notification, int64, error) {
+	var notifications []*model.Notification
+	var total int64
+
+	// 计算总数：全局通知（target_user_id = 0）+ 用户专属通知（target_user_id = userID）
+	err := r.db.WithContext(ctx).Model(&model.Notification{}).
+		Where("(target_user_id = ? OR target_user_id = ?)", 0, userID).
+		Count(&total).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// 查询分页数据：全局通知 + 用户专属通知
+	err = r.db.WithContext(ctx).
+		Where("(target_user_id = ? OR target_user_id = ?)", 0, userID).
+		Order("created_at DESC").
+		Offset((page - 1) * pageSize).
+		Limit(pageSize).
+		Find(&notifications).Error
+
+	return notifications, total, err
+}
+
+// GetByUserIDWithGlobalAndReadStatus 获取用户通知列表（包括全局通知和用户专属通知，带已读状态）
+func (r *notificationRepository) GetByUserIDWithGlobalAndReadStatus(ctx context.Context, userID uint, page, pageSize int) ([]*model.Notification, int64, error) {
+	var notifications []*model.Notification
+	var total int64
+
+	// 计算总数：全局通知（target_user_id = 0）+ 用户专属通知（target_user_id = userID）
+	err := r.db.WithContext(ctx).Model(&model.Notification{}).
+		Where("(target_user_id = ? OR target_user_id = ?)", 0, userID).
+		Count(&total).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// 查询分页数据：全局通知 + 用户专属通知
+	err = r.db.WithContext(ctx).
+		Where("(target_user_id = ? OR target_user_id = ?)", 0, userID).
+		Order("created_at DESC").
+		Offset((page - 1) * pageSize).
+		Limit(pageSize).
+		Find(&notifications).Error
+
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// 为每个通知设置正确的已读状态
+	for _, notification := range notifications {
+		if notification.IsGlobalNotification() {
+			// 全局通知：从读取状态表获取已读状态
+			// 这里需要调用读取状态Repository，暂时设置为false
+			// 实际使用时需要通过Service层调用
+			notification.IsRead = false
+		}
+		// 用户专属通知：直接使用原表的is_read字段
+	}
 
 	return notifications, total, err
 }

@@ -204,7 +204,19 @@ const baseRoute = {
       requiresAuth: true,
       roles: ['teacher']
     }
-  }
+  },
+
+  {
+    path: '/notifications/:id',
+    name: 'NotificationDetail',
+    component: () => import('../views/notice/NotificationDetail.vue'),
+    meta: {
+      title: '通知管理',
+      requiresAuth: true,
+      roles: ['teacher']
+    }
+  },
+
   ]
 }
 

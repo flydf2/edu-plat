@@ -226,15 +226,27 @@ const studentRoutes = [
   },
   // 消息通知
   {
-    path: 'messages-notification',
-    name: 'StudentMessagesNotification',
-    component: () => import('../views/student/MessagesNotification.vue'),
+    path: 'notifications',
+    name: 'StudentNotifications',
+    component: () => import('../views/notice/NotificationList.vue'),
     meta: {
-      title: '消息通知',
+      title: '通知管理',
       requiresAuth: true,
       roles: ['student']
     }
   },
+
+  {
+    path: 'notifications/:id',
+    name: 'StudentNotificationDetail',
+    component: () => import('../views/notice/NotificationDetail.vue'),
+    meta: {
+      title: '通知管理',
+      requiresAuth: true,
+      roles: ['student']
+    }
+  },
+
 
   // ==================== 社交互动 ====================
   // 收藏管理

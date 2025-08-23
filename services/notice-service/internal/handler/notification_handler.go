@@ -4,9 +4,12 @@ import (
 	"net/http"
 	"strconv"
 
+	"errors"
+
 	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/dto/request"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/middleware"
+	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/pkg/utils"
 	"github.com/gin-gonic/gin"
@@ -24,6 +27,32 @@ func NewNotificationHandler(notificationService service.NotificationService) *No
 	}
 }
 
+// checkNotificationAccess 检查通知访问权限
+// 全局通知（target_user_id = 0）所有用户都可以访问
+// 用户专属通知（target_user_id != 0）只有目标用户可以访问
+func (h *NotificationHandler) checkNotificationAccess(c *gin.Context, userID uint, notificationID uint) (*model.Notification, error) {
+	// 获取通知详情
+	notification, err := h.notificationService.GetNotification(c.Request.Context(), notificationID)
+	if err != nil {
+		return nil, err
+	}
+
+	// 检查访问权限
+	if notification.IsGlobalNotification() {
+		// 全局通知：所有用户都可以访问
+		return notification, nil
+	} else if notification.IsUserSpecificNotification() {
+		// 用户专属通知：检查目标用户ID是否匹配当前用户
+		if notification.TargetUserID != userID {
+			return nil, errors.New("无权访问此通知")
+		}
+		return notification, nil
+	}
+
+	// 其他情况：拒绝访问
+	return nil, errors.New("无权访问此通知")
+}
+
 // RegisterRoutes 注册通知相关路由
 func (h *NotificationHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *middleware.AuthMiddleware) {
 	// 通知相关路由
@@ -31,8 +60,9 @@ func (h *NotificationHandler) RegisterRoutes(router *gin.RouterGroup, authMiddle
 	{
 		notificationRoutes.Use(authMiddleware.JWTAuth())
 		notificationRoutes.GET("", h.GetUserNotifications)
+		notificationRoutes.GET("/with-read-status", h.GetUserNotificationsWithReadStatus) // 新增：带已读状态的通知列表
 		notificationRoutes.GET("/:id", h.GetNotification)
-		notificationRoutes.POST("", h.CreateNotification) // 添加创建通知端点
+		notificationRoutes.POST("", h.CreateNotification)
 		notificationRoutes.PUT("/:id/read", h.MarkAsRead)
 		notificationRoutes.POST("/batch-read", h.MarkBatchAsRead)
 		notificationRoutes.DELETE("/:id", h.DeleteNotification)
@@ -65,7 +95,52 @@ func (h *NotificationHandler) GetUserNotifications(c *gin.Context) {
 		pageSize = 10
 	}
 
-	notifications, total, err := h.notificationService.GetUserNotifications(c.Request.Context(), uint(userID), page, pageSize)
+	// 获取用户通知列表，包括全局通知（target_user_id = 0）和用户专属通知（target_user_id = userID）
+	notifications, total, err := h.notificationService.GetUserNotifications(c.Request.Context(), uint(userID), page, pageSize, true)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"获取通知列表失败",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":      notifications,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	}))
+}
+
+// GetUserNotificationsWithReadStatus 获取用户通知列表（带已读状态）
+func (h *NotificationHandler) GetUserNotificationsWithReadStatus(c *gin.Context) {
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"未授权访问",
+			map[string]interface{}{"error": "请先登录"},
+		))
+		return
+	}
+
+	pageStr := c.DefaultQuery("page", "1")
+	pageSizeStr := c.DefaultQuery("page_size", "10")
+
+	page, err := strconv.Atoi(pageStr)
+	if err != nil || page <= 0 {
+		page = 1
+	}
+
+	pageSize, err := strconv.Atoi(pageSizeStr)
+	if err != nil || pageSize <= 0 || pageSize > 100 {
+		pageSize = 10
+	}
+
+	// 获取用户通知列表，包括全局通知和用户专属通知，带已读状态
+	notifications, total, err := h.notificationService.GetUserNotificationsWithReadStatus(c.Request.Context(), uint(userID), page, pageSize)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
@@ -106,22 +181,13 @@ func (h *NotificationHandler) GetNotification(c *gin.Context) {
 		return
 	}
 
-	notification, err := h.notificationService.GetNotification(c.Request.Context(), uint(id))
+	// 检查通知访问权限（包括全局通知和用户专属通知）
+	notification, err := h.checkNotificationAccess(c, uint(userID), uint(id))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
-			http.StatusInternalServerError,
-			"获取通知详情失败",
-			map[string]interface{}{"error": err.Error()},
-		))
-		return
-	}
-
-	// 确保通知属于当前用户
-	if notification.UserID != uint(userID) {
 		c.JSON(http.StatusForbidden, response.NewStandardErrorResponse(
 			http.StatusForbidden,
 			"无权访问此通知",
-			map[string]interface{}{"error": "该通知不属于您"},
+			map[string]interface{}{"error": err.Error()},
 		))
 		return
 	}
@@ -152,27 +218,18 @@ func (h *NotificationHandler) MarkAsRead(c *gin.Context) {
 		return
 	}
 
-	// 先检查通知是否存在且属于当前用户
-	notification, err := h.notificationService.GetNotification(c.Request.Context(), uint(id))
+	// 检查通知访问权限（包括全局通知和用户专属通知）
+	_, err = h.checkNotificationAccess(c, uint(userID), uint(id))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
-			http.StatusInternalServerError,
-			"标记通知失败",
+		c.JSON(http.StatusForbidden, response.NewStandardErrorResponse(
+			http.StatusForbidden,
+			"无权访问此通知",
 			map[string]interface{}{"error": err.Error()},
 		))
 		return
 	}
 
-	if notification.UserID != uint(userID) {
-		c.JSON(http.StatusForbidden, response.NewStandardErrorResponse(
-			http.StatusForbidden,
-			"无权访问此通知",
-			map[string]interface{}{"error": "该通知不属于您"},
-		))
-		return
-	}
-
-	err = h.notificationService.MarkNotificationAsRead(c.Request.Context(), uint(id))
+	err = h.notificationService.MarkNotificationAsRead(c.Request.Context(), uint(userID), uint(id))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
@@ -251,22 +308,13 @@ func (h *NotificationHandler) DeleteNotification(c *gin.Context) {
 		return
 	}
 
-	// 先检查通知是否存在且属于当前用户
-	notification, err := h.notificationService.GetNotification(c.Request.Context(), uint(id))
+	// 检查通知访问权限（包括全局通知和用户专属通知）
+	_, err = h.checkNotificationAccess(c, uint(userID), uint(id))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
-			http.StatusInternalServerError,
-			"删除通知失败",
-			map[string]interface{}{"error": err.Error()},
-		))
-		return
-	}
-
-	if notification.UserID != uint(userID) {
 		c.JSON(http.StatusForbidden, response.NewStandardErrorResponse(
 			http.StatusForbidden,
 			"无权访问此通知",
-			map[string]interface{}{"error": "该通知不属于您"},
+			map[string]interface{}{"error": err.Error()},
 		))
 		return
 	}

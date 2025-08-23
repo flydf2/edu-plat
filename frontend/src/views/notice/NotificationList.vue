@@ -35,13 +35,14 @@
               v-model="searchParams.type"
               placeholder="请选择通知类型"
               size="small"
+              clearable
             >
               <el-option label="全部类型" value="" />
               <el-option
                 v-for="(type, key) in noticeTypeOptions"
                 :key="key"
                 :label="type"
-                :value="Number(key)"
+                :value="key"
               />
             </el-select>
           </el-col>
@@ -50,11 +51,24 @@
               v-model="searchParams.read"
               placeholder="请选择阅读状态"
               size="small"
+              clearable
             >
               <el-option label="全部状态" value="" />
               <el-option label="已读" value="true" />
               <el-option label="未读" value="false" />
             </el-select>
+          </el-col>
+          <el-col :span="6">
+            <el-input
+              v-model="searchParams.keyword"
+              placeholder="搜索通知标题或内容"
+              size="small"
+              clearable
+            >
+              <template #prefix>
+                <el-icon><Search /></el-icon>
+              </template>
+            </el-input>
           </el-col>
           <el-col :span="8">
             <el-button
@@ -81,17 +95,51 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" v-if="isAdmin" />
-        <el-table-column prop="title" label="通知标题" width="300" />
-        <el-table-column label="通知类型" width="120">
+        <el-table-column prop="title" label="通知标题" width="180" show-overflow-tooltip />
+        <el-table-column label="通知类型" width="100">
           <template #default="scope">
-            {{ noticeTypeOptions[scope.row.type as keyof typeof noticeTypeOptions] }}
+            <el-tag
+              :type="getTypeTagType(scope.row.type)"
+              size="small"
+            >
+              {{ noticeTypeOptions[scope.row.type as keyof typeof noticeTypeOptions] }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="发送者ID" width="90">
+          <template #default="scope">
+            <el-tag size="small" type="info">{{ scope.row.user_id }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="目标用户ID" width="90">
+          <template #default="scope">
+            <el-tag size="small" type="primary">{{ scope.row.target_user_id || '-' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="数据类型" width="100">
+          <template #default="scope">
+            <el-tag size="small" type="warning">{{ scope.row.target_type || '-' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="数据ID" width="90">
+          <template #default="scope">
+            <el-tag size="small" type="success">{{ scope.row.target_id || '-' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="内容预览" width="150" show-overflow-tooltip>
+          <template #default="scope">
+            <span class="content-preview">{{ scope.row.content }}</span>
           </template>
         </el-table-column>
         <el-table-column
           prop="created_at"
           label="创建时间"
           width="180"
-        />
+        >
+          <template #default="scope">
+            {{ formatDate(scope.row.created_at) }}
+          </template>
+        </el-table-column>
         <el-table-column label="阅读状态" width="100">
           <template #default="scope">
             <el-tag
@@ -155,6 +203,7 @@ import type {
   Notice,
 } from '@/types/notice';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { Search, ArrowDown } from '@element-plus/icons-vue';
 
 // 路由和导航
 const route = useRoute();
@@ -164,11 +213,12 @@ const router = useRouter();
 const loading = ref(false);
 const notices = ref<GetNoticesResponse>({ list: [], total: 0, page: 1, pageSize: 10 });
 const selectedNotices = ref<Notice[]>([]);
-const searchParams = ref<GetNoticesParams>({
+const searchParams = ref<GetNoticesParams & { keyword?: string }>({
   page: 1,
   pageSize: 10,
   type: undefined,
   read: undefined,
+  keyword: '',
 });
 
 // 计算属性 - 是否为管理员
@@ -198,6 +248,36 @@ const noticeTypeOptions = {
   [NoticeType.LIKE_REPLY]: '点赞回复通知',
   [NoticeType.COURSE]: '课程通知',
   [NoticeType.COMMENT_LIKE]: '评论点赞通知',
+};
+
+// 根据通知类型获取标签类型
+const getTypeTagType = (type: NoticeType) => {
+  switch (type) {
+    case NoticeType.SYSTEM:
+      return 'primary';
+    case NoticeType.ACTIVITY:
+      return 'success';
+    case NoticeType.MESSAGE:
+      return 'info';
+    case NoticeType.REMINDER:
+      return 'warning';
+    case NoticeType.WARNING:
+      return 'danger';
+    default:
+      return 'default';
+  }
+};
+
+// 格式化日期
+const formatDate = (dateString: string) => {
+  const date = new Date(dateString);
+  return date.toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 };
 
 // 获取通知列表
@@ -233,6 +313,7 @@ const resetFilters = () => {
     pageSize: 10,
     type: undefined,
     read: undefined,
+    keyword: '',
   };
   fetchNotices();
 };
@@ -367,5 +448,34 @@ onMounted(() => {
   margin-top: 20px;
   display: flex;
   justify-content: flex-end;
+}
+
+.content-preview {
+  color: #666;
+  font-size: 13px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 字段标签样式 */
+.el-table .el-tag {
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 12px;
+}
+
+/* 表格内容垂直居中 */
+.el-table .cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 标题列左对齐 */
+.el-table .el-table__cell:has(.content-preview) .cell {
+  justify-content: flex-start;
 }
 </style>

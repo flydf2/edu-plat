@@ -87,7 +87,7 @@
             <div class="nav-group-title" @click="toggleNavGroup('messages')">消息通知</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'messages' }">
               <router-link to="/student/messages">消息中心</router-link>
-              <router-link to="/student/messages-notification">消息通知</router-link>
+              <router-link to="/student/notifications">通知管理</router-link>
             </div>
           </li>
 

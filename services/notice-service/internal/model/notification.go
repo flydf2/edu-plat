@@ -28,7 +28,7 @@ type Notification struct {
 	Type         NotificationType `gorm:"size:20;not null" json:"type"`                             // 通知类型
 	TargetID     uint             `gorm:"index:idx_target" json:"target_id"`                        // 相关目标ID
 	TargetType   string           `gorm:"size:50;index:idx_target" json:"target_type"`              // 目标类型
-	IsRead       bool             `gorm:"default:false;index:idx_is_read" json:"is_read"`           // 是否已读
+	IsRead       bool             `gorm:"default:false;index:idx_is_read" json:"is_read"`           // 是否已读（仅对用户专属通知有效）
 	CreatedAt    time.Time        `json:"created_at"`
 	UpdatedAt    time.Time        `json:"updated_at"`
 	DeletedAt    gorm.DeletedAt   `gorm:"index" json:"deleted_at,omitempty"`
@@ -37,4 +37,14 @@ type Notification struct {
 // TableName 设置表名
 func (n *Notification) TableName() string {
 	return "notice_service_notifications"
+}
+
+// IsGlobalNotification 判断是否为全局通知
+func (n *Notification) IsGlobalNotification() bool {
+	return n.TargetUserID == 0
+}
+
+// IsUserSpecificNotification 判断是否为用户专属通知
+func (n *Notification) IsUserSpecificNotification() bool {
+	return n.TargetUserID != 0
 }

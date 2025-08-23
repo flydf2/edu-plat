@@ -29,7 +29,7 @@ export const healthCheck = async () => {
  * @returns 通知列表
  */
 export const getNotices = async (params?: GetNoticesParams) => {
-  return request.get<GetNoticesResponse>('/api/v1/notifications', {
+  return request.get<GetNoticesResponse>('/api/v1/notifications/with-read-status', {
     params: {
       page: params?.page || 1,
       pageSize: params?.pageSize || 10,

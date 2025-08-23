@@ -325,6 +325,17 @@ const teacherRoutes = [
     }
   },
 
+  {
+    path: 'notifications/:id',
+    name: 'TeacherNotificationDetail',
+    component: () => import('../views/notice/NotificationDetail.vue'),
+    meta: {
+      title: '通知管理',
+      requiresAuth: true,
+      roles: ['teacher']
+    }
+  },
+
   // ==================== 日程提醒 ====================
   // 日程提醒
   {
