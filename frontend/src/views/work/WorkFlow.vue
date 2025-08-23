@@ -1,553 +1,724 @@
 <template>
-  <div class="workflow-container">
-    <div class="workflow-header">
-      <h2>🚀 工作流程管理</h2>
-      <p>管理您的教学任务从申请到完成的整个流程</p>
+  <div class="workflow-flag">
+    <!-- 页面头部 -->
+    <div class="page-header">
+      <h1 class="main-title">平台使用指南</h1>
+      <p class="subtitle">透明、安全、连贯的教育服务平台</p>
     </div>
-    
-    <div class="workflow-content">
-      <el-tabs v-model="activeTab" @tab-change="handleTabChange" type="border-card">
-        <el-tab-pane label="提交申请" name="submit">
-          <SubmitApplication
-            :selected-task="selectedTask"
-            :submitting="submitting"
-            @submit-application="handleSubmitApplication"
-            @save-draft="handleSaveDraft"
-            @go-back-to-detail="handleGoBackToDetail"
-            @application-submitted="handleApplicationSubmitted"
-            @select-task="handleSelectTask"
-          />
-        </el-tab-pane>
-        
-        <el-tab-pane label="等待回复" name="waiting">
-          <WaitingResponse
-            :application-submit-time="applicationSubmitTime"
-            @refresh-applications="handleRefreshApplications"
-            @export-applications="handleExportApplications"
-            @view-application-detail="handleViewApplicationDetail"
-            @cancel-application="handleCancelApplication"
-          />
-        </el-tab-pane>
-        
-        <el-tab-pane label="确认合作" name="confirm">
-          <ConfirmCooperation
-            :application-id="currentApplicationId || undefined"
-            :submitting="submitting"
-            @confirm-cooperation="handleConfirmCooperation"
-            @negotiate-terms="handleNegotiateTerms"
-            @cooperation-confirmed="handleCooperationConfirmed"
-          />
-        </el-tab-pane>
-        
-        <el-tab-pane label="开始工作" name="working">
-          <StartWorking
-            :application-id="currentApplicationId || undefined"
-            @open-course-record="handleOpenCourseRecord"
-            @track-progress="handleTrackProgress"
-            @open-chat="handleOpenChat"
-            @manage-schedule="handleManageSchedule"
-            @task-started="handleTaskStarted"
-            @task-completed="handleTaskCompleted"
-          />
-        </el-tab-pane>
-        
-        <el-tab-pane label="成就总结" name="achievements">
-          <AchievementSummary
-            :user-id="currentUserId || undefined"
-            :auto-load="true"
-            @achievement-clicked="handleAchievementClicked"
-            @achievement-completed="handleAchievementCompleted"
-            @share-achievement="handleShareAchievement"
-          />
-        </el-tab-pane>
-        
-        <el-tab-pane label="工作统计" name="statistics">
-          <WorkStatistics
-            :user-id="currentUserId || undefined"
-            :auto-load="true"
-            @statistics-loaded="handleStatisticsLoaded"
-            @export-statistics="handleExportStatistics"
-          />
-        </el-tab-pane>
-      </el-tabs>
+
+    <!-- 平台特色介绍 -->
+    <div class="platform-features">
+      <div class="feature-card">
+        <div class="feature-icon">🔍</div>
+        <h3>透明度</h3>
+        <p>全程透明化操作，价格公开，评价真实，让您放心选择</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔒</div>
+        <h3>安全性</h3>
+        <p>多重安全保障，资金托管，身份认证，确保交易安全</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔄</div>
+        <h3>连贯性</h3>
+        <p>线上线下无缝衔接，学习进度同步，教学效果持续跟踪</p>
+      </div>
     </div>
-    
-    <!-- 全局通知 -->
-    <el-backtop :right="40" :bottom="40" />
+
+    <!-- 学生使用流程 -->
+    <div class="section student-section">
+      <h2 class="section-title">
+        <span class="icon">👨‍🎓</span>
+        学生使用指南
+      </h2>
+      
+      <!-- 找家教上课流程 -->
+      <div class="process-card">
+        <h3 class="process-title">1. 找家教上课</h3>
+        <div class="process-steps">
+          <div class="step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <h4>发布需求</h4>
+              <p>在平台发布找家教需求，详细描述学习目标、时间安排等</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <h4>筛选教师</h4>
+              <p>查看教师资质、评价、价格，选择最适合的教师</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <h4>预约试听</h4>
+              <p>预约试听课程，体验教学风格，确认是否合适</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+              <h4>正式上课</h4>
+              <p>确认合作后，按计划上课，平台全程保障</p>
+            </div>
+          </div>
+        </div>
+        <div class="action-buttons">
+          <button class="detail-btn" @click="goToDetail('student-tutor')">
+            <span>查看详细流程</span>
+            <span class="arrow">→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 线上教学流程 -->
+      <div class="process-card">
+        <h3 class="process-title">2. 线上教学学习</h3>
+        <div class="process-steps">
+          <div class="step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <h4>选择课程</h4>
+              <p>浏览丰富的线上课程，按学科、难度、价格筛选</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <h4>观看视频</h4>
+              <p>高清视频教学，支持倍速播放，随时随地学习</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <h4>做习题</h4>
+              <p>配套练习题，即时反馈，巩固学习效果</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+              <h4>学练结合</h4>
+              <p>理论与实践相结合，提升学习效率</p>
+            </div>
+          </div>
+        </div>
+        <div class="action-buttons">
+          <button class="detail-btn" @click="goToDetail('student-online')">
+            <span>查看详细流程</span>
+            <span class="arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 教师使用流程 -->
+    <div class="section teacher-section">
+      <h2 class="section-title">
+        <span class="icon">👨‍🏫</span>
+        教师使用指南
+      </h2>
+      
+      <!-- 找学生上课流程 -->
+      <div class="process-card">
+        <h3 class="process-title">3. 找到学生并上课</h3>
+        <div class="process-steps">
+          <div class="step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <h4>完善资料</h4>
+              <p>上传教师资格证、教学经验、专业背景等资料</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <h4>浏览需求</h4>
+              <p>查看学生发布的家教需求，找到合适的教学机会</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <h4>申请接单</h4>
+              <p>向学生发送申请，展示教学方案和优势</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+              <h4>上课挣钱</h4>
+              <p>确认合作后开始教学，按时获得酬劳</p>
+            </div>
+          </div>
+        </div>
+        <div class="action-buttons">
+          <button class="detail-btn" @click="goToDetail('teacher-find-student')">
+            <span>查看详细流程</span>
+            <span class="arrow">→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 发布线上教学流程 -->
+      <div class="process-card">
+        <h3 class="process-title">4. 发布线上教学</h3>
+        <div class="process-steps">
+          <div class="step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <h4>设计课程</h4>
+              <p>根据教学经验，设计系统化的线上课程内容</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <h4>录制视频</h4>
+              <p>录制高质量教学视频，制作配套练习题</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <h4>发布上线</h4>
+              <p>设置价格，发布课程，等待学生购买学习</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+              <h4>获得收益</h4>
+              <p>学生购买学习后，获得相应收益分成</p>
+            </div>
+          </div>
+        </div>
+        <div class="action-buttons">
+          <button class="detail-btn" @click="goToDetail('teacher-online')">
+            <span>查看详细流程</span>
+            <span class="arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 发布功能指南 -->
+    <div class="section publish-section">
+      <h2 class="section-title">
+        <span class="icon">📝</span>
+        发布功能指南
+      </h2>
+      
+      <div class="publish-grid">
+        <!-- 学生发布需求 -->
+        <div class="publish-card">
+          <h3 class="publish-title">5. 学生发布找家教需求</h3>
+          <div class="publish-content">
+            <div class="publish-step">
+              <span class="step-badge">步骤1</span>
+              <p>登录学生账号，进入"发布需求"页面</p>
+            </div>
+            <div class="publish-step">
+              <span class="step-badge">步骤2</span>
+              <p>填写学科、年级、学习目标、时间安排等详细信息</p>
+            </div>
+            <div class="publish-step">
+              <span class="step-badge">步骤3</span>
+              <p>设置预算范围，选择教师要求（性别、经验等）</p>
+            </div>
+            <div class="publish-step">
+              <span class="step-badge">步骤4</span>
+              <p>发布需求，等待教师申请，选择合适的教师</p>
+            </div>
+          </div>
+          <div class="action-buttons">
+            <button class="detail-btn" @click="goToDetail('student-publish')">
+              <span>查看详细流程</span>
+              <span class="arrow">→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 教师发布教学计划 -->
+        <div class="publish-card">
+          <h3 class="publish-title">6. 教师发布教学任务计划</h3>
+          <div class="publish-content">
+            <div class="publish-step">
+              <span class="step-badge">步骤1</span>
+              <p>登录教师账号，进入"发布课程"页面</p>
+            </div>
+            <div class="publish-step">
+              <span class="step-badge">步骤2</span>
+              <p>设计课程大纲，制定教学计划和目标</p>
+            </div>
+            <div class="publish-step">
+              <span class="step-badge">步骤3</span>
+              <p>制作教学材料，录制视频，设计练习题</p>
+            </div>
+            <div class="publish-step">
+              <span class="step-badge">步骤4</span>
+              <p>设置价格和发布条件，正式发布课程</p>
+            </div>
+          </div>
+          <div class="action-buttons">
+            <button class="detail-btn" @click="goToDetail('teacher-publish')">
+              <span>查看详细流程</span>
+              <span class="arrow">→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 平台保障说明 -->
+    <div class="section guarantee-section">
+      <h2 class="section-title">
+        <span class="icon">🛡️</span>
+        平台保障
+      </h2>
+      
+      <div class="guarantee-grid">
+        <div class="guarantee-item">
+          <div class="guarantee-icon">💰</div>
+          <h4>资金安全</h4>
+          <p>第三方资金托管，确保交易安全，支持退款保障</p>
+        </div>
+        <div class="guarantee-item">
+          <div class="guarantee-icon">👤</div>
+          <h4>身份认证</h4>
+          <p>严格的教师资质审核，学生身份验证，确保真实可靠</p>
+        </div>
+        <div class="guarantee-item">
+          <div class="guarantee-icon">📊</div>
+          <h4>评价体系</h4>
+          <p>完善的评价反馈机制，帮助用户做出明智选择</p>
+        </div>
+        <div class="guarantee-item">
+          <div class="guarantee-icon">📞</div>
+          <h4>客服支持</h4>
+          <p>7×24小时客服支持，及时解决使用过程中的问题</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 开始使用按钮 -->
+    <div class="cta-section">
+      <button class="cta-button primary">立即开始使用</button>
+      <button class="cta-button secondary">了解更多</button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import SubmitApplication from './WorkFlowComponents/SubmitApplication.vue';
-import WaitingResponse from './WorkFlowComponents/WaitingResponse.vue';
-import ConfirmCooperation from './WorkFlowComponents/ConfirmCooperation.vue';
-import StartWorking from './WorkFlowComponents/StartWorking.vue';
-import AchievementSummary from './WorkFlowComponents/components/AchievementSummary.vue';
-import WorkStatistics from './WorkFlowComponents/components/WorkStatistics.vue';
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 
-// 类型定义
-interface Task {
-  id: number;
-  title?: string;
-  price?: {
-    amount: number;
-    unit: string;
-  };
+const router = useRouter()
+
+// 页面数据
+const pageData = ref({
+  title: '平台使用指南',
+  features: [
+    { icon: '🔍', title: '透明度', desc: '全程透明化操作，价格公开，评价真实' },
+    { icon: '🔒', title: '安全性', desc: '多重安全保障，资金托管，身份认证' },
+    { icon: '🔄', title: '连贯性', desc: '线上线下无缝衔接，学习进度同步' }
+  ]
+})
+
+// 跳转到详细页面
+const goToDetail = (type: string) => {
+  switch (type) {
+    case 'student-tutor':
+      // 跳转到学生找家教详细页面
+      router.push('/work/student-tutor-detail')
+      break
+    case 'student-online':
+      // 跳转到学生线上学习详细页面
+      router.push('/work/student-online-detail')
+      break
+    case 'teacher-find-student':
+      // 跳转到教师找学生详细页面
+      router.push('/work/teacher-find-student-detail')
+      break
+    case 'teacher-online':
+      // 跳转到教师发布线上教学详细页面
+      router.push('/work/teacher-online-detail')
+      break
+    case 'student-publish':
+      // 跳转到学生发布需求详细页面
+      router.push('/work/student-publish-detail')
+      break
+    case 'teacher-publish':
+      // 跳转到教师发布教学计划详细页面
+      router.push('/work/teacher-publish-detail')
+      break
+    default:
+      console.log('未知的页面类型')
+  }
 }
 
-interface ApplicationResponse {
-  id: number;
-  [key: string]: any;
+// 开始使用
+const startUsing = () => {
+  // 跳转到注册或登录页面
+  console.log('开始使用平台')
 }
 
-// 路由相关
-const route = useRoute();
-const router = useRouter();
-
-// 响应式数据
-const activeTab = ref('submit');
-const submitting = ref(false);
-const selectedTask = ref<Task>({} as Task);
-const currentApplicationId = ref<number | null>(null);
-const applicationSubmitTime = ref<Date | null>(null);
-const currentUserId = ref<number | null>(null);
-
-// 工作流程状态
-const workflowState = reactive({
-  currentStep: 'submit',
-  applicationData: null as any,
-  cooperationData: null as any,
-  workProgress: null as any
-});
-
-// 计算属性
-const canAccessTab = computed(() => {
-  const tabAccessMap = {
-    'submit': true,
-    'waiting': !!currentApplicationId.value,
-    'confirm': !!currentApplicationId.value,
-    'working': !!currentApplicationId.value,
-    'achievements': true,
-    'statistics': true
-  };
-  return tabAccessMap[activeTab.value as keyof typeof tabAccessMap] || false;
-});
-
-// 组件挂载时初始化
-onMounted(() => {
-  initializeWorkflow();
-});
-
-// 初始化工作流程
-const initializeWorkflow = () => {
-  // 从路由参数获取数据
-  const { taskId, applicationId, userId } = route.params;
-  
-  if (taskId) {
-    selectedTask.value = { id: Number(taskId) } as Task;
-  }
-  
-  if (applicationId) {
-    currentApplicationId.value = Number(applicationId);
-    // 根据申请状态确定当前标签页
-    determineActiveTab();
-  }
-  
-  if (userId) {
-    currentUserId.value = Number(userId);
-  } else {
-    // 从用户状态获取当前用户ID
-    currentUserId.value = getCurrentUserId();
-  }
-  
-  // 加载工作流程数据
-  loadWorkflowData();
-};
-
-// 确定当前活动标签页
-const determineActiveTab = () => {
-  if (!currentApplicationId.value) return;
-  
-  // 这里应该根据申请状态来确定
-  // 暂时使用默认逻辑
-  activeTab.value = 'waiting';
-};
-
-// 获取当前用户ID
-const getCurrentUserId = (): number => {
-  // 从用户状态或localStorage获取
-  // 这里使用模拟数据
-  return 1;
-};
-
-// 加载工作流程数据
-const loadWorkflowData = async () => {
-  try {
-    // 加载任务数据
-    if (selectedTask.value.id) {
-      await loadTaskData(selectedTask.value.id);
-    }
-    
-    // 加载申请数据
-    if (currentApplicationId.value) {
-      await loadApplicationData(currentApplicationId.value);
-    }
-    
-  } catch (error) {
-    console.error('加载工作流程数据失败:', error);
-    ElMessage.error('加载数据失败，请重试');
-  }
-};
-
-// 加载任务数据
-const loadTaskData = async (taskId: number) => {
-  // 这里应该调用实际的API
-  console.log('加载任务数据:', taskId);
-};
-
-// 加载申请数据
-const loadApplicationData = async (applicationId: number) => {
-  // 这里应该调用实际的API
-  console.log('加载申请数据:', applicationId);
-};
-
-// 标签页切换处理
-const handleTabChange = (tabName: string) => {
-  console.log('切换到标签页:', tabName);
-  
-  // 检查访问权限
-  if (!canAccessTab.value) {
-    ElMessage.warning('请先完成前置步骤');
-    return;
-  }
-  
-  // 根据标签页加载相应数据
-  switch (tabName) {
-    case 'waiting':
-      // 加载申请列表
-      break;
-    case 'confirm':
-      // 加载合作确认数据
-      break;
-    case 'working':
-      // 加载工作安排数据
-      break;
-    case 'achievements':
-      // 加载成就数据
-      break;
-    case 'statistics':
-      // 加载统计数据
-      break;
-  }
-};
-
-// 提交申请处理
-const handleSubmitApplication = async (data: any) => {
-  try {
-    submitting.value = true;
-    
-    // 调用API提交申请
-    const response = await submitApplicationAPI(data) as ApplicationResponse;
-    
-    ElMessage.success('申请提交成功！');
-    
-    // 更新状态
-    currentApplicationId.value = response.id;
-    applicationSubmitTime.value = new Date();
-    workflowState.currentStep = 'waiting';
-    
-    // 切换到等待回复标签页
-    activeTab.value = 'waiting';
-    
-  } catch (error) {
-    console.error('提交申请失败:', error);
-    ElMessage.error('提交申请失败，请重试');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-// 保存草稿处理
-const handleSaveDraft = (draft: any) => {
-  console.log('保存草稿:', draft);
-  ElMessage.success('草稿保存成功！');
-};
-
-// 返回任务详情
-const handleGoBackToDetail = () => {
-  // 返回任务详情页面
-  router.push('/tasks');
-};
-
-// 申请提交成功处理
-const handleApplicationSubmitted = (response: any) => {
-  console.log('申请提交成功:', response);
-  // 可以在这里更新全局状态
-};
-
-// 刷新申请列表
-const handleRefreshApplications = () => {
-  console.log('刷新申请列表');
-};
-
-// 导出申请记录
-const handleExportApplications = () => {
-  console.log('导出申请记录');
-};
-
-// 查看申请详情
-const handleViewApplicationDetail = (application: any) => {
-  console.log('查看申请详情:', application);
-  // 可以打开详情对话框或跳转到详情页面
-};
-
-// 取消申请
-const handleCancelApplication = async (applicationId: number) => {
-  try {
-    // 调用API取消申请
-    await cancelApplicationAPI(applicationId);
-    
-    ElMessage.success('申请已取消');
-    
-    // 刷新数据
-    // 这里可以触发子组件刷新
-    
-  } catch (error) {
-    console.error('取消申请失败:', error);
-    ElMessage.error('取消申请失败，请重试');
-  }
-};
-
-// 确认合作处理
-const handleConfirmCooperation = async (data: any) => {
-  try {
-    submitting.value = true;
-    
-    if (!currentApplicationId.value) {
-      ElMessage.error('申请ID不存在');
-      return;
-    }
-    
-    // 调用API确认合作
-    await confirmCooperationAPI(currentApplicationId.value, data);
-    
-    ElMessage.success('合作确认成功！');
-    
-    // 更新状态
-    workflowState.currentStep = 'working';
-    workflowState.cooperationData = data;
-    
-    // 切换到开始工作标签页
-    activeTab.value = 'working';
-    
-  } catch (error) {
-    console.error('确认合作失败:', error);
-    ElMessage.error('确认合作失败，请重试');
-  } finally {
-    submitting.value = false;
-  }
-};
-
-// 协商条款处理
-const handleNegotiateTerms = () => {
-  console.log('协商条款');
-  // 可以打开协商对话框或跳转到协商页面
-};
-
-// 合作确认成功处理
-const handleCooperationConfirmed = (data: any) => {
-  console.log('合作确认成功:', data);
-  // 可以在这里更新全局状态
-};
-
-// 打开课程记录
-const handleOpenCourseRecord = () => {
-  console.log('打开课程记录');
-  // 可以打开课程记录对话框
-};
-
-// 进度跟踪
-const handleTrackProgress = () => {
-  console.log('进度跟踪');
-  // 可以打开进度跟踪页面
-};
-
-// 打开聊天
-const handleOpenChat = () => {
-  console.log('打开聊天');
-  // 可以打开聊天窗口
-};
-
-// 管理日程
-const handleManageSchedule = () => {
-  console.log('管理日程');
-  // 可以打开日程管理页面
-};
-
-// 任务开始处理
-const handleTaskStarted = (task: any) => {
-  console.log('任务开始:', task);
-  ElMessage.success('课程已开始！');
-};
-
-// 任务完成处理
-const handleTaskCompleted = (task: any) => {
-  console.log('任务完成:', task);
-  ElMessage.success('课程已完成！');
-};
-
-// 成就点击处理
-const handleAchievementClicked = (achievement: any) => {
-  console.log('成就点击:', achievement);
-};
-
-// 成就完成处理
-const handleAchievementCompleted = (achievement: any) => {
-  console.log('成就完成:', achievement);
-  ElMessage.success(`恭喜获得成就：${achievement.title}！`);
-};
-
-// 分享成就处理
-const handleShareAchievement = (achievement: any) => {
-  console.log('分享成就:', achievement);
-};
-
-// 统计数据加载完成处理
-const handleStatisticsLoaded = (statistics: any) => {
-  console.log('统计数据加载完成:', statistics);
-};
-
-// 导出统计数据处理
-const handleExportStatistics = (data: any) => {
-  console.log('导出统计数据:', data);
-};
-
-// 选择任务处理
-const handleSelectTask = (task: Task) => {
-  selectedTask.value = task;
-  ElMessage.success('任务已选择！');
-};
-
-// 模拟API调用
-const submitApplicationAPI = async (data: any): Promise<ApplicationResponse> => {
-  // 模拟API调用
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve({ id: Date.now(), ...data });
-    }, 1000);
-  });
-};
-
-const cancelApplicationAPI = async (applicationId: number) => {
-  // 模拟API调用
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve({ success: true });
-    }, 500);
-  });
-};
-
-const confirmCooperationAPI = async (applicationId: number, data: any) => {
-  // 模拟API调用
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve({ success: true });
-    }, 1000);
-  });
-};
+// 了解更多
+const learnMore = () => {
+  // 跳转到详细说明页面
+  console.log('了解更多信息')
+}
 </script>
 
 <style scoped>
-.workflow-container {
-  min-height: 100vh;
-  background-color: #f5f5f5;
+.workflow-flag {
+  max-width: 1200px;
+  margin: 0 auto;
   padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-.workflow-header {
+/* 页面头部 */
+.page-header {
   text-align: center;
-  margin-bottom: 30px;
-  padding: 30px;
+  margin-bottom: 40px;
+  padding: 40px 0;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 16px;
+}
+
+.main-title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+
+.subtitle {
+  font-size: 1.2rem;
+  opacity: 0.9;
+  margin: 0;
+}
+
+/* 平台特色 */
+.platform-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+  margin-bottom: 50px;
+}
+
+.feature-card {
+  background: white;
+  padding: 30px;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  text-align: center;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+}
+
+.feature-icon {
+  font-size: 3rem;
+  margin-bottom: 20px;
+}
+
+.feature-card h3 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: #333;
+}
+
+.feature-card p {
+  color: #666;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* 章节样式 */
+.section {
+  margin-bottom: 50px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  font-size: 2rem;
+  font-weight: 600;
+  margin-bottom: 30px;
+  color: #333;
+  padding-bottom: 16px;
+  border-bottom: 3px solid #667eea;
+}
+
+.icon {
+  font-size: 2.5rem;
+  margin-right: 16px;
+}
+
+/* 流程卡片 */
+.process-card {
+  background: white;
+  border-radius: 16px;
+  padding: 30px;
+  margin-bottom: 30px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+.process-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 24px;
+  color: #333;
+  padding-left: 16px;
+  border-left: 4px solid #667eea;
+}
+
+.process-steps {
+  display: grid;
+  gap: 24px;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.step-number {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.step-content h4 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: #333;
+}
+
+.step-content p {
+  color: #666;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* 发布功能 */
+.publish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+  gap: 30px;
+}
+
+.publish-card {
+  background: white;
+  border-radius: 16px;
+  padding: 30px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+.publish-title {
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin-bottom: 24px;
+  color: #333;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.publish-step {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.step-badge {
+  background: #667eea;
+  color: white;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.publish-step p {
+  color: #666;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* 操作按钮 */
+.action-buttons {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.detail-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 25px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detail-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+}
+
+.detail-btn .arrow {
+  font-size: 1.2rem;
+  transition: transform 0.3s ease;
+}
+
+.detail-btn:hover .arrow {
+  transform: translateX(4px);
+}
+
+/* 平台保障 */
+.guarantee-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 24px;
+}
+
+.guarantee-item {
+  background: white;
+  padding: 24px;
   border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+.guarantee-icon {
+  font-size: 2.5rem;
+  margin-bottom: 16px;
+}
+
+.guarantee-item h4 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: #333;
+}
+
+.guarantee-item p {
+  color: #666;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* CTA 按钮 */
+.cta-section {
+  text-align: center;
+  margin-top: 50px;
+  padding: 40px;
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  border-radius: 16px;
   color: white;
 }
 
-.workflow-header h2 {
-  font-size: 32px;
-  font-weight: bold;
-  margin: 0 0 15px 0;
+.cta-button {
+  padding: 16px 32px;
+  border: none;
+  border-radius: 50px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin: 0 12px;
 }
 
-.workflow-header p {
-  font-size: 18px;
-  margin: 0;
-  opacity: 0.9;
+.cta-button.primary {
+  background: white;
+  color: #f5576c;
 }
 
-.workflow-content {
-  background-color: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-  overflow: hidden;
+.cta-button.primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(255,255,255,0.3);
 }
 
-.workflow-content :deep(.el-tabs__header) {
-  margin: 0;
-  background-color: #f8f9fa;
+.cta-button.secondary {
+  background: transparent;
+  color: white;
+  border: 2px solid white;
 }
 
-.workflow-content :deep(.el-tabs__nav-wrap) {
-  padding: 0 20px;
+.cta-button.secondary:hover {
+  background: white;
+  color: #f5576c;
 }
 
-.workflow-content :deep(.el-tabs__item) {
-  font-size: 16px;
-  font-weight: 500;
-  padding: 15px 25px;
-}
-
-.workflow-content :deep(.el-tabs__content) {
-  padding: 30px;
-}
-
-.workflow-content :deep(.el-tab-pane) {
-  min-height: 500px;
-}
-
-.no-application {
-  padding: 50px 0;
-  text-align: center;
-}
-
+/* 响应式设计 */
 @media (max-width: 768px) {
-  .workflow-container {
-    padding: 15px;
+  .workflow-flag {
+    padding: 16px;
   }
   
-  .workflow-header {
-    padding: 20px;
-    margin-bottom: 20px;
+  .main-title {
+    font-size: 2rem;
   }
   
-  .workflow-header h2 {
-    font-size: 24px;
+  .platform-features {
+    grid-template-columns: 1fr;
   }
   
-  .workflow-header p {
-    font-size: 16px;
+  .publish-grid {
+    grid-template-columns: 1fr;
   }
   
-  .workflow-content :deep(.el-tabs__content) {
-    padding: 20px;
+  .guarantee-grid {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   }
   
-  .workflow-content :deep(.el-tabs__item) {
-    font-size: 14px;
-    padding: 12px 20px;
+  .cta-button {
+    display: block;
+    width: 100%;
+    margin: 12px 0;
   }
+}
+
+/* 学生和教师章节的特殊样式 */
+.student-section .section-title {
+  border-bottom-color: #4CAF50;
+}
+
+.teacher-section .section-title {
+  border-bottom-color: #FF9800;
+}
+
+.publish-section .section-title {
+  border-bottom-color: #9C27B0;
+}
+
+.guarantee-section .section-title {
+  border-bottom-color: #2196F3;
 }
 </style>

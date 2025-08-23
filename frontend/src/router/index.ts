@@ -181,6 +181,49 @@ const baseRoute = {
       meta: { title: '教学全流程', requiresAuth: true, roles: ['teacher'] }
     },
 
+    // ==================== 平台使用指南详细页面 ====================
+    // 学生找家教详细流程页面
+    {
+      path: '/work/student-tutor-detail',
+      name: 'StudentTutorDetailInfo',
+      component: () => import('../views/work/StudentTutorDetail.vue'),
+      meta: { title: '学生找家教详细流程', requiresAuth: false }
+    },
+    // 学生线上学习详细流程页面
+    {
+      path: '/work/student-online-detail',
+      name: 'StudentOnlineDetail',
+      component: () => import('../views/work/StudentOnlineDetail.vue'),
+      meta: { title: '学生线上学习详细流程', requiresAuth: false }
+    },
+    // 教师找学生详细流程页面
+    {
+      path: '/work/teacher-find-student-detail',
+      name: 'TeacherFindStudentDetail',
+      component: () => import('../views/work/TeacherFindStudentDetail.vue'),
+      meta: { title: '教师找学生详细流程', requiresAuth: false }
+    },
+    // 教师发布线上教学详细流程页面
+    {
+      path: '/work/teacher-online-detail',
+      name: 'TeacherOnlineDetail',
+      component: () => import('../views/work/TeacherOnlineDetail.vue'),
+      meta: { title: '教师发布线上教学详细流程', requiresAuth: false }
+    },
+    // 学生发布需求详细流程页面
+    {
+      path: '/work/student-publish-detail',
+      name: 'StudentPublishDetail',
+      component: () => import('../views/work/StudentPublishDetail.vue'),
+      meta: { title: '学生发布需求详细流程', requiresAuth: false }
+    },
+    // 教师发布教学计划详细流程页面
+    {
+      path: '/work/teacher-publish-detail',
+      name: 'TeacherPublishDetail',
+      component: () => import('../views/work/TeacherPublishDetail.vue'),
+      meta: { title: '教师发布教学计划详细流程', requiresAuth: false }
+    },
 
     // ==================== 消息通知 ====================
   // 消息中心
@@ -216,6 +259,12 @@ const baseRoute = {
       roles: ['teacher']
     }
   },
+  {
+    path: '/student-workflow',
+    name: 'StudentTutorDetail',
+    component: () => import('../views/work/StudentTutorDetail.vue'),
+    meta: { title: '学生全流程', requiresAuth: true, roles: ['student'] }
+  },  
 
   ]
 }
