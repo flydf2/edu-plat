@@ -1,283 +1,356 @@
-# API网关服务 (Gateway Service)
+# 网关服务 (Gateway Service)
 
-## 概述
+## 📖 服务简介
 
-API网关服务是家教平台微服务架构的统一入口，负责路由、认证、限流、负载均衡等功能。所有客户端请求都通过网关转发到相应的后端服务。
+网关服务是家教平台微服务系统的统一入口，负责API路由、负载均衡、认证授权、限流熔断、监控日志等核心功能。该服务作为系统的流量入口，确保所有请求的安全性和可靠性，并提供统一的API管理界面。
 
-## 功能特性
+## 🏗️ 服务架构
 
-### 🔀 API路由
-- 统一API入口点 (http://localhost:8080)
-- 基于路径前缀的智能路由
-- 自动服务发现和负载均衡
-
-### 🔐 认证授权
-- JWT Token验证
-- 自动用户信息提取
-- 灵活的路径白名单配置
-
-### 🚦 流量控制
-- 请求限流保护
-- 超时控制
-- 重试机制
-
-### 🏥 健康监控
-- 服务健康检查
-- 实时状态监控
-- 故障自动切换
-
-### 🌐 跨域支持
-- CORS配置
-- 多域名支持
-- 安全头设置
-
-## 服务端口分配
-
-| 服务名称 | 端口 | 说明 |
-|---------|------|------|
-| gateway-service | 8080 | API网关 (客户端入口) |
-| auth-service | 8082 | 认证服务 |
-| user-service | 8083 | 用户服务 |
-| course-service | 8084 | 课程服务 |
-| order-service | 8085 | 订单服务 |
-| payment-service | 8086 | 支付服务 |
-
-## API路由规则
-
-| 路径前缀 | 目标服务 | 示例 |
-|---------|---------|------|
-| `/api/v1/auth/*` | auth-service:8082 | 用户登录、注册 |
-| `/api/v1/users/*` | user-service:8083 | 用户管理 |
-| `/api/v1/courses/*` | course-service:8084 | 课程管理 |
-| `/api/v1/orders/*` | order-service:8085 | 订单管理 |
-| `/api/v1/payments/*` | payment-service:8086 | 支付处理 |
-
-## 快速开始
-
-### 1. 环境要求
-- Go 1.21+
-- Redis 6.0+
-- 各后端服务已启动
-
-### 2. 启动网关服务
-
-#### 方式一：使用统一启动脚本（推荐）
-```bash
-# 启动所有服务（包括网关）
-./scripts/start-all-services.sh
-
-# 查看服务状态
-./scripts/start-all-services.sh status
-
-# 停止所有服务
-./scripts/start-all-services.sh stop
+### 整体架构
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   客户端层       │    │   网关服务层     │    │   微服务层      │
+│                 │    │                 │    │                 │
+│  Web/Mobile    │◄──►│ Gateway Service │◄──►│  Auth Service   │
+│  API Client    │    │                 │    │  User Service   │
+│                 │    │  Route Mgmt     │    │  Course Service │
+│                 │    │  Auth & Rate    │    │  Order Service  │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
 
-#### 方式二：单独启动网关
+### 核心组件
+- **路由管理**: 动态路由配置、服务发现
+- **认证授权**: JWT验证、权限检查、角色控制
+- **流量控制**: 限流、熔断、降级策略
+- **监控日志**: 请求日志、性能监控、链路追踪
+
+## 🚀 技术栈
+
+### 后端技术栈
+- **语言**: Go 1.23.0+
+- **Web框架**: Gin v1.10.1 (HTTP服务)
+- **反向代理**: 自定义代理中间件
+- **服务发现**: Consul/Etcd (计划中)
+- **配置管理**: Viper v1.20.1
+- **日志**: Zap v1.27.0
+- **测试**: Testify v1.10.0
+
+### 中间件组件
+- **认证中间件**: JWT验证、权限检查
+- **限流中间件**: 基于Redis的分布式限流
+- **熔断中间件**: 服务健康检查和熔断
+- **日志中间件**: 请求日志记录和链路追踪
+
+### 通信协议
+- **HTTP**: RESTful API接口
+- **gRPC**: 微服务间通信
+- **WebSocket**: 实时通信支持
+
+## 🔧 核心功能
+
+### 1. 路由管理
+- **动态路由**: 支持运行时动态配置路由规则
+- **服务发现**: 自动发现和注册微服务
+- **负载均衡**: 多种负载均衡策略
+- **路由缓存**: 路由规则缓存优化
+
+### 2. 认证授权
+- **JWT验证**: 统一的JWT令牌验证
+- **权限检查**: 基于角色的访问控制
+- **用户上下文**: 请求用户信息传递
+- **会话管理**: 用户会话状态管理
+
+### 3. 流量控制
+- **限流控制**: 基于IP、用户、API的限流
+- **熔断机制**: 服务熔断和降级
+- **重试策略**: 智能重试和超时控制
+- **降级策略**: 服务不可用时的降级处理
+
+### 4. 监控日志
+- **请求日志**: 完整的请求响应日志
+- **性能监控**: 响应时间、吞吐量统计
+- **链路追踪**: 分布式链路追踪
+- **健康检查**: 服务健康状态监控
+
+## 📁 项目结构
+
+```
+gateway-service/
+├── 📁 cmd/                    # 服务入口
+│   └── main.go               # 主程序入口
+├── 📁 internal/               # 内部包
+│   ├── 📁 handler/           # HTTP处理器
+│   ├── 📁 middleware/        # 中间件
+│   ├── 📁 proxy/             # 代理服务
+│   ├── 📁 router/            # 路由管理
+│   ├── 📁 service/           # 业务逻辑层
+│   ├── 📁 config/            # 配置管理
+│   └── 📁 utils/             # 工具函数
+├── 📁 pkg/                    # 公共包
+│   ├── 📁 auth/              # 认证相关
+│   ├── 📁 rate_limit/        # 限流组件
+│   ├── 📁 circuit_breaker/   # 熔断组件
+│   └── 📁 logger/            # 日志工具
+├── 📁 configs/                # 配置文件
+│   └── config.yaml           # 服务配置
+├── 📁 docs/                   # 文档
+├── go.mod                     # Go模块文件
+└── README.md                  # 服务说明
+```
+
+## 🚀 快速开始
+
+### 环境要求
+- **Go**: 1.23.0+
+- **Redis**: 6.0+ (限流和缓存)
+
+### 1. 安装依赖
 ```bash
 cd services/gateway-service
-
-# 安装依赖
-go mod tidy
-
-# 启动服务
-go run cmd/main.go
+go mod download
 ```
 
-### 3. 验证服务
-
-```bash
-# 检查网关健康状态
-curl http://localhost:8080/health
-
-# 查看所有服务状态
-curl http://localhost:8080/status
-
-# 测试API路由（需要先登录获取token）
-curl -H "Authorization: Bearer <your-token>" \
-     http://localhost:8080/api/v1/users/profile
-```
-
-## 配置说明
-
-### 主配置文件：`configs/config.yaml`
-
+### 2. 配置环境
 ```yaml
+# configs/config.yaml
 server:
-  port: 8080              # 网关端口
-  mode: debug             # 运行模式 (debug/release)
+  port: 8096
+  mode: debug
 
-upstream:
-  services:
-    auth-service:
-      url: http://localhost:8082
-      prefix: /api/v1/auth
-      health_check: /api/v1/auth/health
-      timeout: 30s
-      retry_count: 3
-    # ... 其他服务配置
-
-jwt:
-  secret: your-secret-key
-  expires_in: 24h
-  skip_paths:             # 免认证路径
-    - /api/v1/auth/health
-    - /api/v1/auth/validate
-    - /api/v1/auth/captcha
-    - /api/v1/auth/verify-captcha
-    - /api/v1/auth/login
-    - /api/v1/auth/register
-    - /health
-    - /metrics
-
-rate_limit:
-  enabled: true
-  requests_per_minute: 1000
-  burst: 100
-
-cors:
-  enabled: true
-  allow_origins:
-    - "http://localhost:3000"
-    - "http://localhost:8080"
+gateway:
+  # 路由配置
+  routes:
+    - path: "/api/v1/auth/*"
+      target: "http://auth-service:8082"
+      auth: true
+    - path: "/api/v1/users/*"
+      target: "http://user-service:8081"
+      auth: true
+    - path: "/api/v1/courses/*"
+      target: "http://course-service:8083"
+      auth: false
+    - path: "/api/v1/orders/*"
+      target: "http://order-service:8084"
+      auth: true
+  
+  # 限流配置
+  rate_limit:
+    enabled: true
+    redis_host: localhost
+    redis_port: 6379
+    default_limit: 1000  # 每分钟请求数
+    burst_limit: 200     # 突发请求数
+  
+  # 熔断配置
+  circuit_breaker:
+    enabled: true
+    failure_threshold: 5
+    recovery_timeout: 60s
+    max_concurrent: 1000
 ```
 
-## API使用示例
-
-### 1. 用户注册
+### 3. 启动服务
 ```bash
-curl -X POST http://localhost:8080/api/v1/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "testuser",
-    "email": "test@example.com", 
-    "password": "password123",
-    "user_type": "student"
-  }'
+# 开发模式
+go run cmd/main.go
+
+# 生产模式
+go build -o bin/gateway-service cmd/main.go
+./bin/gateway-service
 ```
 
-### 2. 用户登录
+### 4. 健康检查
 ```bash
-curl -X POST http://localhost:8080/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "testuser",
-    "password": "password123"
-  }'
+curl http://localhost:8096/health
 ```
 
-### 3. 获取用户信息（需要认证）
+## 📚 API接口
+
+### 网关管理接口
+| 方法 | 路径 | 描述 |
+|------|------|------|
+| `GET` | `/gateway/health` | 网关健康检查 |
+| `GET` | `/gateway/routes` | 获取路由配置 |
+| `POST` | `/gateway/routes` | 添加路由规则 |
+| `PUT` | `/gateway/routes/:id` | 更新路由规则 |
+| `DELETE` | `/gateway/routes/:id` | 删除路由规则 |
+
+### 监控接口
+| 方法 | 路径 | 描述 |
+|------|------|------|
+| `GET` | `/gateway/metrics` | 获取性能指标 |
+| `GET` | `/gateway/stats` | 获取统计信息 |
+| `GET` | `/gateway/services` | 获取服务状态 |
+
+### 代理接口
+| 方法 | 路径 | 描述 |
+|------|------|------|
+| `*` | `/api/v1/*` | 代理到对应微服务 |
+| `*` | `/api/v2/*` | 代理到对应微服务 |
+
+## 🔧 路由配置
+
+### 路由规则格式
+```yaml
+routes:
+  - path: "/api/v1/auth/*"           # 路径匹配
+    target: "http://auth-service:8082"  # 目标服务
+    auth: true                        # 是否需要认证
+    rate_limit: 100                   # 限流配置
+    timeout: 30s                      # 超时时间
+    retry: 3                          # 重试次数
+    circuit_breaker: true             # 是否启用熔断
+```
+
+### 路径匹配规则
+- **精确匹配**: `/api/v1/users/profile`
+- **前缀匹配**: `/api/v1/users/*`
+- **正则匹配**: `/api/v1/users/[0-9]+`
+- **参数匹配**: `/api/v1/users/:id`
+
+## 🔒 安全特性
+
+### 认证授权
+- **JWT验证**: 统一的JWT令牌验证
+- **权限检查**: 基于角色的访问控制
+- **IP白名单**: 支持IP地址白名单
+- **API密钥**: 支持API密钥认证
+
+### 防护机制
+- **限流保护**: 防止API滥用和攻击
+- **熔断保护**: 防止服务雪崩
+- **请求验证**: 请求参数和格式验证
+- **CORS支持**: 跨域资源共享配置
+
+## 📊 监控与日志
+
+### 日志配置
+- **结构化日志**: JSON格式输出
+- **日志级别**: DEBUG, INFO, WARN, ERROR
+- **日志轮转**: 按大小和时间轮转
+- **链路追踪**: 请求链路追踪
+
+### 性能监控
+- **响应时间**: API响应时间统计
+- **吞吐量**: 请求处理吞吐量
+- **错误率**: 错误率和成功率统计
+- **资源使用**: CPU、内存、网络使用情况
+
+## 🚀 部署
+
+### Docker部署
 ```bash
-curl -H "Authorization: Bearer <your-token>" \
-     http://localhost:8080/api/v1/users/profile
+# 构建镜像
+docker build -t gateway-service .
+
+# 运行容器
+docker run -d \
+  --name gateway-service \
+  -p 8096:8096 \
+  -e REDIS_HOST=redis \
+  gateway-service
 ```
 
-### 4. 获取课程列表
-```bash
-curl -H "Authorization: Bearer <your-token>" \
-     "http://localhost:8080/api/v1/courses?page=1&size=10"
+### Kubernetes部署
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway-service
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: gateway-service
+  template:
+    metadata:
+      labels:
+        app: gateway-service
+    spec:
+      containers:
+      - name: gateway-service
+        image: gateway-service:latest
+        ports:
+        - containerPort: 8096
 ```
 
-## 监控和日志
+## 🔧 配置说明
 
-### 健康检查端点
-- `GET /health` - 网关健康状态
-- `GET /status` - 所有服务状态
-- `GET /metrics` - 性能指标 (如启用)
+### 环境变量
+| 变量名 | 默认值 | 说明 |
+|--------|--------|------|
+| `REDIS_HOST` | localhost | Redis主机地址 |
+| `REDIS_PORT` | 6379 | Redis端口 |
+| `SERVER_PORT` | 8096 | 服务端口 |
+| `LOG_LEVEL` | info | 日志级别 |
+| `ENV` | development | 运行环境 |
 
-### 日志查看
-```bash
-# 查看网关日志
-tail -f logs/gateway-service.log
+### 配置文件优先级
+1. 环境变量
+2. 配置文件
+3. 默认值
 
-# 查看所有服务日志
-./scripts/start-all-services.sh logs
+## 🤝 服务集成
 
-# 查看特定服务日志
-./scripts/start-all-services.sh logs auth-service
-```
+### 依赖服务
+- **Redis**: 限流和缓存
+- **Consul/Etcd**: 服务发现
+- **所有微服务**: 路由目标
 
-## 故障排除
+### 被依赖服务
+- **所有客户端**: 统一API入口
+- **监控系统**: 性能指标收集
+
+## 📈 性能优化
+
+### 缓存策略
+- **路由缓存**: 路由规则缓存
+- **服务状态缓存**: 服务健康状态缓存
+- **限流缓存**: 限流计数器缓存
+
+### 连接优化
+- **连接池**: 后端服务连接池
+- **长连接**: 保持与后端服务的长连接
+- **连接复用**: HTTP/2连接复用
+
+### 异步处理
+- **异步日志**: 异步记录请求日志
+- **异步监控**: 异步收集性能指标
+- **批量处理**: 批量处理请求
+
+## 🚨 故障处理
 
 ### 常见问题
+1. **服务不可用**: 熔断和降级处理
+2. **限流触发**: 返回429状态码
+3. **认证失败**: 返回401状态码
+4. **路由错误**: 返回404状态码
 
-1. **端口被占用**
-   ```bash
-   # 检查端口占用
-   lsof -i :8080
-   
-   # 终止占用进程
-   kill -9 <PID>
-   ```
+### 降级策略
+- **服务熔断**: 自动熔断不可用服务
+- **限流降级**: 超出限流时拒绝请求
+- **超时处理**: 请求超时时返回错误
 
-2. **服务无法访问**
-   ```bash
-   # 检查后端服务状态
-   curl http://localhost:8082/health  # auth-service
-   curl http://localhost:8083/health  # user-service
-   ```
+## 📚 开发指南
 
-3. **JWT认证失败**
-   - 检查token是否过期
-   - 确认JWT密钥配置一致
-   - 验证Authorization头格式
+### 添加新中间件
+1. 实现中间件接口
+2. 注册到中间件链
+3. 添加配置选项
+4. 编写测试用例
 
-4. **CORS错误**
-   - 检查origin是否在允许列表中
-   - 确认OPTIONS请求正常处理
+### 扩展路由功能
+1. 添加新的路由匹配规则
+2. 实现自定义路由逻辑
+3. 更新配置和文档
+4. 添加相应的测试
 
-### 调试模式
+## 📞 联系方式
 
-启用调试日志：
-```yaml
-log:
-  level: debug
-```
-
-## 性能优化
-
-### 连接池配置
-```yaml
-redis:
-  pool_size: 20
-
-health_check:
-  interval: 30s
-  timeout: 10s
-```
-
-### 限流调优
-```yaml
-rate_limit:
-  requests_per_minute: 2000  # 根据实际负载调整
-  burst: 200
-```
-
-## 安全考虑
-
-1. **JWT密钥管理**
-   - 使用强随机密钥
-   - 定期轮换密钥
-   - 不要在代码中硬编码
-
-2. **HTTPS支持**
-   - 生产环境启用TLS
-   - 使用有效的SSL证书
-
-3. **访问控制**
-   - 限制允许的Origin
-   - 设置合理的超时时间
-   - 启用请求限流
-
-## 扩展功能
-
-- [ ] 服务注册发现 (Consul/Etcd)
-- [ ] 分布式限流 (Redis)
-- [ ] 请求链路追踪 (Jaeger)
-- [ ] 性能指标收集 (Prometheus)
-- [ ] 熔断器模式
-- [ ] API版本管理
+- **服务负责人**: Gateway Service Team
+- **技术支持**: support@edt-platform.com
+- **问题反馈**: GitHub Issues
 
 ---
 
-更多信息请参考项目文档：`docs/global_microservices-architecture.md` 
+**注意**: 网关服务是系统的流量入口，请确保在生产环境中使用高可用的配置，并实现完整的监控和告警机制。 
