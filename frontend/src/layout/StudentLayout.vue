@@ -19,66 +19,37 @@
 
           <!-- 📋 任务管理 -->
           <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('task')">任务管理</div>
+            <div class="nav-group-title" @click="toggleNavGroup('task')">线下家教管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'task' }">
-              <router-link to="/student/task-management">任务管理</router-link>
-              <router-link to="/student/tasks/create">发布家教需求</router-link>
-              <router-link to="/student/tasks/apply">找教学任务</router-link>
-              <router-link to="/student/task-application">报名教师任务</router-link>
-              <router-link to="/student/applications">我的申请</router-link>
+              <router-link to="/student/progress">线下学习进度</router-link>
+              <router-link to="/student/task-management">我的家教</router-link>
+              <router-link to="/student/applications">申请管理</router-link>
+              <router-link to="/student/interviews">面试安排</router-link>
+              <router-link to="/student/checkin/:transactionId">签到</router-link>
+              <router-link to="/student/orders">线下订单管理</router-link>
+              <router-link to="/student/reminder">线下日程提醒</router-link>
+              
             </div>
           </li>
 
           <!-- 📚 课程管理 -->
           <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('courses')">课程管理</div>
+            <div class="nav-group-title" @click="toggleNavGroup('courses')">线上学习管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'courses' }">
-              <router-link to="/student/courses">课程列表</router-link>
-              <router-link to="/student/courses/:id">课程详情</router-link>
-              <router-link to="/student/courses/:id/learn">在线学习</router-link>
+              <router-link to="/student/progress">线上学习进度</router-link>
+              <router-link to="/student/courses">我的课程列表</router-link>
+              <router-link to="/student/orders">线上订单管理</router-link>
+              <router-link to="/student/reminder">线上日程提醒</router-link>
             </div>
           </li>
 
-          <!-- 💼 订单管理 -->
-          <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('orders')">订单管理</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'orders' }">
-              <router-link to="/student/orders">我的订单</router-link>
-              <router-link to="/student/orders/:id">订单详情</router-link>
-            </div>
-          </li>
 
-          <!-- 💰 交易管理 -->
-          <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('transactions')">交易管理</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'transactions' }">
-              <router-link to="/student/transactions">交易记录</router-link>
-            </div>
-          </li>
-
-          <!-- 👥 面试管理 -->
-          <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('interviews')">面试管理</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'interviews' }">
-              <router-link to="/student/interviews">面试安排</router-link>
-            </div>
-          </li>
-
-          <!-- ✅ 签到管理 -->
-          <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('checkin')">签到管理</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'checkin' }">
-              <router-link to="/student/checkin/:transactionId">签到</router-link>
-            </div>
-          </li>
 
           <!-- 👤 个人管理 -->
           <li class="nav-group">
             <div class="nav-group-title" @click="toggleNavGroup('profile')">个人管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'profile' }">
               <router-link to="/student/profile">个人资料</router-link>
-              <router-link to="/student/progress">学习进度</router-link>
-              <router-link to="/student/teacher-profile">教师档案</router-link>
             </div>
           </li>
 
@@ -102,13 +73,6 @@
             </div>
           </li>
 
-          <!-- 📅 日程提醒 -->
-          <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('reminder')">日程提醒</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'reminder' }">
-              <router-link to="/student/reminder">日程提醒</router-link>
-            </div>
-          </li>
         </ul>
       </nav>
       <div class="user-menu">
