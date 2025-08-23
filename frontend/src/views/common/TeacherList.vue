@@ -72,6 +72,29 @@
           </select>
         </div>
 
+        <!-- 教学经验筛选 -->
+        <div class="filter-group">
+          <label>教学经验</label>
+          <select v-model="experienceMin" @change="fetchTeachers">
+            <option value="0">不限</option>
+            <option value="1">1年以上</option>
+            <option value="3">3年以上</option>
+            <option value="5">5年以上</option>
+            <option value="10">10年以上</option>
+          </select>
+        </div>
+
+        <!-- 学生数量筛选 -->
+        <div class="filter-group">
+          <label>学生数量</label>
+          <select v-model="studentCountMin" @change="fetchTeachers">
+            <option value="0">不限</option>
+            <option value="10">10人以上</option>
+            <option value="50">50人以上</option>
+            <option value="100">100人以上</option>
+          </select>
+        </div>
+
         <!-- 排序方式 -->
         <div class="filter-group">
           <label>排序方式</label>
@@ -79,13 +102,46 @@
             <option value="rating">评分优先</option>
             <option value="price">价格从低到高</option>
             <option value="experience">经验优先</option>
-            <option value="distance">距离优先</option>
+            <option value="students">学生数量优先</option>
+            <option value="hours">授课时长优先</option>
           </select>
         </div>
 
         <button class="filter-button" @click="fetchTeachers">
           应用筛选
         </button>
+      </div>
+    </div>
+
+    <!-- 统计信息展示 -->
+    <div class="stats-overview" v-if="!loading && teachers.length > 0">
+      <div class="stat-overview-item">
+        <div class="stat-overview-icon">👨‍🏫</div>
+        <div class="stat-overview-content">
+          <div class="stat-overview-number">{{ total }}</div>
+          <div class="stat-overview-label">找到的老师</div>
+        </div>
+      </div>
+      <div class="stat-overview-item">
+        <div class="stat-overview-icon">⭐</div>
+        <div class="stat-overview-content">
+          <div class="stat-overview-number">{{ averageRating }}</div>
+          <div class="stat-overview-label">平均评分</div>
+        </div>
+      </div>
+      <div class="stat-overview-item">
+        <div class="stat-overview-icon">💰</div>
+        <div class="stat-overview-content">
+          <div class="stat-overview-number">{{ averagePrice }}</div>
+          <div class="stat-overview-label">平均价格(元/小时)</div>
+        </div>
+      </div>
+      <div class="stat-overview-item">
+        <div class="stat-overview-icon">🎯</div>
+        <div class="stat-overview-content">
+          <div class="stat-overview-number">{{ averageExperience }}</div>
+          <div class="stat-overview-label">平均经验(年)</div>
+        </div>
       </div>
     </div>
 
@@ -109,6 +165,23 @@
             <p>📚 {{ teacher.education_background || '教育背景未填写' }}</p>
             <p>👨‍🏫 {{ teacher.experience_years || 0 }}年教学经验</p>
             <p>💰 {{ teacher.price_range?.min || 0 }}-{{ teacher.price_range?.max || 0 }}元/小时</p>
+            <p v-if="teacher.total_students">👥 已教授{{ teacher.total_students }}名学生</p>
+            <p v-if="teacher.total_hours">⏰ 累计授课{{ teacher.total_hours }}小时</p>
+            <p v-if="teacher.location">📍 {{ teacher.location }}</p>
+          </div>
+          <div class="teacher-stats-mini">
+            <div class="mini-stat">
+              <span class="mini-stat-label">经验</span>
+              <span class="mini-stat-value">{{ teacher.experience_years || 0 }}年</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">学生</span>
+              <span class="mini-stat-value">{{ teacher.total_students || 0 }}人</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">评分</span>
+              <span class="mini-stat-value">{{ teacher.rating?.average || 0 }}</span>
+            </div>
           </div>
           <div class="teacher-actions">
             <router-link :to="{ name: 'TeacherDetail', params: { id: teacher.id } }" class="view-detail-button">
@@ -161,12 +234,29 @@ export default {
       priceMin: '',
       priceMax: '',
       ratingMin: '0',
+      experienceMin: '0',
+      studentCountMin: '0',
       sortBy: 'rating'
     };
   },
   computed: {
     totalPages() {
       return Math.ceil(this.total / this.pageSize);
+    },
+    averageRating() {
+      if (this.teachers.length === 0) return 0;
+      const totalRating = this.teachers.reduce((sum, teacher) => sum + (teacher.rating?.average || 0), 0);
+      return (totalRating / this.teachers.length).toFixed(1);
+    },
+    averagePrice() {
+      if (this.teachers.length === 0) return 0;
+      const totalPrice = this.teachers.reduce((sum, teacher) => sum + (teacher.price_range?.min || 0), 0);
+      return Math.round(totalPrice / this.teachers.length);
+    },
+    averageExperience() {
+      if (this.teachers.length === 0) return 0;
+      const totalExperience = this.teachers.reduce((sum, teacher) => sum + (teacher.experience_years || 0), 0);
+      return Math.round(totalExperience / this.teachers.length);
     }
   },
   created() {
@@ -206,6 +296,14 @@ export default {
 
         if (this.ratingMin > 0) {
           queryParams.rating_min = this.ratingMin;
+        }
+
+        if (this.experienceMin > 0) {
+          queryParams.experience_min = this.experienceMin;
+        }
+
+        if (this.studentCountMin > 0) {
+          queryParams.student_count_min = this.studentCountMin;
         }
 
         // 添加排序参数
@@ -295,6 +393,8 @@ export default {
       this.priceMin = '';
       this.priceMax = '';
       this.ratingMin = '0';
+      this.experienceMin = '0';
+      this.studentCountMin = '0';
       this.sortBy = 'rating';
       this.currentPage = 1;
       this.fetchTeachers();
@@ -600,6 +700,61 @@ export default {
   background-color: #3367d6;
 }
 
+/* 统计概览样式 */
+.stats-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+  padding: 20px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+}
+
+.stat-overview-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.stat-overview-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.stat-overview-icon {
+  font-size: 2rem;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #e3f2fd;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.stat-overview-content {
+  flex: 1;
+}
+
+.stat-overview-number {
+  font-size: 1.8rem;
+  font-weight: bold;
+  color: #1976d2;
+  margin-bottom: 5px;
+}
+
+.stat-overview-label {
+  font-size: 0.9rem;
+  color: #666;
+}
+
 .filter-row {
   display: flex;
   flex-wrap: wrap;
@@ -749,6 +904,34 @@ export default {
   margin: 5px 0;
 }
 
+.teacher-stats-mini {
+  display: flex;
+  gap: 15px;
+  margin: 10px 0;
+  padding: 10px;
+  background-color: #f8f9fa;
+  border-radius: 6px;
+}
+
+.mini-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.mini-stat-label {
+  font-size: 0.75rem;
+  color: #666;
+  font-weight: 500;
+}
+
+.mini-stat-value {
+  font-size: 0.9rem;
+  color: #1976d2;
+  font-weight: bold;
+}
+
 .teacher-actions {
   display: flex;
   gap: 10px;
@@ -861,6 +1044,28 @@ export default {
     align-items: stretch;
   }
   
+  .stats-overview {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    padding: 15px;
+  }
+  
+  .stat-overview-item {
+    flex-direction: column;
+    text-align: center;
+    padding: 12px;
+  }
+  
+  .stat-overview-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 1.5rem;
+  }
+  
+  .stat-overview-number {
+    font-size: 1.4rem;
+  }
+  
   .teacher-cards-container {
     grid-template-columns: 1fr;
   }
@@ -877,6 +1082,10 @@ export default {
   }
   
   .teacher-subjects {
+    justify-content: center;
+  }
+  
+  .teacher-stats-mini {
     justify-content: center;
   }
 }
