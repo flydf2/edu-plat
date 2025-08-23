@@ -463,6 +463,7 @@ import { createCollect, deleteCollect, checkCollectStatus, getCollectCountByCont
 import { commentAPI } from '@/api/comment'
 import { isLoggedIn } from '@/utils/auth';
 import { like, unlike, checkLike, getLikeCount } from '@/api/like'
+import { sendNotice } from '@/api/notice'
 
 
 // 路由和状态管理
@@ -1237,11 +1238,27 @@ const submitContact = async () => {
   
   try {
     const teacherId = parseInt(route.params.id as string)
-    // 使用模拟API提交咨询
-    await Promise.resolve({ success: true })
     
-    ElMessage.success('咨询已发送，老师会尽快回复您')
-    closeContactForm()
+    // 构建消息内容，格式：联系方式:{联系方式}-咨询科目:{咨询科目}-咨询内容:{咨询内容}
+    const messageContent = `联系方式:${contactType.value}-咨询科目:${contactSubject.value}-咨询内容:${contactMessage.value}`
+    
+    // 使用通知API发送站内信
+    const response = await sendNotice({
+      user_id: Number(authStore.user?.id) || 0,
+      target_user_id: teacherId, // 教师的用户ID，这个场景恰巧教师的用户ID是教师ID
+      title: `来自${authStore.user?.username || '用户'}的咨询`,
+      content: messageContent,
+      type: 'course' as any, // 使用course类型
+      target_id: teacherId, // 教师ID
+      target_type: 'teacher' // 目标类型为teacher
+    })
+    
+    if (response.data?.success) {
+      ElMessage.success('咨询已发送，老师会尽快回复您')
+      closeContactForm()
+    } else {
+      ElMessage.error(response.data?.message || '发送咨询失败')
+    }
   } catch (err: any) {
     console.error('发送咨询失败:', err)
     ElMessage.error(err.message || '发送咨询失败，请稍后重试')

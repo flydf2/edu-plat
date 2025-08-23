@@ -1119,7 +1119,7 @@ func (r *courseRepository) GetTeacherStats(ctx context.Context, filters map[stri
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 
 	// 构建基础查询
-	query := r.db.WithContext(ctx).Table("user_service.teacher_profiles")
+	query := r.db.WithContext(ctx).Table("user_service.user_service_teacher_profiles")
 
 	// 应用过滤条件
 	if subjects, ok := filters["subjects"]; ok {
@@ -1182,8 +1182,8 @@ func (r *courseRepository) GetTeacherStats(ctx context.Context, filters map[stri
 		SELECT 
 			JSON_UNQUOTE(JSON_EXTRACT(subjects, '$[0]')) as subject,
 			COUNT(*) as count,
-			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM user_service.teacher_profiles), 2) as percentage
-		FROM user_service.teacher_profiles 
+			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM user_service.user_service_teacher_profiles), 2) as percentage
+		FROM user_service.user_service_teacher_profiles 
 		WHERE subjects IS NOT NULL AND JSON_LENGTH(subjects) > 0
 		GROUP BY JSON_UNQUOTE(JSON_EXTRACT(subjects, '$[0]'))
 		ORDER BY count DESC
@@ -1211,8 +1211,8 @@ func (r *courseRepository) GetTeacherStats(ctx context.Context, filters map[stri
 				ELSE '10年以上'
 			END as range,
 			COUNT(*) as count,
-			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM user_service.teacher_profiles), 2) as percentage
-		FROM user_service.teacher_profiles 
+			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM user_service.user_service_teacher_profiles), 2) as percentage
+		FROM user_service.user_service_teacher_profiles 
 		GROUP BY range
 		ORDER BY count DESC
 	`).Scan(&experienceDistribution).Error
@@ -1238,8 +1238,8 @@ func (r *courseRepository) GetTeacherStats(ctx context.Context, filters map[stri
 				ELSE '4.8分以上'
 			END as range,
 			COUNT(*) as count,
-			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM user_service.teacher_profiles), 2) as percentage
-		FROM user_service.teacher_profiles 
+			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM user_service.user_service_teacher_profiles), 2) as percentage
+		FROM user_service.user_service_teacher_profiles 
 		GROUP BY range
 		ORDER BY count DESC
 	`).Scan(&ratingDistribution).Error
@@ -1278,7 +1278,7 @@ func (r *courseRepository) GetTeacherDetailStats(ctx context.Context, teacherID 
 		RatingCount   int64   `gorm:"column:rating_count"`
 	}
 
-	err := r.db.WithContext(ctx).Table("user_service.teacher_profiles").
+	err := r.db.WithContext(ctx).Table("user_service.user_service_teacher_profiles").
 		Select("total_courses, total_students, total_hours, rating as average_rating, 0 as rating_count").
 		Where("id = ?", teacherID).
 		Scan(&teacherInfo).Error
@@ -1371,7 +1371,7 @@ func (r *courseRepository) GetSimilarTeachers(ctx context.Context, teacherID int
 		HourlyRate      int    `gorm:"column:hourly_rate"`
 	}
 
-	err := r.db.WithContext(ctx).Table("user_service.teacher_profiles").
+	err := r.db.WithContext(ctx).Table("user_service.user_service_teacher_profiles").
 		Select("subjects, experience_years, hourly_rate").
 		Where("id = ?", teacherID).
 		Scan(&currentTeacher).Error
@@ -1397,7 +1397,7 @@ func (r *courseRepository) GetSimilarTeachers(ctx context.Context, teacherID int
 	}
 
 	// 构建相似性查询
-	query := r.db.WithContext(ctx).Table("user_service.teacher_profiles").
+	query := r.db.WithContext(ctx).Table("user_service.user_service_teacher_profiles").
 		Where("id != ? AND verification_status = 'verified'", teacherID)
 
 	// 基于学科相似性

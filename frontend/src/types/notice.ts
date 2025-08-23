@@ -25,12 +25,16 @@ export enum NoticeType {
 export interface Notice {
   id: number;
   user_id: number;
+  target_user_id: number;
   title: string;
   content: string;
   type: NoticeType;
-  related_id: string;
+  target_id: number;
+  target_type: string;
   is_read: boolean;
   created_at: string;
+  updated_at: string;
+  deleted_at?: string;
 }
 
 /**
@@ -90,4 +94,29 @@ export interface DeleteNoticeResponse {
 export interface HealthCheckResponse {
   status: string;
   message: string;
+}
+
+/**
+ * 发送通知请求参数
+ */
+export interface SendNoticeParams {
+  user_id: number;
+  target_user_id: number;
+  title: string;
+  content: string;
+  type: NoticeType;
+  target_id: number;
+  target_type: string;
+}
+
+/**
+ * 发送通知响应数据
+ */
+export interface SendNoticeResponse {
+  success: boolean;
+  message: string;
+  data?: {
+    id: number;
+    created_at: string;
+  };
 }

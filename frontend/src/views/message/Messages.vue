@@ -266,10 +266,10 @@
     >
       <div class="members-list">
         <div v-for="member in currentChat?.members" :key="member.id" class="member-item">
-  <img :src="member.avatar_url || 'https://picsum.photos/32/32'" :alt="member.username" class="member-avatar" />
-  <span>{{ member.nickname || member.username || '未知' }}</span>
-  <el-tag v-if="member?.role === 'admin'" size="small" type="success">管理员</el-tag>
-</div>
+          <img :src="'https://picsum.photos/32/32'" :alt="member.username" class="member-avatar" />
+          <span>{{ member.nickname || member.username || '未知' }}</span>
+          <el-tag v-if="member?.role === 'admin'" size="small" type="success">管理员</el-tag>
+        </div>
       </div>
     </el-dialog>
 
@@ -299,6 +299,7 @@ import { userAPI } from '@/api/user'
 import { enrollmentAPI } from '@/api/enrollment'
 import type { Chat, Message } from '@/api/message'
 import type { UserInfo } from '@/api/user'
+import { useRoute } from 'vue-router'
 
 // 定义消息类型枚举
 enum MessageType {
@@ -728,10 +729,72 @@ const filteredChats = computed(() => {
   )
 })
 
+// 获取路由信息
+const route = useRoute()
+
+// 检查并处理URL参数中的userId
+const handleUrlUserId = async () => {
+  const userId = route.query.userId
+  if (!userId) return
+  
+  const targetUserId = parseInt(userId as string)
+  if (isNaN(targetUserId)) return
+  
+  try {
+    // 获取目标用户信息
+    const userResponse = await userAPI.getUserInfo(targetUserId)
+    const targetUser = userResponse.data
+    
+    // 检查是否已存在与该用户的私聊
+    const existingChat = chats.value.find(chat => 
+      chat.type === 'private' && 
+      chat.members && 
+      chat.members.some(member => member.id === targetUserId)
+    )
+    
+    if (existingChat) {
+      // 如果存在私聊，直接选择
+      await selectChat(existingChat)
+      ElMessage.success(`已切换到与 ${targetUser.nickname || targetUser.username} 的聊天`)
+    } else {
+      // 如果不存在私聊，创建新的私聊
+      await createChatWithUser(targetUser)
+    }
+  } catch (error) {
+    console.error('处理URL参数userId失败:', error)
+    ElMessage.error('无法找到指定用户或创建聊天失败')
+  }
+}
+
+// 与指定用户创建聊天
+const createChatWithUser = async (targetUser: UserInfo) => {
+  try {
+    const response = await messageAPI.createPrivateChat({
+      user_id: targetUser.id
+    })
+    
+    // 刷新聊天列表
+    await fetchChats()
+    
+    // 找到新创建的聊天并选中
+    const newChat = chats.value.find(chat => chat.id === response.data.id)
+    if (newChat) {
+      await selectChat(newChat)
+      ElMessage.success(`已创建与 ${targetUser.nickname || targetUser.username} 的聊天`)
+    }
+  } catch (error) {
+    console.error('创建聊天失败:', error)
+    ElMessage.error('创建聊天失败')
+  }
+}
+
 // 初始化
 onMounted(async () => {
   await getCurrentUser()
   await fetchChats()
+  
+  // 处理URL参数中的userId
+  await handleUrlUserId()
   
   // 启动轮询获取最新消息
   pollTimer.value = setInterval(() => {
@@ -750,7 +813,7 @@ onUnmounted(() => {
 })
 
 // 轮询定时器
-const pollTimer = ref<number | null>(null)
+const pollTimer = ref<NodeJS.Timeout | null>(null)
 </script>
 
 <style lang="scss" scoped>

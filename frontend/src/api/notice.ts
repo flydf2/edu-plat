@@ -9,7 +9,9 @@ import type {
   MarkNoticeAsReadResponse,
   MarkAllNoticesAsReadResponse,
   DeleteNoticeResponse,
-  HealthCheckResponse
+  HealthCheckResponse,
+  SendNoticeParams,
+  SendNoticeResponse
 } from '@/types/notice';
 import request from '@/utils/request';
 
@@ -70,4 +72,13 @@ export const markAllNoticesAsRead = async () => {
  */
 export const deleteNotice = async (id: number) => {
   return request.delete<DeleteNoticeResponse>(`/api/v1/notifications/${id}`);
+};
+
+/**
+ * 发送通知
+ * @param params 发送通知参数
+ * @returns 发送结果
+ */
+export const sendNotice = async (params: SendNoticeParams) => {
+  return request.post<SendNoticeResponse>('/api/v1/notifications', params);
 };

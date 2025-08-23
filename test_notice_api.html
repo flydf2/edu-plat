@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通知API测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #4285f4;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #3367d6;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <h1>通知API测试</h1>
+    
+    <div class="form-group">
+        <label for="user_id">发送用户ID:</label>
+        <input type="number" id="user_id" value="1">
+    </div>
+    
+    <div class="form-group">
+        <label for="target_user_id">接收用户ID:</label>
+        <input type="number" id="target_user_id" value="101">
+    </div>
+    
+    <div class="form-group">
+        <label for="title">通知标题:</label>
+        <input type="text" id="title" value="来自用户的咨询">
+    </div>
+    
+    <div class="form-group">
+        <label for="content">通知内容:</label>
+        <textarea id="content" rows="4">联系方式:message-咨询科目:数学-咨询内容:我想咨询一下数学课程的具体安排</textarea>
+    </div>
+    
+    <div class="form-group">
+        <label for="type">通知类型:</label>
+        <select id="type">
+            <option value="course">course</option>
+            <option value="system">system</option>
+            <option value="activity">activity</option>
+        </select>
+    </div>
+    
+    <div class="form-group">
+        <label for="target_id">目标ID:</label>
+        <input type="number" id="target_id" value="101">
+    </div>
+    
+    <div class="form-group">
+        <label for="target_type">目标类型:</label>
+        <input type="text" id="target_type" value="teacher">
+    </div>
+    
+    <button onclick="sendNotice()">发送通知</button>
+    
+    <div id="result" class="result" style="display: none;"></div>
+
+    <script>
+        async function sendNotice() {
+            const data = {
+                user_id: parseInt(document.getElementById('user_id').value),
+                target_user_id: parseInt(document.getElementById('target_user_id').value),
+                title: document.getElementById('title').value,
+                content: document.getElementById('content').value,
+                type: document.getElementById('type').value,
+                target_id: parseInt(document.getElementById('target_id').value),
+                target_type: document.getElementById('target_type').value
+            };
+            
+            try {
+                const response = await fetch('http://localhost:8093/api/v1/notifications', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer test-token' // 测试用token
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                const resultDiv = document.getElementById('result');
+                resultDiv.style.display = 'block';
+                
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '成功:\n' + JSON.stringify(result, null, 2);
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '错误:\n' + JSON.stringify(result, null, 2);
+                }
+            } catch (error) {
+                const resultDiv = document.getElementById('result');
+                resultDiv.style.display = 'block';
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '请求失败:\n' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>

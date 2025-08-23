@@ -143,6 +143,20 @@
           <div class="stat-overview-label">平均经验(年)</div>
         </div>
       </div>
+      <div class="stat-overview-item">
+        <div class="stat-overview-icon">💬</div>
+        <div class="stat-overview-content">
+          <div class="stat-overview-number">{{ totalComments }}</div>
+          <div class="stat-overview-label">总评论数</div>
+        </div>
+      </div>
+      <div class="stat-overview-item">
+        <div class="stat-overview-icon">👍</div>
+        <div class="stat-overview-content">
+          <div class="stat-overview-number">{{ totalLikes }}</div>
+          <div class="stat-overview-label">总点赞数</div>
+        </div>
+      </div>
     </div>
 
     <!-- 教师列表 -->
@@ -182,14 +196,19 @@
               <span class="mini-stat-label">评分</span>
               <span class="mini-stat-value">{{ teacher.rating?.average || 0 }}</span>
             </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">评论</span>
+              <span class="mini-stat-value">{{ teacher.rating?.count || 0 }}</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">点赞</span>
+              <span class="mini-stat-value">{{ teacher.total_likes || 0 }}</span>
+            </div>
           </div>
           <div class="teacher-actions">
             <router-link :to="{ name: 'TeacherDetail', params: { id: teacher.id } }" class="view-detail-button">
               查看详情
             </router-link>
-            <button class="contact-button" @click="contactTeacher(teacher.id)">
-              联系老师
-            </button>
           </div>
         </div>
       </div>
@@ -255,6 +274,12 @@ export default {
     },
     averageExperience() {
       return this.teacherStats?.average_experience || 0;
+    },
+    totalComments() {
+      return this.teacherStats?.total_comments || 0;
+    },
+    totalLikes() {
+      return this.teacherStats?.total_likes || 0;
     }
   },
   created() {
@@ -391,6 +416,9 @@ export default {
         count: Math.floor(Math.random() * 100) + 50 // 生成50-150之间的随机评价数量
       };
 
+      // 模拟点赞数据
+      const totalLikes = teacherInfo.total_likes || Math.floor(Math.random() * 200) + 100; // 生成100-300之间的随机点赞数
+
       return {
         id: teacherInfo.id,
         user_id: teacherInfo.user_id,
@@ -407,6 +435,7 @@ export default {
         service_areas: [],
         available_times: { weekday: [], weekend: [] },
         rating,
+        total_likes: totalLikes,
         status: 'active',
         is_verified: isVerified,
         created_at: teacherInfo.created_at,
@@ -437,238 +466,6 @@ export default {
       this.sortBy = 'rating';
       this.currentPage = 1;
       this.fetchTeachers();
-    },
-    contactTeacher(teacherId) {
-      // 检查用户是否登录，如果未登录则跳转到登录页面
-      const isLoggedIn = this.$store && this.$store.getters && this.$store.getters.isLoggedIn;
-      if (!isLoggedIn) {
-        if (this.$router) {
-          this.$router.push('/login');
-        }
-        if (this.$message) {
-          this.$message.warning('请先登录后联系老师');
-        }
-        return;
-      }
-
-      // 实际项目中调用联系老师API
-      if (this.$message) {
-        this.$message.success('已发送联系请求，请等待老师回复');
-      }
-    },
-    // 备用的模拟数据方法，在API不可用时使用
-    getMockTeachers(queryParams) {
-      // 模拟教师数据
-      const mockTeachers = [
-        {
-          id: 1,
-          user_id: 101,
-          display_name: '张老师',
-          avatar: '',
-          subjects: ['数学', '物理'],
-          grades: ['高中'],
-          experience_years: 8,
-          education_background: '北京大学数学硕士',
-          certifications: ['高中数学教师资格证'],
-          teaching_style: '注重基础，循序渐进',
-          introduction: '8年高中数学教学经验，善于讲解难点，帮助学生建立知识体系',
-          price_range: { min: 200, max: 280, unit: 'per_hour' },
-          service_areas: [],
-          available_times: { weekday: [], weekend: [] },
-          rating: { average: 4.9, count: 126 },
-          status: 'active',
-          is_verified: true,
-          created_at: '2023-01-15T08:00:00Z',
-          updated_at: '2023-12-10T14:30:00Z'
-        },
-        {
-          id: 2,
-          user_id: 102,
-          display_name: '李老师',
-          avatar: '',
-          subjects: ['英语'],
-          grades: ['初中', '高中'],
-          experience_years: 6,
-          education_background: '北京外国语大学英语专业',
-          certifications: ['英语专业八级', '高中英语教师资格证'],
-          teaching_style: '互动教学，注重听说读写全面提升',
-          introduction: '专注于英语教学，擅长帮助学生提高听说读写能力，尤其是口语表达',
-          price_range: { min: 180, max: 250, unit: 'per_hour' },
-          service_areas: [],
-          available_times: { weekday: [], weekend: [] },
-          rating: { average: 4.8, count: 98 },
-          status: 'active',
-          is_verified: true,
-          created_at: '2023-03-20T10:15:00Z',
-          updated_at: '2023-11-25T16:45:00Z'
-        },
-        {
-          id: 3,
-          user_id: 103,
-          display_name: '王老师',
-          avatar: '',
-          subjects: ['语文', '历史'],
-          grades: ['初中', '高中'],
-          experience_years: 5,
-          education_background: '北京师范大学中文专业',
-          certifications: ['高中语文教师资格证'],
-          teaching_style: '文学素养培养，注重阅读理解',
-          introduction: '5年语文教学经验，擅长培养学生的文学素养和阅读理解能力',
-          price_range: { min: 160, max: 220, unit: 'per_hour' },
-          service_areas: [],
-          available_times: { weekday: [], weekend: [] },
-          rating: { average: 4.7, count: 75 },
-          status: 'active',
-          is_verified: true,
-          created_at: '2023-05-10T09:30:00Z',
-          updated_at: '2023-12-05T11:20:00Z'
-        },
-        {
-          id: 4,
-          user_id: 104,
-          display_name: '陈老师',
-          avatar: '',
-          subjects: ['化学', '生物'],
-          grades: ['高中'],
-          experience_years: 7,
-          education_background: '清华大学化学博士',
-          certifications: ['高中化学教师资格证'],
-          teaching_style: '实验导向，理论联系实际',
-          introduction: '7年高中化学教学经验，善于通过实验帮助学生理解抽象概念',
-          price_range: { min: 220, max: 300, unit: 'per_hour' },
-          service_areas: [],
-          available_times: { weekday: [], weekend: [] },
-          rating: { average: 4.9, count: 88 },
-          status: 'active',
-          is_verified: true,
-          created_at: '2023-02-25T14:20:00Z',
-          updated_at: '2023-11-18T08:50:00Z'
-        },
-        {
-          id: 5,
-          user_id: 105,
-          display_name: '刘老师',
-          avatar: '',
-          subjects: ['数学'],
-          grades: ['小学', '初中'],
-          experience_years: 4,
-          education_background: '首都师范大学数学专业',
-          certifications: ['初中数学教师资格证'],
-          teaching_style: '趣味教学，培养数学思维',
-          introduction: '专注于小学数学和初中数学教学，善于通过趣味教学培养学生的数学思维',
-          price_range: { min: 150, max: 200, unit: 'per_hour' },
-          service_areas: [],
-          available_times: { weekday: [], weekend: [] },
-          rating: { average: 4.8, count: 65 },
-          status: 'active',
-          is_verified: true,
-          created_at: '2023-07-08T11:40:00Z',
-          updated_at: '2023-12-12T15:10:00Z'
-        },
-        {
-          id: 6,
-          user_id: 106,
-          display_name: '赵老师',
-          avatar: '',
-          subjects: ['英语'],
-          grades: ['小学', '初中'],
-          experience_years: 3,
-          education_background: '北京语言大学英语专业',
-          certifications: ['英语专业八级'],
-          teaching_style: '游戏教学，激发学习兴趣',
-          introduction: '3年小学英语教学经验，善于通过游戏和互动激发学生的学习兴趣',
-          price_range: { min: 140, max: 180, unit: 'per_hour' },
-          service_areas: [],
-          available_times: { weekday: [], weekend: [] },
-          rating: { average: 4.7, count: 45 },
-          status: 'active',
-          is_verified: true,
-          created_at: '2023-09-15T16:30:00Z',
-          updated_at: '2023-11-30T10:40:00Z'
-        }
-      ];
-
-      // 模拟筛选和分页
-      let filteredTeachers = [...mockTeachers];
-
-      // 按关键词筛选
-      if (queryParams.keyword) {
-        const keyword = queryParams.keyword.toLowerCase();
-        filteredTeachers = filteredTeachers.filter(teacher => 
-          teacher.display_name.toLowerCase().includes(keyword) ||
-          teacher.subjects.some(subject => subject.toLowerCase().includes(keyword)) ||
-          teacher.education_background.toLowerCase().includes(keyword)
-        );
-      }
-
-      // 按学科筛选
-      if (queryParams.subjects) {
-        filteredTeachers = filteredTeachers.filter(teacher => 
-          teacher.subjects.includes(queryParams.subjects)
-        );
-      }
-
-      // 按年级筛选
-      if (queryParams.grades) {
-        filteredTeachers = filteredTeachers.filter(teacher => 
-          teacher.grades.includes(queryParams.grades)
-        );
-      }
-
-      // 按价格筛选
-      if (queryParams.price_min) {
-        filteredTeachers = filteredTeachers.filter(teacher => 
-          teacher.price_range.min >= queryParams.price_min
-        );
-      }
-
-      if (queryParams.price_max) {
-        filteredTeachers = filteredTeachers.filter(teacher => 
-          teacher.price_range.max <= queryParams.price_max
-        );
-      }
-
-      // 按评分筛选
-      if (queryParams.rating_min && queryParams.rating_min > 0) {
-        filteredTeachers = filteredTeachers.filter(teacher => 
-          teacher.rating.average >= queryParams.rating_min
-        );
-      }
-
-      // 排序
-      if (queryParams.sort_by) {
-        switch (queryParams.sort_by) {
-          case 'rating':
-            filteredTeachers.sort((a, b) => (queryParams.sort_order === 'asc' ? 1 : -1) * (a.rating.average - b.rating.average));
-            break;
-          case 'price':
-            filteredTeachers.sort((a, b) => (queryParams.sort_order === 'asc' ? 1 : -1) * (a.price_range.min - b.price_range.min));
-            break;
-          case 'experience':
-            filteredTeachers.sort((a, b) => (queryParams.sort_order === 'asc' ? 1 : -1) * (a.experience_years - b.experience_years));
-            break;
-          default:
-            break;
-        }
-      }
-
-      // 分页
-      const page = queryParams.page || 1;
-      const pageSize = queryParams.pageSize || 12;
-      const startIndex = (page - 1) * pageSize;
-      const paginatedTeachers = filteredTeachers.slice(startIndex, startIndex + pageSize);
-
-      return {
-        code: 200,
-        message: 'success',
-        data: {
-          list: paginatedTeachers,
-          total: filteredTeachers.length,
-          page,
-          pageSize
-        },
-        timestamp: new Date().toISOString()
-      };
     }
   }
 };
@@ -742,7 +539,7 @@ export default {
 /* 统计概览样式 */
 .stats-overview {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 20px;
   margin-bottom: 30px;
   padding: 20px;
@@ -977,8 +774,7 @@ export default {
   margin-top: auto;
 }
 
-.view-detail-button,
-.contact-button {
+.view-detail-button {
   flex: 1;
   padding: 10px;
   border-radius: 4px;
@@ -987,25 +783,12 @@ export default {
   cursor: pointer;
   transition: background-color 0.3s;
   text-decoration: none;
-}
-
-.view-detail-button {
-  background-color: #f5f5f5;
-  color: #333;
-  border: 1px solid #ddd;
-}
-
-.view-detail-button:hover {
-  background-color: #e0e0e0;
-}
-
-.contact-button {
   background-color: #4285f4;
   color: white;
   border: none;
 }
 
-.contact-button:hover {
+.view-detail-button:hover {
   background-color: #3367d6;
 }
 
@@ -1126,6 +909,12 @@ export default {
   
   .teacher-stats-mini {
     justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  
+  .mini-stat {
+    min-width: 60px;
   }
 }
 </style>

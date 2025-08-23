@@ -12,7 +12,8 @@ type Migration interface {
 
 // AllMigrations 所有迁移脚本列表
 var AllMigrations = []Migration{
-	&CreateNotificationTables{}, // 通知表迁移
+	&CreateNotificationTables{},       // 通知表迁移
+	&AddTargetUserIDToNotifications{}, // 添加接收人ID字段迁移
 }
 
 // Up 执行所有迁移

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/constants"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/repository"
 )
@@ -42,6 +43,7 @@ func NewNotificationService(notificationRepo repository.NotificationRepository) 
 
 // CreateNotification 创建通知
 func (s *notificationService) CreateNotification(ctx context.Context, notification *model.Notification) error {
+	// 基础字段验证
 	if notification.UserID == 0 {
 		return errors.New("user_id is required")
 	}
@@ -54,8 +56,42 @@ func (s *notificationService) CreateNotification(ctx context.Context, notificati
 	if notification.Type == "" {
 		return errors.New("type is required")
 	}
+	if notification.TargetUserID == 0 {
+		return errors.New("target_user_id is required")
+	}
+	if notification.TargetID == 0 {
+		return errors.New("target_id is required")
+	}
+	if notification.TargetType == "" {
+		return errors.New("target_type is required")
+	}
+
+	// 业务逻辑验证
+	if err := s.validateNotificationBusinessRules(notification); err != nil {
+		return err
+	}
 
 	return s.notificationRepo.Create(ctx, notification)
+}
+
+// validateNotificationBusinessRules 验证通知业务规则
+func (s *notificationService) validateNotificationBusinessRules(notification *model.Notification) error {
+	// 验证通知类型是否有效
+	if !constants.IsValidNotificationType(string(notification.Type)) {
+		return errors.New("invalid notification type")
+	}
+
+	// 验证目标类型长度
+	if len(notification.TargetType) > 50 {
+		return errors.New("target_type too long, maximum 50 characters")
+	}
+
+	// 验证标题长度
+	if len(notification.Title) > 255 {
+		return errors.New("title too long, maximum 255 characters")
+	}
+
+	return nil
 }
 
 // CreateNotifications 批量创建通知

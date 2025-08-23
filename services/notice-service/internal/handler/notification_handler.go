@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/dto/request"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/middleware"
 	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/service"
@@ -31,6 +32,7 @@ func (h *NotificationHandler) RegisterRoutes(router *gin.RouterGroup, authMiddle
 		notificationRoutes.Use(authMiddleware.JWTAuth())
 		notificationRoutes.GET("", h.GetUserNotifications)
 		notificationRoutes.GET("/:id", h.GetNotification)
+		notificationRoutes.POST("", h.CreateNotification) // 添加创建通知端点
 		notificationRoutes.PUT("/:id/read", h.MarkAsRead)
 		notificationRoutes.POST("/batch-read", h.MarkBatchAsRead)
 		notificationRoutes.DELETE("/:id", h.DeleteNotification)
@@ -309,4 +311,67 @@ func (h *NotificationHandler) GetUnreadCount(c *gin.Context) {
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"count": count,
 	}))
+}
+
+// CreateNotification 创建通知
+func (h *NotificationHandler) CreateNotification(c *gin.Context) {
+	// 获取当前登录用户ID
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"未授权访问",
+			map[string]interface{}{"error": "请先登录"},
+		))
+		return
+	}
+
+	// 绑定并验证请求参数
+	var req request.CreateNotificationRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"请求参数错误",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 验证请求参数
+	if err := req.Validate(); err != nil {
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"参数验证失败",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 验证用户ID是否匹配当前登录用户
+	if req.UserID != uint(userID) {
+		c.JSON(http.StatusForbidden, response.NewStandardErrorResponse(
+			http.StatusForbidden,
+			"无权操作",
+			map[string]interface{}{"error": "只能以自己的身份发送通知"},
+		))
+		return
+	}
+
+	// 转换为模型对象
+	notification := req.ToModel()
+
+	// 调用服务层创建通知
+	err := h.notificationService.CreateNotification(c.Request.Context(), notification)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"创建通知失败",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 返回成功响应
+	successResponse := response.NewCreateNotificationSuccessResponse(notification.ID, notification.CreatedAt)
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(successResponse))
 }
