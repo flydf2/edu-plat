@@ -65,17 +65,17 @@ func TestCreateCourse(t *testing.T) {
 	// 设置测试数据
 	now := time.Now()
 	req := &server.CreateCourseRequest{
-		Title:        "测试课程",
-		Description:  "这是一个测试课程",
-		Price:        99.99,
+		Title:         "测试课程",
+		Description:   "这是一个测试课程",
+		Price:         99.99,
 		OriginalPrice: 199.99,
-		CategoryId:   1,
-		TeacherId:    1,
-		Level:        "beginner",
-		Duration:     3600,
-		Status:       "draft",
-		StartDate:    timestamppb.New(now),
-		EndDate:      timestamppb.New(now.Add(30 * 24 * time.Hour)),
+		CategoryId:    1,
+		TeacherId:     1,
+		Level:         "beginner",
+		Duration:      3600,
+		Status:        "draft",
+		StartDate:     timestamppb.New(now),
+		EndDate:       timestamppb.New(now.Add(30 * 24 * time.Hour)),
 	}
 
 	// 配置模拟服务的期望行为

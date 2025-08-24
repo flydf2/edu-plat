@@ -593,6 +593,42 @@ export const courseAPI = {
       url: `/api/v1/courses/${courseId}/analytics/behavior`,
       method: 'get'
     });
+  },
+
+  // 获取教师课程分析数据
+  getAnalyticsData: (params: { timeRange?: string }) => {
+    return courseRequest<{
+      stats: {
+        totalStudents: number
+        studentChange: number
+        averageCompletionRate: number
+        completionChange: number
+        averageRating: number
+        ratingChange: number
+        activityRate: number
+        activityChange: number
+      }
+      progressData: Array<{
+        date: string
+        completion: number
+      }>
+      ratingData: Array<{
+        name: string
+        value: number
+      }>
+      studentActivity: Array<{
+        rank: number
+        name: string
+        id: string
+        progress: number
+        activity: number
+        lastActive: string
+      }>
+    }>({
+      url: '/api/v1/courses/teacher/analytics',
+      method: 'get',
+      params
+    });
   }
   
 }

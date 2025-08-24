@@ -10,6 +10,7 @@ import (
 
 	"encoding/json"
 
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
 	"go.uber.org/zap"
@@ -1457,6 +1458,319 @@ func (r *courseRepository) GetSimilarTeachers(ctx context.Context, teacherID int
 
 	log.Info("Get similar teachers successfully", zap.Int64("teacherID", teacherID), zap.Int("limit", limit))
 	return result, nil
+}
+
+// GetTeacherAnalyticsStats 获取教师分析统计数据
+func (r *courseRepository) GetTeacherAnalyticsStats(ctx context.Context, teacherID int64, timeRange string) (*response.TeacherAnalyticsStats, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 1. 获取当前统计数据
+	currentStats, err := r.getCurrentTeacherStats(ctx, teacherID)
+	if err != nil {
+		return nil, err
+	}
+
+	// 2. 获取对比统计数据（上周或上月）
+	comparisonStats, err := r.getComparisonTeacherStats(ctx, teacherID, timeRange)
+	if err != nil {
+		return nil, err
+	}
+
+	// 3. 计算变化率
+	stats := &response.TeacherAnalyticsStats{
+		TotalStudents:         currentStats.TotalStudents,
+		StudentChange:         r.calculateChangeRate(float64(currentStats.TotalStudents), float64(comparisonStats.TotalStudents)),
+		AverageCompletionRate: currentStats.AverageCompletionRate,
+		CompletionChange:      r.calculateChangeRate(currentStats.AverageCompletionRate, comparisonStats.AverageCompletionRate),
+		AverageRating:         currentStats.AverageRating,
+		RatingChange:          r.calculateChangeRate(currentStats.AverageRating, comparisonStats.AverageRating),
+		ActivityRate:          currentStats.ActivityRate,
+		ActivityChange:        r.calculateChangeRate(currentStats.ActivityRate, comparisonStats.ActivityRate),
+	}
+
+	log.Info("Get teacher analytics stats successfully", zap.Int64("teacherID", teacherID))
+	return stats, nil
+}
+
+// GetTeacherProgressTrend 获取教师进度趋势
+func (r *courseRepository) GetTeacherProgressTrend(ctx context.Context, teacherID int64, timeRange string) ([]response.ProgressData, error) {
+	// log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// query := `
+	// 	SELECT
+	// 		DATE(ce.updated_at) as date,
+	// 		AVG(ce.progress) as completion
+	// 	FROM course_enrollments ce
+	// 	JOIN courses c ON ce.course_id = c.id
+	// 	WHERE c.teacher_id = ?
+	// 	  AND ce.status = 'enrolled'
+	// 	  AND ce.updated_at >= ?
+	// 	GROUP BY DATE(ce.updated_at)
+	// 	ORDER BY date
+	// `
+
+	// // 根据时间范围计算起始日期
+	// startDate := utils.CalculateStartDate(timeRange)
+
+	// rows, err := r.db.Raw(query, teacherID, startDate).Rows()
+	// if err != nil {
+	// 	log.Error("Failed to query progress trend", zap.Error(err))
+	// 	return nil, fmt.Errorf("failed to query progress trend: %w", err)
+	// }
+	// defer rows.Close()
+
+	// var progressData []response.ProgressData
+	// for rows.Next() {
+	// 	var data response.ProgressData
+	// 	if err := rows.Scan(&data.Date, &data.Completion); err != nil {
+	// 		log.Error("Failed to scan progress data", zap.Error(err))
+	// 		return nil, fmt.Errorf("failed to scan progress data: %w", err)
+	// 	}
+	// 	progressData = append(progressData, data)
+	// }
+
+	// log.Info("Get teacher progress trend successfully", zap.Int64("teacherID", teacherID))
+	// todo 暂时使用模拟数据
+	progressData := []response.ProgressData{
+		{
+			Date:       "2023-01-01",
+			Completion: 80,
+		},
+		{
+			Date:       "2023-01-02",
+			Completion: 85,
+		},
+		{
+			Date:       "2023-01-03",
+			Completion: 90,
+		},
+		{
+			Date:       "2023-01-04",
+			Completion: 95,
+		},
+	}
+	return progressData, nil
+}
+
+// GetTeacherRatingDistribution 获取教师评分分布
+func (r *courseRepository) GetTeacherRatingDistribution(ctx context.Context, teacherID int64) ([]response.RatingData, error) {
+	// log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// query := `
+	// 	SELECT
+	// 		CASE
+	// 			WHEN r.rating = 5 THEN '5星'
+	// 			WHEN r.rating = 4 THEN '4星'
+	// 			WHEN r.rating = 3 THEN '3星'
+	// 			WHEN r.rating = 2 THEN '2星'
+	// 			WHEN r.rating = 1 THEN '1星'
+	// 		END as name,
+	// 		COUNT(*) as value
+	// 	FROM course_reviews r
+	// 	JOIN courses c ON r.course_id = c.id
+	// 	WHERE c.teacher_id = ?
+	// 	GROUP BY r.rating
+	// 	ORDER BY r.rating DESC
+	// `
+
+	// rows, err := r.db.Raw(query, teacherID).Rows()
+	// if err != nil {
+	// 	log.Error("Failed to query rating distribution", zap.Error(err))
+	// 	return nil, fmt.Errorf("failed to query rating distribution: %w", err)
+	// }
+	// defer rows.Close()
+
+	// var ratingData []response.RatingData
+	// for rows.Next() {
+	// 	var data response.RatingData
+	// 	if err := rows.Scan(&data.Name, &data.Value); err != nil {
+	// 		log.Error("Failed to scan rating data", zap.Error(err))
+	// 		return nil, fmt.Errorf("failed to scan rating data: %w", err)
+	// 	}
+	// 	ratingData = append(ratingData, data)
+	// }
+
+	// log.Info("Get teacher rating distribution successfully", zap.Int64("teacherID", teacherID))
+	// todo 暂时使用模拟数据
+	ratingData := []response.RatingData{
+		{
+			Name:  "5星",
+			Value: 100,
+		},
+		{
+			Name:  "4星",
+			Value: 80,
+		},
+		{
+			Name:  "3星",
+			Value: 50,
+		},
+		{
+			Name:  "2星",
+			Value: 20,
+		},
+		{
+			Name:  "1星",
+			Value: 10,
+		},
+	}
+	return ratingData, nil
+}
+
+// GetTeacherStudentActivityRank 获取教师学生活跃度排行
+func (r *courseRepository) GetTeacherStudentActivityRank(ctx context.Context, teacherID int64) ([]response.StudentActivity, error) {
+	// log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// query := `
+	// 	SELECT
+	// 		ROW_NUMBER() OVER (ORDER BY ce.activity_score DESC, ce.progress DESC) as rank,
+	// 		s.name,
+	// 		s.student_id,
+	// 		ce.progress,
+	// 		ce.activity_score,
+	// 		ce.last_active_at
+	// 	FROM course_enrollments ce
+	// 	JOIN courses c ON ce.course_id = c.id
+	// 	JOIN students s ON ce.student_id = s.id
+	// 	WHERE c.teacher_id = ? AND ce.status = 'enrolled'
+	// 	ORDER BY ce.activity_score DESC, ce.progress DESC
+	// 	LIMIT 20
+	// `
+
+	// rows, err := r.db.Raw(query, teacherID).Rows()
+	// if err != nil {
+	// 	log.Error("Failed to query student activity rank", zap.Error(err))
+	// 	return nil, fmt.Errorf("failed to query student activity rank: %w", err)
+	// }
+	// defer rows.Close()
+
+	// var studentActivity []response.StudentActivity
+	// for rows.Next() {
+	// 	var data response.StudentActivity
+	// 	var lastActive sql.NullTime
+	// 	if err := rows.Scan(&data.Rank, &data.Name, &data.ID, &data.Progress, &data.Activity, &lastActive); err != nil {
+	// 		log.Error("Failed to scan student activity data", zap.Error(err))
+	// 		return nil, fmt.Errorf("failed to scan student activity data: %w", err)
+	// 	}
+
+	// 	if lastActive.Valid {
+	// 		data.LastActive = lastActive.Time.Format(time.RFC3339)
+	// 	} else {
+	// 		data.LastActive = ""
+	// 	}
+
+	// 	studentActivity = append(studentActivity, data)
+	// }
+
+	// log.Info("Get teacher student activity rank successfully", zap.Int64("teacherID", teacherID))
+	// todo 暂时使用模拟数据
+	studentActivity := []response.StudentActivity{
+		{
+			Rank:       1,
+			Name:       "张三",
+			ID:         "123456",
+			Progress:   80,
+			Activity:   90,
+			LastActive: "2023-01-01T12:00:00Z",
+		},
+		{
+			Rank:       2,
+			Name:       "李四",
+			ID:         "654321",
+			Progress:   70,
+			Activity:   80,
+			LastActive: "2023-01-02T12:00:00Z",
+		},
+		{
+			Rank:       3,
+			Name:       "王五",
+			ID:         "135790",
+			Progress:   60,
+			Activity:   70,
+			LastActive: "2023-01-03T12:00:00Z",
+		},
+		{
+			Rank:       4,
+			Name:       "赵六",
+			ID:         "987654",
+			Progress:   50,
+			Activity:   60,
+			LastActive: "2023-01-04T12:00:00Z",
+		},
+	}
+	return studentActivity, nil
+}
+
+// 辅助方法：获取当前教师统计数据
+func (r *courseRepository) getCurrentTeacherStats(ctx context.Context, teacherID int64) (*teacherStats, error) {
+	// TODO 暂时使用模拟数据
+	stats := &teacherStats{
+		TotalStudents:         100,
+		AverageCompletionRate: 80,
+		AverageRating:         4.5,
+		ActivityRate:          70,
+	}
+
+	// var stats teacherStats
+	// err := r.db.Raw(query, teacherID).Scan(&stats).Error
+	// if err != nil {
+	// 	return nil, err
+	// }
+
+	return stats, nil
+}
+
+// 辅助方法：获取对比教师统计数据
+func (r *courseRepository) getComparisonTeacherStats(ctx context.Context, teacherID int64, timeRange string) (*teacherStats, error) {
+	// startDate := utils.CalculateStartDate(timeRange)
+
+	// query := `
+	// 	SELECT
+	// 		COUNT(DISTINCT ce.student_id) as total_students,
+	// 		AVG(ce.progress) as avg_completion_rate,
+	// 		AVG(cr.rating) as avg_rating,
+	// 		AVG(ce.activity_score) as avg_activity_rate
+	// 	FROM courses c
+	// 	LEFT JOIN course_enrollments ce ON c.id = ce.course_id
+	// 	LEFT JOIN course_reviews cr ON c.id = cr.course_id
+	// 	WHERE c.teacher_id = ?
+	// 	  AND c.status = 'published'
+	// 	  AND ce.updated_at < ?
+	// `
+
+	// var stats teacherStats
+	// err := r.db.Raw(query, teacherID, startDate).Scan(&stats).Error
+	// if err != nil {
+	// 	return nil, err
+	// }
+	// todo 暂时使用模拟数据
+	stats := &teacherStats{
+		TotalStudents:         100,
+		AverageCompletionRate: 80,
+		AverageRating:         4.5,
+		ActivityRate:          70,
+	}
+
+	return stats, nil
+}
+
+// 辅助方法：计算变化率
+func (r *courseRepository) calculateChangeRate(current, previous float64) float64 {
+	if previous == 0 {
+		if current == 0 {
+			return 0
+		}
+		return 100
+	}
+	return ((current - previous) / previous) * 100
+}
+
+// 教师统计数据结构
+type teacherStats struct {
+	TotalStudents         int     `gorm:"column:total_students"`
+	AverageCompletionRate float64 `gorm:"column:avg_completion_rate"`
+	AverageRating         float64 `gorm:"column:avg_rating"`
+	ActivityRate          float64 `gorm:"column:avg_activity_rate"`
 }
 
 // courseRepository 课程仓库实现

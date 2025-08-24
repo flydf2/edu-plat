@@ -75,7 +75,7 @@ func TestCreateCategory(t *testing.T) {
 
 	// 设置测试数据
 	category := model.Category{
-		Name: "测试分类",
+		Name:        "测试分类",
 		Description: "这是一个测试分类",
 	}
 
@@ -96,7 +96,7 @@ func TestCreateCategory(t *testing.T) {
 
 	// 设置JWT令牌
 	token := "test-token"
-	req.Header.Set("Authorization", "Bearer " + token)
+	req.Header.Set("Authorization", "Bearer "+token)
 
 	// 执行请求
 	w := httptest.NewRecorder()
@@ -131,13 +131,13 @@ func TestGetCategoryList(t *testing.T) {
 	// 设置测试数据
 	categories := []*model.Category{
 		{
-			ID: 1,
-			Name: "测试分类1",
+			ID:          1,
+			Name:        "测试分类1",
 			Description: "这是测试分类1",
 		},
 		{
-			ID: 2,
-			Name: "测试分类2",
+			ID:          2,
+			Name:        "测试分类2",
 			Description: "这是测试分类2",
 		},
 	}
@@ -189,8 +189,8 @@ func TestGetCategoryByID(t *testing.T) {
 	// 设置测试数据
 	categoryID := int64(1)
 	category := &model.Category{
-		ID: categoryID,
-		Name: "测试分类",
+		ID:          categoryID,
+		Name:        "测试分类",
 		Description: "这是一个测试分类",
 	}
 

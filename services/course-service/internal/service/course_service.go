@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/repository"
 )
@@ -98,6 +99,9 @@ type CourseService interface {
 	GetCourseProgressAnalytics(ctx context.Context, courseID int64) (map[string]interface{}, error)
 	GetCourseEarningsAnalytics(ctx context.Context, courseID int64, period string) (map[string]interface{}, error)
 	GetCourseBehaviorAnalytics(ctx context.Context, courseID int64) (map[string]interface{}, error)
+
+	// 教师分析相关接口
+	GetTeacherAnalytics(ctx context.Context, teacherID int64, timeRange string) (*response.TeacherAnalyticsResponse, error)
 }
 
 // courseService 课程服务实现

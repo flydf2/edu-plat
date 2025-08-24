@@ -93,17 +93,17 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 		// 检查token是否过期
 		if claims, ok := token.Claims.(jwt.MapClaims); ok {
 			if claims["exp"].(float64) < float64(time.Now().Unix()) {
-					// 设置CORS头
-					c.Header("Access-Control-Allow-Origin", "*")
-					c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-					c.Header("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization")
-					c.JSON(http.StatusUnauthorized, gin.H{
-						"code":    401,
-						"message": "token已过期",
-					})
-					c.Abort()
-					return
-				}
+				// 设置CORS头
+				c.Header("Access-Control-Allow-Origin", "*")
+				c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+				c.Header("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization")
+				c.JSON(http.StatusUnauthorized, gin.H{
+					"code":    401,
+					"message": "token已过期",
+				})
+				c.Abort()
+				return
+			}
 		}
 
 		// 提取用户信息

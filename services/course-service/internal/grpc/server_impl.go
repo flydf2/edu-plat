@@ -7,9 +7,9 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/grpc/server"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/service"
-	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -29,18 +29,18 @@ func NewCourseServer(service service.CourseService) *CourseServer {
 // CreateCourse 创建课程
 func (s *CourseServer) CreateCourse(ctx context.Context, req *server.CreateCourseRequest) (*server.Course, error) {
 	course := &model.Course{
-		Title:        req.Title,
-		Description:  req.Description,
-		CoverImage:   req.CoverImage,
-		Price:        req.Price,
+		Title:         req.Title,
+		Description:   req.Description,
+		CoverImage:    req.CoverImage,
+		Price:         req.Price,
 		OriginalPrice: req.OriginalPrice,
-		CategoryID:   req.CategoryId,
-		TeacherID:    req.TeacherId,
-		Level:        req.Level,
-		Duration:     int(req.Duration),
-		Status:       req.Status,
-		StartDate:    req.StartDate.AsTime(),
-		EndDate:      req.EndDate.AsTime(),
+		CategoryID:    req.CategoryId,
+		TeacherID:     req.TeacherId,
+		Level:         req.Level,
+		Duration:      int(req.Duration),
+		Status:        req.Status,
+		StartDate:     req.StartDate.AsTime(),
+		EndDate:       req.EndDate.AsTime(),
 	}
 
 	if err := s.service.CreateCourse(ctx, course); err != nil {
@@ -48,21 +48,21 @@ func (s *CourseServer) CreateCourse(ctx context.Context, req *server.CreateCours
 	}
 
 	return &server.Course{
-		Id:           course.ID,
-		Title:        course.Title,
-		Description:  course.Description,
-		CoverImage:   course.CoverImage,
-		Price:        course.Price,
+		Id:            course.ID,
+		Title:         course.Title,
+		Description:   course.Description,
+		CoverImage:    course.CoverImage,
+		Price:         course.Price,
 		OriginalPrice: course.OriginalPrice,
-		CategoryId:   course.CategoryID,
-		TeacherId:    course.TeacherID,
-		Level:        course.Level,
-		Duration:     int32(course.Duration),
-		Status:       course.Status,
-		StartDate:    timestamppb.New(course.StartDate),
-		EndDate:      timestamppb.New(course.EndDate),
-		CreatedAt:    timestamppb.New(course.CreatedAt),
-		UpdatedAt:    timestamppb.New(course.UpdatedAt),
+		CategoryId:    course.CategoryID,
+		TeacherId:     course.TeacherID,
+		Level:         course.Level,
+		Duration:      int32(course.Duration),
+		Status:        course.Status,
+		StartDate:     timestamppb.New(course.StartDate),
+		EndDate:       timestamppb.New(course.EndDate),
+		CreatedAt:     timestamppb.New(course.CreatedAt),
+		UpdatedAt:     timestamppb.New(course.UpdatedAt),
 	}, nil
 }
 
@@ -84,21 +84,21 @@ func (s *CourseServer) GetCourseList(ctx context.Context, req *server.GetCourseL
 
 	for _, course := range courses {
 		resp.Courses = append(resp.Courses, &server.Course{
-			Id:           course.ID,
-			Title:        course.Title,
-			Description:  course.Description,
-			CoverImage:   course.CoverImage,
-			Price:        course.Price,
+			Id:            course.ID,
+			Title:         course.Title,
+			Description:   course.Description,
+			CoverImage:    course.CoverImage,
+			Price:         course.Price,
 			OriginalPrice: course.OriginalPrice,
-			CategoryId:   course.CategoryID,
-			TeacherId:    course.TeacherID,
-			Level:        course.Level,
-			Duration:     int32(course.Duration),
-			Status:       course.Status,
-			StartDate:    timestamppb.New(course.StartDate),
-			EndDate:      timestamppb.New(course.EndDate),
-			CreatedAt:    timestamppb.New(course.CreatedAt),
-			UpdatedAt:    timestamppb.New(course.UpdatedAt),
+			CategoryId:    course.CategoryID,
+			TeacherId:     course.TeacherID,
+			Level:         course.Level,
+			Duration:      int32(course.Duration),
+			Status:        course.Status,
+			StartDate:     timestamppb.New(course.StartDate),
+			EndDate:       timestamppb.New(course.EndDate),
+			CreatedAt:     timestamppb.New(course.CreatedAt),
+			UpdatedAt:     timestamppb.New(course.UpdatedAt),
 		})
 	}
 
@@ -113,21 +113,21 @@ func (s *CourseServer) GetCourseByID(ctx context.Context, req *server.GetCourseB
 	}
 
 	return &server.Course{
-		Id:           course.ID,
-		Title:        course.Title,
-		Description:  course.Description,
-		CoverImage:   course.CoverImage,
-		Price:        course.Price,
+		Id:            course.ID,
+		Title:         course.Title,
+		Description:   course.Description,
+		CoverImage:    course.CoverImage,
+		Price:         course.Price,
 		OriginalPrice: course.OriginalPrice,
-		CategoryId:   course.CategoryID,
-		TeacherId:    course.TeacherID,
-		Level:        course.Level,
-		Duration:     int32(course.Duration),
-		Status:       course.Status,
-		StartDate:    timestamppb.New(course.StartDate),
-		EndDate:      timestamppb.New(course.EndDate),
-		CreatedAt:    timestamppb.New(course.CreatedAt),
-		UpdatedAt:    timestamppb.New(course.UpdatedAt),
+		CategoryId:    course.CategoryID,
+		TeacherId:     course.TeacherID,
+		Level:         course.Level,
+		Duration:      int32(course.Duration),
+		Status:        course.Status,
+		StartDate:     timestamppb.New(course.StartDate),
+		EndDate:       timestamppb.New(course.EndDate),
+		CreatedAt:     timestamppb.New(course.CreatedAt),
+		UpdatedAt:     timestamppb.New(course.UpdatedAt),
 	}, nil
 }
 
@@ -143,40 +143,40 @@ func (s *CourseServer) UpdateCourseStatus(ctx context.Context, req *server.Updat
 	}
 
 	return &server.Course{
-		Id:           course.ID,
-		Title:        course.Title,
-		Description:  course.Description,
-		CoverImage:   course.CoverImage,
-		Price:        course.Price,
+		Id:            course.ID,
+		Title:         course.Title,
+		Description:   course.Description,
+		CoverImage:    course.CoverImage,
+		Price:         course.Price,
 		OriginalPrice: course.OriginalPrice,
-		CategoryId:   course.CategoryID,
-		TeacherId:    course.TeacherID,
-		Level:        course.Level,
-		Duration:     int32(course.Duration),
-		Status:       course.Status,
-		StartDate:    timestamppb.New(course.StartDate),
-		EndDate:      timestamppb.New(course.EndDate),
-		CreatedAt:    timestamppb.New(course.CreatedAt),
-		UpdatedAt:    timestamppb.New(course.UpdatedAt),
+		CategoryId:    course.CategoryID,
+		TeacherId:     course.TeacherID,
+		Level:         course.Level,
+		Duration:      int32(course.Duration),
+		Status:        course.Status,
+		StartDate:     timestamppb.New(course.StartDate),
+		EndDate:       timestamppb.New(course.EndDate),
+		CreatedAt:     timestamppb.New(course.CreatedAt),
+		UpdatedAt:     timestamppb.New(course.UpdatedAt),
 	}, nil
 }
 
 // UpdateCourse 更新课程
 func (s *CourseServer) UpdateCourse(ctx context.Context, req *server.UpdateCourseRequest) (*server.Course, error) {
 	course := &model.Course{
-		ID:           req.Id,
-		Title:        req.Title,
-		Description:  req.Description,
-		CoverImage:   req.CoverImage,
-		Price:        req.Price,
+		ID:            req.Id,
+		Title:         req.Title,
+		Description:   req.Description,
+		CoverImage:    req.CoverImage,
+		Price:         req.Price,
 		OriginalPrice: req.OriginalPrice,
-		CategoryID:   req.CategoryId,
-		TeacherID:    req.TeacherId,
-		Level:        req.Level,
-		Duration:     int(req.Duration),
-		Status:       req.Status,
-		StartDate:    req.StartDate.AsTime(),
-		EndDate:      req.EndDate.AsTime(),
+		CategoryID:    req.CategoryId,
+		TeacherID:     req.TeacherId,
+		Level:         req.Level,
+		Duration:      int(req.Duration),
+		Status:        req.Status,
+		StartDate:     req.StartDate.AsTime(),
+		EndDate:       req.EndDate.AsTime(),
 	}
 
 	if err := s.service.UpdateCourse(ctx, course); err != nil {
@@ -189,21 +189,21 @@ func (s *CourseServer) UpdateCourse(ctx context.Context, req *server.UpdateCours
 	}
 
 	return &server.Course{
-		Id:           updatedCourse.ID,
-		Title:        updatedCourse.Title,
-		Description:  updatedCourse.Description,
-		CoverImage:   updatedCourse.CoverImage,
-		Price:        updatedCourse.Price,
+		Id:            updatedCourse.ID,
+		Title:         updatedCourse.Title,
+		Description:   updatedCourse.Description,
+		CoverImage:    updatedCourse.CoverImage,
+		Price:         updatedCourse.Price,
 		OriginalPrice: updatedCourse.OriginalPrice,
-		CategoryId:   updatedCourse.CategoryID,
-		TeacherId:    updatedCourse.TeacherID,
-		Level:        updatedCourse.Level,
-		Duration:     int32(updatedCourse.Duration),
-		Status:       updatedCourse.Status,
-		StartDate:    timestamppb.New(updatedCourse.StartDate),
-		EndDate:      timestamppb.New(updatedCourse.EndDate),
-		CreatedAt:    timestamppb.New(updatedCourse.CreatedAt),
-		UpdatedAt:    timestamppb.New(updatedCourse.UpdatedAt),
+		CategoryId:    updatedCourse.CategoryID,
+		TeacherId:     updatedCourse.TeacherID,
+		Level:         updatedCourse.Level,
+		Duration:      int32(updatedCourse.Duration),
+		Status:        updatedCourse.Status,
+		StartDate:     timestamppb.New(updatedCourse.StartDate),
+		EndDate:       timestamppb.New(updatedCourse.EndDate),
+		CreatedAt:     timestamppb.New(updatedCourse.CreatedAt),
+		UpdatedAt:     timestamppb.New(updatedCourse.UpdatedAt),
 	}, nil
 }
 
@@ -229,21 +229,21 @@ func (s *CourseServer) SearchCourses(ctx context.Context, req *server.SearchCour
 
 	for _, course := range courses {
 		resp.Courses = append(resp.Courses, &server.Course{
-			Id:           course.ID,
-			Title:        course.Title,
-			Description:  course.Description,
-			CoverImage:   course.CoverImage,
-			Price:        course.Price,
+			Id:            course.ID,
+			Title:         course.Title,
+			Description:   course.Description,
+			CoverImage:    course.CoverImage,
+			Price:         course.Price,
 			OriginalPrice: course.OriginalPrice,
-			CategoryId:   course.CategoryID,
-			TeacherId:    course.TeacherID,
-			Level:        course.Level,
-			Duration:     int32(course.Duration),
-			Status:       course.Status,
-			StartDate:    timestamppb.New(course.StartDate),
-			EndDate:      timestamppb.New(course.EndDate),
-			CreatedAt:    timestamppb.New(course.CreatedAt),
-			UpdatedAt:    timestamppb.New(course.UpdatedAt),
+			CategoryId:    course.CategoryID,
+			TeacherId:     course.TeacherID,
+			Level:         course.Level,
+			Duration:      int32(course.Duration),
+			Status:        course.Status,
+			StartDate:     timestamppb.New(course.StartDate),
+			EndDate:       timestamppb.New(course.EndDate),
+			CreatedAt:     timestamppb.New(course.CreatedAt),
+			UpdatedAt:     timestamppb.New(course.UpdatedAt),
 		})
 	}
 
@@ -263,21 +263,21 @@ func (s *CourseServer) GetCoursesByDateRange(ctx context.Context, req *server.Ge
 
 	for _, course := range courses {
 		resp.Courses = append(resp.Courses, &server.Course{
-			Id:           course.ID,
-			Title:        course.Title,
-			Description:  course.Description,
-			CoverImage:   course.CoverImage,
-			Price:        course.Price,
+			Id:            course.ID,
+			Title:         course.Title,
+			Description:   course.Description,
+			CoverImage:    course.CoverImage,
+			Price:         course.Price,
 			OriginalPrice: course.OriginalPrice,
-			CategoryId:   course.CategoryID,
-			TeacherId:    course.TeacherID,
-			Level:        course.Level,
-			Duration:     int32(course.Duration),
-			Status:       course.Status,
-			StartDate:    timestamppb.New(course.StartDate),
-			EndDate:      timestamppb.New(course.EndDate),
-			CreatedAt:    timestamppb.New(course.CreatedAt),
-			UpdatedAt:    timestamppb.New(course.UpdatedAt),
+			CategoryId:    course.CategoryID,
+			TeacherId:     course.TeacherID,
+			Level:         course.Level,
+			Duration:      int32(course.Duration),
+			Status:        course.Status,
+			StartDate:     timestamppb.New(course.StartDate),
+			EndDate:       timestamppb.New(course.EndDate),
+			CreatedAt:     timestamppb.New(course.CreatedAt),
+			UpdatedAt:     timestamppb.New(course.UpdatedAt),
 		})
 	}
 
@@ -350,14 +350,14 @@ func (s *CourseServer) EnrollCourse(ctx context.Context, req *server.EnrollCours
 	}
 
 	return &server.Enrollment{
-		Id:         enrollment.ID,
-		UserId:     enrollment.UserID,
-		CourseId:   enrollment.CourseID,
-		OrderId:    enrollment.OrderID,
-		Status:     enrollment.Status,
-		ExpiresAt:  timestamppb.New(enrollment.ExpiresAt),
-		CreatedAt:  timestamppb.New(enrollment.CreatedAt),
-		UpdatedAt:  timestamppb.New(enrollment.UpdatedAt),
+		Id:        enrollment.ID,
+		UserId:    enrollment.UserID,
+		CourseId:  enrollment.CourseID,
+		OrderId:   enrollment.OrderID,
+		Status:    enrollment.Status,
+		ExpiresAt: timestamppb.New(enrollment.ExpiresAt),
+		CreatedAt: timestamppb.New(enrollment.CreatedAt),
+		UpdatedAt: timestamppb.New(enrollment.UpdatedAt),
 	}, nil
 }
 
@@ -395,14 +395,14 @@ func (s *CourseServer) GetUserEnrollments(ctx context.Context, req *server.GetUs
 
 	for _, enrollment := range enrollments {
 		resp.Enrollments = append(resp.Enrollments, &server.Enrollment{
-			Id:         enrollment.ID,
-			UserId:     enrollment.UserID,
-			CourseId:   enrollment.CourseID,
-			OrderId:    enrollment.OrderID,
-			Status:     enrollment.Status,
-			ExpiresAt:  timestamppb.New(enrollment.ExpiresAt),
-			CreatedAt:  timestamppb.New(enrollment.CreatedAt),
-			UpdatedAt:  timestamppb.New(enrollment.UpdatedAt),
+			Id:        enrollment.ID,
+			UserId:    enrollment.UserID,
+			CourseId:  enrollment.CourseID,
+			OrderId:   enrollment.OrderID,
+			Status:    enrollment.Status,
+			ExpiresAt: timestamppb.New(enrollment.ExpiresAt),
+			CreatedAt: timestamppb.New(enrollment.CreatedAt),
+			UpdatedAt: timestamppb.New(enrollment.UpdatedAt),
 		})
 	}
 
@@ -422,21 +422,21 @@ func (s *CourseServer) GetRecommendedCourses(ctx context.Context, req *server.Ge
 
 	for _, course := range courses {
 		resp.Courses = append(resp.Courses, &server.Course{
-			Id:           course.ID,
-			Title:        course.Title,
-			Description:  course.Description,
-			CoverImage:   course.CoverImage,
-			Price:        course.Price,
+			Id:            course.ID,
+			Title:         course.Title,
+			Description:   course.Description,
+			CoverImage:    course.CoverImage,
+			Price:         course.Price,
 			OriginalPrice: course.OriginalPrice,
-			CategoryId:   course.CategoryID,
-			TeacherId:    course.TeacherID,
-			Level:        course.Level,
-			Duration:     int32(course.Duration),
-			Status:       course.Status,
-			StartDate:    timestamppb.New(course.StartDate),
-			EndDate:      timestamppb.New(course.EndDate),
-			CreatedAt:    timestamppb.New(course.CreatedAt),
-			UpdatedAt:    timestamppb.New(course.UpdatedAt),
+			CategoryId:    course.CategoryID,
+			TeacherId:     course.TeacherID,
+			Level:         course.Level,
+			Duration:      int32(course.Duration),
+			Status:        course.Status,
+			StartDate:     timestamppb.New(course.StartDate),
+			EndDate:       timestamppb.New(course.EndDate),
+			CreatedAt:     timestamppb.New(course.CreatedAt),
+			UpdatedAt:     timestamppb.New(course.UpdatedAt),
 		})
 	}
 
@@ -461,14 +461,14 @@ func (s *CourseServer) GetCourseStudents(ctx context.Context, req *server.GetCou
 
 	for _, enrollment := range enrollments {
 		resp.Enrollments = append(resp.Enrollments, &server.Enrollment{
-			Id:         enrollment.ID,
-			UserId:     enrollment.UserID,
-			CourseId:   enrollment.CourseID,
-			OrderId:    enrollment.OrderID,
-			Status:     enrollment.Status,
-			ExpiresAt:  timestamppb.New(enrollment.ExpiresAt),
-			CreatedAt:  timestamppb.New(enrollment.CreatedAt),
-			UpdatedAt:  timestamppb.New(enrollment.UpdatedAt),
+			Id:        enrollment.ID,
+			UserId:    enrollment.UserID,
+			CourseId:  enrollment.CourseID,
+			OrderId:   enrollment.OrderID,
+			Status:    enrollment.Status,
+			ExpiresAt: timestamppb.New(enrollment.ExpiresAt),
+			CreatedAt: timestamppb.New(enrollment.CreatedAt),
+			UpdatedAt: timestamppb.New(enrollment.UpdatedAt),
 		})
 	}
 
@@ -493,14 +493,14 @@ func (s *CourseServer) GetTeacherCourseStudents(ctx context.Context, req *server
 
 	for _, enrollment := range enrollments {
 		resp.Enrollments = append(resp.Enrollments, &server.Enrollment{
-			Id:         enrollment.ID,
-			UserId:     enrollment.UserID,
-			CourseId:   enrollment.CourseID,
-			OrderId:    enrollment.OrderID,
-			Status:     enrollment.Status,
-			ExpiresAt:  timestamppb.New(enrollment.ExpiresAt),
-			CreatedAt:  timestamppb.New(enrollment.CreatedAt),
-			UpdatedAt:  timestamppb.New(enrollment.UpdatedAt),
+			Id:        enrollment.ID,
+			UserId:    enrollment.UserID,
+			CourseId:  enrollment.CourseID,
+			OrderId:   enrollment.OrderID,
+			Status:    enrollment.Status,
+			ExpiresAt: timestamppb.New(enrollment.ExpiresAt),
+			CreatedAt: timestamppb.New(enrollment.CreatedAt),
+			UpdatedAt: timestamppb.New(enrollment.UpdatedAt),
 		})
 	}
 
@@ -525,14 +525,14 @@ func (s *CourseServer) GetStudentEnrollments(ctx context.Context, req *server.Ge
 
 	for _, enrollment := range enrollments {
 		resp.Enrollments = append(resp.Enrollments, &server.Enrollment{
-			Id:         enrollment.ID,
-			UserId:     enrollment.UserID,
-			CourseId:   enrollment.CourseID,
-			OrderId:    enrollment.OrderID,
-			Status:     enrollment.Status,
-			ExpiresAt:  timestamppb.New(enrollment.ExpiresAt),
-			CreatedAt:  timestamppb.New(enrollment.CreatedAt),
-			UpdatedAt:  timestamppb.New(enrollment.UpdatedAt),
+			Id:        enrollment.ID,
+			UserId:    enrollment.UserID,
+			CourseId:  enrollment.CourseID,
+			OrderId:   enrollment.OrderID,
+			Status:    enrollment.Status,
+			ExpiresAt: timestamppb.New(enrollment.ExpiresAt),
+			CreatedAt: timestamppb.New(enrollment.CreatedAt),
+			UpdatedAt: timestamppb.New(enrollment.UpdatedAt),
 		})
 	}
 
@@ -606,11 +606,11 @@ func (s *CourseServer) GetCourseProgress(ctx context.Context, req *server.GetCou
 
 	for _, progress := range progresses {
 		resp.Progresses = append(resp.Progresses, &server.CourseProgress{
-			Id:           progress.ID,
-			StudentId:    progress.StudentID,
-			CourseId:     progress.CourseID,
-			LessonId:     progress.LessonID,
-			Progress:     progress.Progress,
+			Id:            progress.ID,
+			StudentId:     progress.StudentID,
+			CourseId:      progress.CourseID,
+			LessonId:      progress.LessonID,
+			Progress:      progress.Progress,
 			LastLearnedAt: timestamppb.New(progress.LastLearnedAt),
 		})
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 )
 
@@ -91,4 +92,10 @@ type CourseRepository interface {
 	GetTeacherStats(ctx context.Context, filters map[string]interface{}) (map[string]interface{}, error)
 	GetTeacherDetailStats(ctx context.Context, teacherID int64) (map[string]interface{}, error)
 	GetSimilarTeachers(ctx context.Context, teacherID int64, limit int) ([]map[string]interface{}, error)
+
+	// 教师分析相关方法
+	GetTeacherAnalyticsStats(ctx context.Context, teacherID int64, timeRange string) (*response.TeacherAnalyticsStats, error)
+	GetTeacherProgressTrend(ctx context.Context, teacherID int64, timeRange string) ([]response.ProgressData, error)
+	GetTeacherRatingDistribution(ctx context.Context, teacherID int64) ([]response.RatingData, error)
+	GetTeacherStudentActivityRank(ctx context.Context, teacherID int64) ([]response.StudentActivity, error)
 }

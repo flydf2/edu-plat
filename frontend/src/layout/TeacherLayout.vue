@@ -41,7 +41,6 @@
             <div class="nav-group-title" @click="toggleNavGroup('payment')">收入管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'payment' }">
               <router-link to="/teacher/orders">订单管理</router-link>
-              <router-link to="/teacher/payment">支付管理</router-link>
             </div>
           </li>
           

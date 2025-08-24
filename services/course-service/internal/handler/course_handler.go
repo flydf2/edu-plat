@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/request"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/middleware"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
@@ -105,6 +106,9 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		protected.POST("/chapter/:chapterId/lessons", h.CreateLesson)
 		protected.PUT("/chapter/:chapterId/lessons/:lessonId", h.UpdateLesson)
 		protected.DELETE("/chapter/:chapterId/lessons/:lessonId", h.DeleteLesson)
+
+		// 教师分析数据路由
+		protected.GET("/teacher/analytics", h.GetTeacherAnalytics)
 	}
 }
 
@@ -1979,4 +1983,48 @@ func (h *CourseHandler) GetCourseBehaviorAnalytics(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(analytics))
+}
+
+// GetTeacherAnalytics 获取教师分析数据
+func (h *CourseHandler) GetTeacherAnalytics(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 1. 验证请求参数
+	var req request.TeacherAnalyticsRequest
+	if err := req.Validate(c); err != nil {
+		log.Error("Invalid analytics request parameters", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request parameters",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 2. 获取当前用户ID（教师ID）
+	teacherID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		log.Error("Failed to get user ID from context")
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Unauthorized",
+			nil,
+		))
+		return
+	}
+
+	// 3. 调用服务层获取分析数据
+	analyticsData, err := h.service.GetTeacherAnalytics(c.Request.Context(), teacherID, req.TimeRange)
+	if err != nil {
+		log.Error("Failed to get teacher analytics data", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get analytics data",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 4. 返回成功响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(analyticsData))
 }

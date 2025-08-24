@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
 	"go.uber.org/zap"
@@ -638,4 +639,47 @@ func (s *courseService) GetCourseBehaviorAnalytics(ctx context.Context, courseID
 
 	log.Info("Get course behavior analytics successfully", zap.Int64("courseID", courseID))
 	return analytics, nil
+}
+
+// GetTeacherAnalytics 获取教师分析数据
+func (s *courseService) GetTeacherAnalytics(ctx context.Context, teacherID int64, timeRange string) (*response.TeacherAnalyticsResponse, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 1. 获取统计数据
+	stats, err := s.repo.GetTeacherAnalyticsStats(ctx, teacherID, timeRange)
+	if err != nil {
+		log.Error("Failed to get teacher stats", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, fmt.Errorf("failed to get teacher stats: %w", err)
+	}
+
+	// 2. 获取进度趋势数据
+	progressData, err := s.repo.GetTeacherProgressTrend(ctx, teacherID, timeRange)
+	if err != nil {
+		log.Error("Failed to get progress trend", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, fmt.Errorf("failed to get progress trend: %w", err)
+	}
+
+	// 3. 获取评分分布数据
+	ratingData, err := s.repo.GetTeacherRatingDistribution(ctx, teacherID)
+	if err != nil {
+		log.Error("Failed to get rating distribution", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, fmt.Errorf("failed to get rating distribution: %w", err)
+	}
+
+	// 4. 获取学生活跃度排行
+	studentActivity, err := s.repo.GetTeacherStudentActivityRank(ctx, teacherID)
+	if err != nil {
+		log.Error("Failed to get student activity rank", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, fmt.Errorf("failed to get student activity rank: %w", err)
+	}
+
+	response := &response.TeacherAnalyticsResponse{
+		Stats:           *stats,
+		ProgressData:    progressData,
+		RatingData:      ratingData,
+		StudentActivity: studentActivity,
+	}
+
+	log.Info("Get teacher analytics successfully", zap.Int64("teacherID", teacherID), zap.String("timeRange", timeRange))
+	return response, nil
 }

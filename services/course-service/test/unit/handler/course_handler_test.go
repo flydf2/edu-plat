@@ -13,7 +13,6 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/handler"
@@ -207,8 +206,8 @@ func TestCreateCourse(t *testing.T) {
 	// 打印JWT Secret以调试
 	fmt.Printf("JWT Secret: %s\n", jwtSecret)
 	claims := jwt.MapClaims{
-		"user_id":  userID,
-		"username": "testuser",
+		"user_id":   userID,
+		"username":  "testuser",
 		"user_type": 1,
 		"exp":       time.Now().Add(time.Hour * 24).Unix(),
 	}
@@ -237,7 +236,7 @@ func TestCreateCourse(t *testing.T) {
 		}
 	}
 
-	req.Header.Set("Authorization", "Bearer " + signedToken)
+	req.Header.Set("Authorization", "Bearer "+signedToken)
 
 	// 创建自定义HTTP客户端，禁用重定向
 	client := &http.Client{
@@ -413,8 +412,8 @@ func TestEnrollCourse(t *testing.T) {
 	jwtSecret := "your-secret-key"
 	fmt.Printf("JWT Secret: %s\n", jwtSecret)
 	claims := jwt.MapClaims{
-		"user_id":  userID,
-		"username": "testuser",
+		"user_id":   userID,
+		"username":  "testuser",
 		"user_type": 1,
 		"exp":       time.Now().Add(time.Hour * 24).Unix(),
 	}
@@ -445,7 +444,7 @@ func TestEnrollCourse(t *testing.T) {
 		fmt.Printf("JWT令牌无效\n")
 	}
 
-	req.Header.Set("Authorization", "Bearer " + signedToken)
+	req.Header.Set("Authorization", "Bearer "+signedToken)
 
 	// 执行请求
 	w := httptest.NewRecorder()
