@@ -6,6 +6,7 @@ import App from './App.vue'
 import router from './router'
 import pinia from './store'
 import './assets/styles/index.scss'
+import baiduMapPlugin from './plugins/baidu-map'
 
 // 创建Vue应用实例
 const app = createApp(App)
@@ -20,6 +21,9 @@ app.use(ElementPlus)
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
   app.component(key, component)
 }
+
+// 使用百度地图插件
+app.use(baiduMapPlugin)
 
 // 使用路由
 app.use(router)

@@ -52,6 +52,7 @@ export default defineConfig({
   server: {
     port: 3000,
     host: '0.0.0.0',
+    allowedHosts: 'local-edu.eluup.com',
     // 启用热重载
     hmr: {
       overlay: true

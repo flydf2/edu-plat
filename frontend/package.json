@@ -39,6 +39,7 @@
     "quill": "^2.0.3",
     "socket.io-client": "^4.7.4",
     "vue": "^3.3.8",
+    "vue-baidu-map-3x": "^1.0.40",
     "vue-echarts": "^6.6.1",
     "vue-router": "^4.2.5",
     "vue-tsc": "^3.0.5"

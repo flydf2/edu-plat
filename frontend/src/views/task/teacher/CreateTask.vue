@@ -283,42 +283,11 @@
                 </el-radio-group>
               </el-form-item>
 
-              <el-form-item v-if="taskForm.location_type !== 'online'" label="具体地址" prop="address">
-                <el-input v-model="taskForm.address" placeholder="请输入详细地址" />
-              </el-form-item>
-
-              <el-form-item v-if="taskForm.location_type !== 'online'" label="地理位置" prop="location_coordinates">
-                <div class="location-coordinates">
-                  <el-input-number 
-                    v-model="taskForm.latitude" 
-                    :precision="6" 
-                    :step="0.000001" 
-                    placeholder="纬度" 
-                    class="coordinate-input"
-                  />
-                  <span class="coordinate-separator">,</span>
-                  <el-input-number 
-                    v-model="taskForm.longitude" 
-                    :precision="6" 
-                    :step="0.000001" 
-                    placeholder="经度" 
-                    class="coordinate-input"
-                  />
-                  <el-button 
-                    type="primary" 
-                    size="small" 
-                    @click="getCurrentLocation"
-                    :loading="locationLoading"
-                  >
-                    <el-icon><Location /></el-icon>
-                    获取当前位置
-                  </el-button>
-                </div>
-                <div class="coordinate-tip">
-                  <el-text size="small" type="info">
-                    提示：可以手动输入坐标或点击"获取当前位置"自动获取
-                  </el-text>
-                </div>
+              <el-form-item v-if="taskForm.location_type !== 'online'" label="地址选择" prop="address">
+                <AddressSelector 
+                  v-model="locationData"
+                  placeholder="请输入详细地址"
+                />
               </el-form-item>
 
               <el-form-item v-if="taskForm.location_type !== 'online'" label="区域范围" prop="service_radius">
@@ -430,10 +399,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onBeforeMount, watch } from 'vue';
+import { ref, reactive, computed, onMounted, onBeforeMount, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { taskAPI } from '@/api/task';
-import { MagicStick, Delete, ArrowDown, Location, Plus } from '@element-plus/icons-vue';
+import { MagicStick, Delete, ArrowDown, Plus } from '@element-plus/icons-vue';
+import AddressSelector from '@/components/Common/AddressSelector.vue';
 import { ElMessage, ElMessageBox } from 'element-plus'; // Added ElMessage and ElMessageBox
 
 const router = useRouter();
@@ -448,7 +418,6 @@ const taskFormRef = ref();
 const loading = ref(false);
 const errorMessage = ref('');
 const activeStep = ref(0);
-const locationLoading = ref(false); // 新增地理位置加载状态
 
 // 表单数据
 const taskForm = reactive({
@@ -479,6 +448,13 @@ const taskForm = reactive({
   teaching_methods: '',
   commitments: '',
   materials: []
+});
+
+// 地址选择器数据
+const locationData = ref({
+  address: '',
+  latitude: 39.9042,
+  longitude: 116.4074
 });
 
 // 任务发布类型
@@ -574,16 +550,17 @@ const step3Rules = {
     { 
       required: () => taskForm.location_type !== 'online', 
       message: '请输入具体地址', 
-      trigger: 'blur' 
+      trigger: 'blur',
+      validator: (rule, value, callback) => {
+        if (taskForm.location_type === 'online') {
+          callback();
+        } else if (!locationData.value.address || !locationData.value.address.trim()) {
+          callback(new Error('请输入具体地址'));
+        } else {
+          callback();
+        }
+      }
     }
-  ],
-  latitude: [
-    { required: true, message: '请输入纬度', trigger: 'blur' },
-    { type: 'number', min: -90, max: 90, message: '纬度范围在-90到90之间', trigger: 'blur' }
-  ],
-  longitude: [
-    { required: true, message: '请输入经度', trigger: 'blur' },
-    { type: 'number', min: -180, max: 180, message: '经度范围在-180到180之间', trigger: 'blur' }
   ]
 };
 
@@ -651,6 +628,13 @@ const loadTaskData = async () => {
       taskForm.service_radius = taskData.location.radius;
       // taskForm.location_type = taskData.location.type;
       taskForm.location_type = taskData.location.location_type;
+      
+      // 更新地址选择器数据
+      locationData.value = {
+        address: taskData.location.address || '',
+        latitude: taskData.location.latitude || 39.9042,
+        longitude: taskData.location.longitude || 116.4074
+      };
     }
     
     
@@ -686,6 +670,16 @@ const nextStep = async () => {
   }
 };
 
+// 监听地址选择器数据变化，触发表单验证
+watch(locationData, () => {
+  // 延迟验证，确保数据更新完成
+  nextTick(() => {
+    if (taskFormRef.value) {
+      taskFormRef.value.validateField('address');
+    }
+  });
+}, { deep: true });
+
 // 文件上传处理
 const handleFileChange = (file, fileList) => {
   taskForm.materials = fileList;
@@ -703,26 +697,7 @@ const removeTimeSlot = (index) => {
   }
 };
 
-// 获取当前地理位置
-const getCurrentLocation = async () => {
-  locationLoading.value = true;
-  try {
-    const position = await new Promise((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        timeout: 5000,
-        maximumAge: 0
-      });
-    });
-    taskForm.latitude = position.coords.latitude;
-    taskForm.longitude = position.coords.longitude;
-    ElMessage.success('已获取当前位置坐标');
-  } catch (error) {
-    ElMessage.error('获取当前位置失败，请手动输入或检查浏览器权限');
-    console.error('Error getting current location:', error);
-  } finally {
-    locationLoading.value = false;
-  }
-};
+
 
 // 提交表单
 const submitForm = async () => {
@@ -762,9 +737,9 @@ const submitForm = async () => {
       // 位置信息
       location_type: taskForm.location_type,
       location: {
-        address: taskForm.address || '',
-        latitude: taskForm.latitude,
-        longitude: taskForm.longitude,
+        address: locationData.value.address || '',
+        latitude: locationData.value.latitude,
+        longitude: locationData.value.longitude,
         radius: taskForm.service_radius || 5
       },
       
@@ -844,6 +819,13 @@ const autoFillForm = () => {
   taskForm.latitude = 39.9042; // 默认纬度（北京坐标）
   taskForm.longitude = 116.4074; // 默认经度（北京坐标）
   taskForm.service_radius = 5;
+  
+  // 更新地址选择器数据
+  locationData.value = {
+    address: '测试地址',
+    latitude: 39.9042,
+    longitude: 116.4074
+  };
   taskForm.price_type = 'per_hour';
   taskForm.price = 100;
   taskForm.payment_methods = ['微信支付', '支付宝'];
@@ -910,6 +892,13 @@ const fillBasicData = () => {
   taskForm.latitude = 39.9042; // 默认纬度（北京坐标）
   taskForm.longitude = 116.4074; // 默认经度（北京坐标）
   taskForm.service_radius = 3;
+  
+  // 更新地址选择器数据
+  locationData.value = {
+    address: '北京市朝阳区望京SOHO',
+    latitude: 39.9042,
+    longitude: 116.4074
+  };
   taskForm.price_type = 'per_hour';
   taskForm.price = 150;
   taskForm.payment_methods = ['微信支付', '支付宝'];
@@ -946,6 +935,13 @@ const fillAdvancedData = () => {
   taskForm.latitude = 31.2304; // 上海纬度
   taskForm.longitude = 121.5010; // 上海经度
   taskForm.service_radius = 5;
+  
+  // 更新地址选择器数据
+  locationData.value = {
+    address: '上海市浦东新区陆家嘴',
+    latitude: 31.2304,
+    longitude: 121.5010
+  };
   taskForm.price_type = 'per_session';
   taskForm.price = 300;
   taskForm.payment_methods = ['微信支付', '支付宝', '银行卡'];
@@ -1017,6 +1013,13 @@ const fillOfflineData = () => {
   taskForm.latitude = 23.1291; // 广州纬度
   taskForm.longitude = 113.3245; // 广州经度
   taskForm.service_radius = 2;
+  
+  // 更新地址选择器数据
+  locationData.value = {
+    address: '广州市天河区珠江新城',
+    latitude: 23.1291,
+    longitude: 113.3245
+  };
   taskForm.price_type = 'per_session';
   taskForm.price = 400;
   taskForm.payment_methods = ['微信支付', '支付宝'];
@@ -1052,6 +1055,13 @@ const fillGroupData = () => {
   taskForm.latitude = 22.5431; // 深圳纬度
   taskForm.longitude = 114.0579; // 深圳经度
   taskForm.service_radius = 4;
+  
+  // 更新地址选择器数据
+  locationData.value = {
+    address: '深圳市南山区科技园',
+    latitude: 22.5431,
+    longitude: 114.0579
+  };
   taskForm.price_type = 'per_course';
   taskForm.price = 1200;
   taskForm.payment_methods = ['微信支付', '支付宝', '银行卡'];
@@ -1101,6 +1111,13 @@ const fillCustomData = (title) => {
   taskForm.latitude = 39.9042; // 默认纬度（北京坐标）
   taskForm.longitude = 116.4074; // 默认经度（北京坐标）
   taskForm.service_radius = 5;
+  
+  // 更新地址选择器数据
+  locationData.value = {
+    address: '自定义地址',
+    latitude: 39.9042,
+    longitude: 116.4074
+  };
   taskForm.price_type = 'per_hour';
   taskForm.price = 100;
   taskForm.payment_methods = ['微信支付'];
@@ -1122,6 +1139,13 @@ const clearForm = () => {
   taskForm.student_count = 1; // 重置学生数量
   taskForm.preferred_times = [{ day: '周六', time: ['14:00', '17:00'] }]; // 重置为默认时间安排
   taskForm.materials = []; // 清空上传文件
+  
+  // 重置地址选择器数据
+  locationData.value = {
+    address: '',
+    latitude: 39.9042,
+    longitude: 116.4074
+  };
 };
 
 // 预览表单数据
@@ -1143,8 +1167,8 @@ const previewForm = () => {
     `预计总课时: ${taskForm.total_hours}小时\n<br/>` +
     `学生数量: ${taskForm.student_count}人${taskForm.task_type === 'one_on_one' ? ' (一对一课程固定)' : ''}\n<br/>` +
     `教学地点: ${taskForm.location_type === 'online' ? '线上教学' : taskForm.location_type === 'offline' ? '线下教学' : '均可'}\n<br/>` +
-    `具体地址: ${taskForm.location_type !== 'online' ? taskForm.address : '无'}\n<br/>` +
-    `地理位置: ${taskForm.latitude !== 39.9042 || taskForm.longitude !== 116.4074 ? `${taskForm.latitude}, ${taskForm.longitude}` : '无'}\n<br/>` +
+    `具体地址: ${taskForm.location_type !== 'online' ? locationData.value.address : '无'}\n<br/>` +
+    `地理位置: ${locationData.value.latitude !== 39.9042 || locationData.value.longitude !== 116.4074 ? `${locationData.value.latitude}, ${locationData.value.longitude}` : '无'}\n<br/>` +
     `区域范围: ${taskForm.location_type !== 'online' ? taskForm.service_radius + '公里' : '无'}\n<br/>` +
     `收费方式: ${taskForm.price_type === 'per_hour' ? '按小时收费' : taskForm.price_type === 'per_session' ? '按次收费' : '按课程收费'}\n<br/>` +
     `价格: ${taskForm.price}元/${taskForm.price_type === 'per_hour' ? '小时' : taskForm.price_type === 'per_session' ? '次' : '课程'}\n<br/>` +
@@ -1332,26 +1356,7 @@ onMounted(() => {
   padding: 20px;
 }
 
-.location-coordinates {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 
-.coordinate-input {
-  width: 150px;
-}
-
-.coordinate-separator {
-  font-size: 20px;
-  color: #606266;
-}
-
-.coordinate-tip {
-  margin-top: 10px;
-  color: #909399;
-  font-size: 12px;
-}
 
 .field-tip {
   margin-top: 5px;

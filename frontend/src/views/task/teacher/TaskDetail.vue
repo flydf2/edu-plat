@@ -34,10 +34,10 @@
                 <el-tag>{{ formatSubject(task.subject) }}</el-tag>
                 <el-tag>{{ task.grade }}</el-tag>
                 <el-tag v-if="task.status === 'active'" type="success">招募中</el-tag>
-                <el-tag v-else-if="task.status === 'in_progress'" type="primary">进行中</el-tag>
                 <el-tag v-else-if="task.status === 'completed'" type="info">已完成</el-tag>
                 <el-tag v-else-if="task.status === 'paused'" type="warning">已暂停</el-tag>
-                <el-tag v-else type="danger">已取消</el-tag>
+                <el-tag v-else-if="task.status === 'cancelled'" type="danger">已取消</el-tag>
+                <el-tag v-else type="primary">{{ task.status }}</el-tag>
               </div>
             </div>
             <div class="task-meta">
@@ -83,14 +83,15 @@
               <div class="location-icon"><Location /></div>
               <div class="location-details">
                 <div class="location-address">{{ task.location?.address || '暂无地址信息' }}</div>
-                <div class="location-distance" v-if="task.distance">距离您约 {{ task.distance.toFixed(1) }} 公里</div>
+                <div class="location-distance" v-if="task.location?.radius">服务半径 {{ task.location.radius }} 公里</div>
               </div>
             </div>
-            <div class="location-map" v-if="task.location?.latitude && task.location?.longitude">
-              <!-- 地图组件将在这里渲染 -->
-              <div class="map-placeholder">
-                <p>地图加载中...</p>
-              </div>
+            <div class="location-map">
+              <BaiduMapComponent 
+                :task="task" 
+                height="600px"
+                :showInfoWindow="true"
+              />
             </div>
           </div>
         </el-card>
@@ -116,25 +117,25 @@
               </span>
             </div>
             <div class="schedule-item">
-              <span class="schedule-label">课时安排：</span>
-              <span class="schedule-value">{{ formatScheduleType(task.schedule?.type) }}</span>
+              <span class="schedule-label">授课频率：</span>
+              <span class="schedule-value">{{ formatFrequency(task.schedule?.frequency) }}</span>
             </div>
             <div class="schedule-item" v-if="task.schedule?.preferred_times && task.schedule?.preferred_times.length > 0">
               <span class="schedule-label">每周授课日：</span>
               <span class="schedule-value">
                 <span v-for="(timeSlot, index) in task.schedule.preferred_times" :key="index" class="time-slot-display">
-                  {{ timeSlot.day }} {{ Array.isArray(timeSlot.time) ? timeSlot.time.join('-') : timeSlot.time }}
+                  {{ timeSlot }}
                   <span v-if="index < task.schedule.preferred_times.length - 1">、</span>
                 </span>
               </span>
             </div>
             <div class="schedule-item">
               <span class="schedule-label">单次课时：</span>
-              <span class="schedule-value">{{ task.schedule?.duration || 0 }} 小时</span>
+              <span class="schedule-value">{{ task.schedule?.duration || 0 }} 分钟</span>
             </div>
             <div class="schedule-item">
-              <span class="schedule-label">预计总课时：</span>
-              <span class="schedule-value">{{ task.schedule?.total_hours || 0 }} 小时</span>
+              <span class="schedule-label">课程周期：</span>
+              <span class="schedule-value">{{ task.schedule?.start_date ? formatDate(task.schedule.start_date) : '暂无' }} 至 {{ task.schedule?.end_date ? formatDate(task.schedule.end_date) : '暂无' }}</span>
             </div>
           </div>
         </el-card>
@@ -146,16 +147,12 @@
           </template>
           <div class="price-content">
             <div class="price-item">
-              <span class="price-label">收费方式：</span>
-              <span class="price-value">{{ formatPriceType(task.price?.type) }}</span>
-            </div>
-            <div class="price-item">
               <span class="price-label">价格：</span>
               <span class="price-value">{{ task.price?.amount || 0 }}{{ formatPriceUnit(task.price?.unit) }}</span>
             </div>
-            <div class="price-item" v-if="task.payment_methods && task.payment_methods.length > 0">
-              <span class="price-label">支付方式：</span>
-              <span class="price-value">{{ task.payment_methods.join('、') }}</span>
+            <div class="price-item">
+              <span class="price-label">收费单位：</span>
+              <span class="price-value">{{ formatPriceUnit(task.price?.unit) }}</span>
             </div>
           </div>
         </el-card>
@@ -184,8 +181,8 @@
         <!-- 相关操作 -->
         <div class="task-actions">
           <el-button type="primary" @click="editTask">编辑任务</el-button>
-          <el-button v-if="task.status === 'active'" type="danger" @click="pauseTask">暂停任务</el-button>
-          <el-button v-else-if="task.status === 'paused'" type="success" @click="resumeTask">恢复任务</el-button>
+          <el-button v-if="task.status === 'active'" type="danger" @click="() => pauseTask(taskId)">暂停任务</el-button>
+          <el-button v-else-if="task.status === 'paused'" type="success" @click="() => resumeTask(taskId)">恢复任务</el-button>
           <el-button type="warning" @click="cancelTask">取消任务</el-button>
         </div>
       </div>
@@ -198,14 +195,15 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Location } from '@element-plus/icons-vue';
 import {taskAPI} from '@/api/task';
-import  type {ChangeTaskStatusParams} from '@/api/task';
+import  type {ChangeTaskStatusParams, Task} from '@/api/task';
+import BaiduMapComponent from '@/components/Common/BaiduMap.vue';
 
 const router = useRouter();
 const route = useRoute();
 const taskId = Number(route.params.id);
 
 // 状态
-const task = ref({});
+const task = ref<Task>({} as Task);
 const loading = ref(false);
 const error = ref('');
 
@@ -332,24 +330,19 @@ const formatPriceUnit = (unit: string) => {
   return unitMap[unit as keyof typeof unitMap] || '元';
 };
 
-// 格式化价格类型
-const formatPriceType = (type: string) => {
-  const typeMap = {
-    per_hour: '按小时收费',
-    per_session: '按次收费',
-    per_course: '按课程收费'
-  };
-  return typeMap[type as keyof typeof typeMap] || type;
-};
 
-// 格式化课时安排类型
-const formatScheduleType = (type: string) => {
-  const typeMap = {
-    intensive: '集中授课',
-    weekly: '每周固定时间',
+
+// 格式化授课频率
+const formatFrequency = (frequency: string) => {
+  const frequencyMap = {
+    daily: '每天',
+    twice_weekly: '每周两次',
+    weekly: '每周一次',
+    biweekly: '每两周一次',
+    monthly: '每月一次',
     flexible: '灵活安排'
   };
-  return typeMap[type as keyof typeof typeMap] || type;
+  return frequencyMap[frequency as keyof typeof frequencyMap] || frequency;
 };
 
 // 初始加载
@@ -439,7 +432,7 @@ onMounted(() => {
 }
 
 .location-map {
-  height: 300px;
+  height: 650px;
   border: 1px solid #e6e6e6;
   border-radius: 4px;
   display: flex;
