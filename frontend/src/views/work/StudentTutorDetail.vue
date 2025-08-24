@@ -1,5 +1,6 @@
 <template>
-  <div class="student-tutor-detail">
+  <WorkLayout>
+    <div class="student-tutor-detail">
     <!-- 页面头部 -->
     <div class="page-header">
       <div class="header-content">
@@ -343,12 +344,14 @@
         <span class="btn-icon">👨‍🏫</span>
       </button>
     </div>
-  </div>
+    </div>
+  </WorkLayout>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import WorkLayout from '@/components/WorkLayout.vue'
 
 const router = useRouter()
 
@@ -360,13 +363,13 @@ const goBack = () => {
 // 立即发布需求
 const startUsing = () => {
   // 跳转到发布需求页面
-  router.push('/task/student/create-requirement')
+  router.push('/student/tasks/create')
 }
 
 // 浏览优秀教师
 const viewTeachers = () => {
   // 跳转到教师列表页面
-  router.push('/teacher/list')
+  router.push('/teachers')
 }
 </script>
 

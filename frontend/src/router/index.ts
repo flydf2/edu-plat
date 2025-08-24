@@ -17,12 +17,11 @@ const baseRoute = {
   children: [
     {
       path: '/',
-      name: 'Home',
-      component: () => import('../views/common/Home.vue'),
-      meta: {
-        title: '首页',
-        requiresAuth: false
-      }
+      redirect: '/home'
+    },
+    {
+      path: '',
+      redirect: '/home'
     },
     {
       path: '/home',
@@ -142,22 +141,22 @@ const baseRoute = {
       requiresAuth: false
     }
   },// 申请详情
-  {
-    path: 'applicationv2/:id',
-    name: 'ApplicationDetailV2',
-    component: () => import('../views/task/common/ApplicationDetailV2.vue'),
-    meta: {
-      title: '申请详情',
-      requiresAuth: false
-    }
-  },
+  // {
+  //   path: 'applicationv2/:id',
+  //   name: 'ApplicationDetailV2',
+  //   component: () => import('../views/task/common/ApplicationDetailV2.vue'),
+  //   meta: {
+  //     title: '申请详情',
+  //     requiresAuth: false
+  //   }
+  // },
     // 任务全流程页面
-    {
-      path: '/workflow',
-      name: 'WorkFlow',
-      component: () => import('../views/work/WorkFlow.vue'),
-      meta: { title: '任务全流程', requiresAuth: false }
-    },
+    // {
+    //   path: '/workflow',
+    //   name: 'WorkFlow',
+    //   component: () => import('../views/work/WorkFlow.vue'),
+    //   meta: { title: '任务全流程', requiresAuth: false }
+    // },
     // 任务全流程iframe页面
     {
       path: '/workflow-iframe',
@@ -422,9 +421,9 @@ router.beforeEach((to, _from, next) => {
     // 需要特定角色但不匹配，重定向到首页
     // 在iframe模式下，保持iframe参数
     if (iframeParam) {
-      next({ path: '/', query: { iframe: iframeParam } })
+      next({ path: '/home', query: { iframe: iframeParam } })
     } else {
-      next('/')
+      next('/home')
     }
   } else {
     // 其他情况，正常跳转

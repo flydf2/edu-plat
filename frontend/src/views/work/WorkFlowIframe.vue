@@ -1,254 +1,256 @@
 <template>
-  <div class="workflow-container">
-    <!-- 工作流导航组件 -->
-    <WorkflowNavigation 
-      ref="navigationRef"
-      @step-change="handleStepChange"
-    />
+  <WorkLayout>
+    <div class="workflow-container">
+      <!-- 工作流导航组件 -->
+      <WorkflowNavigation 
+        ref="navigationRef"
+        @step-change="handleStepChange"
+      />
 
-    <!-- 面包屑导航 -->
-    <div v-if="!iframeState.shouldUseSimpleLayout" class="breadcrumb-section">
-      <el-breadcrumb separator="/">
-        <el-breadcrumb-item :to="createIframeLink('/')">首页</el-breadcrumb-item>
-        <el-breadcrumb-item :to="createIframeLink('/tasks')">任务广场</el-breadcrumb-item>
-        <el-breadcrumb-item>任务全流程</el-breadcrumb-item>
-      </el-breadcrumb>
-    </div>
-
-    <!-- 页面标题 -->
-    <div v-if="!iframeState.shouldUseSimpleLayout" class="hero-section">
-      <div class="header-content">
-        <h1 class="page-title">任务全流程</h1>
-        <p class="page-subtitle">从浏览到完成，一站式任务管理体验</p>
-        <div class="header-brief">清晰了解每个环节，高效完成任务流程</div>
+      <!-- 面包屑导航 -->
+      <div v-if="!iframeState.shouldUseSimpleLayout" class="breadcrumb-section">
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item :to="createIframeLink('/')">首页</el-breadcrumb-item>
+          <el-breadcrumb-item :to="createIframeLink('/tasks')">任务广场</el-breadcrumb-item>
+          <el-breadcrumb-item>任务全流程</el-breadcrumb-item>
+        </el-breadcrumb>
       </div>
-    </div>
 
-    <!-- 流程步骤指示器 -->
-    <div v-if="!iframeState.shouldUseSimpleLayout" class="process-overview">
-      <el-steps :active="activeStep" finish-status="success" align-center size="large">
-        <el-step title="浏览任务" description="发现机会" />
-        <el-step title="筛选匹配" description="找到合适" />
-        <el-step title="查看详情" description="了解要求" />
-        <el-step title="提交申请" description="表达意向" />
-        <el-step title="等待回复" description="耐心等待" />
-        <el-step title="确认合作" description="达成协议" />
-        <el-step title="开始工作" description="提供服务" />
-        <el-step title="完成评价" description="收获反馈" />
-      </el-steps>
-    </div>
+      <!-- 页面标题 -->
+      <div v-if="!iframeState.shouldUseSimpleLayout" class="hero-section">
+        <div class="header-content">
+          <h1 class="page-title">任务全流程</h1>
+          <p class="page-subtitle">从浏览到完成，一站式任务管理体验</p>
+          <div class="header-brief">清晰了解每个环节，高效完成任务流程</div>
+        </div>
+      </div>
 
-    <!-- iframe模式下的步骤标题 -->
-    <div v-if="iframeState.shouldUseSimpleLayout" class="iframe-step-title">
-      <h2>{{ currentStepInfo.title }}</h2>
-      <p>{{ currentStepInfo.description }}</p>
-    </div>
+      <!-- 流程步骤指示器 -->
+      <div v-if="!iframeState.shouldUseSimpleLayout" class="process-overview">
+        <el-steps :active="activeStep" finish-status="success" align-center size="large">
+          <el-step title="浏览任务" description="发现机会" />
+          <el-step title="筛选匹配" description="找到合适" />
+          <el-step title="查看详情" description="了解要求" />
+          <el-step title="提交申请" description="表达意向" />
+          <el-step title="等待回复" description="耐心等待" />
+          <el-step title="确认合作" description="达成协议" />
+          <el-step title="开始工作" description="提供服务" />
+          <el-step title="完成评价" description="收获反馈" />
+        </el-steps>
+      </div>
 
-    <!-- 步骤标签页 -->
-    <div class="steps-tabs">
-      <el-tabs v-model="activeTab" type="border-card" class="workflow-steps-tabs" @tab-click="handleTabClick">
-        <!-- 浏览任务标签页 -->
-        <el-tab-pane label="浏览任务" name="browse">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>📋 任务浏览</h3>
-              <p>浏览任务广场，发现适合的教学机会</p>
-            </div>
-            
-            <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
-              <iframe 
-                :src="getStepUrl('browse')" 
-                frameborder="0"
-                class="step-iframe"
-                @load="handleIframeLoad"
-              ></iframe>
-            </div>
-          </div>
-        </el-tab-pane>
+      <!-- iframe模式下的步骤标题 -->
+      <div v-if="iframeState.shouldUseSimpleLayout" class="iframe-step-title">
+        <h2>{{ currentStepInfo.title }}</h2>
+        <p>{{ currentStepInfo.description }}</p>
+      </div>
 
-        <!-- 筛选匹配标签页 -->
-        <el-tab-pane label="筛选匹配" name="filter">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>🔍 智能筛选</h3>
-              <p>使用多种筛选条件，找到最适合的任务</p>
+      <!-- 步骤标签页 -->
+      <div class="steps-tabs">
+        <el-tabs v-model="activeTab" type="border-card" class="workflow-steps-tabs" @tab-click="handleTabClick">
+          <!-- 浏览任务标签页 -->
+          <el-tab-pane label="浏览任务" name="browse">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>📋 任务浏览</h3>
+                <p>浏览任务广场，发现适合的教学机会</p>
+              </div>
+              
+              <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
+                <iframe 
+                  :src="getStepUrl('browse')" 
+                  frameborder="0"
+                  class="step-iframe"
+                  @load="handleIframeLoad"
+                ></iframe>
+              </div>
             </div>
-            
-            <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
-              <iframe 
-                :src="getStepUrl('filter')" 
-                frameborder="0"
-                class="step-iframe"
-                @load="handleIframeLoad"
-              ></iframe>
-            </div>
-          </div>
-        </el-tab-pane>
+          </el-tab-pane>
 
-        <!-- 查看详情标签页 -->
-        <el-tab-pane label="查看详情" name="detail">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>📖 任务详情</h3>
-              <p>仔细阅读任务要求，确保完全理解</p>
+          <!-- 筛选匹配标签页 -->
+          <el-tab-pane label="筛选匹配" name="filter">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>🔍 智能筛选</h3>
+                <p>使用多种筛选条件，找到最适合的任务</p>
+              </div>
+              
+              <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
+                <iframe 
+                  :src="getStepUrl('filter')" 
+                  frameborder="0"
+                  class="step-iframe"
+                  @load="handleIframeLoad"
+                ></iframe>
+              </div>
             </div>
-            
-            <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
-              <iframe 
-                :src="getStepUrl('detail')" 
-                frameborder="0"
-                class="step-iframe"
-                @load="handleIframeLoad"
-              ></iframe>
-            </div>
-          </div>
-        </el-tab-pane>
+          </el-tab-pane>
 
-        <!-- 提交申请标签页 -->
-        <el-tab-pane label="提交申请" name="apply">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>📝 申请提交</h3>
-              <p>填写申请信息，展示您的优势和诚意</p>
+          <!-- 查看详情标签页 -->
+          <el-tab-pane label="查看详情" name="detail">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>📖 任务详情</h3>
+                <p>仔细阅读任务要求，确保完全理解</p>
+              </div>
+              
+              <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
+                <iframe 
+                  :src="getStepUrl('detail')" 
+                  frameborder="0"
+                  class="step-iframe"
+                  @load="handleIframeLoad"
+                ></iframe>
+              </div>
             </div>
-            
-            <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
-              <iframe 
-                :src="getStepUrl('apply')" 
-                frameborder="0"
-                class="step-iframe"
-                @load="handleIframeLoad"
-              ></iframe>
-            </div>
-          </div>
-        </el-tab-pane>
+          </el-tab-pane>
 
-        <!-- 等待回复标签页 -->
-        <el-tab-pane label="等待回复" name="waiting">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>⏳ 等待回复</h3>
-              <p>耐心等待任务发布者的回复和决定</p>
+          <!-- 提交申请标签页 -->
+          <el-tab-pane label="提交申请" name="apply">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>📝 申请提交</h3>
+                <p>填写申请信息，展示您的优势和诚意</p>
+              </div>
+              
+              <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
+                <iframe 
+                  :src="getStepUrl('apply')" 
+                  frameborder="0"
+                  class="step-iframe"
+                  @load="handleIframeLoad"
+                ></iframe>
+              </div>
             </div>
-            
-            <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
-              <iframe 
-                :src="getStepUrl('waiting')" 
-                frameborder="0"
-                class="step-iframe"
-                @load="handleIframeLoad"
-              ></iframe>
-            </div>
-          </div>
-        </el-tab-pane>
+          </el-tab-pane>
 
-        <!-- 确认合作标签页 -->
-        <el-tab-pane label="确认合作" name="confirm">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>🤝 合作确认</h3>
-              <p>双方确认合作细节，达成最终协议</p>
+          <!-- 等待回复标签页 -->
+          <el-tab-pane label="等待回复" name="waiting">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>⏳ 等待回复</h3>
+                <p>耐心等待任务发布者的回复和决定</p>
+              </div>
+              
+              <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
+                <iframe 
+                  :src="getStepUrl('waiting')" 
+                  frameborder="0"
+                  class="step-iframe"
+                  @load="handleIframeLoad"
+                ></iframe>
+              </div>
             </div>
-            
-            <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
-              <iframe 
-                :src="getStepUrl('confirm')" 
-                frameborder="0"
-                class="step-iframe"
-                @load="handleIframeLoad"
-              ></iframe>
-            </div>
-          </div>
-        </el-tab-pane>
+          </el-tab-pane>
 
-        <!-- 开始工作标签页 -->
-        <el-tab-pane label="开始工作" name="working">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>🚀 开始工作</h3>
-              <p>按约定开始提供优质的教学服务</p>
+          <!-- 确认合作标签页 -->
+          <el-tab-pane label="确认合作" name="confirm">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>🤝 合作确认</h3>
+                <p>双方确认合作细节，达成最终协议</p>
+              </div>
+              
+              <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
+                <iframe 
+                  :src="getStepUrl('confirm')" 
+                  frameborder="0"
+                  class="step-iframe"
+                  @load="handleIframeLoad"
+                ></iframe>
+              </div>
             </div>
-            
-            <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
-              <iframe 
-                :src="getStepUrl('working')" 
-                frameborder="0"
-                class="step-iframe"
-                @load="handleIframeLoad"
-              ></iframe>
-            </div>
-          </div>
-        </el-tab-pane>
+          </el-tab-pane>
 
-        <!-- 完成评价标签页 -->
-        <el-tab-pane label="完成评价" name="evaluation">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>⭐ 完成评价</h3>
-              <p>任务完成后的评价和反馈</p>
+          <!-- 开始工作标签页 -->
+          <el-tab-pane label="开始工作" name="working">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>🚀 开始工作</h3>
+                <p>按约定开始提供优质的教学服务</p>
+              </div>
+              
+              <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
+                <iframe 
+                  :src="getStepUrl('working')" 
+                  frameborder="0"
+                  class="step-iframe"
+                  @load="handleIframeLoad"
+                ></iframe>
+              </div>
             </div>
-            
-            <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
-              <iframe 
-                :src="getStepUrl('evaluation')" 
-                frameborder="0"
-                class="step-iframe"
-                @load="handleIframeLoad"
-              ></iframe>
-            </div>
-          </div>
-        </el-tab-pane>
-      </el-tabs>
-    </div>
+          </el-tab-pane>
 
-    <!-- 流程导航控制 -->
-    <div v-if="!iframeState.shouldUseSimpleLayout" class="flow-navigation">
-      <div class="nav-buttons">
-        <el-button 
-          :disabled="activeStep <= 1" 
-          @click="goToPreviousStep"
-          icon="ArrowLeft"
-        >
-          上一步
-        </el-button>
+          <!-- 完成评价标签页 -->
+          <el-tab-pane label="完成评价" name="evaluation">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>⭐ 完成评价</h3>
+                <p>任务完成后的评价和反馈</p>
+              </div>
+              
+              <div class="iframe-container" :class="{ 'iframe-mode': iframeState.shouldUseSimpleLayout }">
+                <iframe 
+                  :src="getStepUrl('evaluation')" 
+                  frameborder="0"
+                  class="step-iframe"
+                  @load="handleIframeLoad"
+                ></iframe>
+              </div>
+            </div>
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+
+      <!-- 流程导航控制 -->
+      <div v-if="!iframeState.shouldUseSimpleLayout" class="flow-navigation">
+        <div class="nav-buttons">
+          <el-button 
+            :disabled="activeStep <= 1" 
+            @click="goToPreviousStep"
+            icon="ArrowLeft"
+          >
+            上一步
+          </el-button>
+          
+          <el-button 
+            type="primary"
+            :disabled="activeStep >= 8" 
+            @click="goToNextStep"
+            icon="ArrowRight"
+          >
+            下一步
+          </el-button>
+        </div>
         
-        <el-button 
-          type="primary"
-          :disabled="activeStep >= 8" 
-          @click="goToNextStep"
-          icon="ArrowRight"
-        >
-          下一步
-        </el-button>
+        <div class="step-progress">
+          <span class="current-step">第 {{ activeStep }} 步</span>
+          <span class="total-steps">共 8 步</span>
+          <el-progress 
+            :percentage="(activeStep / 8) * 100" 
+            :stroke-width="8"
+            color="#409eff"
+          />
+        </div>
       </div>
-      
-      <div class="step-progress">
-        <span class="current-step">第 {{ activeStep }} 步</span>
-        <span class="total-steps">共 8 步</span>
-        <el-progress 
-          :percentage="(activeStep / 8) * 100" 
-          :stroke-width="8"
-          color="#409eff"
-        />
-      </div>
-    </div>
 
-    <!-- 快速跳转 -->
-    <div v-if="!iframeState.shouldUseSimpleLayout" class="quick-navigation">
-      <h4>快速跳转</h4>
-      <div class="quick-links">
-        <el-button 
-          v-for="(step, index) in workflowSteps" 
-          :key="step.name"
-          :type="activeStep === index + 1 ? 'primary' : 'default'"
-          size="small"
-          @click="jumpToStep(index + 1)"
-        >
-          {{ step.title }}
-        </el-button>
+      <!-- 快速跳转 -->
+      <div v-if="!iframeState.shouldUseSimpleLayout" class="quick-navigation">
+        <h4>快速跳转</h4>
+        <div class="quick-links">
+          <el-button 
+            v-for="(step, index) in workflowSteps" 
+            :key="step.name"
+            :type="activeStep === index + 1 ? 'primary' : 'default'"
+            size="small"
+            @click="jumpToStep(index + 1)"
+          >
+            {{ step.title }}
+          </el-button>
+        </div>
       </div>
     </div>
-  </div>
+  </WorkLayout>
 </template>
 
 <script setup>
@@ -256,6 +258,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import WorkflowNavigation from '@/components/Common/WorkflowNavigation.vue';
+import WorkLayout from '@/components/WorkLayout.vue';
 
 // 路由相关
 const route = useRoute();

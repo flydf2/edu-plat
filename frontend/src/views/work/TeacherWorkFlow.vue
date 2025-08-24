@@ -1,573 +1,576 @@
 <template>
-  <div class="teacher-workflow-container">
-    <!-- 面包屑导航 -->
-    <div class="breadcrumb-section">
-      <el-breadcrumb separator="/">
-        <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
-        <el-breadcrumb-item :to="{ path: '/teacher' }">教师中心</el-breadcrumb-item>
-        <el-breadcrumb-item>教学全流程</el-breadcrumb-item>
-      </el-breadcrumb>
-    </div>
-
-    <!-- 页面标题 -->
-    <div class="hero-section">
-      <div class="header-content">
-        <h1 class="page-title">教学全流程</h1>
-        <p class="page-subtitle">从接单到完成，专业教学服务全流程管理</p>
-        <div class="header-brief">掌握每个环节，提供优质教学服务</div>
+  <WorkLayout>
+    <div class="teacher-workflow-container">
+      <!-- 面包屑导航 -->
+      <div class="breadcrumb-section">
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+          <el-breadcrumb-item :to="{ path: '/teacher' }">教师中心</el-breadcrumb-item>
+          <el-breadcrumb-item>教学全流程</el-breadcrumb-item>
+        </el-breadcrumb>
       </div>
-    </div>
 
-    <!-- 流程步骤指示器 -->
-    <div class="process-overview">
-      <el-steps :active="activeStep" finish-status="success" align-center size="large">
-        <el-step title="接单管理" description="接收任务" />
-        <el-step title="任务评估" description="分析需求" />
-        <el-step title="制定方案" description="教学计划" />
-        <el-step title="开始教学" description="提供服务" />
-        <el-step title="进度跟踪" description="监控效果" />
-        <el-step title="调整优化" description="改进方案" />
-        <el-step title="完成总结" description="教学总结" />
-        <el-step title="获得评价" description="收获反馈" />
-      </el-steps>
-    </div>
+      <!-- 页面标题 -->
+      <div class="hero-section">
+        <div class="header-content">
+          <h1 class="page-title">教学全流程</h1>
+          <p class="page-subtitle">从接单到完成，专业教学服务全流程管理</p>
+          <div class="header-brief">掌握每个环节，提供优质教学服务</div>
+        </div>
+      </div>
 
-    <!-- 标签页内容 -->
-    <div class="tabs-container">
-      <el-tabs v-model="activeTab" type="border-card" class="workflow-tabs">
-        <!-- 接单管理标签页 -->
-        <el-tab-pane label="接单管理" name="order">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>📋 接单管理</h3>
-              <p>管理接收到的教学任务，筛选合适的项目</p>
-            </div>
-            
-            <div class="order-section">
-              <div class="order-stats">
-                <h4>接单统计</h4>
-                <div class="stats-grid">
-                  <div class="stat-item">
-                    <div class="stat-number">{{ totalOrders }}</div>
-                    <div class="stat-label">总接单数</div>
-                  </div>
-                  <div class="stat-item">
-                    <div class="stat-number">{{ activeOrders }}</div>
-                    <div class="stat-label">进行中</div>
-                  </div>
-                  <div class="stat-item">
-                    <div class="stat-number">{{ completedOrders }}</div>
-                    <div class="stat-label">已完成</div>
-                  </div>
-                  <div class="stat-item">
-                    <div class="stat-number">{{ totalEarnings }}</div>
-                    <div class="stat-label">总收入(元)</div>
-                  </div>
-                </div>
+      <!-- 流程步骤指示器 -->
+      <div class="process-overview">
+        <el-steps :active="activeStep" finish-status="success" align-center size="large">
+          <el-step title="接单管理" description="接收任务" />
+          <el-step title="任务评估" description="分析需求" />
+          <el-step title="制定方案" description="教学计划" />
+          <el-step title="开始教学" description="提供服务" />
+          <el-step title="进度跟踪" description="监控效果" />
+          <el-step title="调整优化" description="改进方案" />
+          <el-step title="完成总结" description="教学总结" />
+          <el-step title="获得评价" description="收获反馈" />
+        </el-steps>
+      </div>
+
+      <!-- 标签页内容 -->
+      <div class="tabs-container">
+        <el-tabs v-model="activeTab" type="border-card" class="workflow-tabs">
+          <!-- 接单管理标签页 -->
+          <el-tab-pane label="接单管理" name="order">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>📋 接单管理</h3>
+                <p>管理接收到的教学任务，筛选合适的项目</p>
               </div>
-
-              <div class="order-list">
-                <h4>最新接单</h4>
-                <div class="order-cards">
-                  <div v-for="order in recentOrders" :key="order.id" class="order-card">
-                    <div class="order-header">
-                      <h5>{{ order.title }}</h5>
-                      <el-tag :type="getOrderStatusType(order.status)">
-                        {{ getOrderStatusText(order.status) }}
-                      </el-tag>
+              
+              <div class="order-section">
+                <div class="order-stats">
+                  <h4>接单统计</h4>
+                  <div class="stats-grid">
+                    <div class="stat-item">
+                      <div class="stat-number">{{ totalOrders }}</div>
+                      <div class="stat-label">总接单数</div>
                     </div>
-                    <div class="order-info">
-                      <p><strong>学生：</strong>{{ order.studentName }}</p>
-                      <p><strong>学科：</strong>{{ order.subject }}</p>
-                      <p><strong>年级：</strong>{{ order.grade }}</p>
-                      <p><strong>价格：</strong>¥{{ order.price }}/小时</p>
-                      <p><strong>接单时间：</strong>{{ formatDate(order.acceptTime) }}</p>
+                    <div class="stat-item">
+                      <div class="stat-number">{{ activeOrders }}</div>
+                      <div class="stat-label">进行中</div>
                     </div>
-                    <div class="order-actions">
-                      <el-button type="primary" size="small" @click="viewOrderDetail(order.id)">
-                        查看详情
-                      </el-button>
-                      <el-button size="small" @click="startTeaching(order.id)">
-                        开始教学
-                      </el-button>
+                    <div class="stat-item">
+                      <div class="stat-number">{{ completedOrders }}</div>
+                      <div class="stat-label">已完成</div>
+                    </div>
+                    <div class="stat-item">
+                      <div class="stat-number">{{ totalEarnings }}</div>
+                      <div class="stat-label">总收入(元)</div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        </el-tab-pane>
 
-        <!-- 任务评估标签页 -->
-        <el-tab-pane label="任务评估" name="assessment">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>🔍 任务评估</h3>
-              <p>深入分析学生需求，制定个性化教学方案</p>
-            </div>
-            
-            <div class="assessment-section">
-              <div class="assessment-form">
-                <h4>需求评估表</h4>
-                <el-form :model="assessmentForm" label-width="120px">
-                  <el-form-item label="学生基础水平">
-                    <el-rate v-model="assessmentForm.basicLevel" />
-                    <span class="form-tip">1-5分，评估学生当前基础</span>
-                  </el-form-item>
-                  
-                  <el-form-item label="学习目标">
-                    <el-input
-                      v-model="assessmentForm.learningGoals"
-                      type="textarea"
-                      :rows="3"
-                      placeholder="请描述学生的学习目标..."
-                    />
-                  </el-form-item>
-                  
-                  <el-form-item label="重点难点">
-                    <el-input
-                      v-model="assessmentForm.keyPoints"
-                      type="textarea"
-                      :rows="3"
-                      placeholder="请列出教学重点和难点..."
-                    />
-                  </el-form-item>
-                  
-                  <el-form-item label="教学方法">
-                    <el-checkbox-group v-model="assessmentForm.teachingMethods">
-                      <el-checkbox label="讲解法">讲解法</el-checkbox>
-                      <el-checkbox label="练习法">练习法</el-checkbox>
-                      <el-checkbox label="讨论法">讨论法</el-checkbox>
-                      <el-checkbox label="演示法">演示法</el-checkbox>
-                      <el-checkbox label="实验法">实验法</el-checkbox>
-                    </el-checkbox-group>
-                  </el-form-item>
-                  
-                  <el-form-item label="预期课时">
-                    <el-input-number v-model="assessmentForm.expectedHours" :min="1" :max="100" />
-                    <span class="form-tip">小时</span>
-                  </el-form-item>
-                  
-                  <el-form-item>
-                    <el-button type="primary" @click="saveAssessment">保存评估</el-button>
-                    <el-button @click="generatePlan">生成教学方案</el-button>
-                  </el-form-item>
-                </el-form>
-              </div>
-            </div>
-          </div>
-        </el-tab-pane>
-
-        <!-- 制定方案标签页 -->
-        <el-tab-pane label="制定方案" name="planning">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>📝 制定方案</h3>
-              <p>基于评估结果，制定详细的教学计划和方案</p>
-            </div>
-            
-            <div class="planning-section">
-              <div class="teaching-plan">
-                <h4>教学计划</h4>
-                <el-form :model="teachingPlan" label-width="100px">
-                  <el-form-item label="课程名称">
-                    <el-input v-model="teachingPlan.courseName" placeholder="请输入课程名称" />
-                  </el-form-item>
-                  
-                  <el-form-item label="教学目标">
-                    <el-input
-                      v-model="teachingPlan.objectives"
-                      type="textarea"
-                      :rows="3"
-                      placeholder="请描述具体的教学目标..."
-                    />
-                  </el-form-item>
-                  
-                  <el-form-item label="课程大纲">
-                    <div class="outline-items">
-                      <div v-for="(item, index) in teachingPlan.outline" :key="index" class="outline-item">
-                        <el-input v-model="item.title" placeholder="章节标题" />
-                        <el-input v-model="item.content" placeholder="内容描述" />
-                        <el-input-number v-model="item.hours" :min="0.5" :max="10" :step="0.5" />
-                        <el-button type="danger" size="small" @click="removeOutlineItem(index)">
-                          删除
+                <div class="order-list">
+                  <h4>最新接单</h4>
+                  <div class="order-cards">
+                    <div v-for="order in recentOrders" :key="order.id" class="order-card">
+                      <div class="order-header">
+                        <h5>{{ order.title }}</h5>
+                        <el-tag :type="getOrderStatusType(order.status)">
+                          {{ getOrderStatusText(order.status) }}
+                        </el-tag>
+                      </div>
+                      <div class="order-info">
+                        <p><strong>学生：</strong>{{ order.studentName }}</p>
+                        <p><strong>学科：</strong>{{ order.subject }}</p>
+                        <p><strong>年级：</strong>{{ order.grade }}</p>
+                        <p><strong>价格：</strong>¥{{ order.price }}/小时</p>
+                        <p><strong>接单时间：</strong>{{ formatDate(order.acceptTime) }}</p>
+                      </div>
+                      <div class="order-actions">
+                        <el-button type="primary" size="small" @click="viewOrderDetail(order.id)">
+                          查看详情
+                        </el-button>
+                        <el-button size="small" @click="startTeaching(order.id)">
+                          开始教学
                         </el-button>
                       </div>
                     </div>
-                    <el-button type="primary" @click="addOutlineItem">添加章节</el-button>
-                  </el-form-item>
-                  
-                  <el-form-item label="教学资源">
-                    <el-upload
-                      action="#"
-                      :auto-upload="false"
-                      :on-change="handleResourceChange"
-                      :file-list="resourceFiles"
-                    >
-                      <el-button type="primary">上传教学资源</el-button>
-                      <template #tip>
-                        <div class="el-upload__tip">
-                          支持PPT、PDF、视频等教学资源
-                        </div>
-                      </template>
-                    </el-upload>
-                  </el-form-item>
-                  
-                  <el-form-item>
-                    <el-button type="primary" @click="saveTeachingPlan">保存方案</el-button>
-                    <el-button @click="previewPlan">预览方案</el-button>
-                  </el-form-item>
-                </el-form>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </el-tab-pane>
+          </el-tab-pane>
 
-        <!-- 开始教学标签页 -->
-        <el-tab-pane label="开始教学" name="teaching">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>🚀 开始教学</h3>
-              <p>按计划开始教学，记录教学过程和效果</p>
-            </div>
-            
-            <div class="teaching-section">
-              <div class="class-schedule">
-                <h4>课程安排</h4>
-                <el-calendar v-model="currentDate">
-                  <template #dateCell="{ data }">
-                    <div class="calendar-cell">
-                      <span>{{ data.day.split('-').slice(2).join('') }}</span>
-                      <div v-if="hasClass(data.day)" class="class-indicator">
-                        📚
-                      </div>
-                    </div>
-                  </template>
-                </el-calendar>
+          <!-- 任务评估标签页 -->
+          <el-tab-pane label="任务评估" name="assessment">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>🔍 任务评估</h3>
+                <p>深入分析学生需求，制定个性化教学方案</p>
               </div>
               
-              <div class="class-records">
-                <h4>课程记录</h4>
-                <div class="record-form">
-                  <el-form :model="classRecord" label-width="100px">
-                    <el-form-item label="课程主题">
-                      <el-input v-model="classRecord.topic" placeholder="本次课程主题" />
+              <div class="assessment-section">
+                <div class="assessment-form">
+                  <h4>需求评估表</h4>
+                  <el-form :model="assessmentForm" label-width="120px">
+                    <el-form-item label="学生基础水平">
+                      <el-rate v-model="assessmentForm.basicLevel" />
+                      <span class="form-tip">1-5分，评估学生当前基础</span>
                     </el-form-item>
                     
-                    <el-form-item label="教学内容">
+                    <el-form-item label="学习目标">
                       <el-input
-                        v-model="classRecord.content"
-                        type="textarea"
-                        :rows="4"
-                        placeholder="详细记录教学内容..."
-                      />
-                    </el-form-item>
-                    
-                    <el-form-item label="学生表现">
-                      <el-rate v-model="classRecord.studentPerformance" />
-                      <span class="form-tip">1-5分，评估学生表现</span>
-                    </el-form-item>
-                    
-                    <el-form-item label="教学反思">
-                      <el-input
-                        v-model="classRecord.reflection"
+                        v-model="assessmentForm.learningGoals"
                         type="textarea"
                         :rows="3"
-                        placeholder="教学反思和改进建议..."
+                        placeholder="请描述学生的学习目标..."
                       />
+                    </el-form-item>
+                    
+                    <el-form-item label="重点难点">
+                      <el-input
+                        v-model="assessmentForm.keyPoints"
+                        type="textarea"
+                        :rows="3"
+                        placeholder="请列出教学重点和难点..."
+                      />
+                    </el-form-item>
+                    
+                    <el-form-item label="教学方法">
+                      <el-checkbox-group v-model="assessmentForm.teachingMethods">
+                        <el-checkbox label="讲解法">讲解法</el-checkbox>
+                        <el-checkbox label="练习法">练习法</el-checkbox>
+                        <el-checkbox label="讨论法">讨论法</el-checkbox>
+                        <el-checkbox label="演示法">演示法</el-checkbox>
+                        <el-checkbox label="实验法">实验法</el-checkbox>
+                      </el-checkbox-group>
+                    </el-form-item>
+                    
+                    <el-form-item label="预期课时">
+                      <el-input-number v-model="assessmentForm.expectedHours" :min="1" :max="100" />
+                      <span class="form-tip">小时</span>
                     </el-form-item>
                     
                     <el-form-item>
-                      <el-button type="primary" @click="saveClassRecord">保存记录</el-button>
-                      <el-button @click="resetClassRecord">重置</el-button>
+                      <el-button type="primary" @click="saveAssessment">保存评估</el-button>
+                      <el-button @click="generatePlan">生成教学方案</el-button>
                     </el-form-item>
                   </el-form>
                 </div>
               </div>
             </div>
-          </div>
-        </el-tab-pane>
+          </el-tab-pane>
 
-        <!-- 进度跟踪标签页 -->
-        <el-tab-pane label="进度跟踪" name="progress">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>📊 进度跟踪</h3>
-              <p>监控学生学习进度，及时调整教学策略</p>
-            </div>
-            
-            <div class="progress-section">
-              <div class="progress-overview">
-                <h4>整体进度</h4>
-                <div class="progress-cards">
-                  <div class="progress-card">
-                    <div class="progress-title">课程完成度</div>
-                    <el-progress 
-                      :percentage="courseProgress.completion" 
-                      :color="getProgressColor(courseProgress.completion)"
-                    />
-                    <div class="progress-detail">
-                      {{ courseProgress.completedLessons }}/{{ courseProgress.totalLessons }} 课时
-                    </div>
-                  </div>
-                  
-                  <div class="progress-card">
-                    <div class="progress-title">学生掌握度</div>
-                    <el-progress 
-                      :percentage="courseProgress.mastery" 
-                      :color="getProgressColor(courseProgress.mastery)"
-                    />
-                    <div class="progress-detail">
-                      基于测试和作业评估
-                    </div>
-                  </div>
-                  
-                  <div class="progress-card">
-                    <div class="progress-title">时间进度</div>
-                    <el-progress 
-                      :percentage="courseProgress.timeProgress" 
-                      :color="getProgressColor(courseProgress.timeProgress)"
-                    />
-                    <div class="progress-detail">
-                      {{ courseProgress.usedTime }}/{{ courseProgress.totalTime }} 小时
-                    </div>
-                  </div>
-                </div>
+          <!-- 制定方案标签页 -->
+          <el-tab-pane label="制定方案" name="planning">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>📝 制定方案</h3>
+                <p>基于评估结果，制定详细的教学计划和方案</p>
               </div>
               
-              <div class="progress-chart">
-                <h4>学习曲线</h4>
-                <div class="chart-container">
-                  <!-- 这里可以集成图表组件 -->
-                  <div class="chart-placeholder">
-                    <p>学习进度图表</p>
-                    <p>显示学生能力提升趋势</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </el-tab-pane>
-
-        <!-- 调整优化标签页 -->
-        <el-tab-pane label="调整优化" name="optimization">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>⚡ 调整优化</h3>
-              <p>根据进度反馈，优化教学方案和策略</p>
-            </div>
-            
-            <div class="optimization-section">
-              <div class="feedback-analysis">
-                <h4>反馈分析</h4>
-                <div class="feedback-items">
-                  <div v-for="feedback in feedbackList" :key="feedback.id" class="feedback-item">
-                    <div class="feedback-header">
-                      <span class="feedback-type">{{ feedback.type }}</span>
-                      <span class="feedback-date">{{ formatDate(feedback.date) }}</span>
-                    </div>
-                    <div class="feedback-content">{{ feedback.content }}</div>
-                    <div class="feedback-actions">
-                      <el-button size="small" @click="respondToFeedback(feedback.id)">
-                        回复反馈
-                      </el-button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <div class="plan-adjustment">
-                <h4>方案调整</h4>
-                <el-form :model="adjustmentForm" label-width="100px">
-                  <el-form-item label="调整原因">
-                    <el-input
-                      v-model="adjustmentForm.reason"
-                      type="textarea"
-                      :rows="3"
-                      placeholder="请说明调整教学方案的原因..."
-                    />
-                  </el-form-item>
-                  
-                  <el-form-item label="调整内容">
-                    <el-input
-                      v-model="adjustmentForm.content"
-                      type="textarea"
-                      :rows="4"
-                      placeholder="详细描述调整内容..."
-                    />
-                  </el-form-item>
-                  
-                  <el-form-item label="预期效果">
-                    <el-input
-                      v-model="adjustmentForm.expectedEffect"
-                      type="textarea"
-                      :rows="3"
-                      placeholder="预期达到的效果..."
-                    />
-                  </el-form-item>
-                  
-                  <el-form-item>
-                    <el-button type="primary" @click="saveAdjustment">保存调整</el-button>
-                    <el-button @click="notifyStudent">通知学生</el-button>
-                  </el-form-item>
-                </el-form>
-              </div>
-            </div>
-          </div>
-        </el-tab-pane>
-
-        <!-- 完成总结标签页 -->
-        <el-tab-pane label="完成总结" name="summary">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>📋 完成总结</h3>
-              <p>总结教学成果，记录经验和收获</p>
-            </div>
-            
-            <div class="summary-section">
-              <div class="achievement-summary">
-                <h4>教学成果</h4>
-                <div class="achievement-grid">
-                  <div class="achievement-item">
-                    <div class="achievement-icon">🎯</div>
-                    <div class="achievement-title">教学目标达成</div>
-                    <div class="achievement-desc">{{ achievementSummary.goalsAchieved }}/{{ achievementSummary.totalGoals }} 个目标</div>
-                  </div>
-                  <div class="achievement-item">
-                    <div class="achievement-icon">📈</div>
-                    <div class="achievement-title">学生能力提升</div>
-                    <div class="achievement-desc">平均提升 {{ achievementSummary.averageImprovement }}%</div>
-                  </div>
-                  <div class="achievement-item">
-                    <div class="achievement-icon">⭐</div>
-                    <div class="achievement-title">学生满意度</div>
-                    <div class="achievement-desc">{{ achievementSummary.satisfaction }}/5 分</div>
-                  </div>
-                </div>
-              </div>
-              
-              <div class="teaching-summary">
-                <h4>教学总结</h4>
-                <el-form :model="summaryForm" label-width="100px">
-                  <el-form-item label="教学亮点">
-                    <el-input
-                      v-model="summaryForm.highlights"
-                      type="textarea"
-                      :rows="3"
-                      placeholder="记录教学过程中的亮点..."
-                    />
-                  </el-form-item>
-                  
-                  <el-form-item label="教学难点">
-                    <el-input
-                      v-model="summaryForm.challenges"
-                      type="textarea"
-                      :rows="3"
-                      placeholder="记录遇到的教学难点..."
-                    />
-                  </el-form-item>
-                  
-                  <el-form-item label="改进建议">
-                    <el-input
-                      v-model="summaryForm.improvements"
-                      type="textarea"
-                      :rows="3"
-                      placeholder="对今后教学的改进建议..."
-                    />
-                  </el-form-item>
-                  
-                  <el-form-item label="经验收获">
-                    <el-input
-                      v-model="summaryForm.experience"
-                      type="textarea"
-                      :rows="4"
-                      placeholder="总结教学经验和收获..."
-                    />
-                  </el-form-item>
-                  
-                  <el-form-item>
-                    <el-button type="primary" @click="saveSummary">保存总结</el-button>
-                    <el-button @click="exportSummary">导出总结</el-button>
-                  </el-form-item>
-                </el-form>
-              </div>
-            </div>
-          </div>
-        </el-tab-pane>
-
-        <!-- 获得评价标签页 -->
-        <el-tab-pane label="获得评价" name="evaluation">
-          <div class="tab-content">
-            <div class="content-header">
-              <h3>⭐ 获得评价</h3>
-              <p>查看学生和家长的评价反馈，持续提升教学质量</p>
-            </div>
-            
-            <div class="evaluation-section">
-              <div class="evaluation-overview">
-                <h4>评价概览</h4>
-                <div class="evaluation-stats">
-                  <div class="eval-stat-item">
-                    <div class="eval-stat-number">{{ evaluationStats.averageRating }}</div>
-                    <div class="eval-stat-label">平均评分</div>
-                    <el-rate v-model="evaluationStats.averageRating" disabled />
-                  </div>
-                  <div class="eval-stat-item">
-                    <div class="eval-stat-number">{{ evaluationStats.totalEvaluations }}</div>
-                    <div class="eval-stat-label">总评价数</div>
-                  </div>
-                  <div class="eval-stat-item">
-                    <div class="eval-stat-number">{{ evaluationStats.positiveRate }}%</div>
-                    <div class="eval-stat-label">好评率</div>
-                  </div>
-                </div>
-              </div>
-              
-              <div class="evaluation-list">
-                <h4>评价列表</h4>
-                <div class="evaluation-items">
-                  <div v-for="evaluation in evaluationList" :key="evaluation.id" class="evaluation-item">
-                    <div class="evaluation-header">
-                      <div class="evaluation-rating">
-                        <el-rate v-model="evaluation.rating" disabled />
-                        <span class="evaluation-date">{{ formatDate(evaluation.date) }}</span>
+              <div class="planning-section">
+                <div class="teaching-plan">
+                  <h4>教学计划</h4>
+                  <el-form :model="teachingPlan" label-width="100px">
+                    <el-form-item label="课程名称">
+                      <el-input v-model="teachingPlan.courseName" placeholder="请输入课程名称" />
+                    </el-form-item>
+                    
+                    <el-form-item label="教学目标">
+                      <el-input
+                        v-model="teachingPlan.objectives"
+                        type="textarea"
+                        :rows="3"
+                        placeholder="请描述具体的教学目标..."
+                      />
+                    </el-form-item>
+                    
+                    <el-form-item label="课程大纲">
+                      <div class="outline-items">
+                        <div v-for="(item, index) in teachingPlan.outline" :key="index" class="outline-item">
+                          <el-input v-model="item.title" placeholder="章节标题" />
+                          <el-input v-model="item.content" placeholder="内容描述" />
+                          <el-input-number v-model="item.hours" :min="0.5" :max="10" :step="0.5" />
+                          <el-button type="danger" size="small" @click="removeOutlineItem(index)">
+                            删除
+                          </el-button>
+                        </div>
                       </div>
-                      <div class="evaluation-author">{{ evaluation.author }}</div>
-                    </div>
-                    <div class="evaluation-content">{{ evaluation.content }}</div>
-                    <div class="evaluation-tags">
-                      <el-tag v-for="tag in evaluation.tags" :key="tag" size="small">
-                        {{ tag }}
-                      </el-tag>
-                    </div>
+                      <el-button type="primary" @click="addOutlineItem">添加章节</el-button>
+                    </el-form-item>
+                    
+                    <el-form-item label="教学资源">
+                      <el-upload
+                        action="#"
+                        :auto-upload="false"
+                        :on-change="handleResourceChange"
+                        :file-list="resourceFiles"
+                      >
+                        <el-button type="primary">上传教学资源</el-button>
+                        <template #tip>
+                          <div class="el-upload__tip">
+                            支持PPT、PDF、视频等教学资源
+                          </div>
+                        </template>
+                      </el-upload>
+                    </el-form-item>
+                    
+                    <el-form-item>
+                      <el-button type="primary" @click="saveTeachingPlan">保存方案</el-button>
+                      <el-button @click="previewPlan">预览方案</el-button>
+                    </el-form-item>
+                  </el-form>
+                </div>
+              </div>
+            </div>
+          </el-tab-pane>
+
+          <!-- 开始教学标签页 -->
+          <el-tab-pane label="开始教学" name="teaching">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>🚀 开始教学</h3>
+                <p>按计划开始教学，记录教学过程和效果</p>
+              </div>
+              
+              <div class="teaching-section">
+                <div class="class-schedule">
+                  <h4>课程安排</h4>
+                  <el-calendar v-model="currentDate">
+                    <template #dateCell="{ data }">
+                      <div class="calendar-cell">
+                        <span>{{ data.day.split('-').slice(2).join('') }}</span>
+                        <div v-if="hasClass(data.day)" class="class-indicator">
+                          📚
+                        </div>
+                      </div>
+                    </template>
+                  </el-calendar>
+                </div>
+                
+                <div class="class-records">
+                  <h4>课程记录</h4>
+                  <div class="record-form">
+                    <el-form :model="classRecord" label-width="100px">
+                      <el-form-item label="课程主题">
+                        <el-input v-model="classRecord.topic" placeholder="本次课程主题" />
+                      </el-form-item>
+                      
+                      <el-form-item label="教学内容">
+                        <el-input
+                          v-model="classRecord.content"
+                          type="textarea"
+                          :rows="4"
+                          placeholder="详细记录教学内容..."
+                        />
+                      </el-form-item>
+                      
+                      <el-form-item label="学生表现">
+                        <el-rate v-model="classRecord.studentPerformance" />
+                        <span class="form-tip">1-5分，评估学生表现</span>
+                      </el-form-item>
+                      
+                      <el-form-item label="教学反思">
+                        <el-input
+                          v-model="classRecord.reflection"
+                          type="textarea"
+                          :rows="3"
+                          placeholder="教学反思和改进建议..."
+                        />
+                      </el-form-item>
+                      
+                      <el-form-item>
+                        <el-button type="primary" @click="saveClassRecord">保存记录</el-button>
+                        <el-button @click="resetClassRecord">重置</el-button>
+                      </el-form-item>
+                    </el-form>
                   </div>
                 </div>
               </div>
+            </div>
+          </el-tab-pane>
+
+          <!-- 进度跟踪标签页 -->
+          <el-tab-pane label="进度跟踪" name="progress">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>📊 进度跟踪</h3>
+                <p>监控学生学习进度，及时调整教学策略</p>
+              </div>
               
-              <div class="improvement-suggestions">
-                <h4>改进建议</h4>
-                <div class="suggestions-list">
-                  <div v-for="suggestion in improvementSuggestions" :key="suggestion.id" class="suggestion-item">
-                    <div class="suggestion-content">{{ suggestion.content }}</div>
-                    <div class="suggestion-status">
-                      <el-tag :type="suggestion.status === 'implemented' ? 'success' : 'warning'">
-                        {{ suggestion.status === 'implemented' ? '已实施' : '待实施' }}
-                      </el-tag>
+              <div class="progress-section">
+                <div class="progress-overview">
+                  <h4>整体进度</h4>
+                  <div class="progress-cards">
+                    <div class="progress-card">
+                      <div class="progress-title">课程完成度</div>
+                      <el-progress 
+                        :percentage="courseProgress.completion" 
+                        :color="getProgressColor(courseProgress.completion)"
+                      />
+                      <div class="progress-detail">
+                        {{ courseProgress.completedLessons }}/{{ courseProgress.totalLessons }} 课时
+                      </div>
+                    </div>
+                    
+                    <div class="progress-card">
+                      <div class="progress-title">学生掌握度</div>
+                      <el-progress 
+                        :percentage="courseProgress.mastery" 
+                        :color="getProgressColor(courseProgress.mastery)"
+                      />
+                      <div class="progress-detail">
+                        基于测试和作业评估
+                      </div>
+                    </div>
+                    
+                    <div class="progress-card">
+                      <div class="progress-title">时间进度</div>
+                      <el-progress 
+                        :percentage="courseProgress.timeProgress" 
+                        :color="getProgressColor(courseProgress.timeProgress)"
+                      />
+                      <div class="progress-detail">
+                        {{ courseProgress.usedTime }}/{{ courseProgress.totalTime }} 小时
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="progress-chart">
+                  <h4>学习曲线</h4>
+                  <div class="chart-container">
+                    <!-- 这里可以集成图表组件 -->
+                    <div class="chart-placeholder">
+                      <p>学习进度图表</p>
+                      <p>显示学生能力提升趋势</p>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </el-tab-pane>
-      </el-tabs>
+          </el-tab-pane>
+
+          <!-- 调整优化标签页 -->
+          <el-tab-pane label="调整优化" name="optimization">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>⚡ 调整优化</h3>
+                <p>根据进度反馈，优化教学方案和策略</p>
+              </div>
+              
+              <div class="optimization-section">
+                <div class="feedback-analysis">
+                  <h4>反馈分析</h4>
+                  <div class="feedback-items">
+                    <div v-for="feedback in feedbackList" :key="feedback.id" class="feedback-item">
+                      <div class="feedback-header">
+                        <span class="feedback-type">{{ feedback.type }}</span>
+                        <span class="feedback-date">{{ formatDate(feedback.date) }}</span>
+                      </div>
+                      <div class="feedback-content">{{ feedback.content }}</div>
+                      <div class="feedback-actions">
+                        <el-button size="small" @click="respondToFeedback(feedback.id)">
+                          回复反馈
+                        </el-button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="plan-adjustment">
+                  <h4>方案调整</h4>
+                  <el-form :model="adjustmentForm" label-width="100px">
+                    <el-form-item label="调整原因">
+                      <el-input
+                        v-model="adjustmentForm.reason"
+                        type="textarea"
+                        :rows="3"
+                        placeholder="请说明调整教学方案的原因..."
+                      />
+                    </el-form-item>
+                    
+                    <el-form-item label="调整内容">
+                      <el-input
+                        v-model="adjustmentForm.content"
+                        type="textarea"
+                        :rows="4"
+                        placeholder="详细描述调整内容..."
+                      />
+                    </el-form-item>
+                    
+                    <el-form-item label="预期效果">
+                      <el-input
+                        v-model="adjustmentForm.expectedEffect"
+                        type="textarea"
+                        :rows="3"
+                        placeholder="预期达到的效果..."
+                      />
+                    </el-form-item>
+                    
+                    <el-form-item>
+                      <el-button type="primary" @click="saveAdjustment">保存调整</el-button>
+                      <el-button @click="notifyStudent">通知学生</el-button>
+                    </el-form-item>
+                  </el-form>
+                </div>
+              </div>
+            </div>
+          </el-tab-pane>
+
+          <!-- 完成总结标签页 -->
+          <el-tab-pane label="完成总结" name="summary">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>📋 完成总结</h3>
+                <p>总结教学成果，记录经验和收获</p>
+              </div>
+              
+              <div class="summary-section">
+                <div class="achievement-summary">
+                  <h4>教学成果</h4>
+                  <div class="achievement-grid">
+                    <div class="achievement-item">
+                      <div class="achievement-icon">🎯</div>
+                      <div class="achievement-title">教学目标达成</div>
+                      <div class="achievement-desc">{{ achievementSummary.goalsAchieved }}/{{ achievementSummary.totalGoals }} 个目标</div>
+                    </div>
+                    <div class="achievement-item">
+                      <div class="achievement-icon">📈</div>
+                      <div class="achievement-title">学生能力提升</div>
+                      <div class="achievement-desc">平均提升 {{ achievementSummary.averageImprovement }}%</div>
+                    </div>
+                    <div class="achievement-item">
+                      <div class="achievement-icon">⭐</div>
+                      <div class="achievement-title">学生满意度</div>
+                      <div class="achievement-desc">{{ achievementSummary.satisfaction }}/5 分</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="teaching-summary">
+                  <h4>教学总结</h4>
+                  <el-form :model="summaryForm" label-width="100px">
+                    <el-form-item label="教学亮点">
+                      <el-input
+                        v-model="summaryForm.highlights"
+                        type="textarea"
+                        :rows="3"
+                        placeholder="记录教学过程中的亮点..."
+                      />
+                    </el-form-item>
+                    
+                    <el-form-item label="教学难点">
+                      <el-input
+                        v-model="summaryForm.challenges"
+                        type="textarea"
+                        :rows="3"
+                        placeholder="记录遇到的教学难点..."
+                      />
+                    </el-form-item>
+                    
+                    <el-form-item label="改进建议">
+                      <el-input
+                        v-model="summaryForm.improvements"
+                        type="textarea"
+                        :rows="3"
+                        placeholder="对今后教学的改进建议..."
+                      />
+                    </el-form-item>
+                    
+                    <el-form-item label="经验收获">
+                      <el-input
+                        v-model="summaryForm.experience"
+                        type="textarea"
+                        :rows="4"
+                        placeholder="总结教学经验和收获..."
+                      />
+                    </el-form-item>
+                    
+                    <el-form-item>
+                      <el-button type="primary" @click="saveSummary">保存总结</el-button>
+                      <el-button @click="exportSummary">导出总结</el-button>
+                    </el-form-item>
+                  </el-form>
+                </div>
+              </div>
+            </div>
+          </el-tab-pane>
+
+          <!-- 获得评价标签页 -->
+          <el-tab-pane label="获得评价" name="evaluation">
+            <div class="tab-content">
+              <div class="content-header">
+                <h3>⭐ 获得评价</h3>
+                <p>查看学生和家长的评价反馈，持续提升教学质量</p>
+              </div>
+              
+              <div class="evaluation-section">
+                <div class="evaluation-overview">
+                  <h4>评价概览</h4>
+                  <div class="evaluation-stats">
+                    <div class="eval-stat-item">
+                      <div class="eval-stat-number">{{ evaluationStats.averageRating }}</div>
+                      <div class="eval-stat-label">平均评分</div>
+                      <el-rate v-model="evaluationStats.averageRating" disabled />
+                    </div>
+                    <div class="eval-stat-item">
+                      <div class="eval-stat-number">{{ evaluationStats.totalEvaluations }}</div>
+                      <div class="eval-stat-label">总评价数</div>
+                    </div>
+                    <div class="eval-stat-item">
+                      <div class="eval-stat-number">{{ evaluationStats.positiveRate }}%</div>
+                      <div class="eval-stat-label">好评率</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="evaluation-list">
+                  <h4>评价列表</h4>
+                  <div class="evaluation-items">
+                    <div v-for="evaluation in evaluationList" :key="evaluation.id" class="evaluation-item">
+                      <div class="evaluation-header">
+                        <div class="evaluation-rating">
+                          <el-rate v-model="evaluation.rating" disabled />
+                          <span class="evaluation-date">{{ formatDate(evaluation.date) }}</span>
+                        </div>
+                        <div class="evaluation-author">{{ evaluation.author }}</div>
+                      </div>
+                      <div class="evaluation-content">{{ evaluation.content }}</div>
+                      <div class="evaluation-tags">
+                        <el-tag v-for="tag in evaluation.tags" :key="tag" size="small">
+                          {{ tag }}
+                        </el-tag>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="improvement-suggestions">
+                  <h4>改进建议</h4>
+                  <div class="suggestions-list">
+                    <div v-for="suggestion in improvementSuggestions" :key="suggestion.id" class="suggestion-item">
+                      <div class="suggestion-content">{{ suggestion.content }}</div>
+                      <div class="suggestion-status">
+                        <el-tag :type="suggestion.status === 'implemented' ? 'success' : 'warning'">
+                          {{ suggestion.status === 'implemented' ? '已实施' : '待实施' }}
+                        </el-tag>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </el-tab-pane>
+        </el-tabs>
+      </div>
     </div>
-  </div>
+  </WorkLayout>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted, watch } from 'vue';
 import { ElMessage } from 'element-plus';
+import WorkLayout from '@/components/WorkLayout.vue';
 
 // 当前激活的标签页和步骤
 const activeTab = ref('order');

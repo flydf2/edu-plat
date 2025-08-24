@@ -1,428 +1,431 @@
 <template>
-  <div class="workflow-step-container">
-    <!-- 步骤头部 -->
-    <div class="step-header">
-      <div class="step-info">
-        <h2 class="step-title">{{ currentStepInfo.title }}</h2>
-        <p class="step-description">{{ currentStepInfo.description }}</p>
+  <WorkLayout>
+    <div class="workflow-step-container">
+      <!-- 步骤头部 -->
+      <div class="step-header">
+        <div class="step-info">
+          <h2 class="step-title">{{ currentStepInfo.title }}</h2>
+          <p class="step-description">{{ currentStepInfo.description }}</p>
+        </div>
+        <div class="step-navigation">
+          <el-button 
+            :disabled="currentStep <= 1" 
+            @click="goToPreviousStep"
+            icon="ArrowLeft"
+            size="small"
+          >
+            上一步
+          </el-button>
+          <el-button 
+            type="primary" 
+            :disabled="currentStep >= 8" 
+            @click="goToNextStep"
+            icon="ArrowRight"
+            size="small"
+          >
+            下一步
+          </el-button>
+        </div>
       </div>
-      <div class="step-navigation">
-        <el-button 
-          :disabled="currentStep <= 1" 
-          @click="goToPreviousStep"
-          icon="ArrowLeft"
-          size="small"
-        >
-          上一步
-        </el-button>
-        <el-button 
-          type="primary" 
-          :disabled="currentStep >= 8" 
-          @click="goToNextStep"
-          icon="ArrowRight"
-          size="small"
-        >
-          下一步
-        </el-button>
-      </div>
-    </div>
 
-    <!-- 步骤内容 -->
-    <div class="step-content">
-      <!-- 浏览任务步骤 -->
-      <div v-if="currentStep === 1" class="step-browse">
-        <div class="task-categories">
-          <h3>任务分类</h3>
-          <div class="category-grid">
-            <div class="category-card" @click="selectCategory('tutoring')">
-              <div class="category-icon">👨‍🏫</div>
-              <div class="category-title">家教需求</div>
-              <div class="category-desc">学生发布的学习需求</div>
+      <!-- 步骤内容 -->
+      <div class="step-content">
+        <!-- 浏览任务步骤 -->
+        <div v-if="currentStep === 1" class="step-browse">
+          <div class="task-categories">
+            <h3>任务分类</h3>
+            <div class="category-grid">
+              <div class="category-card" @click="selectCategory('tutoring')">
+                <div class="category-icon">👨‍🏫</div>
+                <div class="category-title">家教需求</div>
+                <div class="category-desc">学生发布的学习需求</div>
+              </div>
+              <div class="category-card" @click="selectCategory('teaching')">
+                <div class="category-icon">🎓</div>
+                <div class="category-title">教学提供</div>
+                <div class="category-desc">教师提供的教学服务</div>
+              </div>
+              <div class="category-card" @click="selectCategory('special')">
+                <div class="category-icon">⭐</div>
+                <div class="category-title">特色项目</div>
+                <div class="category-desc">青苗计划、破茧计划等</div>
+              </div>
             </div>
-            <div class="category-card" @click="selectCategory('teaching')">
-              <div class="category-icon">🎓</div>
-              <div class="category-title">教学提供</div>
-              <div class="category-desc">教师提供的教学服务</div>
-            </div>
-            <div class="category-card" @click="selectCategory('special')">
-              <div class="category-icon">⭐</div>
-              <div class="category-title">特色项目</div>
-              <div class="category-desc">青苗计划、破茧计划等</div>
+          </div>
+
+          <div class="task-list">
+            <h3>推荐任务</h3>
+            <div class="task-items">
+              <div v-for="task in recommendedTasks" :key="task.id" class="task-item" @click="selectTask(task)">
+                <div class="task-header">
+                  <h4>{{ task.title }}</h4>
+                  <el-tag :type="task.task_type === 'tutoring_request' ? 'primary' : 'success'">
+                    {{ task.task_type === 'tutoring_request' ? '家教需求' : '教学提供' }}
+                  </el-tag>
+                </div>
+                <p class="task-desc">{{ task.description }}</p>
+                <div class="task-meta">
+                  <span class="subject">{{ task.subject }}</span>
+                  <span class="grade">{{ task.grade }}</span>
+                  <span class="price">¥{{ task.price?.amount }}/{{ task.price?.unit === 'per_hour' ? '小时' : '次' }}</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="task-list">
-          <h3>推荐任务</h3>
-          <div class="task-items">
-            <div v-for="task in recommendedTasks" :key="task.id" class="task-item" @click="selectTask(task)">
-              <div class="task-header">
-                <h4>{{ task.title }}</h4>
-                <el-tag :type="task.task_type === 'tutoring_request' ? 'primary' : 'success'">
-                  {{ task.task_type === 'tutoring_request' ? '家教需求' : '教学提供' }}
-                </el-tag>
-              </div>
-              <p class="task-desc">{{ task.description }}</p>
-              <div class="task-meta">
-                <span class="subject">{{ task.subject }}</span>
-                <span class="grade">{{ task.grade }}</span>
-                <span class="price">¥{{ task.price?.amount }}/{{ task.price?.unit === 'per_hour' ? '小时' : '次' }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 筛选匹配步骤 -->
-      <div v-if="currentStep === 2" class="step-filter">
-        <div class="filter-form">
-          <h3>智能筛选</h3>
-          <el-form :model="filterForm" label-width="100px">
-            <el-row :gutter="20">
-              <el-col :span="12">
-                <el-form-item label="关键词">
-                  <el-input v-model="filterForm.keyword" placeholder="搜索任务标题或描述" />
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item label="任务类型">
-                  <el-select v-model="filterForm.task_type" placeholder="选择任务类型">
-                    <el-option label="全部" value="" />
-                    <el-option label="家教需求" value="tutoring_request" />
-                    <el-option label="教学提供" value="teaching_offer" />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-            </el-row>
-            
-            <el-row :gutter="20">
-              <el-col :span="12">
-                <el-form-item label="学科">
-                  <el-select v-model="filterForm.subject" placeholder="选择学科">
-                    <el-option label="全部" value="" />
-                    <el-option label="数学" value="数学" />
-                    <el-option label="语文" value="语文" />
-                    <el-option label="英语" value="英语" />
-                    <el-option label="物理" value="物理" />
-                    <el-option label="化学" value="化学" />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item label="年级">
-                  <el-select v-model="filterForm.grade" placeholder="选择年级">
-                    <el-option label="全部" value="" />
-                    <el-option label="小学" value="小学" />
-                    <el-option label="初中" value="初中" />
-                    <el-option label="高中" value="高中" />
-                    <el-option label="大学" value="大学" />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-            </el-row>
-            
-            <el-form-item>
-              <el-button type="primary" @click="applyFilter">应用筛选</el-button>
-              <el-button @click="resetFilter">重置</el-button>
-            </el-form-item>
-          </el-form>
-        </div>
-
-        <div v-if="filteredTasks.length > 0" class="filter-results">
-          <h3>筛选结果 ({{ filteredTasks.length }})</h3>
-          <div class="task-items">
-            <div v-for="task in filteredTasks" :key="task.id" class="task-item" @click="selectTask(task)">
-              <div class="task-header">
-                <h4>{{ task.title }}</h4>
-                <el-tag :type="task.task_type === 'tutoring_request' ? 'primary' : 'success'">
-                  {{ task.task_type === 'tutoring_request' ? '家教需求' : '教学提供' }}
-                </el-tag>
-              </div>
-              <p class="task-desc">{{ task.description }}</p>
-              <div class="task-meta">
-                <span class="subject">{{ task.subject }}</span>
-                <span class="grade">{{ task.grade }}</span>
-                <span class="price">¥{{ task.price?.amount }}/{{ task.price?.unit === 'per_hour' ? '小时' : '次' }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 查看详情步骤 -->
-      <div v-if="currentStep === 3" class="step-detail">
-        <div v-if="selectedTask.id" class="task-detail">
-          <h3>任务详情</h3>
-          <div class="task-card">
-            <div class="task-header">
-              <h4>{{ selectedTask.title }}</h4>
-              <div class="task-meta">
-                <el-tag :type="selectedTask.task_type === 'tutoring_request' ? 'primary' : 'success'">
-                  {{ selectedTask.task_type === 'tutoring_request' ? '家教需求' : '教学提供' }}
-                </el-tag>
-                <el-tag size="small">{{ selectedTask.subject }}</el-tag>
-                <el-tag size="small" type="info">{{ selectedTask.grade }}</el-tag>
-              </div>
-            </div>
-            
-            <div class="task-body">
-              <p class="task-description">{{ selectedTask.description }}</p>
+        <!-- 筛选匹配步骤 -->
+        <div v-if="currentStep === 2" class="step-filter">
+          <div class="filter-form">
+            <h3>智能筛选</h3>
+            <el-form :model="filterForm" label-width="100px">
+              <el-row :gutter="20">
+                <el-col :span="12">
+                  <el-form-item label="关键词">
+                    <el-input v-model="filterForm.keyword" placeholder="搜索任务标题或描述" />
+                  </el-form-item>
+                </el-col>
+                <el-col :span="12">
+                  <el-form-item label="任务类型">
+                    <el-select v-model="filterForm.task_type" placeholder="选择任务类型">
+                      <el-option label="全部" value="" />
+                      <el-option label="家教需求" value="tutoring_request" />
+                      <el-option label="教学提供" value="teaching_offer" />
+                    </el-select>
+                  </el-form-item>
+                </el-col>
+              </el-row>
               
-              <div class="task-info-grid">
-                <div class="info-item">
-                  <span class="label">价格：</span>
-                  <span class="value">¥{{ selectedTask.price?.amount }}/{{ selectedTask.price?.unit === 'per_hour' ? '小时' : '次' }}</span>
+              <el-row :gutter="20">
+                <el-col :span="12">
+                  <el-form-item label="学科">
+                    <el-select v-model="filterForm.subject" placeholder="选择学科">
+                      <el-option label="全部" value="" />
+                      <el-option label="数学" value="数学" />
+                      <el-option label="语文" value="语文" />
+                      <el-option label="英语" value="英语" />
+                      <el-option label="物理" value="物理" />
+                      <el-option label="化学" value="化学" />
+                    </el-select>
+                  </el-form-item>
+                </el-col>
+                <el-col :span="12">
+                  <el-form-item label="年级">
+                    <el-select v-model="filterForm.grade" placeholder="选择年级">
+                      <el-option label="全部" value="" />
+                      <el-option label="小学" value="小学" />
+                      <el-option label="初中" value="初中" />
+                      <el-option label="高中" value="高中" />
+                      <el-option label="大学" value="大学" />
+                    </el-select>
+                  </el-form-item>
+                </el-col>
+              </el-row>
+              
+              <el-form-item>
+                <el-button type="primary" @click="applyFilter">应用筛选</el-button>
+                <el-button @click="resetFilter">重置</el-button>
+              </el-form-item>
+            </el-form>
+          </div>
+
+          <div v-if="filteredTasks.length > 0" class="filter-results">
+            <h3>筛选结果 ({{ filteredTasks.length }})</h3>
+            <div class="task-items">
+              <div v-for="task in filteredTasks" :key="task.id" class="task-item" @click="selectTask(task)">
+                <div class="task-header">
+                  <h4>{{ task.title }}</h4>
+                  <el-tag :type="task.task_type === 'tutoring_request' ? 'primary' : 'success'">
+                    {{ task.task_type === 'tutoring_request' ? '家教需求' : '教学提供' }}
+                  </el-tag>
                 </div>
-                <div class="info-item">
-                  <span class="label">地点：</span>
-                  <span class="value">{{ selectedTask.location?.address }}</span>
-                </div>
-                <div class="info-item">
-                  <span class="label">时间：</span>
-                  <span class="value">{{ formatSchedule(selectedTask.schedule) }}</span>
-                </div>
-                <div class="info-item">
-                  <span class="label">要求：</span>
-                  <span class="value">{{ selectedTask.requirements }}</span>
+                <p class="task-desc">{{ task.description }}</p>
+                <div class="task-meta">
+                  <span class="subject">{{ task.subject }}</span>
+                  <span class="grade">{{ task.grade }}</span>
+                  <span class="price">¥{{ task.price?.amount }}/{{ task.price?.unit === 'per_hour' ? '小时' : '次' }}</span>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 查看详情步骤 -->
+        <div v-if="currentStep === 3" class="step-detail">
+          <div v-if="selectedTask.id" class="task-detail">
+            <h3>任务详情</h3>
+            <div class="task-card">
+              <div class="task-header">
+                <h4>{{ selectedTask.title }}</h4>
+                <div class="task-meta">
+                  <el-tag :type="selectedTask.task_type === 'tutoring_request' ? 'primary' : 'success'">
+                    {{ selectedTask.task_type === 'tutoring_request' ? '家教需求' : '教学提供' }}
+                  </el-tag>
+                  <el-tag size="small">{{ selectedTask.subject }}</el-tag>
+                  <el-tag size="small" type="info">{{ selectedTask.grade }}</el-tag>
+                </div>
+              </div>
+              
+              <div class="task-body">
+                <p class="task-description">{{ selectedTask.description }}</p>
+                
+                <div class="task-info-grid">
+                  <div class="info-item">
+                    <span class="label">价格：</span>
+                    <span class="value">¥{{ selectedTask.price?.amount }}/{{ selectedTask.price?.unit === 'per_hour' ? '小时' : '次' }}</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="label">地点：</span>
+                    <span class="value">{{ selectedTask.location?.address }}</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="label">时间：</span>
+                    <span class="value">{{ formatSchedule(selectedTask.schedule) }}</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="label">要求：</span>
+                    <span class="value">{{ selectedTask.requirements }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="action-buttons">
+              <el-button type="primary" @click="proceedToApply">继续申请</el-button>
+              <el-button @click="goBackToBrowse">返回浏览</el-button>
+            </div>
+          </div>
+
+          <div v-else class="no-task-selected">
+            <el-empty description="请先选择一个任务查看详情">
+              <el-button type="primary" @click="goToStep(1)">去浏览任务</el-button>
+            </el-empty>
+          </div>
+        </div>
+
+        <!-- 提交申请步骤 -->
+        <div v-if="currentStep === 4" class="step-apply">
+          <div v-if="selectedTask.id" class="application-form">
+            <h3>申请提交</h3>
+            <el-form :model="applicationForm" :rules="applicationRules" ref="applicationFormRef" label-width="120px">
+              <el-form-item label="申请理由" prop="message">
+                <el-input
+                  v-model="applicationForm.message"
+                  type="textarea"
+                  :rows="4"
+                  placeholder="请详细说明您为什么适合这个任务，您的优势是什么..."
+                />
+              </el-form-item>
+              
+              <el-form-item label="相关经验" prop="experience">
+                <el-input
+                  v-model="applicationForm.experience"
+                  type="textarea"
+                  :rows="3"
+                  placeholder="请描述您的相关教学经验..."
+                />
+              </el-form-item>
+              
+              <el-form-item label="期望价格" prop="price_offer">
+                <el-input v-model="applicationForm.price_offer" placeholder="请输入您的期望价格">
+                  <template #append>元/{{ selectedTask.price?.unit === 'per_hour' ? '小时' : '次' }}</template>
+                </el-input>
+              </el-form-item>
+              
+              <el-form-item label="联系方式" prop="contact">
+                <el-input v-model="applicationForm.contact" placeholder="请输入您的联系电话或微信" />
+              </el-form-item>
+              
+              <el-form-item>
+                <el-button type="primary" @click="submitApplication">提交申请</el-button>
+                <el-button @click="saveDraft">保存草稿</el-button>
+              </el-form-item>
+            </el-form>
+          </div>
+
+          <div v-else class="no-task-selected">
+            <el-empty description="请先选择一个任务进行申请">
+              <el-button type="primary" @click="goToStep(3)">选择任务</el-button>
+            </el-empty>
+          </div>
+        </div>
+
+        <!-- 等待回复步骤 -->
+        <div v-if="currentStep === 5" class="step-waiting">
+          <div class="waiting-status">
+            <h3>等待回复</h3>
+            <div class="status-timeline">
+              <div class="timeline-item active">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                  <div class="timeline-title">申请提交成功</div>
+                  <div class="timeline-desc">您的申请已成功提交，等待审核中</div>
+                  <div class="timeline-time">{{ formatDate(new Date()) }}</div>
+                </div>
+              </div>
+              
+              <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                  <div class="timeline-title">任务发布者查看</div>
+                  <div class="timeline-desc">任务发布者正在查看您的申请</div>
+                  <div class="timeline-time">预计1-3天</div>
+                </div>
+              </div>
+              
+              <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                  <div class="timeline-title">收到回复</div>
+                  <div class="timeline-desc">任务发布者将回复您的申请</div>
+                  <div class="timeline-time">等待中...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 确认合作步骤 -->
+        <div v-if="currentStep === 6" class="step-confirm">
+          <div class="cooperation-form">
+            <h3>合作确认</h3>
+            <el-form :model="cooperationForm" label-width="120px">
+              <el-form-item label="合作时间">
+                <el-date-picker
+                  v-model="cooperationForm.startDate"
+                  type="daterange"
+                  range-separator="至"
+                  start-placeholder="开始日期"
+                  end-placeholder="结束日期"
+                />
+              </el-form-item>
+              
+              <el-form-item label="上课时间">
+                <el-time-picker
+                  v-model="cooperationForm.classTime"
+                  placeholder="选择上课时间"
+                  format="HH:mm"
+                />
+              </el-form-item>
+              
+              <el-form-item label="课程频率">
+                <el-select v-model="cooperationForm.frequency" placeholder="选择课程频率">
+                  <el-option label="每周一次" value="weekly" />
+                  <el-option label="每周两次" value="twice_weekly" />
+                  <el-option label="每周三次" value="thrice_weekly" />
+                  <el-option label="灵活安排" value="flexible" />
+                </el-select>
+              </el-form-item>
+              
+              <el-form-item label="最终价格">
+                <el-input v-model="cooperationForm.finalPrice" placeholder="确认最终价格">
+                  <template #append>元/次</template>
+                </el-input>
+              </el-form-item>
+              
+              <el-form-item>
+                <el-button type="primary" @click="confirmCooperation">确认合作</el-button>
+                <el-button @click="negotiateTerms">协商条款</el-button>
+              </el-form-item>
+            </el-form>
+          </div>
+        </div>
+
+        <!-- 开始工作步骤 -->
+        <div v-if="currentStep === 7" class="step-working">
+          <div class="work-schedule">
+            <h3>工作安排</h3>
+            <div class="schedule-calendar">
+              <el-calendar v-model="currentDate">
+                <template #dateCell="{ data }">
+                  <div class="calendar-cell">
+                    <span>{{ data.day.split('-').slice(2).join('') }}</span>
+                    <div v-if="hasClass(data.day)" class="class-indicator">
+                      📚
+                    </div>
+                  </div>
+                </template>
+              </el-calendar>
             </div>
           </div>
           
-          <div class="action-buttons">
-            <el-button type="primary" @click="proceedToApply">继续申请</el-button>
-            <el-button @click="goBackToBrowse">返回浏览</el-button>
-          </div>
-        </div>
-
-        <div v-else class="no-task-selected">
-          <el-empty description="请先选择一个任务查看详情">
-            <el-button type="primary" @click="goToStep(1)">去浏览任务</el-button>
-          </el-empty>
-        </div>
-      </div>
-
-      <!-- 提交申请步骤 -->
-      <div v-if="currentStep === 4" class="step-apply">
-        <div v-if="selectedTask.id" class="application-form">
-          <h3>申请提交</h3>
-          <el-form :model="applicationForm" :rules="applicationRules" ref="applicationFormRef" label-width="120px">
-            <el-form-item label="申请理由" prop="message">
-              <el-input
-                v-model="applicationForm.message"
-                type="textarea"
-                :rows="4"
-                placeholder="请详细说明您为什么适合这个任务，您的优势是什么..."
-              />
-            </el-form-item>
-            
-            <el-form-item label="相关经验" prop="experience">
-              <el-input
-                v-model="applicationForm.experience"
-                type="textarea"
-                :rows="3"
-                placeholder="请描述您的相关教学经验..."
-              />
-            </el-form-item>
-            
-            <el-form-item label="期望价格" prop="price_offer">
-              <el-input v-model="applicationForm.price_offer" placeholder="请输入您的期望价格">
-                <template #append>元/{{ selectedTask.price?.unit === 'per_hour' ? '小时' : '次' }}</template>
-              </el-input>
-            </el-form-item>
-            
-            <el-form-item label="联系方式" prop="contact">
-              <el-input v-model="applicationForm.contact" placeholder="请输入您的联系电话或微信" />
-            </el-form-item>
-            
-            <el-form-item>
-              <el-button type="primary" @click="submitApplication">提交申请</el-button>
-              <el-button @click="saveDraft">保存草稿</el-button>
-            </el-form-item>
-          </el-form>
-        </div>
-
-        <div v-else class="no-task-selected">
-          <el-empty description="请先选择一个任务进行申请">
-            <el-button type="primary" @click="goToStep(3)">选择任务</el-button>
-          </el-empty>
-        </div>
-      </div>
-
-      <!-- 等待回复步骤 -->
-      <div v-if="currentStep === 5" class="step-waiting">
-        <div class="waiting-status">
-          <h3>等待回复</h3>
-          <div class="status-timeline">
-            <div class="timeline-item active">
-              <div class="timeline-dot"></div>
-              <div class="timeline-content">
-                <div class="timeline-title">申请提交成功</div>
-                <div class="timeline-desc">您的申请已成功提交，等待审核中</div>
-                <div class="timeline-time">{{ formatDate(new Date()) }}</div>
+          <div class="work-tools">
+            <h3>工作工具</h3>
+            <div class="tools-grid">
+              <div class="tool-item">
+                <div class="tool-icon">📝</div>
+                <div class="tool-title">课程记录</div>
+                <el-button size="small" @click="openCourseRecord">记录课程</el-button>
               </div>
-            </div>
-            
-            <div class="timeline-item">
-              <div class="timeline-dot"></div>
-              <div class="timeline-content">
-                <div class="timeline-title">任务发布者查看</div>
-                <div class="timeline-desc">任务发布者正在查看您的申请</div>
-                <div class="timeline-time">预计1-3天</div>
+              <div class="tool-item">
+                <div class="tool-icon">📊</div>
+                <div class="tool-title">进度跟踪</div>
+                <el-button size="small" @click="trackProgress">查看进度</el-button>
               </div>
-            </div>
-            
-            <div class="timeline-item">
-              <div class="timeline-dot"></div>
-              <div class="timeline-content">
-                <div class="timeline-title">收到回复</div>
-                <div class="timeline-desc">任务发布者将回复您的申请</div>
-                <div class="timeline-time">等待中...</div>
+              <div class="tool-item">
+                <div class="tool-icon">💬</div>
+                <div class="tool-title">沟通交流</div>
+                <el-button size="small" @click="openChat">开始聊天</el-button>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- 确认合作步骤 -->
-      <div v-if="currentStep === 6" class="step-confirm">
-        <div class="cooperation-form">
-          <h3>合作确认</h3>
-          <el-form :model="cooperationForm" label-width="120px">
-            <el-form-item label="合作时间">
-              <el-date-picker
-                v-model="cooperationForm.startDate"
-                type="daterange"
-                range-separator="至"
-                start-placeholder="开始日期"
-                end-placeholder="结束日期"
-              />
-            </el-form-item>
-            
-            <el-form-item label="上课时间">
-              <el-time-picker
-                v-model="cooperationForm.classTime"
-                placeholder="选择上课时间"
-                format="HH:mm"
-              />
-            </el-form-item>
-            
-            <el-form-item label="课程频率">
-              <el-select v-model="cooperationForm.frequency" placeholder="选择课程频率">
-                <el-option label="每周一次" value="weekly" />
-                <el-option label="每周两次" value="twice_weekly" />
-                <el-option label="每周三次" value="thrice_weekly" />
-                <el-option label="灵活安排" value="flexible" />
-              </el-select>
-            </el-form-item>
-            
-            <el-form-item label="最终价格">
-              <el-input v-model="cooperationForm.finalPrice" placeholder="确认最终价格">
-                <template #append>元/次</template>
-              </el-input>
-            </el-form-item>
-            
-            <el-form-item>
-              <el-button type="primary" @click="confirmCooperation">确认合作</el-button>
-              <el-button @click="negotiateTerms">协商条款</el-button>
-            </el-form-item>
-          </el-form>
-        </div>
-      </div>
-
-      <!-- 开始工作步骤 -->
-      <div v-if="currentStep === 7" class="step-working">
-        <div class="work-schedule">
-          <h3>工作安排</h3>
-          <div class="schedule-calendar">
-            <el-calendar v-model="currentDate">
-              <template #dateCell="{ data }">
-                <div class="calendar-cell">
-                  <span>{{ data.day.split('-').slice(2).join('') }}</span>
-                  <div v-if="hasClass(data.day)" class="class-indicator">
-                    📚
-                  </div>
-                </div>
-              </template>
-            </el-calendar>
-          </div>
-        </div>
-        
-        <div class="work-tools">
-          <h3>工作工具</h3>
-          <div class="tools-grid">
-            <div class="tool-item">
-              <div class="tool-icon">📝</div>
-              <div class="tool-title">课程记录</div>
-              <el-button size="small" @click="openCourseRecord">记录课程</el-button>
-            </div>
-            <div class="tool-item">
-              <div class="tool-icon">📊</div>
-              <div class="tool-title">进度跟踪</div>
-              <el-button size="small" @click="trackProgress">查看进度</el-button>
-            </div>
-            <div class="tool-item">
-              <div class="tool-icon">💬</div>
-              <div class="tool-title">沟通交流</div>
-              <el-button size="small" @click="openChat">开始聊天</el-button>
-            </div>
+        <!-- 完成评价步骤 -->
+        <div v-if="currentStep === 8" class="step-evaluation">
+          <div class="evaluation-form">
+            <h3>完成评价</h3>
+            <el-form :model="evaluationForm" label-width="100px">
+              <el-form-item label="整体评分">
+                <el-rate v-model="evaluationForm.overallRating" />
+              </el-form-item>
+              
+              <el-form-item label="教学质量">
+                <el-rate v-model="evaluationForm.teachingQuality" />
+              </el-form-item>
+              
+              <el-form-item label="沟通效果">
+                <el-rate v-model="evaluationForm.communication" />
+              </el-form-item>
+              
+              <el-form-item label="评价内容">
+                <el-input
+                  v-model="evaluationForm.comment"
+                  type="textarea"
+                  :rows="4"
+                  placeholder="请分享您的工作体验和感受..."
+                />
+              </el-form-item>
+              
+              <el-form-item>
+                <el-button type="primary" @click="submitEvaluation">提交评价</el-button>
+                <el-button @click="saveEvaluationDraft">保存草稿</el-button>
+              </el-form-item>
+            </el-form>
           </div>
         </div>
       </div>
 
-      <!-- 完成评价步骤 -->
-      <div v-if="currentStep === 8" class="step-evaluation">
-        <div class="evaluation-form">
-          <h3>完成评价</h3>
-          <el-form :model="evaluationForm" label-width="100px">
-            <el-form-item label="整体评分">
-              <el-rate v-model="evaluationForm.overallRating" />
-            </el-form-item>
-            
-            <el-form-item label="教学质量">
-              <el-rate v-model="evaluationForm.teachingQuality" />
-            </el-form-item>
-            
-            <el-form-item label="沟通效果">
-              <el-rate v-model="evaluationForm.communication" />
-            </el-form-item>
-            
-            <el-form-item label="评价内容">
-              <el-input
-                v-model="evaluationForm.comment"
-                type="textarea"
-                :rows="4"
-                placeholder="请分享您的工作体验和感受..."
-              />
-            </el-form-item>
-            
-            <el-form-item>
-              <el-button type="primary" @click="submitEvaluation">提交评价</el-button>
-              <el-button @click="saveEvaluationDraft">保存草稿</el-button>
-            </el-form-item>
-          </el-form>
+      <!-- 步骤进度 -->
+      <div class="step-progress">
+        <el-progress 
+          :percentage="(currentStep / 8) * 100" 
+          :stroke-width="8"
+          color="#409eff"
+        />
+        <div class="progress-text">
+          第 {{ currentStep }} 步 / 共 8 步
         </div>
       </div>
     </div>
-
-    <!-- 步骤进度 -->
-    <div class="step-progress">
-      <el-progress 
-        :percentage="(currentStep / 8) * 100" 
-        :stroke-width="8"
-        color="#409eff"
-      />
-      <div class="progress-text">
-        第 {{ currentStep }} 步 / 共 8 步
-      </div>
-    </div>
-  </div>
+  </WorkLayout>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
+import WorkLayout from '@/components/WorkLayout.vue';
 
 // 路由相关
 const route = useRoute();

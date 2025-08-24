@@ -1,5 +1,6 @@
 <template>
-  <div class="teacher-find-student-detail">
+  <WorkLayout>
+    <div class="teacher-find-student-detail">
     <!-- 页面头部 -->
     <div class="page-header">
       <div class="header-content">
@@ -445,11 +446,13 @@
       </button>
     </div>
   </div>
+  </WorkLayout>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import WorkLayout from '@/components/WorkLayout.vue'
 
 const router = useRouter()
 
@@ -467,7 +470,7 @@ const completeProfile = () => {
 // 浏览需求
 const browseRequirements = () => {
   // 跳转到需求浏览页面
-  router.push('/task/student/requirement-list')
+  router.push('/student/tasks/apply')
 }
 </script>
 

@@ -92,7 +92,10 @@ declare module 'vue' {
     RouterView: typeof import('vue-router')['RouterView']
     StudentList: typeof import('./src/components/Teacher/Course/StudentList.vue')['default']
     TestimonialItem: typeof import('./src/components/TestimonialItem.vue')['default']
+    WorkFlow: typeof import('./src/components/WorkFlow.vue')['default']
     WorkflowNavigation: typeof import('./src/components/Common/WorkflowNavigation.vue')['default']
+    WorkLayout: typeof import('./src/components/WorkLayout.vue')['default']
+    WorkNavigation: typeof import('./src/components/WorkNavigation.vue')['default']
   }
   export interface ComponentCustomProperties {
     vLoading: typeof import('element-plus/es')['ElLoadingDirective']

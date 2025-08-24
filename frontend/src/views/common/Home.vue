@@ -91,311 +91,13 @@
       </div>
     </div>
 
-    <!-- 平台使用指南 -->
+    <!-- 工作流程部分 -->
     <div class="workflow-section">
       <div class="container">
-        <div class="page-header">
-          <h2 class="main-title">平台使用指南</h2>
-          <p class="subtitle">透明、安全、连贯的教育服务平台</p>
-        </div>
-
-        <!-- 平台特色介绍 -->
-        <div class="platform-features">
-          <div class="feature-card">
-            <div class="feature-icon">🔍</div>
-            <h3>透明度</h3>
-            <p>全程透明化操作，价格公开，评价真实，让您放心选择</p>
-          </div>
-          <div class="feature-card">
-            <div class="feature-icon">🔒</div>
-            <h3>安全性</h3>
-            <p>多重安全保障，资金托管，身份认证，确保交易安全</p>
-          </div>
-          <div class="feature-card">
-            <div class="feature-icon">🔄</div>
-            <h3>连贯性</h3>
-            <p>线上线下无缝衔接，学习进度同步，教学效果持续跟踪</p>
-          </div>
-        </div>
-
-        <!-- 学生使用流程 -->
-        <div class="section student-section">
-          <h3 class="section-title">
-            <span class="icon">👨‍🎓</span>
-            学生使用指南
-          </h3>
-          
-          <!-- 找家教上课流程 -->
-          <div class="process-card">
-            <h4 class="process-title">1. 找家教上课</h4>
-            <div class="process-steps">
-              <div class="step">
-                <div class="step-number">1</div>
-                <div class="step-content">
-                  <h5>发布需求</h5>
-                  <p>在平台发布找家教需求，详细描述学习目标、时间安排等</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-number">2</div>
-                <div class="step-content">
-                  <h5>筛选教师</h5>
-                  <p>查看教师资质、评价、价格，选择最适合的教师</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-number">3</div>
-                <div class="step-content">
-                  <h5>预约试听</h5>
-                  <p>预约试听课程，体验教学风格，确认是否合适</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-number">4</div>
-                <div class="step-content">
-                  <h5>正式上课</h5>
-                  <p>确认合作后，按计划上课，平台全程保障</p>
-                </div>
-              </div>
-            </div>
-            <div class="action-buttons">
-              <el-button type="primary" @click="goToDetail('student-tutor')">
-                查看详细流程
-              </el-button>
-            </div>
-          </div>
-
-          <!-- 线上教学流程 -->
-          <div class="process-card">
-            <h4 class="process-title">2. 线上教学学习</h4>
-            <div class="process-steps">
-              <div class="step">
-                <div class="step-number">1</div>
-                <div class="step-content">
-                  <h5>选择课程</h5>
-                  <p>浏览丰富的线上课程，按学科、难度、价格筛选</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-number">2</div>
-                <div class="step-content">
-                  <h5>观看视频</h5>
-                  <p>高清视频教学，支持倍速播放，随时随地学习</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-number">3</div>
-                <div class="step-content">
-                  <h5>做习题</h5>
-                  <p>配套练习题，即时反馈，巩固学习效果</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-number">4</div>
-                <div class="step-content">
-                  <h5>学练结合</h5>
-                  <p>理论与实践相结合，提升学习效率</p>
-                </div>
-              </div>
-            </div>
-            <div class="action-buttons">
-              <el-button type="primary" @click="goToDetail('student-online')">
-                查看详细流程
-              </el-button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 教师使用流程 -->
-        <div class="section teacher-section">
-          <h3 class="section-title">
-            <span class="icon">👨‍🏫</span>
-            教师使用指南
-          </h3>
-          
-          <!-- 找学生上课流程 -->
-          <div class="process-card">
-            <h4 class="process-title">3. 找到学生并上课</h4>
-            <div class="process-steps">
-              <div class="step">
-                <div class="step-number">1</div>
-                <div class="step-content">
-                  <h5>完善资料</h5>
-                  <p>上传教师资格证、教学经验、专业背景等资料</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-number">2</div>
-                <div class="step-content">
-                  <h5>浏览需求</h5>
-                  <p>查看学生发布的家教需求，找到合适的教学机会</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-number">3</div>
-                <div class="step-content">
-                  <h5>申请接单</h5>
-                  <p>向学生发送申请，展示教学方案和优势</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-number">4</div>
-                <div class="step-content">
-                  <h5>上课挣钱</h5>
-                  <p>确认合作后开始教学，按时获得酬劳</p>
-                </div>
-              </div>
-            </div>
-            <div class="action-buttons">
-              <el-button type="primary" @click="goToDetail('teacher-find-student')">
-                查看详细流程
-              </el-button>
-            </div>
-          </div>
-
-          <!-- 发布线上教学流程 -->
-          <div class="process-card">
-            <h4 class="process-title">4. 发布线上教学</h4>
-            <div class="process-steps">
-              <div class="step">
-                <div class="step-number">1</div>
-                <div class="step-content">
-                  <h5>设计课程</h5>
-                  <p>根据教学经验，设计系统化的线上课程内容</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-number">2</div>
-                <div class="step-content">
-                  <h5>录制视频</h5>
-                  <p>录制高质量教学视频，制作配套练习题</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-number">3</div>
-                <div class="step-content">
-                  <h5>发布上线</h5>
-                  <p>设置价格，发布课程，等待学生购买学习</p>
-                </div>
-              </div>
-              <div class="step">
-                <div class="step-number">4</div>
-                <div class="step-content">
-                  <h5>获得收益</h5>
-                  <p>学生购买学习后，获得相应收益分成</p>
-                </div>
-              </div>
-            </div>
-            <div class="action-buttons">
-              <el-button type="primary" @click="goToDetail('teacher-online')">
-                查看详细流程
-              </el-button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 发布功能指南 -->
-        <div class="section publish-section">
-          <h3 class="section-title">
-            <span class="icon">📝</span>
-            发布功能指南
-          </h3>
-          
-          <div class="publish-grid">
-            <!-- 学生发布需求 -->
-            <div class="publish-card">
-              <h4 class="publish-title">5. 学生发布找家教需求</h4>
-              <div class="publish-content">
-                <div class="publish-step">
-                  <span class="step-badge">步骤1</span>
-                  <p>登录学生账号，进入"发布需求"页面</p>
-                </div>
-                <div class="publish-step">
-                  <span class="step-badge">步骤2</span>
-                  <p>填写学科、年级、学习目标、时间安排等详细信息</p>
-                </div>
-                <div class="publish-step">
-                  <span class="step-badge">步骤3</span>
-                  <p>设置预算范围，选择教师要求（性别、经验等）</p>
-                </div>
-                <div class="publish-step">
-                  <span class="step-badge">步骤4</span>
-                  <p>发布需求，等待教师申请，选择合适的教师</p>
-                </div>
-              </div>
-              <div class="action-buttons">
-                <el-button type="primary" @click="goToDetail('student-publish')">
-                  查看详细流程
-                </el-button>
-              </div>
-            </div>
-
-            <!-- 教师发布教学计划 -->
-            <div class="publish-card">
-              <h4 class="publish-title">6. 教师发布教学任务计划</h4>
-              <div class="publish-content">
-                <div class="publish-step">
-                  <span class="step-badge">步骤1</span>
-                  <p>登录教师账号，进入"发布课程"页面</p>
-                </div>
-                <div class="publish-step">
-                  <span class="step-badge">步骤2</span>
-                  <p>设计课程大纲，制定教学计划和目标</p>
-                </div>
-                <div class="publish-step">
-                  <span class="step-badge">步骤3</span>
-                  <p>制作教学材料，录制视频，设计练习题</p>
-                </div>
-                <div class="publish-step">
-                  <span class="step-badge">步骤4</span>
-                  <p>设置价格和发布条件，正式发布课程</p>
-                </div>
-              </div>
-              <div class="action-buttons">
-                <el-button type="primary" @click="goToDetail('teacher-publish')">
-                  查看详细流程
-                </el-button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 平台保障说明 -->
-        <div class="section guarantee-section">
-          <h3 class="section-title">
-            <span class="icon">🛡️</span>
-            平台保障
-          </h3>
-          
-          <div class="guarantee-grid">
-            <div class="guarantee-item">
-              <div class="guarantee-icon">💰</div>
-              <h4>资金安全</h4>
-              <p>第三方资金托管，确保交易安全，支持退款保障</p>
-            </div>
-            <div class="guarantee-item">
-              <div class="guarantee-icon">👤</div>
-              <h4>身份认证</h4>
-              <p>严格的教师资质审核，学生身份验证，确保真实可靠</p>
-            </div>
-            <div class="guarantee-item">
-              <div class="guarantee-icon">📊</div>
-              <h4>评价体系</h4>
-              <p>完善的评价反馈机制，帮助用户做出明智选择</p>
-            </div>
-            <div class="guarantee-item">
-              <div class="guarantee-icon">📞</div>
-              <h4>客服支持</h4>
-              <p>7×24小时客服支持，及时解决使用过程中的问题</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- 开始使用按钮 -->
-        <div class="cta-section">
-          <el-button type="primary" size="large" @click="startUsing">立即开始使用</el-button>
-          <el-button size="large" @click="learnMore">了解更多</el-button>
-        </div>
+        <WorkFlow 
+          @start-using="handleStartUsing"
+          @learn-more="handleLearnMore"
+        />
       </div>
     </div>
 
@@ -405,6 +107,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { User, Monitor, Star, TrendCharts } from '@element-plus/icons-vue'
+import WorkFlow from '@/components/WorkFlow.vue'
 
 const router = useRouter()
 
@@ -418,6 +121,17 @@ const learnMore = () => {
   if (featuresSection) {
     featuresSection.scrollIntoView({ behavior: 'smooth' })
   }
+}
+
+// 处理 WorkFlow 组件的事件
+const handleStartUsing = () => {
+  console.log('开始使用平台')
+  router.push('/register')
+}
+
+const handleLearnMore = () => {
+  console.log('了解更多信息')
+  // 可以滚动到其他部分或显示更多信息
 }
 
 // 跳转到详细页面

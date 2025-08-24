@@ -1,5 +1,6 @@
 <template>
-  <div class="teacher-publish-detail">
+  <WorkLayout>
+    <div class="teacher-publish-detail">
     <!-- 页面头部 -->
     <div class="page-header">
       <div class="header-content">
@@ -556,11 +557,13 @@
       </button>
     </div>
   </div>
+  </WorkLayout>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import WorkLayout from '@/components/WorkLayout.vue'
 
 const router = useRouter()
 
@@ -572,13 +575,13 @@ const goBack = () => {
 // 创建课程
 const createCourse = () => {
   // 跳转到创建课程页面
-  router.push('/course/teacher/create-course')
+  router.push('/teacher/courses/create')
 }
 
 // 查看我的课程
 const viewCourses = () => {
   // 跳转到我的课程页面
-  router.push('/course/teacher/list')
+  router.push('/teacher/courses')
 }
 </script>
 

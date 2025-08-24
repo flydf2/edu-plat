@@ -1,5 +1,6 @@
 <template>
-  <div class="student-publish-detail">
+  <WorkLayout>
+    <div class="student-publish-detail">
     <!-- 页面头部 -->
     <div class="page-header">
       <div class="header-content">
@@ -534,12 +535,14 @@
         <span class="btn-icon">📋</span>
       </button>
     </div>
-  </div>
+ </div>
+ </WorkLayout>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import WorkLayout from '@/components/WorkLayout.vue'
 
 const router = useRouter()
 
@@ -551,13 +554,13 @@ const goBack = () => {
 // 发布需求
 const publishRequirement = () => {
   // 跳转到发布需求页面
-  router.push('/task/student/create-requirement')
+  router.push('/student/tasks/create')
 }
 
 // 查看我的需求
 const viewRequirements = () => {
   // 跳转到我的需求页面
-  router.push('/task/student/requirement-list')
+  router.push('/student/tasks/apply')
 }
 </script>
 

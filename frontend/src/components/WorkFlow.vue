@@ -306,8 +306,8 @@
 
     <!-- 开始使用按钮 -->
     <div class="cta-section">
-      <button class="cta-button primary">立即开始使用</button>
-      <button class="cta-button secondary">了解更多</button>
+      <button class="cta-button primary" @click="startUsing">立即开始使用</button>
+      <button class="cta-button secondary" @click="learnMore">了解更多</button>
     </div>
   </div>
 </template>
@@ -317,6 +317,12 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
+
+// 定义组件的事件
+const emit = defineEmits<{
+  startUsing: []
+  learnMore: []
+}>()
 
 // 页面数据
 const pageData = ref({
@@ -353,7 +359,7 @@ const goToDetail = (type: string) => {
       break
     case 'teacher-publish':
       // 跳转到教师发布教学计划详细页面
-      router.push('/work/teacher-publish-detail')
+      router.push('/work/teacher-online-detail')
       break
     default:
       console.log('未知的页面类型')
@@ -362,14 +368,12 @@ const goToDetail = (type: string) => {
 
 // 开始使用
 const startUsing = () => {
-  // 跳转到注册或登录页面
-  console.log('开始使用平台')
+  emit('startUsing')
 }
 
 // 了解更多
 const learnMore = () => {
-  // 跳转到详细说明页面
-  console.log('了解更多信息')
+  emit('learnMore')
 }
 </script>
 
