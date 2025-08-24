@@ -141,6 +141,37 @@
         </div>
       </el-card>
 
+      <!-- 位置信息 -->
+      <el-card v-if="task.location?.latitude && task.location?.longitude" class="detail-section">
+        <div class="section-title">
+          <el-icon><MapLocation /></el-icon>
+          位置信息
+        </div>
+        <div class="location-info">
+          <div class="location-details">
+            <div class="location-item">
+              <span class="location-label">地址：</span>
+              <span class="location-value">{{ task.location.address || '暂无地址信息' }}</span>
+            </div>
+            <div class="location-item" v-if="task.location.radius">
+              <span class="location-label">服务半径：</span>
+              <span class="location-value">{{ task.location.radius }} 公里</span>
+            </div>
+            <div class="location-item">
+              <span class="location-label">坐标：</span>
+              <span class="location-value">{{ task.location.latitude.toFixed(6) }}, {{ task.location.longitude.toFixed(6) }}</span>
+            </div>
+          </div>
+          <div class="location-map">
+            <BaiduMapComponent 
+              :task="task" 
+              height="400px"
+              :showInfoWindow="true"
+            />
+          </div>
+        </div>
+      </el-card>
+
       <!-- 申请信息 -->
       <el-card class="detail-section" :class="task.task_type === 'tutoring_request' ? 'student-task-card' : 'teacher-task-card'">
         <div class="section-title">
@@ -307,6 +338,7 @@ import { taskAPI } from '@/api/task';
 import { applicationAPI } from '@/api/application';
 import { ContactType } from '@/api/application';
 import { isLoggedIn } from '@/utils/auth';
+import BaiduMapComponent from '@/components/Common/BaiduMap.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -898,6 +930,47 @@ const getProcessTip = () => {
   white-space: pre-wrap;
 }
 
+.location-info {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.location-details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px;
+  background-color: #f8f9fa;
+  border-radius: 6px;
+  border: 1px solid #e4e7ed;
+}
+
+.location-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.location-label {
+  font-size: 14px;
+  color: #666;
+  min-width: 80px;
+  font-weight: 500;
+}
+
+.location-value {
+  font-size: 14px;
+  color: #333;
+  font-family: 'Courier New', monospace;
+}
+
+.location-map {
+  border: 1px solid #e4e7ed;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
 .application-stats {
   display: flex;
   gap: 40px;
@@ -1202,6 +1275,20 @@ const getProcessTip = () => {
     
     .related-task-card {
       min-width: 100%;
+    }
+    
+    .location-details {
+      padding: 10px;
+    }
+    
+    .location-item {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+    }
+    
+    .location-label {
+      min-width: unset;
     }
   }
 </style>

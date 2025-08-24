@@ -22,6 +22,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, nextTick } from 'vue';
 import type { Task } from '@/api/task';
+import { ElMessage } from 'element-plus';
 
 // 定义组件属性
 interface Props {
@@ -137,6 +138,12 @@ const initMap = () => {
       map.addControl(new (window as any).BMap.NavigationControl());
       map.addControl(new (window as any).BMap.ScaleControl());
       
+      // 添加定位控件
+      // map.addControl(new (window as any).BMap.LocationControl({
+      //   showAddressBar: true,
+      //   enableAutoLocation: true
+      // }));
+      
       // 如果有任务位置，添加标记
       if (props.task?.location?.latitude && props.task?.location?.longitude) {
         const point = new (window as any).BMap.Point(
@@ -195,13 +202,22 @@ const createInfoWindowContent = () => {
           ${getStatusText(task.status)}
         </span>
       </div>
-      <div style="font-size: 14px; line-height: 1.6;">
-        <div><strong>老师：</strong>${task.user?.nickname || task.user?.username || '未知'}</div>
-        <div><strong>学生：</strong>${task.student_count || 0}人</div>
-        <div><strong>年级：</strong>${formatGrade(task.grade)}</div>
-        <div><strong>费用：</strong>${formatPrice(task.price)}</div>
+      <div style="font-size: 14px; line-height: 1.6; margin-bottom: 15px;">
+        <div><strong>老师：</strong>${task.user?.nickname || task.user?.username || '未知'} | <strong>费用：</strong>${formatPrice(task.price)}</div>
+        <div><strong>年级：</strong>${formatGrade(task.grade)} | <strong>学生：</strong>${task.student_count || 0}人</div>
         <div><strong>地址：</strong>${task.location?.address || '暂无地址'}</div>
       </div>
+        <div style="text-align: center; padding-top: 10px; border-top: 1px solid #e4e7ed;">
+          <button 
+            onclick="window.openNavigation('${task.location.latitude}', '${task.location.longitude}', '${task.location.address || task.title}')"
+            title="点击打开百度地图导航"
+          >
+            🗺️ 查询导航
+          </button>
+          <div style="margin-top: 8px; font-size: 12px; color: #999;">
+            支持驾车、步行、公交导航
+          </div>
+        </div>
     </div>
   `;
 };
@@ -250,6 +266,46 @@ const formatPrice = (price: any) => {
   return `${price.amount}${unitMap[price.unit] || '元'}`;
 };
 
+// 打开百度地图导航
+const openBaiduMapNavigation = (latitude: number, longitude: number, title: string) => {
+  try {
+    var origin = encodeURIComponent("我的位置");
+    // 构建百度地图导航URL（驾车模式）
+    const drivingUrl = `https://api.map.baidu.com/direction?origin=${origin}&destination=${encodeURIComponent(title)}&mode=driving&region=中国&output=html&src=webapp.baidu.openAPIdemo`;
+    
+    // 构建百度地图导航URL（步行模式）
+    const walkingUrl = `https://api.map.baidu.com/direction?origin=${origin}&destination=${encodeURIComponent(title)}&mode=walking&region=中国&output=html&src=webapp.baidu.openAPIdemo`;
+    
+    // 构建百度地图导航URL（公交模式）
+    const transitUrl = `https://api.map.baidu.com/direction?origin=${origin}&destination=${encodeURIComponent(title)}&mode=transit&region=中国&output=html&src=webapp.baidu.openAPIdemo`;
+    
+    // 显示导航选项
+    ElMessage({
+      message: '选择导航方式',
+      type: 'info',
+      duration: 3000,
+      showClose: true
+    });
+    
+    // 在新窗口中打开驾车导航（默认）
+    window.open(transitUrl, '_blank');
+    
+    // 延迟打开其他导航选项
+    setTimeout(() => {
+      if (confirm('是否同时打开步行和公交导航？')) {
+        window.open(walkingUrl, '_blank');
+        setTimeout(() => {
+          window.open(drivingUrl, '_blank');
+        }, 500);
+      }
+    }, 1000);
+    
+  } catch (error) {
+    console.error('打开导航失败:', error);
+    ElMessage.error('打开导航失败，请手动复制坐标到地图应用');
+  }
+};
+
 // 监听任务变化
 watch(() => props.task, (newTask, oldTask) => {
   // 检查任务数据是否完整
@@ -287,6 +343,11 @@ onMounted(() => {
     // 即使任务数据不完整，也先尝试加载地图API
     loadBaiduMap();
   }, 200);
+  
+  // 设置全局导航函数
+  (window as any).openNavigation = (latitude: string, longitude: string, title: string) => {
+    openBaiduMapNavigation(parseFloat(latitude), parseFloat(longitude), title);
+  };
 });
 </script>
 
