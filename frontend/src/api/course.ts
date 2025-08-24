@@ -463,7 +463,7 @@ export const courseAPI = {
 
   // getCourseStudents  
   getCourseStudents: (courseId: number) => {
-    return courseRequest<Student[]>({
+    return courseRequest<{list: Student[]}>({
       url: `/api/v1/courses/${courseId}/students`,
       method: 'get'
     })
@@ -530,6 +530,68 @@ export const courseAPI = {
       url: `/api/v1/courses/teachers/${teacherId}/similar`,
       method: 'get',
       params: { limit: limit || 3 }
+    });
+  },
+
+  // 获取课程学习进度分析数据
+  getCourseProgressAnalytics: (courseId: number) => {
+    return courseRequest<{
+      total_students: number
+      completed_students: number
+      in_progress_students: number
+      not_started_students: number
+      average_progress: number
+      progress_distribution: Array<{
+        range: string
+        count: number
+        percentage: number
+      }>
+    }>({
+      url: `/api/v1/courses/${courseId}/analytics/progress`,
+      method: 'get'
+    });
+  },
+
+  // 获取课程收入分析数据
+  getCourseEarningsAnalytics: (courseId: number, period: 'monthly' | 'weekly' | 'daily' = 'monthly') => {
+    return courseRequest<{
+      total_earnings: number
+      total_orders: number
+      average_order_value: number
+      earnings_trend: Array<{
+        period: string
+        earnings: number
+        orders: number
+        date: string
+      }>
+    }>({
+      url: `/api/v1/courses/${courseId}/analytics/earnings`,
+      method: 'get',
+      params: { period }
+    });
+  },
+
+  // 获取课程学习行为分析数据
+  getCourseBehaviorAnalytics: (courseId: number) => {
+    return courseRequest<{
+      total_views: number
+      unique_visitors: number
+      average_session_duration: number
+      completion_rate: number
+      popular_chapters: Array<{
+        chapter_id: number
+        title: string
+        view_count: number
+        completion_rate: number
+      }>
+      learning_patterns: Array<{
+        time_slot: string
+        active_students: number
+        average_progress: number
+      }>
+    }>({
+      url: `/api/v1/courses/${courseId}/analytics/behavior`,
+      method: 'get'
     });
   }
   

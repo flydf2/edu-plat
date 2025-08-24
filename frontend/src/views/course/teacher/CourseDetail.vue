@@ -38,7 +38,7 @@
                   :chapters="course.chapters"
                   @add-chapter="addChapter"
                   @edit-chapter="editChapter"
-                  @delete-chapter="deleteChapter"
+                  @delete-chapter="(chapter: Chapter) => deleteChapter(chapter.id)"
                 />
               </template>
               <template #fallback>
@@ -85,6 +85,7 @@
                 <CourseAnalytics
                   :progress-data="progressData"
                   :earnings-data="earningsData"
+                  :behavior-data="behaviorData"
                   @refresh="refreshData"
                 />
               </template>
@@ -101,7 +102,7 @@
     <ChapterEditDialog
       v-model="showChapterDialog"
       :chapter="editingChapter"
-      @save="saveChapter"
+      @save="(chapter: any) => saveChapter(chapter)"
     />
   </div>
 </template>
@@ -171,8 +172,9 @@ const activeTab = ref('chapters')
 // 组件数据
 const students = ref<Student[]>([])
 const reviews = ref<Review[]>([])
-const progressData = ref([])
-const earningsData = ref([])
+const progressData = ref<Array<{ name: string; value: number }>>([])
+const earningsData = ref<Array<{ month: string; revenue: number }>>([])
+const behaviorData = ref<any>(null)
 
 // 对话框状态
 const showChapterDialog = ref(false)
@@ -210,8 +212,8 @@ const loadCourseData = async () => {
       studentCount: courseData.student_count || 0,
       rating: courseData.rating || null,
       status: courseData.status as 'draft' | 'published' | 'offline',
-      totalEarnings: courseData.total_earnings || 0,
-      viewCount: courseData.view_count || 0,
+      totalEarnings: (courseData as any).total_earnings || 0,
+      viewCount: (courseData as any).view_count || 0,
       chapters: []
     }
 
@@ -325,27 +327,104 @@ const formatDuration = (seconds: number): string => {
   }
 }
 
-const updateChartData = () => {
-  // 这里可以根据实际数据计算学习进度分布
-  const totalStudents = students.value.length
-  const completedStudents = students.value.filter(s => s.progress >= 100).length
-  const inProgressStudents = students.value.filter(s => s.progress > 0 && s.progress < 100).length
-  const notStartedStudents = students.value.filter(s => s.progress === 0).length
+// 更新图表数据
+const updateChartData = async () => {
+  try {
+    // 获取学习进度分析数据
+    try {
+      const progressResponse = await courseAPI.getCourseProgressAnalytics(courseId.value)
+      const progressAnalytics = progressResponse.data
+      
+      if (progressAnalytics && progressAnalytics.total_students > 0) {
+        progressData.value = [
+          { 
+            name: '已完成', 
+            value: Math.round((progressAnalytics.completed_students / progressAnalytics.total_students) * 100)
+          },
+          { 
+            name: '进行中', 
+            value: Math.round((progressAnalytics.in_progress_students / progressAnalytics.total_students) * 100)
+          },
+          { 
+            name: '未开始', 
+            value: Math.round((progressAnalytics.not_started_students / progressAnalytics.total_students) * 100)
+          }
+        ]
+      } else {
+        throw new Error('学习进度数据无效')
+      }
+    } catch (progressError) {
+      // 使用学生列表数据计算进度
+      const totalStudents = students.value.length
+      const completedStudents = students.value.filter(s => s.progress >= 100).length
+      const inProgressStudents = students.value.filter(s => s.progress > 0 && s.progress < 100).length
+      const notStartedStudents = students.value.filter(s => s.progress === 0).length
 
-  progressData.value = [
-    { name: '已完成', value: totalStudents > 0 ? Math.round((completedStudents / totalStudents) * 100) : 0 },
-    { name: '进行中', value: totalStudents > 0 ? Math.round((inProgressStudents / totalStudents) * 100) : 0 },
-    { name: '未开始', value: totalStudents > 0 ? Math.round((notStartedStudents / totalStudents) * 100) : 0 }
-  ]
+      progressData.value = [
+        { name: '已完成', value: totalStudents > 0 ? Math.round((completedStudents / totalStudents) * 100) : 0 },
+        { name: '进行中', value: totalStudents > 0 ? Math.round((inProgressStudents / totalStudents) * 100) : 0 },
+        { name: '未开始', value: totalStudents > 0 ? Math.round((notStartedStudents / totalStudents) * 100) : 0 }
+      ]
+    }
 
-  // 收入数据暂时使用模拟数据，后续可以从API获取
-  earningsData.value = [
-    { name: '1月', value: 50000 },
-    { name: '2月', value: 75000 },
-    { name: '3月', value: 120000 },
-    { name: '4月', value: 150000 },
-    { name: '5月', value: 180000 }
-  ]
+    // 获取收入分析数据
+    try {
+      const earningsResponse = await courseAPI.getCourseEarningsAnalytics(courseId.value, 'monthly')
+      const earningsAnalytics = earningsResponse.data
+      
+      if (earningsAnalytics && earningsAnalytics.earnings_trend && earningsAnalytics.earnings_trend.length > 0) {
+        earningsData.value = earningsAnalytics.earnings_trend.map(item => ({
+          month: item.period,
+          revenue: item.earnings
+        }))
+      } else {
+        throw new Error('收入数据无效')
+      }
+    } catch (earningsError) {
+      // 使用模拟收入数据
+      earningsData.value = [
+        { month: '1月', revenue: 50000 },
+        { month: '2月', revenue: 75000 },
+        { month: '3月', revenue: 120000 },
+        { month: '4月', revenue: 150000 },
+        { month: '5月', revenue: 180000 }
+      ]
+    }
+
+    // 获取学习行为分析数据
+    try {
+      const behaviorResponse = await courseAPI.getCourseBehaviorAnalytics(courseId.value)
+      behaviorData.value = behaviorResponse.data
+    } catch (behaviorError) {
+      behaviorData.value = null
+    }
+    
+  } catch (error) {
+    console.error('获取分析数据失败:', error)
+    // 确保有备用数据
+    if (progressData.value.length === 0) {
+      const totalStudents = students.value.length
+      const completedStudents = students.value.filter(s => s.progress >= 100).length
+      const inProgressStudents = students.value.filter(s => s.progress > 0 && s.progress < 100).length
+      const notStartedStudents = students.value.filter(s => s.progress === 0).length
+
+      progressData.value = [
+        { name: '已完成', value: totalStudents > 0 ? Math.round((completedStudents / totalStudents) * 100) : 0 },
+        { name: '进行中', value: totalStudents > 0 ? Math.round((inProgressStudents / totalStudents) * 100) : 0 },
+        { name: '未开始', value: totalStudents > 0 ? Math.round((notStartedStudents / totalStudents) * 100) : 0 }
+      ]
+    }
+    
+    if (earningsData.value.length === 0) {
+      earningsData.value = [
+        { month: '1月', revenue: 50000 },
+        { month: '2月', revenue: 75000 },
+        { month: '3月', revenue: 120000 },
+        { month: '4月', revenue: 150000 },
+        { month: '5月', revenue: 180000 }
+      ]
+    }
+  }
 }
 
 const refreshData = async () => {

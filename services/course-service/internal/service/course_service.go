@@ -93,6 +93,11 @@ type CourseService interface {
 	GetTeacherStats(ctx context.Context, filters map[string]interface{}) (map[string]interface{}, error)
 	GetTeacherDetailStats(ctx context.Context, teacherID int64) (map[string]interface{}, error)
 	GetSimilarTeachers(ctx context.Context, teacherID int64, limit int) ([]map[string]interface{}, error)
+
+	// 课程分析相关接口
+	GetCourseProgressAnalytics(ctx context.Context, courseID int64) (map[string]interface{}, error)
+	GetCourseEarningsAnalytics(ctx context.Context, courseID int64, period string) (map[string]interface{}, error)
+	GetCourseBehaviorAnalytics(ctx context.Context, courseID int64) (map[string]interface{}, error)
 }
 
 // courseService 课程服务实现

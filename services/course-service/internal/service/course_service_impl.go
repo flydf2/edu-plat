@@ -565,3 +565,77 @@ func (s *courseService) GetSimilarTeachers(ctx context.Context, teacherID int64,
 	log.Info("Get similar teachers successfully", zap.Int64("teacherID", teacherID), zap.Int("limit", limit))
 	return teachers, nil
 }
+
+// GetCourseProgressAnalytics 获取课程学习进度分析数据
+func (s *courseService) GetCourseProgressAnalytics(ctx context.Context, courseID int64) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 模拟数据，实际应该从数据库查询
+	analytics := map[string]interface{}{
+		"total_students":       150,
+		"completed_students":   45,
+		"in_progress_students": 80,
+		"not_started_students": 25,
+		"average_progress":     67.5,
+		"progress_distribution": []map[string]interface{}{
+			{"range": "0-20%", "count": 25, "percentage": 16.7},
+			{"range": "21-40%", "count": 30, "percentage": 20.0},
+			{"range": "41-60%", "count": 35, "percentage": 23.3},
+			{"range": "61-80%", "count": 40, "percentage": 26.7},
+			{"range": "81-100%", "count": 20, "percentage": 13.3},
+		},
+	}
+
+	log.Info("Get course progress analytics successfully", zap.Int64("courseID", courseID))
+	return analytics, nil
+}
+
+// GetCourseEarningsAnalytics 获取课程收入分析数据
+func (s *courseService) GetCourseEarningsAnalytics(ctx context.Context, courseID int64, period string) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 模拟数据，实际应该从数据库查询
+	analytics := map[string]interface{}{
+		"total_earnings":      12500.00,
+		"total_orders":        125,
+		"average_order_value": 100.00,
+		"earnings_trend": []map[string]interface{}{
+			{"period": "2024-01", "earnings": 1200.00, "orders": 12, "date": "2024-01-31"},
+			{"period": "2024-02", "earnings": 1350.00, "orders": 13, "date": "2024-02-29"},
+			{"period": "2024-03", "earnings": 1100.00, "orders": 11, "date": "2024-03-31"},
+			{"period": "2024-04", "earnings": 1400.00, "orders": 14, "date": "2024-04-30"},
+			{"period": "2024-05", "earnings": 1300.00, "orders": 13, "date": "2024-05-31"},
+		},
+	}
+
+	log.Info("Get course earnings analytics successfully", zap.Int64("courseID", courseID), zap.String("period", period))
+	return analytics, nil
+}
+
+// GetCourseBehaviorAnalytics 获取课程学习行为分析数据
+func (s *courseService) GetCourseBehaviorAnalytics(ctx context.Context, courseID int64) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 模拟数据，实际应该从数据库查询
+	analytics := map[string]interface{}{
+		"total_views":              1250,
+		"unique_visitors":          180,
+		"average_session_duration": 45.5,
+		"completion_rate":          78.5,
+		"popular_chapters": []map[string]interface{}{
+			{"chapter_id": 1, "title": "课程介绍", "view_count": 180, "completion_rate": 95.0},
+			{"chapter_id": 2, "title": "基础知识", "view_count": 165, "completion_rate": 88.0},
+			{"chapter_id": 3, "title": "进阶内容", "view_count": 142, "completion_rate": 75.0},
+			{"chapter_id": 4, "title": "实战练习", "view_count": 128, "completion_rate": 68.0},
+		},
+		"learning_patterns": []map[string]interface{}{
+			{"time_slot": "09:00-12:00", "active_students": 45, "average_progress": 72.0},
+			{"time_slot": "14:00-17:00", "active_students": 38, "average_progress": 68.0},
+			{"time_slot": "19:00-22:00", "active_students": 52, "average_progress": 75.0},
+			{"time_slot": "22:00-01:00", "active_students": 25, "average_progress": 65.0},
+		},
+	}
+
+	log.Info("Get course behavior analytics successfully", zap.Int64("courseID", courseID))
+	return analytics, nil
+}

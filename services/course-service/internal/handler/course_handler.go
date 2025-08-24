@@ -49,6 +49,11 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		courses.GET("/teachers/stats", h.GetTeacherStats)
 		courses.GET("/teachers/:teacher_id/stats", h.GetTeacherDetailStats)
 		courses.GET("/teachers/:teacher_id/similar", h.GetSimilarTeachers)
+
+		// 课程分析相关路由
+		courses.GET("/:id/analytics/progress", h.GetCourseProgressAnalytics)
+		courses.GET("/:id/analytics/earnings", h.GetCourseEarningsAnalytics)
+		courses.GET("/:id/analytics/behavior", h.GetCourseBehaviorAnalytics)
 	}
 
 	// 受保护路由
@@ -1882,4 +1887,96 @@ func (h *CourseHandler) GetSimilarTeachers(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(teachers))
+}
+
+// GetCourseProgressAnalytics 获取课程学习进度分析数据
+func (h *CourseHandler) GetCourseProgressAnalytics(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	analytics, err := h.service.GetCourseProgressAnalytics(c.Request.Context(), courseID)
+	if err != nil {
+		log.Error("Failed to get course progress analytics", zap.Error(err), zap.Int64("courseID", courseID))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get course progress analytics",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(analytics))
+}
+
+// GetCourseEarningsAnalytics 获取课程收入分析数据
+func (h *CourseHandler) GetCourseEarningsAnalytics(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	period := c.DefaultQuery("period", "monthly")
+	if period != "monthly" && period != "weekly" && period != "daily" {
+		period = "monthly"
+	}
+
+	analytics, err := h.service.GetCourseEarningsAnalytics(c.Request.Context(), courseID, period)
+	if err != nil {
+		log.Error("Failed to get course earnings analytics", zap.Error(err), zap.Int64("courseID", courseID))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get course earnings analytics",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(analytics))
+}
+
+// GetCourseBehaviorAnalytics 获取课程学习行为分析数据
+func (h *CourseHandler) GetCourseBehaviorAnalytics(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	analytics, err := h.service.GetCourseBehaviorAnalytics(c.Request.Context(), courseID)
+	if err != nil {
+		log.Error("Failed to get course behavior analytics", zap.Error(err), zap.Int64("courseID", courseID))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get course behavior analytics",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(analytics))
 }
