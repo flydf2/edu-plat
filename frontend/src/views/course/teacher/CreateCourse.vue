@@ -226,6 +226,7 @@
       <template #footer>
         <el-button @click="chapterDialogVisible = false">取消</el-button>
         <el-button type="primary" @click="saveChapter" :loading="savingChapter">确定</el-button>
+        <el-button type="success" @click="fillChapterTestData">自动填充测试数据</el-button>
       </template>
     </el-dialog>
 
@@ -286,6 +287,7 @@
       <template #footer>
         <el-button @click="lessonDialogVisible = false">取消</el-button>
         <el-button type="primary" @click="saveLesson" :loading="savingLesson">确定</el-button>
+        <el-button type="success" @click="fillLessonTestData">自动填充测试数据</el-button>
       </template>
     </el-dialog>
   </div>
@@ -709,6 +711,26 @@ const fillTestData = () => {
   courseForm.detail = '<p>Vue 3 实战课程介绍</p><p>本课程将带你深入了解Vue 3的核心概念和最佳实践。</p><p>课程内容包括：</p><ul><li>Vue 3 基础语法</li><li>组件化开发</li><li>状态管理</li><li>路由与导航</li><li>Vue 3 生态系统</li></ul><p>适合人群：</p><ul><li>有一定JavaScript基础的前端开发者</li><li>想要学习Vue 3的初学者</li><li>想要提升Vue 3开发能力的开发者</li></ul>'
   courseForm.status = 'published'
   ElMessage.success('课程表单已自动填充测试数据')
+}
+
+// 自动填充章节测试数据
+const fillChapterTestData = () => {
+  chapterForm.title = '第一章：Vue 3 基础入门'
+  chapterForm.description = '本章将带你了解Vue 3的基础概念，包括Vue实例、模板语法、数据绑定等核心知识。通过实际案例，让你快速掌握Vue 3的开发方式。'
+  chapterForm.sort_order = chapters.value.length + 1
+  ElMessage.success('章节表单已自动填充测试数据')
+}
+
+// 自动填充课时测试数据
+const fillLessonTestData = () => {
+  lessonForm.title = '1.1 Vue 3 简介与环境搭建'
+  lessonForm.type = 'video'
+  lessonForm.description = '本节课将介绍Vue 3的新特性，并指导你搭建开发环境，包括Node.js安装、Vue CLI配置等。'
+  lessonForm.video_url = 'https://example.com/video/vue3-intro.mp4'
+  lessonForm.duration = 1800 // 30分钟
+  lessonForm.sort_order = 1
+  lessonForm.is_free = true
+  ElMessage.success('课时表单已自动填充测试数据')
 }
 
 // 章节操作
