@@ -140,11 +140,6 @@
             <span v-if="favoriteCount > 0" class="favorite-count">({{ favoriteCount }})</span>
           </el-button>
 
-          <!-- 分享按钮 -->
-          <el-button size="large" @click="handleShare" class="share-btn">
-            <el-icon><Share /></el-icon>
-            分享
-          </el-button>
         </div>
       </div>
     </div>

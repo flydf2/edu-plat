@@ -5,6 +5,7 @@
     <div class="container">
       <div class="back-button">
         <el-button @click="goBack" plain><el-icon><ArrowLeft /></el-icon> 返回列表</el-button>
+        <el-button type="primary" @click="showShareDialog" plain><el-icon><Share /></el-icon> 分享课程</el-button>
       </div>
 
       <!-- 课程头部组件 -->
@@ -57,6 +58,31 @@
     @confirm-offline-payment="handleOfflinePaymentConfirm"
     @close="handlePaymentCancel"
   />
+
+  <!-- 分享对话框组件 -->
+  <el-dialog
+    v-model="showShareDialogVisible"
+    title="感谢分享"
+    width="500px"
+    :close-on-click-modal="false"
+  >
+    <div class="share-content">
+      <p class="share-text">{{ shareText }}</p>
+      <div class="share-actions">
+        <el-button type="primary" @click="copyToClipboard">
+          <el-icon><CopyDocument /></el-icon>
+          复制到剪贴板
+        </el-button>
+        <el-button @click="copyUrlOnly">
+          <el-icon><Link /></el-icon>
+          仅复制链接
+        </el-button>
+      </div>
+    </div>
+    <template #footer>
+      <el-button @click="showShareDialogVisible = false">关闭</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 
@@ -78,6 +104,8 @@ import { commentAPI } from '@/api/comment'
 import type { Comment } from '@/api/comment'
 // 导入收藏API
 import { createCollect, deleteCollect, checkCollectStatus, getCollectCountByContentType } from '@/api/collect'
+// 导入分享相关图标
+import { Share, CopyDocument, Link } from '@element-plus/icons-vue'
 
 // 导出类型供子组件使用
 export type { ExtendedCourse, ExtendedEnrollment, CourseSection, CourseReview };
@@ -334,6 +362,10 @@ const showPaymentDialog = ref(false)
 const qrCodeUrl = ref('')
 const offlinePaymentCountdown = ref(5)
 const isCountdownVisible = ref(false)
+
+// 分享相关状态
+const showShareDialogVisible = ref(false)
+const shareText = ref('')
 
 // 分类名称映射
 const categoryMap: Record<string, string> = {
@@ -958,6 +990,60 @@ onUnmounted(() => {
   stopPaymentStatusPolling()
 })
 
+// 显示分享对话框
+const showShareDialog = () => {
+  const courseUrl = window.location.href
+  // 生成50字左右的分享文本
+  const courseTitle = course.value.title || '课程'
+  const teacherName = course.value.teacherName || '老师'
+  const category = course.value.category || '编程'
+  
+  // 根据课程信息生成不同的分享文本
+  let shareContent = ''
+  if (course.value.price > 0) {
+    shareContent = `强烈推荐《${courseTitle}》！${teacherName}老师精心打造的${category}精品课程，内容深入浅出，实战案例丰富，绝对是提升技能的不二之选！`
+  } else {
+    shareContent = `发现一门超棒的免费课程《${courseTitle}》！${teacherName}老师倾情奉献，${category}知识体系完整，从基础到进阶，让你轻松掌握核心技能！`
+  }
+  
+  // 如果文本超过50字，进行智能截断
+  if (shareContent.length > 50) {
+    // 尝试在句号处截断
+    const lastPeriodIndex = shareContent.lastIndexOf('！')
+    if (lastPeriodIndex > 0 && lastPeriodIndex <= 50) {
+      shareContent = shareContent.substring(0, lastPeriodIndex + 1)
+    } else {
+      // 在合适的位置截断并添加省略号
+      shareContent = shareContent.substring(0, 47) + '...'
+    }
+  }
+  
+  shareText.value = `${shareContent}\n\n${courseUrl}`
+  showShareDialogVisible.value = true
+}
+
+// 复制到剪贴板
+const copyToClipboard = async () => {
+  try {
+    await navigator.clipboard.writeText(shareText.value)
+    ElMessage.success('分享链接已复制到剪贴板！')
+  } catch (err) {
+    console.error('复制失败:', err)
+    ElMessage.error('复制失败，请手动复制！')
+  }
+}
+
+// 仅复制链接
+const copyUrlOnly = async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    ElMessage.success('链接已复制到剪贴板！')
+  } catch (err) {
+    console.error('复制失败:', err)
+    ElMessage.error('复制失败，请手动复制！')
+  }
+}
+
 
 // 初始加载
 onMounted(() => {
@@ -994,6 +1080,36 @@ onErrorCaptured((error, instance, info) => {
 
 .back-button {
   margin-bottom: 20px;
+  display: flex;
+  gap: 10px;
+}
+
+/* 分享对话框样式 */
+.share-content {
+  text-align: center;
+}
+
+.share-text {
+  background-color: #f5f7fa;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #606266;
+  white-space: pre-line;
+  word-break: break-all;
+}
+
+.share-actions {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+}
+
+.share-actions .el-button {
+  min-width: 120px;
 }
 
 @media (max-width: 1200px) {
