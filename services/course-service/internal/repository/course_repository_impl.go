@@ -1073,9 +1073,9 @@ func (r *courseRepository) GetTeacherRevenue(ctx context.Context, teacherID int6
 
 	// 计算总收入：查询order_service数据库中该教师所有课程的订单收入
 	err := r.db.WithContext(ctx).
-		Table("order_service.order_items oi").
+		Table(r.orderRepo.GetFullTableName(r.orderRepo.GetOrderItemsTableName())+" oi").
 		Select("SUM(oi.price * oi.quantity) as total_revenue").
-		Joins("JOIN order_service.orders o ON oi.order_id = o.id").
+		Joins("JOIN "+r.orderRepo.GetFullTableName(r.orderRepo.GetOrdersTableName())+" o ON oi.order_id = o.id").
 		Where("oi.teacher_id = ? AND o.status = 'completed' AND o.payment_status = 'paid'", teacherID).
 		Scan(&result).Error
 
@@ -1086,9 +1086,9 @@ func (r *courseRepository) GetTeacherRevenue(ctx context.Context, teacherID int6
 
 	// 计算月度收入
 	err = r.db.WithContext(ctx).
-		Table("order_service.order_items oi").
+		Table(r.orderRepo.GetFullTableName(r.orderRepo.GetOrderItemsTableName())+" oi").
 		Select("DATE_FORMAT(o.created_at, '%Y-%m') as month, SUM(oi.price * oi.quantity) as revenue").
-		Joins("JOIN order_service.orders o ON oi.order_id = o.id").
+		Joins("JOIN "+r.orderRepo.GetFullTableName(r.orderRepo.GetOrdersTableName())+" o ON oi.order_id = o.id").
 		Where("oi.teacher_id = ? AND o.status = 'completed' AND o.payment_status = 'paid'", teacherID).
 		Group("DATE_FORMAT(o.created_at, '%Y-%m')").
 		Order("month DESC").
@@ -1119,7 +1119,7 @@ func (r *courseRepository) GetTeacherStats(ctx context.Context, filters map[stri
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 
 	// 构建基础查询
-	query := r.db.WithContext(ctx).Table("user_service.user_service_teacher_profiles")
+	query := r.db.WithContext(ctx).Table(r.userRepo.GetFullTableName(r.userRepo.GetTeacherProfilesTableName()))
 
 	// 应用过滤条件
 	if subjects, ok := filters["subjects"]; ok {
@@ -1182,8 +1182,8 @@ func (r *courseRepository) GetTeacherStats(ctx context.Context, filters map[stri
 		SELECT 
 			JSON_UNQUOTE(JSON_EXTRACT(subjects, '$[0]')) as subject,
 			COUNT(*) as count,
-			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM user_service.user_service_teacher_profiles), 2) as percentage
-		FROM user_service.user_service_teacher_profiles 
+			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM ` + r.userRepo.GetFullTableName(r.userRepo.GetTeacherProfilesTableName()) + `), 2) as percentage
+		FROM ` + r.userRepo.GetFullTableName(r.userRepo.GetTeacherProfilesTableName()) + ` 
 		WHERE subjects IS NOT NULL AND JSON_LENGTH(subjects) > 0
 		GROUP BY JSON_UNQUOTE(JSON_EXTRACT(subjects, '$[0]'))
 		ORDER BY count DESC
@@ -1211,8 +1211,8 @@ func (r *courseRepository) GetTeacherStats(ctx context.Context, filters map[stri
 				ELSE '10年以上'
 			END as range,
 			COUNT(*) as count,
-			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM user_service.user_service_teacher_profiles), 2) as percentage
-		FROM user_service.user_service_teacher_profiles 
+			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM ` + r.userRepo.GetFullTableName(r.userRepo.GetTeacherProfilesTableName()) + `), 2) as percentage
+		FROM ` + r.userRepo.GetFullTableName(r.userRepo.GetTeacherProfilesTableName()) + ` 
 		GROUP BY range
 		ORDER BY count DESC
 	`).Scan(&experienceDistribution).Error
@@ -1238,8 +1238,8 @@ func (r *courseRepository) GetTeacherStats(ctx context.Context, filters map[stri
 				ELSE '4.8分以上'
 			END as range,
 			COUNT(*) as count,
-			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM user_service.user_service_teacher_profiles), 2) as percentage
-		FROM user_service.user_service_teacher_profiles 
+			ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM ` + r.userRepo.GetFullTableName(r.userRepo.GetTeacherProfilesTableName()) + `), 2) as percentage
+		FROM ` + r.userRepo.GetFullTableName(r.userRepo.GetTeacherProfilesTableName()) + ` 
 		GROUP BY range
 		ORDER BY count DESC
 	`).Scan(&ratingDistribution).Error
@@ -1278,7 +1278,7 @@ func (r *courseRepository) GetTeacherDetailStats(ctx context.Context, teacherID 
 		RatingCount   int64   `gorm:"column:rating_count"`
 	}
 
-	err := r.db.WithContext(ctx).Table("user_service.user_service_teacher_profiles").
+	err := r.db.WithContext(ctx).Table(r.userRepo.GetFullTableName(r.userRepo.GetTeacherProfilesTableName())).
 		Select("total_courses, total_students, total_hours, rating as average_rating, 0 as rating_count").
 		Where("id = ?", teacherID).
 		Scan(&teacherInfo).Error
@@ -1304,7 +1304,7 @@ func (r *courseRepository) GetTeacherDetailStats(ctx context.Context, teacherID 
 		CreatedAt    string `gorm:"column:created_at"`
 	}
 
-	err = r.db.WithContext(ctx).Table("courses").
+	err = r.db.WithContext(ctx).Table(model.TableCourses).
 		Select("id, title, status, 0 as student_count, created_at").
 		Where("teacher_id = ?", teacherID).
 		Order("created_at DESC").
@@ -1371,7 +1371,7 @@ func (r *courseRepository) GetSimilarTeachers(ctx context.Context, teacherID int
 		HourlyRate      int    `gorm:"column:hourly_rate"`
 	}
 
-	err := r.db.WithContext(ctx).Table("user_service.user_service_teacher_profiles").
+	err := r.db.WithContext(ctx).Table(r.userRepo.GetFullTableName(r.userRepo.GetTeacherProfilesTableName())).
 		Select("subjects, experience_years, hourly_rate").
 		Where("id = ?", teacherID).
 		Scan(&currentTeacher).Error
@@ -1397,7 +1397,7 @@ func (r *courseRepository) GetSimilarTeachers(ctx context.Context, teacherID int
 	}
 
 	// 构建相似性查询
-	query := r.db.WithContext(ctx).Table("user_service.user_service_teacher_profiles").
+	query := r.db.WithContext(ctx).Table(r.userRepo.GetFullTableName(r.userRepo.GetTeacherProfilesTableName())).
 		Where("id != ? AND verification_status = 'verified'", teacherID)
 
 	// 基于学科相似性
@@ -1461,12 +1461,17 @@ func (r *courseRepository) GetSimilarTeachers(ctx context.Context, teacherID int
 
 // courseRepository 课程仓库实现
 type courseRepository struct {
-	db *gorm.DB
+	db        *gorm.DB
+	orderRepo model.OrderRepository
+	userRepo  model.UserRepository
 }
 
 // NewCourseRepository 创建课程仓库实例
 func NewCourseRepository(db *gorm.DB) CourseRepository {
+	factory := NewRepositoryFactory()
 	return &courseRepository{
-		db: db,
+		db:        db,
+		orderRepo: factory.GetOrderRepository(),
+		userRepo:  factory.GetUserRepository(),
 	}
 }

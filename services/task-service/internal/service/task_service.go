@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -43,34 +44,51 @@ func NewTaskService(taskRepo repository.TaskRepository, applicationRepo reposito
 func (s *taskService) CreateTask(ctx context.Context, req *dto.CreateTaskRequest, userID uint) (*dto.TaskResponse, error) {
 	// 任务类型已在DTO层验证，此处不再重复验证
 
-	// 创建任务模型
+	// 创建任务模型 - 严格按照前端字段
 	task := &model.Task{
-		UserID:      userID,
-		TaskType:    req.TaskType,
-		Title:       req.Title,
-		Description: req.Description,
-		Subject:     req.Subject,
-		Grade:       req.Grade,
+		UserID:          userID,
+		TaskType:        req.TaskType,
+		TeachType:       req.TeachType,
+		CourseType:      req.CourseType,
+		ScheduleType:    req.ScheduleType,
+		Title:           req.Title,
+		Description:     req.Description,
+		Subject:         req.Subject,
+		Level:           req.Level,
+		Grade:           req.Grade,
+		StudentCount:    req.StudentCount,
+		Requirements:    req.Requirements,
+		PaymentMethods:  joinStringArray(req.PaymentMethods),
+		Objectives:      req.Objectives,
+		TeachingMethods: req.TeachingMethods,
+		Commitments:     req.Commitments,
+		Materials:       joinStringArray(req.Materials),
+		Status:          "active",
+
+		// 位置信息 - 直接使用前端字段
+		LocationType: req.LocationType,
 		Location: model.TaskLocation{
 			Address:   req.Location.Address,
 			Latitude:  req.Location.Latitude,
 			Longitude: req.Location.Longitude,
 			Radius:    req.Location.Radius,
 		},
+
+		// 时间安排 - 直接使用前端字段
 		Schedule: model.Schedule{
-			StartDate:      req.Schedule.StartDate,
-			EndDate:        req.Schedule.EndDate,
-			Duration:       req.Schedule.Duration,
-			Frequency:      req.Schedule.Frequency,
-			PreferredTimes: joinStringArray(req.Schedule.PreferredTimes),
+			StartDate:      req.AvailableTime.StartDate,
+			EndDate:        req.AvailableTime.EndDate,
+			Duration:       req.Duration,
+			Frequency:      req.Frequency,
+			PreferredTimes: joinStringArray(req.PreferredTimes),
+			TotalHours:     req.TotalHours,
 		},
+
+		// 价格信息 - 直接使用前端字段
 		Price: model.Price{
 			Amount: req.Price.Amount,
-			Unit:   req.Price.Unit,
+			Unit:   req.PriceType,
 		},
-		StudentCount: req.StudentCount,
-		Requirements: req.Requirements,
-		Status:       "active",
 	}
 
 	// 保存任务
@@ -136,6 +154,9 @@ func (s *taskService) UpdateTask(ctx context.Context, id uint, req *dto.UpdateTa
 
 	// 更新字段
 	task.TaskType = req.TaskType
+	task.TeachType = req.TeachType
+	task.CourseType = req.CourseType
+	task.ScheduleType = req.ScheduleType
 	if req.Title != nil {
 		task.Title = *req.Title
 	}
@@ -149,7 +170,7 @@ func (s *taskService) UpdateTask(ctx context.Context, id uint, req *dto.UpdateTa
 		task.Grade = *req.Grade
 	}
 	task.Level = req.Level
-	// 更新位置
+	// 更新位置 - 严格按照前端字段
 	if req.Location != nil {
 		task.Location = model.TaskLocation{
 			Address:   req.Location.Address,
@@ -158,19 +179,37 @@ func (s *taskService) UpdateTask(ctx context.Context, id uint, req *dto.UpdateTa
 			Radius:    req.Location.Radius,
 		}
 	}
-	if req.Schedule != nil {
-		task.Schedule = model.Schedule{
-			StartDate:      req.Schedule.StartDate,
-			EndDate:        req.Schedule.EndDate,
-			Duration:       req.Schedule.Duration,
-			Frequency:      req.Schedule.Frequency,
-			PreferredTimes: joinStringArray(req.Schedule.PreferredTimes),
+	if req.LocationType != nil {
+		task.LocationType = *req.LocationType
+	}
+
+	// 更新时间安排 - 严格按照前端字段
+	if req.AvailableTime != nil || req.Duration != nil || req.Frequency != nil || req.PreferredTimes != nil || req.TotalHours != nil {
+		if req.AvailableTime != nil {
+			task.Schedule.StartDate = req.AvailableTime.StartDate
+			task.Schedule.EndDate = req.AvailableTime.EndDate
+		}
+		if req.Duration != nil {
+			task.Schedule.Duration = *req.Duration
+		}
+		if req.Frequency != nil {
+			task.Schedule.Frequency = *req.Frequency
+		}
+		if req.PreferredTimes != nil {
+			task.Schedule.PreferredTimes = joinStringArray(req.PreferredTimes)
+		}
+		if req.TotalHours != nil {
+			task.Schedule.TotalHours = *req.TotalHours
 		}
 	}
-	if req.Price != nil {
-		task.Price = model.Price{
-			Amount: req.Price.Amount,
-			Unit:   req.Price.Unit,
+
+	// 更新价格信息 - 严格按照前端字段
+	if req.Price != nil || req.PriceType != nil {
+		if req.Price != nil {
+			task.Price.Amount = req.Price.Amount
+		}
+		if req.PriceType != nil {
+			task.Price.Unit = *req.PriceType
 		}
 	}
 	task.PaymentMethods = joinStringArray(req.PaymentMethods)
@@ -183,6 +222,7 @@ func (s *taskService) UpdateTask(ctx context.Context, id uint, req *dto.UpdateTa
 	task.Objectives = req.Objectives
 	task.TeachingMethods = req.TeachingMethods
 	task.Commitments = req.Commitments
+	task.Materials = joinStringArray(req.Materials)
 
 	// 保存更新
 	if err := s.taskRepo.Update(ctx, task); err != nil {
@@ -375,19 +415,23 @@ func (s *taskService) BatchUpdateTaskStatus(ctx context.Context, req *dto.BatchT
 // convertToTaskResponse 转换任务模型到响应
 func (s *taskService) convertToTaskResponse(task *model.Task) *dto.TaskResponse {
 	response := &dto.TaskResponse{
-		ID:          task.ID,
-		UserID:      task.UserID,
-		TaskType:    task.TaskType,
-		Title:       task.Title,
-		Description: task.Description,
-		Subject:     task.Subject,
-		Grade:       task.Grade,
-		Level:       task.Level,
+		ID:           task.ID,
+		UserID:       task.UserID,
+		TaskType:     task.TaskType,
+		TeachType:    task.TeachType,
+		CourseType:   task.CourseType,
+		ScheduleType: task.ScheduleType,
+		Title:        task.Title,
+		Description:  task.Description,
+		Subject:      task.Subject,
+		Grade:        task.Grade,
+		Level:        task.Level,
 		Location: dto.LocationDTO{
-			Address:   task.Location.Address,
-			Latitude:  task.Location.Latitude,
-			Longitude: task.Location.Longitude,
-			Radius:    task.Location.Radius,
+			Address:      task.Location.Address,
+			Latitude:     task.Location.Latitude,
+			Longitude:    task.Location.Longitude,
+			Radius:       task.Location.Radius,
+			LocationType: task.LocationType,
 		},
 		Schedule: dto.ScheduleDTO{
 			StartDate:      task.Schedule.StartDate,
@@ -395,6 +439,7 @@ func (s *taskService) convertToTaskResponse(task *model.Task) *dto.TaskResponse 
 			Duration:       task.Schedule.Duration,
 			Frequency:      task.Schedule.Frequency,
 			PreferredTimes: splitStringArray(task.Schedule.PreferredTimes),
+			TotalHours:     task.Schedule.TotalHours,
 		},
 		Price: dto.PriceDTO{
 			Amount: task.Price.Amount,
@@ -406,6 +451,7 @@ func (s *taskService) convertToTaskResponse(task *model.Task) *dto.TaskResponse 
 		Objectives:        task.Objectives,
 		TeachingMethods:   task.TeachingMethods,
 		Commitments:       task.Commitments,
+		Materials:         splitStringArray(task.Materials),
 		Status:            task.Status,
 		ApplicationsCount: task.ApplicationsCount,
 		CreatedAt:         task.CreatedAt,
@@ -438,27 +484,20 @@ func isValidStatusTransition(from, to string) bool {
 }
 
 // Helper functions
-func joinStringArray(arr []string) string {
-	if len(arr) == 0 {
-		return ""
+func joinStringArray(arr any) string {
+	// 使用json对象
+	jsonStr, err := json.Marshal(arr)
+	if err != nil {
+		return string(jsonStr)
 	}
-	result := ""
-	for i, s := range arr {
-		if i > 0 {
-			result += ","
-		}
-		result += s
-	}
-	return result
+	return string(jsonStr)
 }
 
 // splitStringArray 分割字符串数组
-func splitStringArray(str string) []string {
-	if str == "" {
-		return []string{}
-	}
-	// 简单实现，实际应该使用JSON解析
-	return []string{str}
+func splitStringArray(str string) any {
+	var arr any
+	json.Unmarshal([]byte(str), &arr)
+	return arr
 }
 
 // CheckEligibility 检查用户是否有资格接任务

@@ -14,6 +14,23 @@ export enum TaskType {
   TEACHING_OFFER = 'teaching_offer'
 }
 
+// 授课类型枚举
+export enum TeachType {
+  ONE_ON_ONE = 'one_on_one',
+  SMALL_GROUP = 'small_group',
+  LARGE_LECTURE = 'large_lecture'
+}
+
+// 课程类型枚举
+export enum CourseType {
+  SUBJECT_COACHING = 'subject_coaching',
+  EXAM_PREPARATION = 'exam_preparation',
+  INTEREST_DEVELOPMENT = 'interest_development',
+  LANGUAGE_LEARNING = 'language_learning',
+  SKILL_TRAINING = 'skill_training',
+  OTHER = 'other'
+}
+
 // 价格单位枚举
 export enum PriceUnit {
   PER_HOUR = 'per_hour',
@@ -27,6 +44,7 @@ export interface Location {
   latitude: number
   longitude: number
   radius?: number
+  location_type?: string
 }
 
 // 任务日程接口
@@ -58,10 +76,16 @@ export interface Task {
   id: number
   user_id: number
   task_type: TaskType
+  teach_type: TeachType
+  course_type: CourseType
   title: string
   description: string
   subject: string
   grade: string
+  level: string
+  objectives: string
+  teaching_methods: string
+  commitments: string
   location: Location
   schedule: Schedule
   price: Price
@@ -77,10 +101,13 @@ export interface Task {
 // 创建任务参数接口
 export interface CreateTaskParams {
   task_type: TaskType
+  teach_type: TeachType
+  course_type: CourseType
   title: string
   description: string
   subject: string
   grade: string
+  level: string
   location: Location
   schedule: Schedule
   price: Price
@@ -90,6 +117,9 @@ export interface CreateTaskParams {
 
 // 更新任务参数接口
 export interface UpdateTaskParams {
+  task_type?: TaskType
+  teach_type?: TeachType
+  course_type?: CourseType
   title?: string
   description?: string
   subject?: string

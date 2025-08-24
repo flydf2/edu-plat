@@ -97,8 +97,20 @@
                 <el-input v-model="taskForm.title" placeholder="请输入任务标题" />
               </el-form-item>
 
-              <el-form-item label="课程类型" prop="task_type">
-                <el-select v-model="taskForm.task_type" placeholder="请选择课程类型">
+              <el-form-item label="任务类型" prop="task_type">
+                <el-select v-model="taskForm.task_type" placeholder="请选择任务类型">
+                  <el-option v-for="type in taskTypes" :key="type.value" :label="type.label" :value="type.value"></el-option>
+                </el-select>
+              </el-form-item>
+              
+              <el-form-item label="授课类型" prop="teach_type">
+                <el-select v-model="taskForm.teach_type" placeholder="请选择授课类型">
+                  <el-option v-for="type in teachTypes" :key="type.value" :label="type.label" :value="type.value"></el-option>
+                </el-select>
+              </el-form-item>
+              
+              <el-form-item label="课程类型" prop="course_type">
+                <el-select v-model="taskForm.course_type" placeholder="请选择课程类型">
                   <el-option v-for="type in courseTypes" :key="type.value" :label="type.label" :value="type.value"></el-option>
                 </el-select>
               </el-form-item>
@@ -108,11 +120,11 @@
                   :min="1" 
                   :max="10" 
                   placeholder="请输入学生数量"
-                  :disabled="taskForm.task_type === 'one_on_one'"
-                  :title="taskForm.task_type === 'one_on_one' ? '一对一课程学生数量固定为1' : ''"
+                  :disabled="taskForm.teach_type === 'one_on_one'"
+                  :title="taskForm.teach_type === 'one_on_one' ? '一对一课程学生数量固定为1' : ''"
                 />
                 <span class="unit">人</span>
-                <div v-if="taskForm.task_type === 'one_on_one'" class="field-tip">
+                <div v-if="taskForm.teach_type === 'one_on_one'" class="field-tip">
                   <el-text size="small" type="info">一对一课程学生数量固定为1人</el-text>
                 </div>
               </el-form-item>
@@ -200,16 +212,44 @@
                 </el-select>
               </el-form-item>
 
-              <el-form-item v-if="taskForm.schedule_type === 'weekly'" label="每周授课日" prop="weekdays">
-                <el-checkbox-group v-model="taskForm.weekdays">
-                  <el-checkbox label="周一" />
-                  <el-checkbox label="周二" />
-                  <el-checkbox label="周三" />
-                  <el-checkbox label="周四" />
-                  <el-checkbox label="周五" />
-                  <el-checkbox label="周六" />
-                  <el-checkbox label="周日" />
-                </el-checkbox-group>
+              <el-form-item v-if="taskForm.schedule_type === 'weekly'" label="每周授课日" prop="preferred_times">
+                <div class="preferred-times-list">
+                  <div v-for="(timeSlot, index) in taskForm.preferred_times" :key="index" class="time-slot-item">
+                    <el-select v-model="timeSlot.day" placeholder="选择日期" style="width: 120px; margin-right: 10px;">
+                      <el-option label="周一" value="周一" />
+                      <el-option label="周二" value="周二" />
+                      <el-option label="周三" value="周三" />
+                      <el-option label="周四" value="周四" />
+                      <el-option label="周五" value="周五" />
+                      <el-option label="周六" value="周六" />
+                      <el-option label="周日" value="周日" />
+                    </el-select>
+                    <el-time-picker
+                      v-model="timeSlot.time"
+                      is-range
+                      range-separator="至"
+                      start-placeholder="开始时间"
+                      end-placeholder="结束时间"
+                      format="HH:mm"
+                      value-format="HH:mm"
+                      style="width: 200px; margin-right: 10px;"
+                    />
+                    <el-button 
+                      type="danger" 
+                      size="small" 
+                      @click="removeTimeSlot(index)"
+                      :disabled="taskForm.preferred_times.length <= 1"
+                    >
+                      <el-icon><Delete /></el-icon>
+                    </el-button>
+                  </div>
+                </div>
+                <div class="add-time-slot">
+                  <el-button type="primary" size="small" @click="addTimeSlot">
+                    <el-icon><Plus /></el-icon>
+                    添加时间安排
+                  </el-button>
+                </div>
               </el-form-item>
 
               <el-form-item label="单次课时" prop="duration">
@@ -237,9 +277,9 @@
             >
               <el-form-item label="教学地点" prop="location_type">
                 <el-radio-group v-model="taskForm.location_type">
-                  <el-radio label="线下教学" />
-                  <el-radio label="线上教学" />
-                  <el-radio label="均可" />
+                  <el-radio label="offline">线下教学</el-radio>
+                  <el-radio label="online">线上教学</el-radio>
+                  <el-radio label="both">均可</el-radio>
                 </el-radio-group>
               </el-form-item>
 
@@ -393,7 +433,7 @@
 import { ref, reactive, computed, onMounted, onBeforeMount, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { taskAPI } from '@/api/task';
-import { MagicStick, Delete, ArrowDown, Location } from '@element-plus/icons-vue';
+import { MagicStick, Delete, ArrowDown, Location, Plus } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus'; // Added ElMessage and ElMessageBox
 
 const router = useRouter();
@@ -414,6 +454,8 @@ const locationLoading = ref(false); // 新增地理位置加载状态
 const taskForm = reactive({
   title: '',
   task_type: '',
+  teach_type: '',
+  course_type: '',
   subject: '',
   level: '',
   grade: '', // 新增学生年级字段
@@ -421,7 +463,7 @@ const taskForm = reactive({
   available_time: [],
   schedule_type: '',
   frequency: '', // 新增授课频率字段
-  weekdays: [],
+  preferred_times: [{ day: '周六', time: ['14:00', '17:00'] }], // 改为新的数据结构
   duration: 60, // 默认60分钟，与后端存储单位保持一致
   total_hours: 10,
   student_count: 1, // 新增学生数量字段
@@ -439,11 +481,27 @@ const taskForm = reactive({
   materials: []
 });
 
-// 课程类型
-const courseTypes = [
+// 任务发布类型
+const taskTypes = [
+  { label: '学生需求', value: 'tutoring_request' },
+  { label: '教师供给', value: 'teaching_offer' }
+];
+
+// 授课类型
+const teachTypes = [
   { label: '一对一辅导', value: 'one_on_one' },
   { label: '小班教学', value: 'small_group' },
   { label: '大班讲座', value: 'large_lecture' }
+];
+
+// 课程类型
+const courseTypes = [
+  { label: '学科辅导', value: 'subject_coaching' },
+  { label: '考试备考', value: 'exam_preparation' },
+  { label: '兴趣培养', value: 'interest_development' },
+  { label: '语言学习', value: 'language_learning' },
+  { label: '技能培训', value: 'skill_training' },
+  { label: '其他', value: 'other' }
 ];
 
 // 学科列表
@@ -471,7 +529,9 @@ const pickerOptions = {
 // 表单验证规则
 const step1Rules = {
   title: [{ required: true, message: '请输入任务标题', trigger: 'blur' }],
-  task_type: [{ required: true, message: '请选择课程类型', trigger: 'change' }],
+  task_type: [{ required: true, message: '请选择任务类型', trigger: 'change' }],
+  teach_type: [{ required: true, message: '请选择授课类型', trigger: 'change' }],
+  course_type: [{ required: true, message: '请选择课程类型', trigger: 'change' }],
   subject: [{ required: true, message: '请选择教学科目', trigger: 'change' }],
   level: [{ required: true, message: '请选择教学难度', trigger: 'change' }],
   grade: [{ required: true, message: '请选择学生年级', trigger: 'change' }],
@@ -493,7 +553,7 @@ const step2Rules = {
       message: '请输入学生数量', 
       trigger: 'blur',
       validator: (rule, value, callback) => {
-        if (taskForm.task_type === 'one_on_one') {
+        if (taskForm.teach_type === 'one_on_one') {
           // 一对一课程学生数量固定为1，跳过验证
           callback();
         } else if (!value) {
@@ -550,16 +610,33 @@ const loadTaskData = async () => {
     // 填充表单数据
     taskForm.title = taskData.title;
     taskForm.task_type = taskData.task_type;
+    taskForm.teach_type = taskData.teach_type;
+    taskForm.course_type = taskData.course_type;
     taskForm.subject = taskData.subject;
     taskForm.level = taskData.level;
     taskForm.grade = taskData.grade; // 填充年级字段
     taskForm.description = taskData.description;
     
+    taskForm.schedule_type = taskData.schedule_type;
     if (taskData.schedule) {
       taskForm.available_time = [taskData.schedule.start_date, taskData.schedule.end_date];
-      taskForm.schedule_type = taskData.schedule.type;
+      // taskForm.schedule_type = taskData.schedule.type;
       taskForm.frequency = taskData.schedule.frequency; // 填充频率
-      taskForm.weekdays = taskData.schedule.weekdays || [];
+      // 转换 preferred_times 数据结构
+      if (taskData.schedule.preferred_times && Array.isArray(taskData.schedule.preferred_times)) {
+        if (typeof taskData.schedule.preferred_times[0] === 'string') {
+          // 如果是旧格式的字符串数组，转换为新格式
+          taskForm.preferred_times = taskData.schedule.preferred_times.map(time => ({
+            day: time.split(' ')[0] || '周六',
+            time: time.includes('-') ? time.split(' ')[1]?.split('-') || ['14:00', '17:00'] : ['14:00', '17:00']
+          }));
+        } else {
+          // 如果已经是新格式，直接使用
+          taskForm.preferred_times = taskData.schedule.preferred_times;
+        }
+      } else {
+        taskForm.preferred_times = [{ day: '周六', time: ['14:00', '17:00'] }];
+      }
       taskForm.duration = taskData.schedule.duration;
       taskForm.total_hours = taskData.schedule.total_hours;
     }
@@ -568,18 +645,20 @@ const loadTaskData = async () => {
     taskForm.student_count = taskData.student_count || 1;
     
     if (taskData.location) {
-      taskForm.location_type = taskData.location.type;
       taskForm.address = taskData.location.address;
       taskForm.latitude = taskData.location.latitude;
       taskForm.longitude = taskData.location.longitude;
-      taskForm.service_radius = taskData.location.service_radius;
+      taskForm.service_radius = taskData.location.radius;
+      // taskForm.location_type = taskData.location.type;
+      taskForm.location_type = taskData.location.location_type;
     }
+    
     
     if (taskData.price) {
-      taskForm.price_type = taskData.price.type;
+      taskForm.price_type = taskData.price.unit;
       taskForm.price = taskData.price.amount;
     }
-    
+    // 字符串转数组
     taskForm.payment_methods = taskData.payment_methods || [];
     taskForm.objectives = taskData.objectives;
     taskForm.teaching_methods = taskData.teaching_methods;
@@ -612,6 +691,18 @@ const handleFileChange = (file, fileList) => {
   taskForm.materials = fileList;
 };
 
+// 添加时间槽
+const addTimeSlot = () => {
+  taskForm.preferred_times.push({ day: '周六', time: ['14:00', '17:00'] });
+};
+
+// 删除时间槽
+const removeTimeSlot = (index) => {
+  if (taskForm.preferred_times.length > 1) {
+    taskForm.preferred_times.splice(index, 1);
+  }
+};
+
 // 获取当前地理位置
 const getCurrentLocation = async () => {
   locationLoading.value = true;
@@ -642,37 +733,67 @@ const submitForm = async () => {
   loading.value = true;
   
   try {
-    // 构建提交数据
+    // 构建提交数据 - 确保所有表单字段都被提交
     const formData = {
+      // 基本信息
       title: taskForm.title,
       task_type: taskForm.task_type,
+      teach_type: taskForm.teach_type,
+      course_type: taskForm.course_type,
       subject: taskForm.subject,
-      grade: taskForm.grade, // 使用grade字段，符合后端API要求
+      level: taskForm.level,
+      grade: taskForm.grade,
       description: taskForm.description,
+      student_count: taskForm.student_count,
+      
+      // 时间安排
+      schedule_type: taskForm.schedule_type,
+      frequency: taskForm.frequency,
+      preferred_times: taskForm.preferred_times || [],
+      duration: taskForm.duration,
+      total_hours: taskForm.total_hours,
+      
+      // 时间范围
+      available_time: {
+        start_date: taskForm.available_time[0],
+        end_date: taskForm.available_time[1]
+      },
+      
+      // 位置信息
+      location_type: taskForm.location_type,
       location: {
         address: taskForm.address || '',
-        latitude: taskForm.latitude, // 添加纬度字段
-        longitude: taskForm.longitude, // 添加经度字段
-        radius: taskForm.service_radius || 5 // 添加半径字段，映射service_radius
+        latitude: taskForm.latitude,
+        longitude: taskForm.longitude,
+        radius: taskForm.service_radius || 5
       },
+      
+      // 价格信息
+      price_type: taskForm.price_type,
+      price: {
+        amount: taskForm.price,
+        unit: taskForm.price_type === 'per_hour' ? 'per_hour' : 
+              taskForm.price_type === 'per_session' ? 'per_session' : 'total'
+      },
+      payment_methods: Array.from(new Set(taskForm.payment_methods)).filter(Boolean), // 去重并过滤空值
+      
+      // 教学信息
+      objectives: taskForm.objectives,
+      teaching_methods: taskForm.teaching_methods,
+      commitments: taskForm.commitments,
+      
+      // 其他信息
+      materials: taskForm.materials || [],
+      
+      // 兼容性字段（保持向后兼容）
+      requirements: taskForm.objectives || '',
       schedule: {
         start_date: taskForm.available_time[0],
         end_date: taskForm.available_time[1],
         duration: taskForm.duration,
-        frequency: taskForm.frequency, // 添加频率字段
-        preferred_times: taskForm.weekdays || [] // 添加偏好时间
-      },
-      price: {
-        amount: taskForm.price,
-        unit: taskForm.price_type === 'per_hour' ? 'per_hour' : 
-              taskForm.price_type === 'per_session' ? 'per_session' : 'total' // 添加价格单位
-      },
-      student_count: taskForm.student_count, // 添加学生数量字段
-      requirements: taskForm.objectives || '', // 添加要求字段，映射objectives
-      payment_methods: taskForm.payment_methods,
-      objectives: taskForm.objectives,
-      teaching_methods: taskForm.teaching_methods,
-      commitments: taskForm.commitments
+        frequency: taskForm.frequency,
+        preferred_times: taskForm.preferred_times || []
+      }
     };
     
     if (isEditMode.value) {
@@ -700,7 +821,9 @@ const goBack = () => {
 const autoFillForm = () => {
   // 基础测试数据
   taskForm.title = '测试任务标题';
-  taskForm.task_type = 'one_on_one';
+  taskForm.task_type = 'tutoring_request';
+  taskForm.teach_type = 'one_on_one';
+  taskForm.course_type = 'subject_coaching';
   taskForm.subject = '语文';
   taskForm.level = 'beginner';
   taskForm.grade = 'grade5'; // 新增学生年级
@@ -708,7 +831,11 @@ const autoFillForm = () => {
   taskForm.available_time = [new Date(), new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)]; // 未来7天
   taskForm.schedule_type = 'intensive';
   taskForm.frequency = 'weekly'; // 新增授课频率
-  taskForm.weekdays = ['周一', '周三', '周五'];
+  taskForm.preferred_times = [
+    { day: '周一', time: ['14:00', '17:00'] },
+    { day: '周三', time: ['14:00', '17:00'] },
+    { day: '周五', time: ['14:00', '17:00'] }
+  ];
   taskForm.duration = 90;
   taskForm.total_hours = 30;
   taskForm.student_count = 1; // 新增学生数量
@@ -761,7 +888,9 @@ const handleAutoFill = (command) => {
 // 基础测试数据
 const fillBasicData = () => {
   taskForm.title = '高中数学一对一辅导';
-  taskForm.task_type = 'one_on_one';
+  taskForm.task_type = 'tutoring_request';
+  taskForm.teach_type = 'one_on_one';
+  taskForm.course_type = 'subject_coaching';
   taskForm.subject = 'math';
   taskForm.level = 'intermediate';
   taskForm.grade = 'grade10'; // 新增学生年级
@@ -769,7 +898,10 @@ const fillBasicData = () => {
   taskForm.available_time = [new Date(), new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)];
   taskForm.schedule_type = 'weekly';
   taskForm.frequency = 'weekly'; // 新增授课频率
-  taskForm.weekdays = ['周六', '周日'];
+  taskForm.preferred_times = [
+    { day: '周六', time: ['14:00', '17:00'] },
+    { day: '周日', time: ['09:00', '12:00'] }
+  ];
   taskForm.duration = 90;
   taskForm.total_hours = 20;
   taskForm.student_count = 1; // 一对一辅导，固定为1
@@ -792,7 +924,9 @@ const fillBasicData = () => {
 // 高级测试数据
 const fillAdvancedData = () => {
   taskForm.title = '英语口语高级培训';
-  taskForm.task_type = 'one_on_one';
+  taskForm.task_type = 'teaching_offer';
+  taskForm.teach_type = 'one_on_one';
+  taskForm.course_type = 'subject_coaching';
   taskForm.subject = 'english';
   taskForm.level = 'advanced';
   taskForm.grade = 'university'; // 新增学生年级
@@ -800,7 +934,10 @@ const fillAdvancedData = () => {
   taskForm.available_time = [new Date(), new Date(Date.now() + 60 * 24 * 60 * 60 * 1000)];
   taskForm.schedule_type = 'flexible';
   taskForm.frequency = 'once'; // 一次性
-  taskForm.weekdays = ['周一', '周二', '周三', '周四', '周五'];
+  taskForm.preferred_times = [
+    { day: '周一', time: ['09:00', '12:00'] },
+    { day: '周三', time: ['14:00', '17:00'] }
+  ];
   taskForm.duration = 120;
   taskForm.total_hours = 40;
   taskForm.student_count = 1; // 一对一课程，固定为1
@@ -823,7 +960,9 @@ const fillAdvancedData = () => {
 // 线上教学数据
 const fillOnlineData = () => {
   taskForm.title = '物理实验在线指导';
-  taskForm.task_type = 'small_group';
+  taskForm.task_type = 'teaching_offer';
+  taskForm.course_type = 'subject_coaching';
+  taskForm.teach_type = 'small_group';
   taskForm.subject = 'physics';
   taskForm.level = 'intermediate';
   taskForm.grade = 'grade9'; // 新增学生年级
@@ -831,7 +970,10 @@ const fillOnlineData = () => {
   taskForm.available_time = [new Date(), new Date(Date.now() + 45 * 24 * 60 * 60 * 1000)];
   taskForm.schedule_type = 'weekly';
   taskForm.frequency = 'weekly'; // 每周固定时间
-  taskForm.weekdays = ['周二', '周四'];
+  taskForm.preferred_times = [
+    { day: '周二', time: ['14:00', '16:00'] },
+    { day: '周四', time: ['14:00', '16:00'] }
+  ];
   taskForm.duration = 60;
   taskForm.total_hours = 15;
   taskForm.student_count = 1; // 新增学生数量
@@ -854,7 +996,9 @@ const fillOnlineData = () => {
 // 线下教学数据
 const fillOfflineData = () => {
   taskForm.title = '化学实验实操培训';
-  taskForm.task_type = 'one_on_one';
+  taskForm.task_type = 'teaching_offer';
+  taskForm.course_type = 'subject_coaching';
+  taskForm.teach_type = 'one_on_one';
   taskForm.subject = 'chemistry';
   taskForm.level = 'advanced';
   taskForm.grade = 'grade11'; // 新增学生年级
@@ -862,7 +1006,9 @@ const fillOfflineData = () => {
   taskForm.available_time = [new Date(), new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)];
   taskForm.schedule_type = 'intensive';
   taskForm.frequency = 'once'; // 一次性
-  taskForm.weekdays = ['周六', '周日'];
+  taskForm.preferred_times = [
+    { day: '周六', time: ['14:00', '17:00'] }
+  ];
   taskForm.duration = 180;
   taskForm.total_hours = 25;
   taskForm.student_count = 1; // 新增学生数量
@@ -885,7 +1031,9 @@ const fillOfflineData = () => {
 // 小班教学数据
 const fillGroupData = () => {
   taskForm.title = '历史文学赏析小班';
-  taskForm.task_type = 'small_group';
+  taskForm.task_type = 'teaching_offer';
+  taskForm.course_type = 'subject_coaching';
+  taskForm.teach_type = 'small_group';
   taskForm.subject = 'history';
   taskForm.level = 'beginner';
   taskForm.grade = 'grade6'; // 新增学生年级
@@ -893,7 +1041,9 @@ const fillGroupData = () => {
   taskForm.available_time = [new Date(), new Date(Date.now() + 120 * 24 * 60 * 60 * 1000)];
   taskForm.schedule_type = 'weekly';
   taskForm.frequency = 'weekly'; // 每周固定时间
-  taskForm.weekdays = ['周五'];
+  taskForm.preferred_times = [
+    { day: '周五', time: ['19:00', '21:00'] }
+  ];
   taskForm.duration = 90;
   taskForm.total_hours = 12;
   taskForm.student_count = 5; // 小班教学，5人
@@ -930,7 +1080,9 @@ const showCustomDataDialog = () => {
 // 自定义数据
 const fillCustomData = (title) => {
   taskForm.title = title || '自定义任务';
-  taskForm.task_type = 'one_on_one';
+  taskForm.task_type = 'teaching_offer';
+  taskForm.course_type = 'subject_coaching';
+  taskForm.teach_type = 'one_on_one';
   taskForm.subject = 'chinese';
   taskForm.level = 'beginner';
   taskForm.grade = 'grade1'; // 新增学生年级
@@ -938,7 +1090,9 @@ const fillCustomData = (title) => {
   taskForm.available_time = [new Date(), new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)];
   taskForm.schedule_type = 'weekly';
   taskForm.frequency = 'weekly'; // 新增授课频率
-  taskForm.weekdays = ['周六'];
+  taskForm.preferred_times = [
+    { day: '周六', time: ['14:00', '17:00'] }
+  ];
   taskForm.duration = 60;
   taskForm.total_hours = 10;
   taskForm.student_count = 1; // 新增学生数量
@@ -966,36 +1120,39 @@ const clearForm = () => {
   taskForm.latitude = 39.9042; // 默认纬度（北京坐标）
   taskForm.longitude = 116.4074; // 默认经度（北京坐标）
   taskForm.student_count = 1; // 重置学生数量
+  taskForm.preferred_times = [{ day: '周六', time: ['14:00', '17:00'] }]; // 重置为默认时间安排
   taskForm.materials = []; // 清空上传文件
 };
 
 // 预览表单数据
 const previewForm = () => {
   ElMessageBox.alert(
-    `任务标题: ${taskForm.title}\n` +
-    `课程类型: ${courseTypes.find(type => type.value === taskForm.task_type)?.label || '未知'}\n` +
-    `教学科目: ${subjects.find(subject => subject.value === taskForm.subject)?.label || '未知'}\n` +
-    `教学难度: ${taskForm.level === 'beginner' ? '初级' : taskForm.level === 'intermediate' ? '中级' : '高级'}\n` +
-    `学生年级: ${taskForm.grade === 'grade1' ? '小学一年级' : taskForm.grade === 'grade2' ? '小学二年级' : taskForm.grade === 'grade3' ? '小学三年级' : taskForm.grade === 'grade4' ? '小学四年级' : taskForm.grade === 'grade5' ? '小学五年级' : taskForm.grade === 'grade6' ? '小学六年级' : taskForm.grade === 'grade7' ? '初中一年级' : taskForm.grade === 'grade8' ? '初中二年级' : taskForm.grade === 'grade9' ? '初中三年级' : taskForm.grade === 'grade10' ? '高中一年级' : taskForm.grade === 'grade11' ? '高中二年级' : taskForm.grade === 'grade12' ? '高中三年级' : taskForm.grade === 'university' ? '大学及以上' : taskForm.grade === 'adult' ? '成人教育' : '未知'}\n` +
-    `任务描述: ${taskForm.description}\n` +
-    `可授课时间: ${taskForm.available_time.map(date => new Date(date).toLocaleDateString()).join(' 至 ')}\n` +
-    `课时安排: ${taskForm.schedule_type === 'intensive' ? '集中授课' : taskForm.schedule_type === 'weekly' ? '每周固定时间' : '灵活安排'}\n` +
-    `授课频率: ${taskForm.frequency === 'weekly' ? '每周' : taskForm.frequency === 'twice_weekly' ? '每周两次' : taskForm.frequency === 'thrice_weekly' ? '每周三次' : taskForm.frequency === 'daily' ? '每天' : taskForm.frequency === 'monthly' ? '每月一次' : '一次性'}\n` +
-    `每周授课日: ${taskForm.weekdays.map(day => day.replace('周', '')).join(', ')}\n` +
-    `单次课时: ${taskForm.duration}分钟\n` +
-    `预计总课时: ${taskForm.total_hours}小时\n` +
-    `学生数量: ${taskForm.student_count}人${taskForm.task_type === 'one_on_one' ? ' (一对一课程固定)' : ''}\n` +
-    `教学地点: ${taskForm.location_type === 'online' ? '线上教学' : taskForm.location_type === 'offline' ? '线下教学' : '均可'}\n` +
-    `具体地址: ${taskForm.location_type !== 'online' ? taskForm.address : '无'}\n` +
-    `地理位置: ${taskForm.latitude !== 39.9042 || taskForm.longitude !== 116.4074 ? `${taskForm.latitude}, ${taskForm.longitude}` : '无'}\n` +
-    `区域范围: ${taskForm.location_type !== 'online' ? taskForm.service_radius + '公里' : '无'}\n` +
-    `收费方式: ${taskForm.price_type === 'per_hour' ? '按小时收费' : taskForm.price_type === 'per_session' ? '按次收费' : '按课程收费'}\n` +
-    `价格: ${taskForm.price}元/${taskForm.price_type === 'per_hour' ? '小时' : taskForm.price_type === 'per_session' ? '次' : '课程'}\n` +
-    `支付方式: ${taskForm.payment_methods.map(method => method).join(', ')}\n` +
-    `教学目标: ${taskForm.objectives}\n` +
-    `教学方法: ${taskForm.teaching_methods}\n` +
-    `教学承诺: ${taskForm.commitments}\n` +
-    `上传资料: ${taskForm.materials.length > 0 ? taskForm.materials.map(file => file.name).join(', ') : '无'}\n`,
+    `任务标题: ${taskForm.title}\n<br/>` +
+    `任务类型: ${taskTypes.find(type => type.value === taskForm.task_type)?.label || '未知'}\n<br/>` +
+    `授课类型: ${taskTypes.find(type => type.value === taskForm.teach_type)?.label || '未知'}\n<br/>` +
+    `课程类型: ${taskTypes.find(type => type.value === taskForm.course_type)?.label || '未知'}\n<br/>` +
+    `教学科目: ${subjects.find(subject => subject.value === taskForm.subject)?.label || '未知'}\n<br/>` +
+    `教学难度: ${taskForm.level === 'beginner' ? '初级' : taskForm.level === 'intermediate' ? '中级' : '高级'}\n<br/>` +
+    `学生年级: ${taskForm.grade === 'grade1' ? '小学一年级' : taskForm.grade === 'grade2' ? '小学二年级' : taskForm.grade === 'grade3' ? '小学三年级' : taskForm.grade === 'grade4' ? '小学四年级' : taskForm.grade === 'grade5' ? '小学五年级' : taskForm.grade === 'grade6' ? '小学六年级' : taskForm.grade === 'grade7' ? '初中一年级' : taskForm.grade === 'grade8' ? '初中二年级' : taskForm.grade === 'grade9' ? '初中三年级' : taskForm.grade === 'grade10' ? '高中一年级' : taskForm.grade === 'grade11' ? '高中二年级' : taskForm.grade === 'grade12' ? '高中三年级' : taskForm.grade === 'university' ? '大学及以上' : taskForm.grade === 'adult' ? '成人教育' : '未知'}\n<br/>` +
+    `任务描述: ${taskForm.description}\n<br/>` +
+    `可授课时间: ${taskForm.available_time.map(date => new Date(date).toLocaleDateString()).join(' 至 ')}\n<br/>` +
+    `课时安排: ${taskForm.schedule_type === 'intensive' ? '集中授课' : taskForm.schedule_type === 'weekly' ? '每周固定时间' : '灵活安排'}\n<br/>` +
+    `授课频率: ${taskForm.frequency === 'weekly' ? '每周' : taskForm.frequency === 'twice_weekly' ? '每周两次' : taskForm.frequency === 'thrice_weekly' ? '每周三次' : taskForm.frequency === 'daily' ? '每天' : taskForm.frequency === 'monthly' ? '每月一次' : '一次性'}\n<br/>` +
+    `每周授课日: ${taskForm.preferred_times.map(slot => `${slot.day} ${slot.time.join('-')}`).join(', ')}\n<br/>` +
+    `单次课时: ${taskForm.duration}分钟\n<br/>` +
+    `预计总课时: ${taskForm.total_hours}小时\n<br/>` +
+    `学生数量: ${taskForm.student_count}人${taskForm.task_type === 'one_on_one' ? ' (一对一课程固定)' : ''}\n<br/>` +
+    `教学地点: ${taskForm.location_type === 'online' ? '线上教学' : taskForm.location_type === 'offline' ? '线下教学' : '均可'}\n<br/>` +
+    `具体地址: ${taskForm.location_type !== 'online' ? taskForm.address : '无'}\n<br/>` +
+    `地理位置: ${taskForm.latitude !== 39.9042 || taskForm.longitude !== 116.4074 ? `${taskForm.latitude}, ${taskForm.longitude}` : '无'}\n<br/>` +
+    `区域范围: ${taskForm.location_type !== 'online' ? taskForm.service_radius + '公里' : '无'}\n<br/>` +
+    `收费方式: ${taskForm.price_type === 'per_hour' ? '按小时收费' : taskForm.price_type === 'per_session' ? '按次收费' : '按课程收费'}\n<br/>` +
+    `价格: ${taskForm.price}元/${taskForm.price_type === 'per_hour' ? '小时' : taskForm.price_type === 'per_session' ? '次' : '课程'}\n<br/>` +
+    `支付方式: ${taskForm.payment_methods.map(method => method).join(', ')}\n<br/>` +
+    `教学目标: ${taskForm.objectives}\n<br/>` +
+    `教学方法: ${taskForm.teaching_methods}\n<br/>` +
+    `教学承诺: ${taskForm.commitments}\n<br/>` +
+    `上传资料: ${taskForm.materials.length > 0 ? taskForm.materials.map(file => file.name).join(', ') : '无'}\n<br/>`,
     '预览数据',
     {
       confirmButtonText: '确定',
@@ -1200,5 +1357,32 @@ onMounted(() => {
   margin-top: 5px;
   color: #909399;
   font-size: 12px;
+}
+
+.preferred-times-list {
+  margin-bottom: 15px;
+}
+
+.time-slot-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 10px;
+  border: 1px solid #e4e7ed;
+  border-radius: 6px;
+  background-color: #fafafa;
+}
+
+.time-slot-item:hover {
+  border-color: #409eff;
+  background-color: #f0f9ff;
+}
+
+.add-time-slot {
+  margin-top: 10px;
+}
+
+.add-time-slot .el-button {
+  border-radius: 6px;
 }
 </style>

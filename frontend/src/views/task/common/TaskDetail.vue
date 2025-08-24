@@ -120,7 +120,15 @@
           </div>
           <div class="schedule-item">
             <span class="schedule-label">首选时间:</span>
-            <span class="schedule-value">{{ task.schedule?.preferred_times?.join('、') || '-' }}</span>
+            <span class="schedule-value">
+              <span v-if="task.schedule?.preferred_times && task.schedule.preferred_times.length > 0">
+                <span v-for="(timeSlot, index) in task.schedule.preferred_times" :key="index" class="time-slot-display">
+                  {{ timeSlot.day }} {{ Array.isArray(timeSlot.time) ? timeSlot.time.join('-') : timeSlot.time }}
+                  <span v-if="index < task.schedule.preferred_times.length - 1">、</span>
+                </span>
+              </span>
+              <span v-else>-</span>
+            </span>
           </div>
         </div>
       </el-card>
@@ -388,7 +396,21 @@ const getGradeText = (grade) => {
   const gradeMap = {
     'primary_school': '小学',
     'middle_school': '初中',
-    'high_school': '高中'
+    'high_school': '高中',
+    'grade1': '小学一年级',
+    'grade2': '小学二年级',
+    'grade3': '小学三年级',
+    'grade4': '小学四年级',
+    'grade5': '小学五年级',
+    'grade6': '小学六年级',
+    'grade7': '初中一年级',
+    'grade8': '初中二年级',
+    'grade9': '初中三年级',
+    'grade10': '高中一年级',
+    'grade11': '高中二年级',
+    'grade12': '高中三年级',
+    'university': '大学及以上',
+    'adult': '成人教育'
   };
   return gradeMap[grade] || grade;
 };

@@ -20,4 +20,12 @@ for service in "${services_with_migrations[@]}"; do
     cd -
 done
 
+# 特殊处理task-service的迁移，它使用单独的数据库
+echo "执行 task-service 数据库迁移..."
+cd migrations/task-service
+migrate_cmd="mysql -h$DB_HOST -P$DB_PORT -u$DB_USERNAME -p$DB_PASSWORD task_service < 20250824_add_location_type_field.sql"
+echo "执行: $migrate_cmd"
+eval $migrate_cmd
+cd -
+
 echo "所有数据库迁移完成！"

@@ -231,6 +231,7 @@ import { enrollmentAPI } from '@/api/enrollment'
 import type { Course } from '@/api/course'
 import type { StudentCourseInfo } from '@/api/enrollment'
 import type { StudentInfo } from '@/api/user'
+import { taskAPI, TaskStatus } from '@/api/task'
 
 // 状态定义
 const isRefreshing = ref(false)
@@ -274,7 +275,7 @@ interface UpcomingTask {
   id: number
   title: string
   description: string
-  type: 'assignment' | 'exam' | 'meeting' | 'other'
+  type: string
   dueDate: string
   completed: boolean
 }
@@ -392,6 +393,9 @@ const getTaskTypeColor = (type: string) => {
     case 'assignment': return 'primary'
     case 'exam': return 'warning'
     case 'meeting': return 'success'
+    case 'one_on_one': return 'success'
+    case 'small_group': return 'primary'
+    case 'large_lecture': return 'warning'
     default: return 'info'
   }
 }
@@ -402,6 +406,9 @@ const getTaskTypeName = (type: string) => {
     case 'assignment': return '作业'
     case 'exam': return '考试'
     case 'meeting': return '会议'
+    case 'one_on_one': return '一对一辅导'
+    case 'small_group': return '小班教学'
+    case 'large_lecture': return '大班讲座'
     default: return '其他'
   }
 }
@@ -412,6 +419,9 @@ const getTaskIcon = (type: string) => {
     case 'assignment': return Clock
     case 'exam': return Calendar
     case 'meeting': return Warning
+    case 'one_on_one': return Check
+    case 'small_group': return Check
+    case 'large_lecture': return Check
     default: return Check
   }
 }
@@ -465,7 +475,12 @@ const viewCourseDetail = (courseId: number) => {
 // 标记任务完成
 const markAsCompleted = async (taskId: number) => {
   try {
-    // 这里应该调用API更新任务状态
+    // 调用API更新任务状态
+    await taskAPI.changeTaskStatus(taskId, {
+      status: TaskStatus.COMPLETED
+    })
+    
+    // 更新本地状态
     const taskIndex = upcomingTasks.value.findIndex(t => t.id === taskId)
     if (taskIndex !== -1) {
       upcomingTasks.value[taskIndex].completed = true
@@ -623,16 +638,19 @@ const loadDashboardData = async () => {
 
     // 获取教师待办任务
     try {
-      const tasksResponse = await courseAPI.getTeacherTasks(teacherId)
-      const tasksData = tasksResponse.data
+      const tasksResponse = await taskAPI.getMyTasks({
+        page: 1,
+        pageSize: 10
+      })
+      const tasksData = tasksResponse.data.list
 
       // 准备待办任务数据
       upcomingTasks.value = tasksData.map((task: any) => ({
         id: task.id,
         title: task.title,
         description: task.description,
-        type: task.type,
-        dueDate: task.due_date,
+        type: task.task_type,
+        dueDate: task.schedule?.end_date || task.schedule?.start_date,
         completed: task.status === 'completed'
       }))
     } catch (error) {

@@ -435,14 +435,6 @@ export const courseAPI = {
     })
   },
 
-  // 获取教师待办任务
-  getTeacherTasks: (teacherId: number) => {
-    return courseRequest<TeacherTask[]>({
-      url: `/api/v1/teachers/${teacherId}/tasks`,
-      method: 'get'
-    })
-  },
-
   // 获取学生近期课程
   getUpcomingClasses: (studentId: number) => {
     return courseRequest<UpcomingClass[]>({

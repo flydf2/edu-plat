@@ -27,7 +27,8 @@
           </el-col>
           <el-col :span="6">
             <el-select placeholder="选择学科" v-model="subjectFilter" clearable>
-              <el-option v-for="subject in subjects" :key="subject" :label="subject" :value="subject" />
+              <el-option label="全部" value="" />
+              <el-option v-for="subject in subjects" :key="subject.value" :label="subject.label" :value="subject.value" />
             </el-select>
           </el-col>
           <el-col :span="6">
@@ -39,40 +40,32 @@
 
       <!-- 统计卡片 -->
       <div class="stats-section">
-        <el-row :gutter="20">
-          <el-col :span="6">
-            <el-card class="stat-card" :body-style="{ padding: '15px' }">
-              <div class="stat-content">
-                <p class="stat-label">总任务数</p>
-                <p class="stat-value">{{ totalTasks }}</p>
-              </div>
-            </el-card>
-          </el-col>
-          <el-col :span="6">
-            <el-card class="stat-card" :body-style="{ padding: '15px' }">
-              <div class="stat-content">
-                <p class="stat-label">招募中</p>
-                <p class="stat-value">{{ activeTasks }}</p>
-              </div>
-            </el-card>
-          </el-col>
-          <el-col :span="6">
-            <el-card class="stat-card" :body-style="{ padding: '15px' }">
-              <div class="stat-content">
-                <p class="stat-label">已暂停</p>
-                <p class="stat-value">{{ inProgressTasks }}</p>
-              </div>
-            </el-card>
-          </el-col>
-          <el-col :span="6">
-            <el-card class="stat-card" :body-style="{ padding: '15px' }">
-              <div class="stat-content">
-                <p class="stat-label">已完成</p>
-                <p class="stat-value">{{ completedTasks }}</p>
-              </div>
-            </el-card>
-          </el-col>
-        </el-row>
+        <div class="stats-grid">
+          <el-card class="stat-card">
+            <div class="stat-content">
+              <div class="stat-number">{{ totalTasks }}</div>
+              <div class="stat-label">总任务数</div>
+            </div>
+          </el-card>
+          <el-card class="stat-card">
+            <div class="stat-content">
+              <div class="stat-number">{{ activeTasks }}</div>
+              <div class="stat-label">招募中</div>
+            </div>
+          </el-card>
+          <el-card class="stat-card">
+            <div class="stat-content">
+              <div class="stat-number">{{ inProgressTasks }}</div>
+              <div class="stat-label">已暂停</div>
+            </div>
+          </el-card>
+          <el-card class="stat-card">
+            <div class="stat-content">
+              <div class="stat-number">{{ completedTasks }}</div>
+              <div class="stat-label">已完成</div>
+            </div>
+          </el-card>
+        </div>
       </div>
 
       <!-- 任务列表 -->
@@ -85,9 +78,17 @@
           table-layout="auto"
         >
           <el-table-column prop="id" label="任务ID" min-width="80" width="80" />
-          <el-table-column prop="title" label="任务标题" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="subject" label="学科" min-width="100" width="100" />
-          <el-table-column prop="grade" label="年级" min-width="100" width="100" />
+          <el-table-column prop="title" label="任务标题" min-width="160" show-overflow-tooltip />
+          <el-table-column prop="subject" label="学科" min-width="100" width="100">
+            <template #default="scope">
+              <span>{{ formatSubject(scope.row.subject) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="grade" label="年级" min-width="100" width="100">
+            <template #default="scope">
+              <span>{{ formatGrade(scope.row.grade) }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="价格" min-width="120" width="120">
             <template #default="scope">
               {{ scope.row.price.amount }}元/{{ scope.row.price.unit === 'per_hour' ? '小时' : '次' }}
@@ -102,7 +103,7 @@
           </el-table-column>
           <el-table-column prop="applications_count" label="报名人数" min-width="100" width="100" />
           <el-table-column prop="created_at" label="发布时间" min-width="180" width="180" />
-          <el-table-column label="操作" min-width="200" width="200" fixed="right">
+          <el-table-column label="操作" min-width="200" width="250" fixed="right">
             <template #default="scope">
               <el-button type="primary" size="small" @click="viewTaskDetail(scope.row.id)">查看详情</el-button>
               <el-button size="small" @click="editTask(scope.row.id)">编辑</el-button>
@@ -157,7 +158,17 @@ const inProgressTasks = ref(0);
 const completedTasks = ref(0);
 
 // 学科列表
-const subjects = ['语文', '数学', '英语', '物理', '化学', '生物', '历史', '地理', '政治'];
+const subjects = [
+  { label: '语文', value: 'chinese' },
+  { label: '数学', value: 'math' },
+  { label: '英语', value: 'english' },
+  { label: '物理', value: 'physics' },
+  { label: '化学', value: 'chemistry' },
+  { label: '生物', value: 'biology' },
+  { label: '历史', value: 'history' },
+  { label: '地理', value: 'geography' },
+  { label: '政治', value: 'politics' }
+];
 
 // 获取任务列表
 const fetchTasks = async () => {
@@ -259,6 +270,51 @@ const getStatusTagType = (status : string) => {
   return statusMap[status as keyof typeof statusMap] || 'default';
 };
 
+// 格式化学科名称
+const formatSubject = (subject: string) => {
+  switch (subject) {
+    case 'chinese':
+      return '语文'
+    case 'math':
+      return '数学'
+    case 'english':
+      return '英语'
+    case 'physics':
+      return '物理'
+    case 'chemistry':
+      return '化学'
+    case 'biology':
+      return '生物'
+    case 'history':
+      return '历史'
+    case 'geography':
+      return '地理'
+    case 'politics':
+      return '政治'
+    default:
+      return subject
+  }
+}
+
+// 格式化年级名称
+const formatGrade = (grade: string) => {
+  switch (grade) {
+    case 'primary_school':
+    case 'primary':
+      return '小学'
+    case 'middle_school':
+    case 'junior':
+      return '初中'
+    case 'high_school':
+    case 'senior':
+      return '高中'
+    case 'university':
+      return '大学'
+    default:
+      return grade
+  }
+}
+
 // 获取状态文本
 const getStatusText = (status: string) => {
   const statusMap = {
@@ -282,12 +338,16 @@ onMounted(() => {
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+  background-color: #f5f7fa;
 }
 
 .task-management-container .el-card {
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+  border: none;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
 }
 
 .task-management-container .el-card__body {
@@ -307,16 +367,31 @@ onMounted(() => {
   margin-bottom: 20px;
 }
 
+.search-form {
+  margin-bottom: 15px;
+  .el-form-item {
+    margin-bottom: 15px;
+  }
+}
+
 .stats-section {
   margin-bottom: 20px;
 }
 
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
 .stat-card {
+  border: none;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
   text-align: center;
 }
 
 .stat-content {
-  padding: 10px;
+  padding: 15px;
 }
 
 .stat-label {
@@ -328,13 +403,28 @@ onMounted(() => {
 .stat-value {
   font-size: 24px;
   font-weight: bold;
-  color: #303133;
+  color: #1890ff;
+  margin-bottom: 8px;
+}
+
+.stat-number {
+  font-size: 32px;
+  font-weight: bold;
+  color: #1890ff;
+  margin-bottom: 8px;
 }
 
 .task-list-section {
   margin-top: 20px;
   width: 100%;
   overflow-x: auto;
+}
+
+.pagination {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
 }
 
 .task-list-section .el-table {

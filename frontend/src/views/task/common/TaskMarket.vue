@@ -153,8 +153,8 @@
                 </div>
                 <div class="task-meta">
                   <span class="task-type-tag request">家教需求</span>
-                  <span class="task-subject">{{ task.subject }}</span>
-                  <span class="task-grade">{{ task.grade }}</span>
+                  <span class="task-subject">{{ getSubjectText(task.subject) }}</span>
+                  <span class="task-grade">{{ getGradeText(task.grade) }}</span>
                   <span class="task-status">{{ getStatusText(task.status) }}</span>
                 </div>
               </div>
@@ -237,8 +237,8 @@
                 </div>
                 <div class="task-meta">
                   <span class="task-type-tag offer">教学提供</span>
-                  <span class="task-subject">{{ task.subject }}</span>
-                  <span class="task-grade">{{ task.grade }}</span>
+                  <span class="task-subject">{{ getSubjectText(task.subject) }}</span>
+                  <span class="task-grade">{{ getGradeText(task.grade) }}</span>
                   <span class="task-status">{{ getStatusText(task.status) }}</span>
                 </div>
               </div>
@@ -403,7 +403,25 @@ const formatSchedule = (schedule) => {
     'twice_weekly': '每周两次',
     'flexible': '灵活安排'
   };
-  return `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')} 至 ${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}，${frequencyMap[schedule.frequency] || schedule.frequency}`;
+  
+  let scheduleText = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')} 至 ${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}，${frequencyMap[schedule.frequency] || schedule.frequency}`;
+  
+  // 添加首选时间信息
+  if (schedule.preferred_times && schedule.preferred_times.length > 0) {
+    const timeSlots = schedule.preferred_times.map(timeSlot => {
+      if (typeof timeSlot === 'string') {
+        // 兼容旧格式
+        return timeSlot;
+      } else {
+        // 新格式：{ day: "周六", time: ["14:00", "17:00"] }
+        const timeStr = Array.isArray(timeSlot.time) ? timeSlot.time.join('-') : timeSlot.time;
+        return `${timeSlot.day} ${timeStr}`;
+      }
+    });
+    scheduleText += `，${timeSlots.join('、')}`;
+  }
+  
+  return scheduleText;
 };
 
 // 获取状态文本
@@ -425,6 +443,46 @@ const getPriceUnitText = (unit) => {
     'total': '总计'
   };
   return unitMap[unit] || '';
+};
+
+// 获取学科文本
+const getSubjectText = (subject) => {
+  const subjectMap = {
+    'chinese': '语文',
+    'math': '数学',
+    'english': '英语',
+    'physics': '物理',
+    'chemistry': '化学',
+    'biology': '生物',
+    'history': '历史',
+    'geography': '地理',
+    'politics': '政治'
+  };
+  return subjectMap[subject] || subject;
+};
+
+// 获取年级文本
+const getGradeText = (grade) => {
+  const gradeMap = {
+    'primary_school': '小学',
+    'middle_school': '初中',
+    'high_school': '高中',
+    'grade1': '小学一年级',
+    'grade2': '小学二年级',
+    'grade3': '小学三年级',
+    'grade4': '小学四年级',
+    'grade5': '小学五年级',
+    'grade6': '小学六年级',
+    'grade7': '初中一年级',
+    'grade8': '初中二年级',
+    'grade9': '初中三年级',
+    'grade10': '高中一年级',
+    'grade11': '高中二年级',
+    'grade12': '高中三年级',
+    'university': '大学及以上',
+    'adult': '成人教育'
+  };
+  return gradeMap[grade] || grade;
 };
 
 // 搜索任务 - 跳转到搜索结果页面

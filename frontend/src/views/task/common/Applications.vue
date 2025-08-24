@@ -233,91 +233,14 @@
       </el-card>
     </div>
 
-    <!-- 申请详情弹窗 -->
-    <el-dialog title="申请详情" v-model="applicationDetailVisible" width="600px" :before-close="handleApplicationDetailClose">
-      <div v-if="selectedApplication" class="application-detail">
-        <div class="detail-section">
-          <h3>任务信息</h3>
-          <p><strong>任务标题：</strong>{{ selectedApplication.task?.title || '未知任务' }}</p>
-          <p><strong>任务ID：</strong>{{ selectedApplication.task_id }}</p>
-          <p><strong>申请状态：</strong><el-tag :type="getStatusType(selectedApplication.status)">{{ formatApplicationStatus(selectedApplication.status) }}</el-tag></p>
-          <p><strong>申请留言：</strong>{{ selectedApplication.message }}</p>
-          <p v-if="selectedApplication.price_offer"><strong>价格报价：</strong>¥{{ selectedApplication.price_offer }}</p>
-        </div>
-        <div class="detail-section">
-          <h3>申请信息</h3>
-          <p><strong>申请时间：</strong>{{ formatDate(selectedApplication.created_at) }}</p>
-          <p><strong>申请状态：</strong><el-tag :type="getStatusType(selectedApplication.status)">{{ formatApplicationStatus(selectedApplication.status) }}</el-tag></p>
-          <p><strong>申请留言：</strong>{{ selectedApplication.message }}</p>
-          <p v-if="selectedApplication.price_offer"><strong>价格报价：</strong>¥{{ selectedApplication.price_offer }}</p>
-        </div>
-        <div v-if="activeTab === 'receivedApplications' && selectedApplication.applicant" class="detail-section">
-          <h3>申请人信息</h3>
-          <div class="applicant-detail">
-            <img :src="selectedApplication.applicant.avatar_url || '/default-avatar.png'" alt="头像" class="avatar-large" />
-            <div class="applicant-info">
-              <p><strong>姓名：</strong>{{ selectedApplication.applicant.nickname || selectedApplication.applicant.username }}</p>
-              <el-button type="primary" size="small" @click="contactApplicant(selectedApplication.id)">联系申请人</el-button>
-            </div>
-          </div>
-        </div>
-        <div v-else-if="activeTab === 'receivedApplications'" class="detail-section">
-          <h3>申请人信息</h3>
-          <div class="applicant-detail">
-            <img src="/default-avatar.svg" alt="默认头像" class="avatar-large" />
-            <div class="applicant-info">
-              <p><strong>状态：</strong><el-tag type="info">此人未上线</el-tag></p>
-              <p><strong>说明：</strong>申请人信息暂时不可用</p>
-            </div>
-          </div>
-        </div>
-        
-        <!-- 面试信息部分 -->
-        <div v-if="applicationInterviews.length > 0" class="detail-section">
-          <h3>面试信息</h3>
-          <div v-loading="loadingInterviews" class="interviews-list">
-            <el-timeline>
-              <el-timeline-item
-                v-for="interview in applicationInterviews"
-                :key="interview.id"
-                :timestamp="formatDate(interview.scheduled_at)"
-                placement="top"
-              >
-                <div class="timeline-item">
-                  <div class="timeline-header">
-                    <span class="timeline-title">面试 {{ interview.id }}</span>
-                    <el-tag :type="getInterviewStatusType(interview.status)">
-                      {{ formatInterviewStatus(interview.status) }}
-                    </el-tag>
-                  </div>
-                  <div class="timeline-content">
-                    <p><strong>面试类型：</strong>{{ interview.platform || '未知' }}</p>
-                    <p><strong>时长：</strong>{{ interview.duration || 30 }} 分钟</p>
-                    <p v-if="interview.meeting_info?.meeting_url"><strong>会议链接：</strong>
-                      <a :href="interview.meeting_info.meeting_url" target="_blank" class="meeting-link">{{ interview.meeting_info.meeting_url }}</a>
-                    </p>
-                    <p v-if="interview.meeting_info?.meeting_password"><strong>会议密码：</strong>{{ interview.meeting_info.meeting_password }}</p>
-                    <p v-if="interview.notes"><strong>备注：</strong>{{ interview.notes }}</p>
-                    <div v-if="interview.status === 'scheduled' || interview.status === 'pending'" class="interview-actions">
-                      <el-button type="primary" size="small" @click="joinInterview(interview.id)">加入面试</el-button>
-                    </div>
-                  </div>
-                </div>
-              </el-timeline-item>
-            </el-timeline>
-          </div>
-        </div>
-        <div v-else-if="!loadingInterviews" class="detail-section">
-          <h3>面试信息</h3>
-          <p class="no-interviews">暂无面试记录</p>
-        </div>
-      </div>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="handleApplicationDetailClose">关闭</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <!-- 申请详情弹窗组件 -->
+    <ApplicationDetailDialog
+      v-model="applicationDetailVisible"
+      :application="selectedApplication"
+      :is-received-application="activeTab === 'receivedApplications'"
+      @contact-applicant="contactApplicant"
+      @join-interview="joinInterview"
+    />
 
     <!-- 确认弹窗 -->
     <el-dialog title="确认操作" v-model="confirmDialogVisible" width="400px">
@@ -339,7 +262,9 @@ import type { ElTableColumn } from 'element-plus'
 import { Refresh, MapLocation } from '@element-plus/icons-vue'
 import { applicationAPI } from '@/api/application'
 import { interviewAPI } from '@/api/interview'
-import type { Application, InterviewRecord } from '@/api/application'
+import type { Application } from '@/api/application'
+import type { Interview } from '@/api/interview'
+import ApplicationDetailDialog from '@/components/Application/ApplicationDetailDialog.vue'
 
 // 标签页状态
 const activeTab = ref('myApplications')
@@ -386,8 +311,6 @@ const receivedApplicationsPagination = ref({
 // 申请详情相关
 const applicationDetailVisible = ref(false)
 const selectedApplication = ref<Application | null>(null)
-const applicationInterviews = ref<InterviewRecord[]>([])
-const loadingInterviews = ref(false)
 
 // 确认弹窗相关
 const confirmDialogVisible = ref(false)
@@ -399,30 +322,7 @@ const formatDate = (dateString: string) => {
   return new Date(dateString).toLocaleString('zh-CN')
 }
 
-const formatInterviewStatus = (status: string) => {
-  const statusMap: Record<string, string> = {
-    pending: '待进行',
-    scheduled: '已安排',
-    in_progress: '进行中',
-    completed: '已完成',
-    cancelled: '已取消',
-    no_show: '未到场'
-  }
-  return statusMap[status] || status
-}
 
-const getInterviewStatusType = (status: string) => {
-  const typeMap: Record<string, string> =
-{
-    pending: 'warning',
-    scheduled: 'info',
-    in_progress: 'primary',
-    completed: 'success',
-    cancelled: 'danger',
-    no_show: 'danger'
-  }
-  return typeMap[status] || 'default'
-}
 
 const formatSubject = (subject: string) => {
   const subjectMap: Record<string, string> = {
@@ -555,32 +455,22 @@ const loadReceivedApplications = async () => {
   }
 }
 
-// 加载申请的面试记录
-const loadApplicationInterviews = async (applicationId: number) => {
-  loadingInterviews.value = true
-  try {
-    // 使用类型断言确保TypeScript正确识别API方法
-    const response = await (applicationAPI as any).getInterviewRecords(applicationId)
-    applicationInterviews.value = response.data.list
-  } catch (error) {
-    ElMessage.error('获取面试记录失败')
-    console.error('获取面试记录失败:', error)
-  } finally {
-    loadingInterviews.value = false
-  }
-}
+
 
 // 查看申请详情
 const viewApplicationDetail = async (id: number) => {
   try {
+    console.log('开始获取申请详情，ID:', id)
     const response = await applicationAPI.getApplicationDetail(id)
+    console.log('API响应:', response)
+    console.log('响应数据:', response.data)
+    
     selectedApplication.value = response.data
     applicationDetailVisible.value = true
     
-    // 加载该申请的面试记录
-    if (selectedApplication.value) {
-      await loadApplicationInterviews(selectedApplication.value.id)
-    }
+    console.log('设置后的状态:')
+    console.log('selectedApplication:', selectedApplication.value)
+    console.log('applicationDetailVisible:', applicationDetailVisible.value)
   } catch (error) {
     ElMessage.error('获取申请详情失败')
     console.error('获取申请详情失败:', error)
@@ -669,6 +559,20 @@ const viewTaskDetail = (taskId: number) => {
   ElMessage.info('任务详情查看功能开发中')
 }
 
+// 跳转到申请流程页面
+const goToApplicationFlow = (applicationId: number | undefined) => {
+  if (!applicationId) {
+    ElMessage.warning('申请ID无效')
+    return
+  }
+  
+  // 关闭弹窗
+  applicationDetailVisible.value = false
+  
+  // 跳转到申请流程页面
+  window.open(`/application/${applicationId}`, '_blank')
+}
+
 // 刷新数据
 const refreshApplications = () => {
   loadStats()
@@ -750,7 +654,6 @@ const handleConfirm = () => {
 const handleApplicationDetailClose = () => {
   applicationDetailVisible.value = false
   selectedApplication.value = null
-  applicationInterviews.value = []
 }
 
 // 初始加载
@@ -846,152 +749,5 @@ onMounted(() => {
   cursor: pointer;
 }
 
-.application-detail {
-    max-height: 500px;
-    overflow-y: auto;
-  }
 
-  .detail-section {
-    margin-bottom: 20px;
-  }
-
-  .detail-section h3 {
-    margin-bottom: 10px;
-    border-bottom: 1px solid #eee;
-    padding-bottom: 5px;
-  }
-
-  .detail-section p {
-    margin-bottom: 5px;
-  }
-
-  /* 面试列表样式 */
-  .interviews-list {
-    margin-top: 10px;
-  }
-
-  .meeting-link {
-    color: #1890ff;
-    text-decoration: underline;
-  }
-
-  .no-interviews {
-    color: #909399;
-    text-align: center;
-    padding: 20px;
-    background-color: #f5f5f5;
-    border-radius: 4px;
-  }
-
-  .interview-actions {
-    margin-top: 10px;
-  }
-
-  .applicant-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-  }
-
-  .applicant-detail {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    padding: 10px;
-    background-color: #f5f5f5;
-    border-radius: 5px;
-  }
-
-  .avatar-large {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-  }
-
-  /* 时间线组件样式 */
-  .timeline-section {
-    margin-bottom: 24px;
-  }
-
-  .el-timeline {
-    padding-left: 20px;
-  }
-
-  .timeline-item {
-    background-color: #fff;
-    padding: 16px;
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  }
-
-  .timeline-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-  }
-
-  .timeline-title {
-    font-weight: 600;
-    font-size: 14px;
-    color: #303133;
-  }
-
-  .timeline-tag {
-    padding: 4px 12px;
-    border-radius: 12px;
-    font-size: 12px;
-    background-color: #f0f0f0;
-    color: #606266;
-  }
-
-  .timeline-tag.success {
-    background-color: #f0f9eb;
-    color: #67c23a;
-  }
-
-  .timeline-tag.warning {
-    background-color: #fdf6ec;
-    color: #e6a23c;
-  }
-
-  .timeline-tag.danger {
-    background-color: #fef0f0;
-    color: #f56c6c;
-  }
-
-  .timeline-tag.info {
-    background-color: #edf2fc;
-    color: #909399;
-  }
-
-  .timeline-content {
-    padding-top: 8px;
-    border-top: 1px solid #f0f0f0;
-  }
-
-  .info-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-  }
-
-  .info-item {
-    padding: 12px;
-    background-color: #fff;
-    border-radius: 6px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-  }
-
-  @media (max-width: 768px) {
-    .info-grid {
-      grid-template-columns: 1fr;
-    }
-  }
 </style>

@@ -50,8 +50,12 @@
                 <span class="meta-value">{{ task.price?.amount || 0 }}{{ formatPriceUnit(task.price?.unit) }}</span>
               </div>
               <div class="meta-item">
+                <span class="meta-label">学科：</span>
+                <span class="meta-value">{{ formatSubject(task.subject) }}</span>
+              </div>
+              <div class="meta-item">
                 <span class="meta-label">学生年级：</span>
-                <span class="meta-value">{{ task.grade }}</span>
+                <span class="meta-value">{{ formatGrade(task.grade) }}</span>
               </div>
               <div class="meta-item">
                 <span class="meta-label">学生人数：</span>
@@ -115,9 +119,14 @@
               <span class="schedule-label">课时安排：</span>
               <span class="schedule-value">{{ formatScheduleType(task.schedule?.type) }}</span>
             </div>
-            <div class="schedule-item" v-if="task.schedule?.weekdays && task.schedule?.weekdays.length > 0">
+            <div class="schedule-item" v-if="task.schedule?.preferred_times && task.schedule?.preferred_times.length > 0">
               <span class="schedule-label">每周授课日：</span>
-              <span class="schedule-value">{{ task.schedule.weekdays.join('、') }}</span>
+              <span class="schedule-value">
+                <span v-for="(timeSlot, index) in task.schedule.preferred_times" :key="index" class="time-slot-display">
+                  {{ timeSlot.day }} {{ Array.isArray(timeSlot.time) ? timeSlot.time.join('-') : timeSlot.time }}
+                  <span v-if="index < task.schedule.preferred_times.length - 1">、</span>
+                </span>
+              </span>
             </div>
             <div class="schedule-item">
               <span class="schedule-label">单次课时：</span>
@@ -283,6 +292,27 @@ const formatSubject = (subject: string) => {
     politics: '政治'
   };
   return subjectMap[subject as keyof typeof subjectMap] || subject;
+};
+
+// 格式化年级
+const formatGrade = (grade: string) => {
+  const gradeMap = {
+    grade1: '小学一年级',
+    grade2: '小学二年级',
+    grade3: '小学三年级',
+    grade4: '小学四年级',
+    grade5: '小学五年级',
+    grade6: '小学六年级',
+    grade7: '初中一年级',
+    grade8: '初中二年级',
+    grade9: '初中三年级',
+    grade10: '高中一年级',
+    grade11: '高中二年级',
+    grade12: '高中三年级',
+    university: '大学及以上',
+    adult: '成人教育'
+  };
+  return gradeMap[grade as keyof typeof gradeMap] || grade;
 };
 
 // 格式化日期
@@ -460,5 +490,10 @@ onMounted(() => {
   margin-top: 30px;
   display: flex;
   gap: 10px;
+}
+
+.time-slot-display {
+  display: inline-block;
+  margin-right: 5px;
 }
 </style>
