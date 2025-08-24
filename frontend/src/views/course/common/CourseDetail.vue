@@ -128,6 +128,7 @@ interface ExtendedCourse {
   image: string
   price: number
   originalPrice?: number
+  detail?: string // 富文本内容
   teacherId: number
   teacherName: string
   teacherAvatar: string
@@ -556,6 +557,7 @@ const loadCourseDetail = async () => {
       image: response.data.cover_image || '',
       price: response.data.price || 0,
       originalPrice: response.data.original_price,
+      detail: response.data.detail || '', // 添加detail字段
       teacherId: Number(response.data.teacher_id) || 0,
       teacherName: '', // 将在后面获取
       teacherAvatar: '', // 将在后面获取

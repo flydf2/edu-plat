@@ -63,6 +63,7 @@ export interface ExtendedCourse {
   id: number
   title: string
   description: string
+  detail?: string // 富文本内容
   image: string
   price: number
   originalPrice?: number

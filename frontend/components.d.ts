@@ -19,6 +19,7 @@ declare module 'vue' {
     CourseAnalyticsChart: typeof import('./src/components/Charts/CourseAnalyticsChart.vue')['default']
     CourseBasicInfo: typeof import('./src/components/Teacher/Course/CourseBasicInfo.vue')['default']
     CourseCard: typeof import('./src/components/CourseCard.vue')['default']
+    CourseDetailInfo: typeof import('./src/components/Teacher/Course/CourseDetailInfo.vue')['default']
     CourseStats: typeof import('./src/components/Teacher/Course/CourseStats.vue')['default']
     ElAlert: typeof import('element-plus/es')['ElAlert']
     ElAvatar: typeof import('element-plus/es')['ElAvatar']

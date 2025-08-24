@@ -30,6 +30,27 @@
       <!-- 详细信息标签页 -->
       <el-card class="detail-tabs">
         <el-tabs v-model="activeTab" type="border-card">
+          <!-- 课程详情 -->
+          <el-tab-pane label="课程详情" name="detail">
+            <Suspense>
+              <template #default>
+                <CourseDetailInfo
+                  :course="course"
+                  @edit="editCourse"
+                  @preview="previewCourse"
+                  @toggle-status="toggleCourseStatus"
+                  @copy="handleCopyCourse"
+                  @delete="handleDeleteCourse"
+                  @view-all-chapters="viewAllChapters"
+                  @refresh-stats="refreshData"
+                />
+              </template>
+              <template #fallback>
+                <el-skeleton :rows="3" animated />
+              </template>
+            </Suspense>
+          </el-tab-pane>
+
           <!-- 课程章节 -->
           <el-tab-pane label="课程章节" name="chapters">
             <Suspense>
@@ -120,6 +141,7 @@ import type { Comment as ApiComment } from '@/api/comment'
 // 基础组件
 import CourseBasicInfo from '@/components/Teacher/Course/CourseBasicInfo.vue'
 import CourseStats from '@/components/Teacher/Course/CourseStats.vue'
+import CourseDetailInfo from '@/components/Teacher/Course/CourseDetailInfo.vue'
 
 // 异步组件 - 分块加载
 const ChapterList = defineAsyncComponent(() => 
@@ -167,7 +189,7 @@ const courseId = computed(() => Number(route.params.id))
 const loading = ref(false)
 const error = ref('')
 const course = ref<Course | null>(null)
-const activeTab = ref('chapters')
+const activeTab = ref('detail')
 
 // 组件数据
 const students = ref<Student[]>([])
@@ -530,6 +552,45 @@ const saveChapter = async (chapter: Chapter) => {
 
 const viewStudentProgress = (student: Student) => {
   ElMessage.info(`查看 ${student.name} 的学习详情`)
+}
+
+// 复制课程
+const handleCopyCourse = async () => {
+  try {
+    await ElMessageBox.confirm(
+      '确定要复制该课程吗？复制后将创建一个新的草稿课程。',
+      '确认复制',
+      { type: 'warning' }
+    )
+    
+    ElMessage.info('课程复制功能开发中...')
+    // TODO: 实现课程复制逻辑
+    
+  } catch {
+    // 用户取消
+  }
+}
+
+// 删除课程
+const handleDeleteCourse = async () => {
+  try {
+    await ElMessageBox.confirm(
+      '确定要删除该课程吗？删除后将无法恢复，所有相关数据都将丢失。',
+      '确认删除',
+      { type: 'warning' }
+    )
+    
+    ElMessage.info('课程删除功能开发中...')
+    // TODO: 实现课程删除逻辑
+    
+  } catch {
+    // 用户取消
+  }
+}
+
+// 查看所有章节
+const viewAllChapters = () => {
+  activeTab.value = 'chapters'
 }
 </script>
 

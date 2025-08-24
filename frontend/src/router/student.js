@@ -80,28 +80,6 @@ const studentRoutes = [
       roles: ['student']
     }
   },
-  // 课程详情
-  {
-    path: 'courses/:id',
-    name: 'StudentCourseDetail',
-    component: () => import('../views/course/student/CourseDetail.vue'),
-    meta: {
-      title: '课程详情',
-      requiresAuth: true,
-      roles: ['student']
-    }
-  },
-  // 在线学习
-  {
-    path: 'courses/:id/learn',
-    name: 'StudentCourseLearn',
-    component: () => import('../views/course/student/CourseLearn.vue'),
-    meta: {
-      title: '在线学习',
-      requiresAuth: true,
-      roles: ['student']
-    }
-  },
 
   // ==================== 订单管理 ====================
   // 订单列表
