@@ -127,7 +127,7 @@ interface ExtendedCourse {
   category: string
   image: string
   price: number
-  originalPrice?: number
+  originalPrice?: string | number
   detail?: string // 富文本内容
   teacherId: number
   teacherName: string
@@ -137,18 +137,36 @@ interface ExtendedCourse {
   teacherExperience: string
   description: string
   outline: CourseSection[]
+  // 新增字段 - 支持两种命名方式
   targetStudents: string
+  target_students: string
   requirements: string
+  learningObjectives: string
+  learning_objectives: string
+  courseHighlights: string[]
+  course_highlights: string[]
+  teachingMethods: string[]
+  teaching_methods: string[]
+  certificate: string
+  supportServices: string[]
+  support_services: string[]
+  careerProspects: string[]
+  career_prospects: string[]
+  // 支持字符串格式的数组字段
+  CourseHighlightsStr: string
+  TeachingMethodsStr: string
+  SupportServicesStr: string
+  CareerProspectsStr: string
   duration: number
   chapters: CourseSection[]
   reviews: Comment[]
   reviewCount: number
-  teacherUniversity?: string
-  teacherMajor?: string
-  teacherSubjects?: string[]
-  teacherStudents?: number
-  teacherRating?: number
-  teacherIntroduction?: string
+  teacherUniversity: string
+  teacherMajor: string
+  teacherSubjects: string[]
+  teacherStudents: number
+  teacherRating: number
+  teacherIntroduction: string
   rating: number
   studentCount: number
 }
@@ -200,8 +218,25 @@ const course = ref<ExtendedCourse>({
   teacherExperience: '',
   description: '',
   outline: [],
+  // 新增字段初始化为空
   targetStudents: '',
+  target_students: '',
   requirements: '',
+  learningObjectives: '',
+  learning_objectives: '',
+  courseHighlights: [],
+  course_highlights: [],
+  teachingMethods: [],
+  teaching_methods: [],
+  certificate: '',
+  supportServices: [],
+  support_services: [],
+  careerProspects: [],
+  career_prospects: [],
+  CourseHighlightsStr: '',
+  TeachingMethodsStr: '',
+  SupportServicesStr: '',
+  CareerProspectsStr: '',
   duration: 0,
   chapters: [],
   reviews: [],
@@ -550,28 +585,47 @@ const loadCourseDetail = async () => {
     const response = await courseAPI.getCourseDetail(courseId)
 
     // 映射API数据到课程对象
+    const courseData = response.data as any // 使用类型断言处理扩展字段
+    
     course.value = {
-      id: response.data.id || 0,
-      title: response.data.title || '未知课程',
-      category: response.data.category_id?.toString() || 'unknown', // 假设category需要字符串
-      image: response.data.cover_image || '',
-      price: response.data.price || 0,
-      originalPrice: response.data.original_price,
-      detail: response.data.detail || '', // 添加detail字段
-      teacherId: Number(response.data.teacher_id) || 0,
+      id: courseData.id || 0,
+      title: courseData.title || '未知课程',
+      category: courseData.category_id?.toString() || 'unknown', // 假设category需要字符串
+      image: courseData.cover_image || '',
+      price: courseData.price || 0,
+      originalPrice: courseData.original_price,
+      detail: courseData.detail || '', // 添加detail字段
+      teacherId: Number(courseData.teacher_id) || 0,
       teacherName: '', // 将在后面获取
       teacherAvatar: '', // 将在后面获取
       teacherTitle: '', // 将在后面获取
       teacherEducation: '', // 将在后面获取
       teacherExperience: '', // 将在后面获取
       teacherIntroduction: '', // 将在后面获取
-      rating: response.data.rating || 0,
+      rating: courseData.rating || 0,
       reviewCount: 0, // 暂时设为0，需要调用评价API
-      studentCount: response.data.student_count || 0,
-      description: response.data.description || '',
+      studentCount: courseData.student_count || 0,
+      description: courseData.description || '',
       outline: [], // 将在获取章节时填充
-      targetStudents: '', // 后续可以从其他接口获取
-      requirements: '', // 后续可以从其他接口获取
+      // 新增字段映射
+      targetStudents: courseData.target_students || '',
+      target_students: courseData.target_students || '',
+      requirements: courseData.requirements || '',
+      learningObjectives: courseData.learning_objectives || '',
+      learning_objectives: courseData.learning_objectives || '',
+      courseHighlights: courseData.course_highlights || [],
+      course_highlights: courseData.course_highlights || [],
+      teachingMethods: courseData.teaching_methods || [],
+      teaching_methods: courseData.teaching_methods || [],
+      certificate: courseData.certificate || '',
+      supportServices: courseData.support_services || [],
+      support_services: courseData.support_services || [],
+      careerProspects: courseData.career_prospects || [],
+      career_prospects: courseData.career_prospects || [],
+      CourseHighlightsStr: courseData.CourseHighlightsStr || '',
+      TeachingMethodsStr: courseData.TeachingMethodsStr || '',
+      SupportServicesStr: courseData.SupportServicesStr || '',
+      CareerProspectsStr: courseData.CareerProspectsStr || '',
       duration: 0, // 后续可以从章节计算得出
       chapters: [], // 将在获取章节时填充
       reviews: [] // 暂时为空，需要调用评价API
@@ -634,8 +688,25 @@ const loadCourseDetail = async () => {
         teacherExperience: '未知',
         description: '无法加载课程详情，请稍后重试。错误信息: ' + (error instanceof Error ? error.message : String(error)),
         outline: [],
+        // 新增字段初始化为空
         targetStudents: '',
+        target_students: '',
         requirements: '',
+        learningObjectives: '',
+        learning_objectives: '',
+        courseHighlights: [],
+        course_highlights: [],
+        teachingMethods: [],
+        teaching_methods: [],
+        certificate: '',
+        supportServices: [],
+        support_services: [],
+        careerProspects: [],
+        career_prospects: [],
+        CourseHighlightsStr: '',
+        TeachingMethodsStr: '',
+        SupportServicesStr: '',
+        CareerProspectsStr: '',
         duration: 0,
         chapters: [],
         reviews: [],

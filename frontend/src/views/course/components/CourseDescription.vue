@@ -13,10 +13,10 @@
     </div>
 
     <!-- 适合人群 -->
-    <div class="description-section" v-if="course.targetStudents">
+    <div class="description-section" v-if="course.targetStudents || course.target_students">
       <h3>适合人群</h3>
       <div class="target-audience">
-        <div class="audience-item" v-for="(target, index) in parseTargetStudents(course.targetStudents)" :key="index">
+        <div class="audience-item" v-for="(target, index) in parseTargetStudents(course.targetStudents || course.target_students || '')" :key="index">
           <el-icon><User /></el-icon>
           <span>{{ target }}</span>
         </div>
@@ -35,10 +35,10 @@
     </div>
 
     <!-- 学习目标 -->
-    <div class="description-section" v-if="course.learningObjectives">
+    <div class="description-section" v-if="course.learningObjectives || course.learning_objectives">
       <h3>学习目标</h3>
       <div class="objectives-list">
-        <div class="objective-item" v-for="(objective, index) in parseLearningObjectives(course.learningObjectives)" :key="index">
+        <div class="objective-item" v-for="(objective, index) in parseLearningObjectives(course.learningObjectives || course.learning_objectives || '')" :key="index">
           <el-icon><Aim /></el-icon>
           <span>{{ objective }}</span>
         </div>
@@ -46,10 +46,10 @@
     </div>
 
     <!-- 课程亮点 -->
-    <div class="description-section" v-if="course.courseHighlights && course.courseHighlights.length > 0">
+    <div class="description-section" v-if="getCourseHighlights().length > 0">
       <h3>课程亮点</h3>
       <div class="highlights-grid">
-        <div class="highlight-card" v-for="highlight in course.courseHighlights" :key="highlight">
+        <div class="highlight-card" v-for="highlight in getCourseHighlights()" :key="highlight">
           <el-icon><Star /></el-icon>
           <span>{{ highlight }}</span>
         </div>
@@ -57,10 +57,10 @@
     </div>
 
     <!-- 教学方法 -->
-    <div class="description-section" v-if="course.teachingMethods && course.teachingMethods.length > 0">
+    <div class="description-section" v-if="getTeachingMethods().length > 0">
       <h3>教学方法</h3>
       <div class="methods-list">
-        <div class="method-item" v-for="method in course.teachingMethods" :key="method">
+        <div class="method-item" v-for="method in getTeachingMethods()" :key="method">
           <el-icon><VideoPlay /></el-icon>
           <span>{{ method }}</span>
         </div>
@@ -77,10 +77,10 @@
     </div>
     
     <!-- 学习支持 -->
-    <div class="description-section" v-if="course.supportServices && course.supportServices.length > 0">
+    <div class="description-section" v-if="getSupportServices().length > 0">
       <h3>学习支持</h3>
       <div class="support-services">
-        <div class="service-item" v-for="service in course.supportServices" :key="service">
+        <div class="service-item" v-for="service in getSupportServices()" :key="service">
           <el-icon><Service /></el-icon>
           <span>{{ service }}</span>
         </div>
@@ -88,10 +88,10 @@
     </div>
 
     <!-- 职业前景 -->
-    <div class="description-section" v-if="course.careerProspects && course.careerProspects.length > 0">
+    <div class="description-section" v-if="getCareerProspects().length > 0">
       <h3>职业前景</h3>
       <div class="career-prospects">
-        <div class="prospect-item" v-for="(prospect, index) in course.careerProspects" :key="index">
+        <div class="prospect-item" v-for="(prospect, index) in getCareerProspects()" :key="index">
           <el-icon><TrendCharts /></el-icon>
           <span>{{ prospect }}</span>
         </div>
@@ -118,14 +118,26 @@ interface ExtendedCourse {
   title: string
   description?: string
   detail?: string
+  // 支持两种命名方式：驼峰和下划线
   targetStudents?: string
+  target_students?: string
   requirements?: string
   learningObjectives?: string
+  learning_objectives?: string
   courseHighlights?: string[]
+  course_highlights?: string[]
   teachingMethods?: string[]
+  teaching_methods?: string[]
   certificate?: string
   supportServices?: string[]
+  support_services?: string[]
   careerProspects?: string[]
+  career_prospects?: string[]
+  // 支持字符串格式的数组字段
+  CourseHighlightsStr?: string
+  TeachingMethodsStr?: string
+  SupportServicesStr?: string
+  CareerProspectsStr?: string
   [key: string]: any
 }
 
@@ -138,14 +150,14 @@ const hasAnyContent = computed(() => {
   return !!(
     props.course.description ||
     props.course.detail ||
-    props.course.targetStudents ||
+    (props.course.targetStudents || props.course.target_students) ||
     props.course.requirements ||
-    props.course.learningObjectives ||
-    (props.course.courseHighlights && props.course.courseHighlights.length > 0) ||
-    (props.course.teachingMethods && props.course.teachingMethods.length > 0) ||
+    (props.course.learningObjectives || props.course.learning_objectives) ||
+    getCourseHighlights().length > 0 ||
+    getTeachingMethods().length > 0 ||
     props.course.certificate ||
-    (props.course.supportServices && props.course.supportServices.length > 0) ||
-    (props.course.careerProspects && props.course.careerProspects.length > 0)
+    getSupportServices().length > 0 ||
+    getCareerProspects().length > 0
   )
 })
 
@@ -237,6 +249,62 @@ const parseRequirements = (requirements: string) => {
 const parseLearningObjectives = (objectives: string) => {
   if (!objectives) return []
   return objectives.split(/[,，;；]/).map(item => item.trim()).filter(item => item)
+}
+
+// 获取课程亮点
+const getCourseHighlights = () => {
+  if (props.course.courseHighlights && props.course.courseHighlights.length > 0) {
+    return props.course.courseHighlights
+  }
+  if (props.course.course_highlights && props.course.course_highlights.length > 0) {
+    return props.course.course_highlights
+  }
+  if (props.course.CourseHighlightsStr) {
+    return props.course.CourseHighlightsStr.split(',').map(item => item.trim()).filter(item => item)
+  }
+  return []
+}
+
+// 获取教学方法
+const getTeachingMethods = () => {
+  if (props.course.teachingMethods && props.course.teachingMethods.length > 0) {
+    return props.course.teachingMethods
+  }
+  if (props.course.teaching_methods && props.course.teaching_methods.length > 0) {
+    return props.course.teaching_methods
+  }
+  if (props.course.TeachingMethodsStr) {
+    return props.course.TeachingMethodsStr.split(',').map(item => item.trim()).filter(item => item)
+  }
+  return []
+}
+
+// 获取学习支持
+const getSupportServices = () => {
+  if (props.course.supportServices && props.course.supportServices.length > 0) {
+    return props.course.supportServices
+  }
+  if (props.course.support_services && props.course.support_services.length > 0) {
+    return props.course.support_services
+  }
+  if (props.course.SupportServicesStr) {
+    return props.course.SupportServicesStr.split(',').map(item => item.trim()).filter(item => item)
+  }
+  return []
+}
+
+// 获取职业前景
+const getCareerProspects = () => {
+  if (props.course.careerProspects && props.course.careerProspects.length > 0) {
+    return props.course.careerProspects
+  }
+  if (props.course.career_prospects && props.course.career_prospects.length > 0) {
+    return props.course.career_prospects
+  }
+  if (props.course.CareerProspectsStr) {
+    return props.course.CareerProspectsStr.split(',').map(item => item.trim()).filter(item => item)
+  }
+  return []
 }
 </script>
 

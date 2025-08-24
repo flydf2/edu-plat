@@ -17,7 +17,54 @@
 <script lang="ts" setup>
 import { defineProps, ref, defineAsyncComponent } from 'vue'
 import { ElTabs, ElTabPane } from 'element-plus'
-import type { ExtendedCourse } from '../CourseDetail.vue'
+
+// 定义ExtendedCourse接口以匹配CourseDetail.vue中的定义
+interface ExtendedCourse {
+  id: number
+  title: string
+  category: string
+  image: string
+  price: number
+  originalPrice?: number
+  detail?: string
+  teacherId: number
+  teacherName: string
+  teacherAvatar: string
+  teacherTitle: string
+  teacherEducation: string
+  teacherExperience: string
+  description: string
+  outline: CourseSection[]
+  targetStudents: string
+  requirements: string
+  duration: number
+  chapters: CourseSection[]
+  reviews: any[]
+  reviewCount: number
+  teacherUniversity?: string
+  teacherMajor?: string
+  teacherSubjects?: string[]
+  teacherStudents?: number
+  teacherRating?: number
+  teacherIntroduction?: string
+  rating: number
+  studentCount: number
+}
+
+interface CourseSection {
+  id?: number
+  title: string
+  description: string
+  lessons: CourseLesson[]
+}
+
+interface CourseLesson {
+  id?: number
+  title: string
+  description: string
+  duration: string
+  videoUrl?: string
+}
 
 // 动态导入组件以实现分块加载
 const CourseDescription = defineAsyncComponent(() => import('./CourseDescription.vue'))

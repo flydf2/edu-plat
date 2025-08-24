@@ -108,6 +108,141 @@
                 </div>
               </div>
             </el-form-item>
+
+            <!-- 适合人群 -->
+            <el-form-item label="适合人群" prop="targetStudents">
+              <el-input
+                v-model="courseForm.targetStudents"
+                type="textarea"
+                placeholder="请输入适合学习本课程的人群，多个用逗号分隔"
+                :rows="3"
+                maxlength="500"
+                show-word-limit
+              />
+              <div class="form-tip">例如：有一定JavaScript基础的前端开发者，想要学习Vue 3的初学者</div>
+            </el-form-item>
+
+            <!-- 课程要求 -->
+            <el-form-item label="课程要求" prop="requirements">
+              <el-input
+                v-model="courseForm.requirements"
+                type="textarea"
+                placeholder="请输入学习本课程的前置要求，多个用逗号分隔"
+                :rows="3"
+                maxlength="500"
+                show-word-limit
+              />
+              <div class="form-tip">例如：基本的HTML、CSS、JavaScript知识，了解ES6语法</div>
+            </el-form-item>
+
+            <!-- 学习目标 -->
+            <el-form-item label="学习目标" prop="learningObjectives">
+              <el-input
+                v-model="courseForm.learningObjectives"
+                type="textarea"
+                placeholder="请输入学习完本课程后能够达到的目标，多个用逗号分隔"
+                :rows="3"
+                maxlength="500"
+                show-word-limit
+              />
+              <div class="form-tip">例如：掌握Vue 3核心概念，能够独立开发Vue 3应用，理解组件化开发思想</div>
+            </el-form-item>
+
+            <!-- 课程亮点 -->
+            <el-form-item label="课程亮点">
+              <div class="highlights-container">
+                <div v-for="(highlight, index) in courseForm.courseHighlights" :key="index" class="highlight-item">
+                  <el-input
+                    v-model="courseForm.courseHighlights[index]"
+                    placeholder="请输入课程亮点"
+                    maxlength="100"
+                    show-word-limit
+                  >
+                    <template #append>
+                      <el-button type="danger" size="small" @click="removeHighlight(index)" :icon="Delete" />
+                    </template>
+                  </el-input>
+                </div>
+                <el-button type="success" size="small" @click="addHighlight" :icon="Plus">
+                  添加亮点
+                </el-button>
+              </div>
+            </el-form-item>
+
+            <!-- 教学方法 -->
+            <el-form-item label="教学方法">
+              <div class="methods-container">
+                <div v-for="(method, index) in courseForm.teachingMethods" :key="index" class="method-item">
+                  <el-input
+                    v-model="courseForm.teachingMethods[index]"
+                    placeholder="请输入教学方法"
+                    maxlength="100"
+                    show-word-limit
+                  >
+                    <template #append>
+                      <el-button type="danger" size="small" @click="removeMethod(index)" :icon="Delete" />
+                    </template>
+                  </el-input>
+                </div>
+                <el-button type="success" size="small" @click="addMethod" :icon="Plus">
+                  添加方法
+                </el-button>
+              </div>
+            </el-form-item>
+
+            <!-- 学习证书 -->
+            <el-form-item label="学习证书" prop="certificate">
+              <el-input
+                v-model="courseForm.certificate"
+                placeholder="请输入完成课程后可获得的证书信息"
+                maxlength="200"
+                show-word-limit
+              />
+              <div class="form-tip">例如：完成课程并通过考核后，可获得Vue 3开发工程师证书</div>
+            </el-form-item>
+
+            <!-- 学习支持 -->
+            <el-form-item label="学习支持">
+              <div class="support-container">
+                <div v-for="(service, index) in courseForm.supportServices" :key="index" class="support-item">
+                  <el-input
+                    v-model="courseForm.supportServices[index]"
+                    placeholder="请输入学习支持服务"
+                    maxlength="100"
+                    show-word-limit
+                  >
+                    <template #append>
+                      <el-button type="danger" size="small" @click="removeSupport(index)" :icon="Delete" />
+                    </template>
+                  </el-input>
+                </div>
+                <el-button type="success" size="small" @click="addSupport" :icon="Plus">
+                  添加支持
+                </el-button>
+              </div>
+            </el-form-item>
+
+            <!-- 职业前景 -->
+            <el-form-item label="职业前景">
+              <div class="prospects-container">
+                <div v-for="(prospect, index) in courseForm.careerProspects" :key="index" class="prospect-item">
+                  <el-input
+                    v-model="courseForm.careerProspects[index]"
+                    placeholder="请输入职业发展前景"
+                    maxlength="100"
+                    show-word-limit
+                  >
+                    <template #append>
+                      <el-button type="danger" size="small" @click="removeProspect(index)" :icon="Delete" />
+                    </template>
+                  </el-input>
+                </div>
+                <el-button type="success" size="small" @click="addProspect" :icon="Plus">
+                  添加前景
+                </el-button>
+              </div>
+            </el-form-item>
+
             <el-form-item label="课程状态" prop="status">
               <el-radio-group v-model="courseForm.status">
                 <el-radio label="draft">保存为草稿</el-radio>
@@ -354,11 +489,20 @@ const courseForm = reactive({
   description: '',
   detail: '',
   status: 'draft',
-  outline: [] as Array<{ title: string; lessons: Array<{ title: string }> }>
+  outline: [] as Array<{ title: string; lessons: Array<{ title: string }> }>,
+  targetStudents: '',
+  requirements: '',
+  learningObjectives: '',
+  courseHighlights: [] as string[],
+  teachingMethods: [] as string[],
+  certificate: '',
+  supportServices: [] as string[],
+  careerProspects: [] as string[]
 })
 
 // 章节表单
 const chapterForm = reactive({
+  id: 0, // 添加id字段
   title: '',
   description: '',
   sort_order: 1,
@@ -367,6 +511,7 @@ const chapterForm = reactive({
 
 // 课时表单
 const lessonForm = reactive({
+  id: 0, // 添加id字段
   title: '',
   type: 'video' as 'video' | 'document' | 'quiz',
   description: '',
@@ -408,7 +553,11 @@ const courseRules = {
     { min: 10, max: 500, message: '课程简介长度在 10 到 500 个字符', trigger: 'blur' }
   ],
   detail: [{ required: true, message: '请输入课程详情', trigger: 'blur' }],
-  status: [{ required: true, message: '请选择课程状态', trigger: 'change' }]
+  status: [{ required: true, message: '请选择课程状态', trigger: 'change' }],
+  targetStudents: [{ required: false, message: '请输入适合人群', trigger: 'blur' }],
+  requirements: [{ required: false, message: '请输入课程要求', trigger: 'blur' }],
+  learningObjectives: [{ required: false, message: '请输入学习目标', trigger: 'blur' }],
+  certificate: [{ required: false, message: '请输入学习证书', trigger: 'blur' }]
 }
 
 const chapterRules = {
@@ -503,7 +652,9 @@ const handleImageChange = async (file: any) => {
     formData.append('file', file.raw)
     
     const response = await fileAPI.upload(formData)
-    courseForm.cover_image = response.data.file_url
+    // 使用类型断言处理响应
+    const responseData = response as any
+    courseForm.cover_image = responseData.file_url || responseData.data?.file_url || ''
     ElMessage.success('图片上传成功')
   } catch (error: any) {
     ElMessage.error('图片上传失败: ' + error.message)
@@ -526,6 +677,9 @@ const loadCourseDetail = async () => {
     // 填充课程表单
     const detail = parseDetailContent(course.detail)
     
+    // 使用类型断言处理扩展字段
+    const extendedCourse = course as any
+    
     Object.assign(courseForm, {
       title: course.title,
       category: course.category_id.toString(),
@@ -534,7 +688,15 @@ const loadCourseDetail = async () => {
       original_price: Number(course.original_price),
       cover_image: course.cover_image,
       description: course.description,
-      status: course.status
+      status: course.status,
+      targetStudents: extendedCourse.target_students || extendedCourse.targetStudents || '',
+      requirements: extendedCourse.requirements || '',
+      learningObjectives: extendedCourse.learning_objectives || extendedCourse.learningObjectives || '',
+      courseHighlights: extendedCourse.course_highlights || extendedCourse.courseHighlights || [],
+      teachingMethods: extendedCourse.teaching_methods || extendedCourse.teachingMethods || [],
+      certificate: extendedCourse.certificate || '',
+      supportServices: extendedCourse.support_services || extendedCourse.supportServices || [],
+      careerProspects: extendedCourse.career_prospects || extendedCourse.careerProspects || []
     })
     
     // 使用nextTick确保DOM更新后再设置编辑器内容
@@ -634,7 +796,9 @@ const submitCourseForm = async () => {
       courseForm.id = Number(courseId.value)
       // 确保detail字段正确处理
       const detailContent = processDetailForSubmission(courseForm.detail)
-      response = await courseAPI.updateCourse({
+      
+      // 使用类型断言处理扩展字段
+      const updateData = {
         id: Number(courseId.value),
         title: courseForm.title,
         category_id: Number(courseForm.category),
@@ -645,13 +809,27 @@ const submitCourseForm = async () => {
         description: courseForm.description,
         detail: detailContent,
         status: courseForm.status
-      })
+      } as any
+      
+      // 添加扩展字段
+      if (courseForm.targetStudents) updateData.target_students = courseForm.targetStudents
+      if (courseForm.requirements) updateData.requirements = courseForm.requirements
+      if (courseForm.learningObjectives) updateData.learning_objectives = courseForm.learningObjectives
+      if (courseForm.courseHighlights.length > 0) updateData.course_highlights = courseForm.courseHighlights
+      if (courseForm.teachingMethods.length > 0) updateData.teaching_methods = courseForm.teachingMethods
+      if (courseForm.certificate) updateData.certificate = courseForm.certificate
+      if (courseForm.supportServices.length > 0) updateData.support_services = courseForm.supportServices
+      if (courseForm.careerProspects.length > 0) updateData.career_prospects = courseForm.careerProspects
+      
+      response = await courseAPI.updateCourse(updateData)
       ElMessage.success('课程更新成功')
     } else {
       // 创建新课程
       // 确保detail字段正确处理
       const detailContent = processDetailForSubmission(courseForm.detail)
-      response = await courseAPI.createCourse({
+      
+      // 使用类型断言处理扩展字段
+      const createData = {
         title: courseForm.title,
         category_id: Number(courseForm.category),
         level: courseForm.level,
@@ -661,7 +839,19 @@ const submitCourseForm = async () => {
         description: courseForm.description,
         detail: detailContent,
         status: courseForm.status
-      })
+      } as any
+      
+      // 添加扩展字段
+      if (courseForm.targetStudents) createData.target_students = courseForm.targetStudents
+      if (courseForm.requirements) createData.requirements = courseForm.requirements
+      if (courseForm.learningObjectives) createData.learning_objectives = courseForm.learningObjectives
+      if (courseForm.courseHighlights.length > 0) createData.course_highlights = courseForm.courseHighlights
+      if (courseForm.teachingMethods.length > 0) createData.teaching_methods = courseForm.teachingMethods
+      if (courseForm.certificate) createData.certificate = courseForm.certificate
+      if (courseForm.supportServices.length > 0) createData.support_services = courseForm.supportServices
+      if (courseForm.careerProspects.length > 0) createData.career_prospects = courseForm.careerProspects
+      
+      response = await courseAPI.createCourse(createData)
       ElMessage.success('课程创建成功')
       
       // 跳转到编辑页面
@@ -710,6 +900,14 @@ const fillTestData = () => {
   courseForm.description = '这是一门关于Vue 3实战的课程，帮助你掌握Vue 3的核心概念和最佳实践。'
   courseForm.detail = '<p>Vue 3 实战课程介绍</p><p>本课程将带你深入了解Vue 3的核心概念和最佳实践。</p><p>课程内容包括：</p><ul><li>Vue 3 基础语法</li><li>组件化开发</li><li>状态管理</li><li>路由与导航</li><li>Vue 3 生态系统</li></ul><p>适合人群：</p><ul><li>有一定JavaScript基础的前端开发者</li><li>想要学习Vue 3的初学者</li><li>想要提升Vue 3开发能力的开发者</li></ul>'
   courseForm.status = 'published'
+  courseForm.targetStudents = '有一定JavaScript基础的前端开发者，想要学习Vue 3的初学者'
+  courseForm.requirements = '基本的HTML、CSS、JavaScript知识，了解ES6语法'
+  courseForm.learningObjectives = '掌握Vue 3核心概念，能够独立开发Vue 3应用，理解组件化开发思想'
+  courseForm.courseHighlights = ['Vue 3 核心概念讲解清晰', '实战项目覆盖全面', '课程内容及时更新']
+  courseForm.teachingMethods = ['理论讲解 + 实践操作', '小组讨论 + 案例分析', '实时答疑']
+  courseForm.certificate = '完成课程并通过考核后，可获得Vue 3开发工程师证书'
+  courseForm.supportServices = ['课程资料永久下载', '在线答疑', '社群交流']
+  courseForm.careerProspects = ['Vue 3 开发工程师', '前端架构师', '技术专家']
   ElMessage.success('课程表单已自动填充测试数据')
 }
 
@@ -997,6 +1195,46 @@ const formatDuration = (seconds: number) => {
   }
 }
 
+// 添加课程亮点
+const addHighlight = () => {
+  courseForm.courseHighlights.push('')
+}
+
+// 移除课程亮点
+const removeHighlight = (index: number) => {
+  courseForm.courseHighlights.splice(index, 1)
+}
+
+// 添加教学方法
+const addMethod = () => {
+  courseForm.teachingMethods.push('')
+}
+
+// 移除教学方法
+const removeMethod = (index: number) => {
+  courseForm.teachingMethods.splice(index, 1)
+}
+
+// 添加学习支持
+const addSupport = () => {
+  courseForm.supportServices.push('')
+}
+
+// 移除学习支持
+const removeSupport = (index: number) => {
+  courseForm.supportServices.splice(index, 1)
+}
+
+// 添加职业前景
+const addProspect = () => {
+  courseForm.careerProspects.push('')
+}
+
+// 移除职业前景
+const removeProspect = (index: number) => {
+  courseForm.careerProspects.splice(index, 1)
+}
+
 // 监听课程ID变化
 watch(courseId, (newId) => {
   if (newId && newId !== 'new') {
@@ -1230,6 +1468,38 @@ onMounted(() => {
   margin-left: 10px;
   color: #909399;
   font-size: 12px;
+}
+
+.highlights-container,
+.methods-container,
+.support-container,
+.prospects-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.highlight-item,
+.method-item,
+.support-item,
+.prospect-item {
+  flex: 1;
+  min-width: 200px; /* Adjust as needed */
+}
+
+.highlight-item .el-input,
+.method-item .el-input,
+.support-item .el-input,
+.prospect-item .el-input {
+  width: 100%;
+}
+
+.highlight-item .el-input .el-button,
+.method-item .el-input .el-button,
+.support-item .el-input .el-button,
+.prospect-item .el-input .el-button {
+  margin-left: 5px;
 }
 
 @media (max-width: 768px) {
