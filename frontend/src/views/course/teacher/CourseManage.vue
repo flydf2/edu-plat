@@ -162,6 +162,7 @@
           <div class="dialog-footer">
             <el-button @click="showCourseDialog = false">取消</el-button>
             <el-button type="primary" @click="submitCourseForm">确认</el-button>
+            <el-button type="success" @click="fillTestData">自动填充测试数据</el-button>
           </div>
         </template>
       </el-dialog>
@@ -197,7 +198,9 @@ declare interface Course {
   category_id: number
   tags?: string[]
   cover_image: string
-  status: 'draft' | 'published' | 'unpublished'
+  status: string
+  level: string
+  detail?: string
   student_count: number
   updated_at: string
   teacher_id: number
@@ -207,11 +210,13 @@ declare interface CreateCourseParams {
   title: string
   description: string
   price: number
-  original_price?: number
+  original_price: number
   category_id: number
   tags?: string[]
   cover_image: string
-  teacher_id: number
+  level: string
+  status: string
+  detail?: string
 }
 
 declare interface UpdateCourseParams extends CreateCourseParams {
@@ -263,17 +268,8 @@ const courseRules = {
     { type: 'number', min: 0, message: '价格不能为负数', trigger: 'blur' }
   ],
   original_price: [
-    { type: 'number', min: 0, message: '原价不能为负数', trigger: 'blur' },
-    {
-      validator: (rule: any, value: number, callback: any) => {
-        if (value && value < courseForm.price) {
-          callback(new Error('原价不能小于售价'))
-        } else {
-          callback()
-        }
-      },
-      trigger: 'blur'
-    }
+    { required: true, message: '请输入课程原价', trigger: 'blur' },
+    { type: 'number', min: 0, message: '原价不能为负数', trigger: 'blur' }
   ],
   category_id: [{ required: true, message: '请选择课程分类', trigger: 'change' }],
   cover_image: [{ required: false, message: '请上传封面图片', trigger: 'blur' }]
@@ -495,6 +491,21 @@ const loadCourses = async () => {
     ElMessage.error('获取课程列表失败')
     console.error('Load courses error:', error)
   }
+}
+
+// 自动填充测试数据
+const fillTestData = () => {
+  courseForm.title = 'Vue 3 入门教程'
+  courseForm.description = '本课程将带您从零开始学习 Vue 3 的基础知识，包括 Vue 实例、模板语法、数据绑定、事件处理等。'
+  courseForm.price = 99
+  courseForm.original_price = 199
+  courseForm.category_id = 1 // 假设分类ID 1 是 "前端开发"
+  courseForm.tags = ['入门', 'Vue 3']
+  courseForm.cover_image = 'https://via.placeholder.com/150' // 示例图片
+  courseForm.level = 'beginner'
+  courseForm.status = 'draft'
+  courseForm.detail = 'Vue 3 入门教程详细内容'
+  ElMessage.success('课程表单已自动填充测试数据')
 }
 
 // 初始加载

@@ -56,6 +56,7 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 	protected.Use(authMiddleware.JWTAuth())
 	{
 		protected.POST("/ext", h.CreateCourseExt)
+		protected.POST("", h.CreateCourse)
 		protected.POST("/", h.CreateCourse)
 		protected.PUT("/:id", h.UpdateCourse)
 		protected.DELETE("/:id", h.DeleteCourse)

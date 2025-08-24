@@ -88,18 +88,24 @@
                 v-model="courseForm.description"
                 type="textarea"
                 placeholder="请输入课程简介"
-                rows="4"
+                :rows="4"
               />
             </el-form-item>
             <el-form-item label="课程详情" prop="detail">
               <div class="editor-container">
                 <!-- 富文本编辑器 -->
                 <QuillEditor
+                  v-if="!loading"
                   v-model:content="courseForm.detail"
                   :options="editorOptions"
                   class="quill-editor"
                   :disabled="loading"
+                  contentType="delta"
+                  @ready="onEditorReady"
                 />
+                <div v-else class="editor-loading">
+                  <el-loading :fullscreen="false" text="加载编辑器中..." />
+                </div>
               </div>
             </el-form-item>
             <el-form-item label="课程状态" prop="status">
@@ -111,6 +117,7 @@
             <el-form-item>
               <el-button type="primary" @click="submitCourseForm" :loading="loading">{{ courseId ? '更新课程' : '创建课程' }}</el-button>
               <el-button @click="resetCourseForm" :disabled="loading">取消</el-button>
+              <el-button type="success" @click="fillTestData" :disabled="loading">自动填充测试数据</el-button>
             </el-form-item>
           </el-form>
         </el-card>
@@ -206,7 +213,7 @@
             v-model="chapterForm.description"
             type="textarea"
             placeholder="请输入章节描述"
-            rows="4"
+            :rows="4"
             maxlength="500"
             show-word-limit
           />
@@ -245,7 +252,7 @@
             v-model="lessonForm.description"
             type="textarea"
             placeholder="请输入课时描述"
-            rows="3"
+            :rows="3"
             maxlength="300"
             show-word-limit
           />
@@ -261,7 +268,7 @@
             v-model="lessonForm.content"
             type="textarea"
             placeholder="请输入测验内容(JSON格式)"
-            rows="4"
+            :rows="4"
           />
           <span class="form-tip">例如: {"questions": [{"question": "问题1", "options": ["A", "B", "C"], "answer": 0}]}</span>
         </el-form-item>
@@ -285,7 +292,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { ref, reactive, onMounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { QuillEditor } from '@vueup/vue-quill'
@@ -436,6 +443,7 @@ const lessonRules = {
 // 编辑器配置
 const editorOptions = {
   theme: 'snow',
+  placeholder: '请输入课程详情...',
   modules: {
     toolbar: [
       ['bold', 'italic', 'underline', 'strike'],
@@ -453,6 +461,20 @@ const editorOptions = {
       ['clean'],
       ['link', 'image', 'video']
     ]
+  }
+}
+
+// 编辑器准备就绪事件
+const onEditorReady = (quill: any) => {
+  // 强制设置编辑器内容
+  if (courseForm.detail) {
+    try {
+      // 尝试解析JSON并设置内容
+      const content = JSON.parse(courseForm.detail)
+      quill.setContents(content)
+    } catch (error) {
+      console.error('设置编辑器内容失败:', error)
+    }
   }
 }
 
@@ -498,8 +520,10 @@ const loadCourseDetail = async () => {
   try {
     const response = await courseAPI.getCourseDetail(Number(courseId.value))
     const course = response.data
-    console.info('course', course)
+    
     // 填充课程表单
+    const detail = parseDetailContent(course.detail)
+    
     Object.assign(courseForm, {
       title: course.title,
       category: course.category_id.toString(),
@@ -508,9 +532,12 @@ const loadCourseDetail = async () => {
       original_price: Number(course.original_price),
       cover_image: course.cover_image,
       description: course.description,
-      detail: typeof course.detail === 'string' ? course.detail : JSON.stringify(course.detail ?? ''),
       status: course.status
     })
+    
+    // 使用nextTick确保DOM更新后再设置编辑器内容
+    await nextTick()
+    courseForm.detail = detail
     
     // 加载章节数据
     await loadChapters()
@@ -522,6 +549,34 @@ const loadCourseDetail = async () => {
   } finally {
     loading.value = false
   }
+}
+
+// 解析课程详情内容
+const parseDetailContent = (detail: any) => {
+  if (!detail) return ''
+  
+  // 如果detail是字符串，尝试解析JSON
+  if (typeof detail === 'string') {
+    try {
+      const parsed = JSON.parse(detail)
+      // 如果是Quill编辑器格式，返回原始字符串（Quill编辑器会自动解析）
+      if (parsed.ops && Array.isArray(parsed.ops)) {
+        return detail // 返回原始JSON字符串，Quill编辑器会自动解析
+      }
+      // 如果是其他格式，转换为字符串
+      return JSON.stringify(parsed)
+    } catch (e) {
+      // 如果解析失败，说明是普通文本，直接返回
+      return detail
+    }
+  }
+  
+  // 如果detail是对象，转换为JSON字符串
+  if (typeof detail === 'object') {
+    return JSON.stringify(detail)
+  }
+  
+  return String(detail || '')
 }
 
 // 加载章节数据
@@ -575,7 +630,8 @@ const submitCourseForm = async () => {
     if (courseId.value && courseId.value !== 'new') {
       // 更新课程
       courseForm.id = Number(courseId.value)
-      courseForm.detail = typeof courseForm.detail === 'string' ? courseForm.detail : JSON.stringify(courseForm.detail)
+      // 确保detail字段正确处理
+      const detailContent = processDetailForSubmission(courseForm.detail)
       response = await courseAPI.updateCourse({
         id: Number(courseId.value),
         title: courseForm.title,
@@ -585,12 +641,14 @@ const submitCourseForm = async () => {
         price: Number(courseForm.price),
         cover_image: courseForm.cover_image,
         description: courseForm.description,
-        detail: courseForm.detail,
+        detail: detailContent,
         status: courseForm.status
       })
       ElMessage.success('课程更新成功')
     } else {
       // 创建新课程
+      // 确保detail字段正确处理
+      const detailContent = processDetailForSubmission(courseForm.detail)
       response = await courseAPI.createCourse({
         title: courseForm.title,
         category_id: Number(courseForm.category),
@@ -599,7 +657,7 @@ const submitCourseForm = async () => {
         price: Number(courseForm.price),
         cover_image: courseForm.cover_image,
         description: courseForm.description,
-        detail: typeof courseForm.detail === 'string' ? courseForm.detail : JSON.stringify(courseForm.detail),
+        detail: detailContent,
         status: courseForm.status
       })
       ElMessage.success('课程创建成功')
@@ -617,9 +675,40 @@ const submitCourseForm = async () => {
   }
 }
 
+// 处理提交时的详情内容
+const processDetailForSubmission = (detail: any) => {
+  if (!detail) return ''
+  
+  // 如果detail已经是字符串，直接返回
+  if (typeof detail === 'string') {
+    return detail
+  }
+  
+  // 如果detail是对象，转换为JSON字符串
+  if (typeof detail === 'object') {
+    return JSON.stringify(detail)
+  }
+  
+  return String(detail || '')
+}
+
 // 重置课程表单
 const resetCourseForm = () => {
   router.push('/teacher/courses')
+}
+
+// 自动填充测试数据
+const fillTestData = () => {
+  courseForm.title = 'Vue 3 实战课程'
+  courseForm.category = '1' // 假设分类ID为1
+  courseForm.level = 'intermediate'
+  courseForm.price = 199
+  courseForm.original_price = 299
+  courseForm.cover_image = 'https://via.placeholder.com/300x150'
+  courseForm.description = '这是一门关于Vue 3实战的课程，帮助你掌握Vue 3的核心概念和最佳实践。'
+  courseForm.detail = '<p>Vue 3 实战课程介绍</p><p>本课程将带你深入了解Vue 3的核心概念和最佳实践。</p><p>课程内容包括：</p><ul><li>Vue 3 基础语法</li><li>组件化开发</li><li>状态管理</li><li>路由与导航</li><li>Vue 3 生态系统</li></ul><p>适合人群：</p><ul><li>有一定JavaScript基础的前端开发者</li><li>想要学习Vue 3的初学者</li><li>想要提升Vue 3开发能力的开发者</li></ul>'
+  courseForm.status = 'published'
+  ElMessage.success('课程表单已自动填充测试数据')
 }
 
 // 章节操作
