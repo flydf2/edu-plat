@@ -186,6 +186,17 @@ const routes: RouteRecordRaw[] = [
       hidden: import.meta.env.PROD // 生产环境隐藏
     }
   },
+  // 推流API调试页面 (开发环境)
+  {
+    path: '/publish-debug',
+    name: 'PublishDebug',
+    component: () => import('@/views/debug/PublishDebug.vue'),
+    meta: {
+      title: '推流API调试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
   // 认证相关路由
   {
     path: '/auth',

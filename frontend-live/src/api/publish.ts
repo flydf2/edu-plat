@@ -3,35 +3,38 @@
  * 处理主播推流相关功能
  */
 
-import { liveRequest } from '@/utils/request'
+import liveRequest from '@/utils/request'
 
 // 推流信息响应类型
 export interface PublishInfo {
   room_id: string
   stream_key: string
   push_url: string
-  backup_push_url?: string
-  play_urls: Record<string, string>
+  play_urls: {
+    rtmp: string
+    hls: string
+    flv: string
+  }
   status: string
   settings: StreamSettings
-  limits: StreamLimits
+  server_config?: StreamServerConfig
 }
 
-// 推流设置类型
+// 推流设置类型 - 按照文档定义
 export interface StreamSettings {
   resolution: string    // 分辨率：1920x1080, 1280x720, 854x480
   bitrate: number       // 码率 (kbps)
   frame_rate: number    // 帧率
   audio_bitrate: number // 音频码率 (kbps)
-  audio_sample: number  // 音频采样率
 }
 
-// 推流限制类型
-export interface StreamLimits {
-  max_duration: number   // 最大直播时长（秒）
-  max_bitrate: number    // 最大码率 (kbps)
-  max_viewers: number    // 最大观众数
-  max_reconnects: number // 最大重连次数
+// 流媒体服务器配置类型
+export interface StreamServerConfig {
+  rtmp_port: number
+  hls_path: string
+  record_path: string
+  max_duration: number
+  segment_duration: number
 }
 
 // 更新推流质量请求参数
@@ -45,7 +48,8 @@ export interface UpdateStreamQualityParams {
 // 设备测试请求参数
 export interface DeviceTestParams {
   device_type: 'camera' | 'microphone' | 'screen'
-  test_type: 'detection' | 'quality'
+  device_id?: string
+  test_duration?: number
 }
 
 // 设备状态响应类型
@@ -78,15 +82,58 @@ export interface DeviceStatus {
   }
 }
 
-// 推流API接口
+// 推流API接口 - 根据streaming-development-guide.md文档定义
 export const publishAPI = {
+  // === 核心API - 严格按照文档定义 ===
+  
   /**
    * 获取推流信息
    * @param roomId 直播间ID
+   * @description 对应文档API: GET /api/v1/live/publish/{roomId}/info
    */
   getPublishInfo: (roomId: string) => {
-    return liveRequest.get<PublishInfo>(`/publish/${roomId}/info`)
+    return liveRequest.get<PublishInfo>(`/api/v1/live/publish/${roomId}/info`)
   },
+
+  /**
+   * 开始推流
+   * @param roomId 直播间ID
+   * @param settings 推流设置（可选）
+   * @description 对应文档API: POST /api/v1/live/publish/{roomId}/start
+   */
+  startPublish: (roomId: string, settings?: Partial<StreamSettings>) => {
+    return liveRequest.post(`/api/v1/live/publish/${roomId}/start`, { settings })
+  },
+
+  /**
+   * 停止推流
+   * @param roomId 直播间ID
+   * @description 对应文档API: POST /api/v1/live/publish/{roomId}/stop
+   */
+  stopPublish: (roomId: string) => {
+    return liveRequest.post(`/api/v1/live/publish/${roomId}/stop`)
+  },
+
+  /**
+   * 获取推流状态
+   * @param roomId 直播间ID
+   * @description 对应文档API: GET /api/v1/live/publish/{roomId}/status
+   */
+  getPublishStatus: (roomId: string) => {
+    return liveRequest.get(`/api/v1/live/publish/${roomId}/status`)
+  },
+
+  /**
+   * 设备测试
+   * @param roomId 直播间ID
+   * @param params 测试参数
+   * @description 对应文档API: POST /api/v1/live/publish/{roomId}/device/test
+   */
+  testDevice: (roomId: string, params: DeviceTestParams) => {
+    return liveRequest.post(`/api/v1/live/publish/${roomId}/device/test`, params)
+  },
+
+  // === 以下是额外的扩展API（超出文档范围） ===
 
   /**
    * 生成推流地址
@@ -97,7 +144,7 @@ export const publishAPI = {
       room_id: string
       stream_url: string
       timestamp: number
-    }>(`/publish/${roomId}/url`)
+    }>(`/api/v1/live/publish/${roomId}/url`)
   },
 
   /**
@@ -110,31 +157,7 @@ export const publishAPI = {
       room_id: string
       stream_key: string
       ready: boolean
-    }>(`/publish/${roomId}/prepare`)
-  },
-
-  /**
-   * 开始推流
-   * @param roomId 直播间ID
-   */
-  startPublish: (roomId: string) => {
-    return liveRequest.post<{
-      message: string
-      room_id: string
-      status: string
-    }>(`/publish/${roomId}/start`)
-  },
-
-  /**
-   * 停止推流
-   * @param roomId 直播间ID
-   */
-  stopPublish: (roomId: string) => {
-    return liveRequest.post<{
-      message: string
-      room_id: string
-      status: string
-    }>(`/publish/${roomId}/stop`)
+    }>(`/api/v1/live/publish/${roomId}/prepare`)
   },
 
   /**
@@ -147,7 +170,7 @@ export const publishAPI = {
       room_id: string
       status: string
       paused_by: number
-    }>(`/publish/${roomId}/pause`)
+    }>(`/api/v1/live/publish/${roomId}/pause`)
   },
 
   /**
@@ -159,7 +182,7 @@ export const publishAPI = {
       message: string
       room_id: string
       status: string
-    }>(`/publish/${roomId}/resume`)
+    }>(`/api/v1/live/publish/${roomId}/resume`)
   },
 
   /**
@@ -173,23 +196,7 @@ export const publishAPI = {
       room_id: string
       settings: UpdateStreamQualityParams
       updated_by: number
-    }>(`/publish/${roomId}/quality`, params)
-  },
-
-  /**
-   * 测试设备
-   * @param roomId 直播间ID
-   * @param params 测试参数
-   */
-  testDevice: (roomId: string, params: DeviceTestParams) => {
-    return liveRequest.post<{
-      device_type: string
-      test_type: string
-      available: boolean
-      quality: string
-      message: string
-      [key: string]: any
-    }>(`/publish/${roomId}/device/test`, params)
+    }>(`/api/v1/live/publish/${roomId}/quality`, params)
   },
 
   /**
@@ -197,16 +204,6 @@ export const publishAPI = {
    * @param roomId 直播间ID
    */
   getDeviceStatus: (roomId: string) => {
-    return liveRequest.get<DeviceStatus>(`/publish/${roomId}/device/status`)
+    return liveRequest.get<DeviceStatus>(`/api/v1/live/publish/${roomId}/device/status`)
   }
-}
-
-// 导出类型
-export type {
-  PublishInfo,
-  StreamSettings,
-  StreamLimits,
-  UpdateStreamQualityParams,
-  DeviceTestParams,
-  DeviceStatus
 }

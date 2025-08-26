@@ -60,6 +60,14 @@ export default defineConfig({
         secure: false,
         rewrite: (path) => path.replace(/^\/api\/live/, '/api/v1')
       },
+      // 代理到直播推流服务 API
+      '/api/v1/live/publish': {
+        target: 'http://localhost:8098',
+        changeOrigin: true,
+        timeout: 10000,
+        proxyTimeout: 10000,
+        secure: false
+      },
       // 代理到认证服务 API
       '/api/auth': {
         target: 'http://localhost:8080',

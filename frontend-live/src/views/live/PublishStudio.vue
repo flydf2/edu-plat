@@ -147,28 +147,6 @@
           
           <el-button 
             v-if="streamStatus === 'live'" 
-            type="warning" 
-            size="large"
-            @click="pausePublish"
-            :loading="controlling"
-          >
-            <el-icon><VideoPause /></el-icon>
-            暂停推流
-          </el-button>
-          
-          <el-button 
-            v-if="streamStatus === 'paused'" 
-            type="success" 
-            size="large"
-            @click="resumePublish"
-            :loading="controlling"
-          >
-            <el-icon><VideoPlay /></el-icon>
-            恢复推流
-          </el-button>
-          
-          <el-button 
-            v-if="streamStatus === 'live' || streamStatus === 'paused'" 
             type="danger" 
             size="large"
             @click="stopPublish"
@@ -233,7 +211,7 @@ const roomId = route.params.roomId as string
 // 响应式数据
 const publishInfo = ref<PublishInfo | null>(null)
 const deviceStatus = ref<DeviceStatus | null>(null)
-const streamStatus = ref<'created' | 'live' | 'paused' | 'ended'>('created')
+const streamStatus = ref<'created' | 'live' | 'ended'>('created')
 
 // 加载状态
 const testing = reactive({
@@ -256,8 +234,8 @@ const qualitySettings = reactive<UpdateStreamQualityParams>({
 const getStatusType = (status: string) => {
   switch (status) {
     case 'live': return 'success'
-    case 'paused': return 'warning'
     case 'created': return 'info'
+    case 'ended': return 'danger'
     default: return 'info'
   }
 }
@@ -265,7 +243,6 @@ const getStatusType = (status: string) => {
 const getStatusText = (status: string) => {
   switch (status) {
     case 'live': return '推流中'
-    case 'paused': return '已暂停'
     case 'created': return '准备中'
     case 'ended': return '已结束'
     default: return '未知'
@@ -288,7 +265,7 @@ const testDevice = async (deviceType: 'camera' | 'microphone' | 'screen') => {
   try {
     const response = await publishAPI.testDevice(roomId, {
       device_type: deviceType,
-      test_type: 'detection'
+      test_duration: 5
     })
     
     if (response.data.available) {
@@ -306,22 +283,49 @@ const testDevice = async (deviceType: 'camera' | 'microphone' | 'screen') => {
   }
 }
 
-// 获取设备状态
+// 获取设备状态（文档中未定义此API，使用模拟数据）
 const getDeviceStatus = async () => {
   try {
-    const response = await publishAPI.getDeviceStatus(roomId)
-    deviceStatus.value = response.data
+    // 文档中没有定义获取设备状态的API，这里使用模拟数据
+    deviceStatus.value = {
+      room_id: roomId,
+      devices: {
+        camera: {
+          available: true,
+          active: false,
+          resolution: '1280x720',
+          fps: 30
+        },
+        microphone: {
+          available: true,
+          active: false,
+          volume: 75,
+          sample_rate: 48000
+        },
+        screen: {
+          available: true,
+          active: false,
+          sharing: false
+        }
+      },
+      network: {
+        upload_speed: '10 Mbps',
+        latency: '15ms',
+        packet_loss: '0.1%',
+        quality: 'excellent'
+      }
+    }
   } catch (error: any) {
     console.error('获取设备状态失败:', error)
   }
 }
 
-// 更新推流质量
+// 更新推流质量（只能在重新开始推流时应用）
 const updateQuality = async () => {
   updating.value = true
   try {
-    await publishAPI.updateStreamQuality(roomId, qualitySettings)
-    ElMessage.success('推流质量设置已更新')
+    // 文档中没有定义实时更新质量的API，所以只是保存设置
+    ElMessage.success('质量设置已保存，将在下次开始推流时应用')
   } catch (error: any) {
     ElMessage.error(`更新失败: ${error.message}`)
   } finally {
@@ -340,11 +344,8 @@ const startPublish = async () => {
     
     controlling.value = true
     
-    // 准备推流
-    await publishAPI.preparePublish(roomId)
-    
-    // 开始推流
-    await publishAPI.startPublish(roomId)
+    // 使用文档定义的标准API开始推流
+    await publishAPI.startPublish(roomId, qualitySettings)
     
     streamStatus.value = 'live'
     ElMessage.success('推流已开始')
@@ -352,32 +353,6 @@ const startPublish = async () => {
     if (error !== 'cancel') {
       ElMessage.error(`开始推流失败: ${error.message}`)
     }
-  } finally {
-    controlling.value = false
-  }
-}
-
-const pausePublish = async () => {
-  controlling.value = true
-  try {
-    await publishAPI.pausePublish(roomId)
-    streamStatus.value = 'paused'
-    ElMessage.success('推流已暂停')
-  } catch (error: any) {
-    ElMessage.error(`暂停推流失败: ${error.message}`)
-  } finally {
-    controlling.value = false
-  }
-}
-
-const resumePublish = async () => {
-  controlling.value = true
-  try {
-    await publishAPI.resumePublish(roomId)
-    streamStatus.value = 'live'
-    ElMessage.success('推流已恢复')
-  } catch (error: any) {
-    ElMessage.error(`恢复推流失败: ${error.message}`)
   } finally {
     controlling.value = false
   }
