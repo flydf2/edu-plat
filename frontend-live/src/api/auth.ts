@@ -4,7 +4,7 @@ import { handleApiResponse, ApiLogger, type StandardApiResponse } from '@/utils/
 
 // 创建认证服务专用的axios实例
 const authRequest = axios.create({
-  baseURL: import.meta.env.DEV ? 'http://localhost:8080/api/v1' : '/api/v1',
+  baseURL: import.meta.env.DEV ? import.meta.env.VITE_AUTH_SERVICE_URL : '/api/v1',
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json;charset=UTF-8'

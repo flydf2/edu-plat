@@ -148,10 +148,11 @@ const handleLogin = async () => {
 
   loading.value = true
   try {
-    const loginParams: LoginParams = {
-      username: loginForm.username,
+    // 确保参数格式正确，与后端API期望的格式一致
+    const loginParams = {
+      username: loginForm.username.trim(),
       password: loginForm.password,
-      captcha_code: loginForm.captcha,
+      captcha_code: loginForm.captcha.trim(),
       captcha_id: loginForm.captcha_id
     }
     

@@ -197,6 +197,51 @@ const routes: RouteRecordRaw[] = [
       hidden: import.meta.env.PROD // 生产环境隐藏
     }
   },
+  // 登录API调试页面 (开发环境)
+  {
+    path: '/login-debug',
+    name: 'LoginDebug',
+    component: () => import('@/views/debug/LoginDebug.vue'),
+    meta: {
+      title: '登录API调试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  // 视频预览测试页面 (开发环境)
+  {
+    path: '/video-preview-test',
+    name: 'VideoPreviewTest',
+    component: () => import('@/views/debug/VideoPreviewTest.vue'),
+    meta: {
+      title: '视频预览测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  // WebRTC推流测试页面 (开发环境)
+  {
+    path: '/webrtc-stream-test',
+    name: 'WebRTCStreamTest',
+    component: () => import('@/views/debug/WebRTCStreamTest.vue'),
+    meta: {
+      title: 'WebRTC推流测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  // RTMP推流测试页面 (开发环境)
+  {
+    path: '/rtmp-stream-test',
+    name: 'RTMPStreamTest',
+    component: () => import('@/views/debug/RTMPStreamTest.vue'),
+    meta: {
+      title: 'RTMP推流测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+
   // 认证相关路由
   {
     path: '/auth',

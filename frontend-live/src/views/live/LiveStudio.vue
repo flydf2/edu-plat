@@ -95,7 +95,14 @@
             </div>
           </div>
           <div v-else class="preview-active">
-            <!-- 这里可以集成真实的视频预览组件 -->
+            <!-- 实际的视频预览组件 -->
+            <video 
+              ref="previewVideoRef"
+              class="preview-video"
+              autoplay
+              muted
+              playsinline
+            ></video>
             <div class="live-indicator">
               <span class="live-dot"></span>
               正在直播
@@ -106,32 +113,90 @@
         <!-- 控制面板 -->
         <div class="control-panel">
           <div class="control-section">
-            <h4>设备控制</h4>
+            <div class="section-header">
+              <h4>设备控制</h4>
+              <div class="device-check-buttons">
+                <el-button 
+                  size="small" 
+                  @click="checkCamera"
+                  :loading="loading.cameraCheck"
+                >
+                  检测摄像头
+                </el-button>
+                <el-button 
+                  size="small" 
+                  @click="checkMicrophone"
+                  :loading="loading.microphoneCheck"
+                >
+                  检测麦克风
+                </el-button>
+                <el-button 
+                  size="small" 
+                  @click="checkScreenShare"
+                  :loading="loading.screenShareCheck"
+                >
+                  检测屏幕共享
+                </el-button>
+                <el-button 
+                  size="small" 
+                  @click="checkAllDevices"
+                  :loading="loading.deviceCheck"
+                >
+                  检测所有设备
+                </el-button>
+              </div>
+            </div>
             <div class="device-controls">
               <el-button 
-                :type="controls.camera ? 'primary' : 'default'"
+                :type="controls.camera && deviceStatus.cameraAvailable ? 'primary' : 'default'"
                 @click="toggleCamera"
                 :disabled="isStreaming"
+                :loading="loading.cameraCheck"
               >
                 <el-icon><Camera /></el-icon>
                 {{ controls.camera ? '关闭摄像头' : '开启摄像头' }}
               </el-button>
               <el-button 
-                :type="controls.microphone ? 'primary' : 'default'"
+                :type="controls.microphone && deviceStatus.microphoneAvailable ? 'primary' : 'default'"
                 @click="toggleMicrophone"
                 :disabled="isStreaming"
+                :loading="loading.microphoneCheck"
               >
                 <el-icon><Microphone /></el-icon>
                 {{ controls.microphone ? '关闭麦克风' : '开启麦克风' }}
               </el-button>
               <el-button 
-                :type="controls.screenShare ? 'primary' : 'default'"
+                :type="controls.screenShare && deviceStatus.screenShareAvailable ? 'primary' : 'default'"
                 @click="toggleScreenShare"
                 :disabled="isStreaming"
+                :loading="loading.screenShareCheck"
               >
                 <el-icon><Monitor /></el-icon>
                 {{ controls.screenShare ? '停止屏幕共享' : '屏幕共享' }}
               </el-button>
+            </div>
+            <div class="device-status">
+              <div class="status-item" :class="{ 'available': deviceStatus.cameraAvailable }">
+                <el-icon><Camera /></el-icon>
+                <span>摄像头{{ deviceStatus.cameraAvailable ? '可用' : '不可用' }}</span>
+              </div>
+              <div class="status-item" :class="{ 'available': deviceStatus.microphoneAvailable }">
+                <el-icon><Microphone /></el-icon>
+                <span>麦克风{{ deviceStatus.microphoneAvailable ? '可用' : '不可用' }}</span>
+              </div>
+              <div class="status-item" :class="{ 'available': deviceStatus.screenShareAvailable }">
+                <el-icon><Monitor /></el-icon>
+                <span>屏幕共享{{ deviceStatus.screenShareAvailable ? '可用' : '不可用' }}</span>
+              </div>
+            </div>
+            <div v-if="deviceStatus.permissionDenied" class="permission-warning">
+              <el-alert
+                title="设备权限被拒绝，请在浏览器设置中允许摄像头和麦克风权限"
+                type="warning"
+                show-icon
+                closable
+                :close-text="'我知道了'"
+              />
             </div>
           </div>
           
@@ -217,10 +282,7 @@ import { extractApiData } from '@/utils/apiHelper'
 import { isDevelopmentMode } from '@/config/app'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import LiveChat from '@/components/LiveChat.vue'
-import { 
-  VideoCamera, VideoPause, VideoPlay, SwitchButton, Camera, 
-  Microphone, Monitor 
-} from '@element-plus/icons-vue'
+import { RTMPStreamer } from '@/utils/rtmpStreamer'
 import type { LiveRoom } from '@/api/live'
 
 const route = useRoute()
@@ -231,6 +293,13 @@ const liveStore = useLiveStore()
 // 路由参数
 const roomId = route.params.roomId as string
 
+// 视频预览引用
+const previewVideoRef = ref<HTMLVideoElement | null>(null)
+// 媒体流引用
+const mediaStreamRef = ref<MediaStream | null>(null)
+// RTMP推流器
+const rtmpStreamerRef = ref<RTMPStreamer | null>(null)
+
 // 响应式数据
 const currentRoom = ref<LiveRoom | null>(null)
 const isStreaming = ref(false)
@@ -239,7 +308,11 @@ const streamStartTime = ref<Date | null>(null)
 // 加载状态
 const loading = reactive({
   room: false,
-  stream: false
+  stream: false,
+  deviceCheck: false,
+  cameraCheck: false,
+  microphoneCheck: false,
+  screenShareCheck: false
 })
 
 // 设备控制状态
@@ -247,6 +320,14 @@ const controls = reactive({
   camera: false,
   microphone: false,
   screenShare: false
+})
+
+// 设备状态
+const deviceStatus = reactive({
+  cameraAvailable: false,
+  microphoneAvailable: false,
+  screenShareAvailable: false,
+  permissionDenied: false
 })
 
 // 推流信息
@@ -301,6 +382,115 @@ const formatDuration = (): string => {
   return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
 }
 
+// 获取并显示视频预览
+const startVideoPreview = async () => {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      ElMessage.error('您的浏览器不支持摄像头访问，请使用最新版本的Chrome、Firefox或Edge浏览器')
+      return false
+    }
+    
+    // 获取媒体流
+    const constraints = {
+      video: {
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 30 }
+      },
+      audio: controls.microphone // 根据设置决定是否启用音频
+    }
+    
+    const stream = await navigator.mediaDevices.getUserMedia(constraints)
+    mediaStreamRef.value = stream
+    
+    // 将媒体流设置到video元素
+    if (previewVideoRef.value) {
+      previewVideoRef.value.srcObject = stream
+    }
+    
+    ElMessage.success('视频预览已启动')
+    return true
+  } catch (error: any) {
+    console.error('无法启动视频预览:', error)
+    
+    let errorMessage = '无法启动视频预览'
+    
+    // 根据错误类型提供更具体的提示
+    if (error.name === 'NotAllowedError') {
+      errorMessage = '摄像头访问被拒绝，请在浏览器设置中允许摄像头权限'
+    } else if (error.name === 'NotFoundError') {
+      errorMessage = '未检测到摄像头设备'
+    } else if (error.name === 'NotReadableError') {
+      errorMessage = '摄像头正在被其他应用占用'
+    } else if (error.name === 'OverconstrainedError') {
+      errorMessage = '摄像头不支持请求的分辨率'
+    } else if (error.name === 'SecurityError') {
+      errorMessage = '安全错误，请确保您在安全的HTTPS环境下访问'
+    }
+    
+    ElMessage.error(errorMessage)
+    return false
+  }
+}
+
+// 启动RTMP推流
+const startRTMPStream = async () => {
+  try {
+    if (!mediaStreamRef.value) {
+      ElMessage.error('没有可用的媒体流')
+      return false
+    }
+    
+    // 创建RTMP推流器实例
+    rtmpStreamerRef.value = new RTMPStreamer(
+      roomId, 
+      streamInfo.pushUrl, 
+      streamInfo.streamKey,
+      (streaming) => {
+        isStreaming.value = streaming
+      }
+    )
+    
+    // 启动推流
+    const success = await rtmpStreamerRef.value.startStreamingWithStream(mediaStreamRef.value)
+    
+    if (success) {
+      ElMessage.success('RTMP推流已启动')
+      return true
+    } else {
+      ElMessage.error('RTMP推流启动失败，请检查网络连接和推流地址')
+      return false
+    }
+  } catch (error: any) {
+    console.error('启动RTMP推流失败:', error)
+    ElMessage.error('启动RTMP推流失败: ' + (error.message || '未知错误，请检查控制台日志'))
+    return false
+  }
+}
+
+// 停止RTMP推流
+const stopRTMPStream = () => {
+  if (rtmpStreamerRef.value) {
+    rtmpStreamerRef.value.stopStreaming()
+    rtmpStreamerRef.value = null
+  }
+}
+
+// 停止视频预览
+const stopVideoPreview = () => {
+  // 停止RTMP推流
+  stopRTMPStream()
+  
+  if (mediaStreamRef.value) {
+    mediaStreamRef.value.getTracks().forEach(track => track.stop())
+    mediaStreamRef.value = null
+  }
+  
+  if (previewVideoRef.value) {
+    previewVideoRef.value.srcObject = null
+  }
+}
+
 // 直播控制
 const startStream = async () => {
   try {
@@ -316,7 +506,24 @@ const startStream = async () => {
     
     loading.stream = true
     
-    // 使用真实API
+    // 在开始直播前检查摄像头权限并启动预览
+    if (controls.camera) {
+      const previewStarted = await startVideoPreview();
+      if (!previewStarted) {
+        loading.stream = false
+        return;
+      }
+    }
+    
+    // 启动RTMP推流
+    const streamStarted = await startRTMPStream();
+    if (!streamStarted) {
+      loading.stream = false
+      stopVideoPreview()
+      return;
+    }
+    
+    // 使用真实API通知服务器开始直播
     if (!isDevelopmentMode()) {
       await liveAPI.startLive(roomId)
     } else {
@@ -336,7 +543,8 @@ const startStream = async () => {
     ElMessage.success('直播已开始')
   } catch (error: any) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || '开始直播失败')
+      console.error('开始直播失败:', error)
+      ElMessage.error(error.message || '开始直播失败，请检查网络连接和推流配置')
     }
   } finally {
     loading.stream = false
@@ -357,6 +565,9 @@ const pauseStream = async () => {
     
     loading.stream = true
     
+    // 停止RTMP推流
+    stopRTMPStream()
+    
     // 使用真实API
     if (!isDevelopmentMode()) {
       await liveAPI.pauseLive(roomId)
@@ -368,6 +579,9 @@ const pauseStream = async () => {
     if (currentRoom.value) {
       currentRoom.value.status = 'paused'
     }
+    
+    // 停止视频预览
+    stopVideoPreview()
     
     ElMessage.success('直播已暂停')
   } catch (error: any) {
@@ -383,6 +597,23 @@ const resumeStream = async () => {
   try {
     loading.stream = true
     
+    // 重新启动视频预览
+    if (controls.camera) {
+      const previewStarted = await startVideoPreview();
+      if (!previewStarted) {
+        loading.stream = false
+        return;
+      }
+    }
+    
+    // 重新启动RTMP推流
+    const streamStarted = await startRTMPStream();
+    if (!streamStarted) {
+      loading.stream = false
+      stopVideoPreview()
+      return;
+    }
+    
     // 使用真实API
     if (!isDevelopmentMode()) {
       await liveAPI.startLive(roomId) // 恢复直播使用开始接口
@@ -395,9 +626,14 @@ const resumeStream = async () => {
       currentRoom.value.status = 'live'
     }
     
+    isStreaming.value = true
+    
     ElMessage.success('直播已恢复')
   } catch (error: any) {
     ElMessage.error(error.message || '恢复直播失败')
+    // 出错时停止预览和推流
+    stopVideoPreview()
+    stopRTMPStream()
   } finally {
     loading.stream = false
   }
@@ -417,6 +653,9 @@ const stopStream = async () => {
     
     loading.stream = true
     
+    // 停止RTMP推流
+    stopRTMPStream()
+    
     // 使用真实API
     if (!isDevelopmentMode()) {
       await liveAPI.stopLive(roomId)
@@ -433,6 +672,9 @@ const stopStream = async () => {
     isStreaming.value = false
     streamStartTime.value = null
     
+    // 停止视频预览
+    stopVideoPreview()
+    
     ElMessage.success('直播已结束')
     
     // 跳转到管理页面
@@ -448,20 +690,179 @@ const stopStream = async () => {
   }
 }
 
+// 请求屏幕共享权限的函数
+const requestScreenSharePermission = async () => {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      ElMessage.error('您的浏览器不支持屏幕共享功能，请使用最新版本的Chrome、Firefox或Edge浏览器')
+      deviceStatus.screenShareAvailable = false
+      return false
+    }
+    
+    const stream = await navigator.mediaDevices.getDisplayMedia({ 
+      video: true,
+      audio: true
+    })
+    
+    console.log('屏幕共享权限已获取')
+    deviceStatus.screenShareAvailable = true
+    // 停止屏幕共享流以避免持续使用
+    stream.getTracks().forEach(track => track.stop())
+    return true
+  } catch (error: any) {
+    console.error('无法获取屏幕共享权限:', error)
+    deviceStatus.screenShareAvailable = false
+    
+    let errorMessage = '请允许屏幕共享权限以进行屏幕直播'
+    
+    // 根据错误类型提供更具体的提示
+    if (error.name === 'NotAllowedError') {
+      errorMessage = '屏幕共享被拒绝，请在浏览器提示中允许屏幕共享'
+    } else if (error.name === 'NotFoundError') {
+      errorMessage = '未检测到可共享的屏幕内容'
+    } else if (error.name === 'NotReadableError') {
+      errorMessage = '屏幕共享正在被其他应用占用'
+    } else if (error.name === 'SecurityError') {
+      errorMessage = '安全错误，请确保您在安全的HTTPS环境下访问'
+    } else if (error.name === 'AbortError') {
+      errorMessage = '屏幕共享被取消'
+    }
+    
+    ElMessage.error(errorMessage)
+    return false
+  }
+}
+
 // 设备控制
-const toggleCamera = () => {
+const toggleCamera = async () => {
+  // 如果是开启摄像头，先请求权限
+  if (!controls.camera) {
+    const permissionGranted = await requestCameraPermission();
+    if (!permissionGranted) {
+      return;
+    }
+    
+    // 如果正在直播，立即启动视频预览
+    if (isStreaming.value) {
+      const previewStarted = await startVideoPreview();
+      if (!previewStarted) {
+        return;
+      }
+    }
+  } else {
+    // 如果正在直播且关闭摄像头，停止视频预览
+    if (isStreaming.value) {
+      stopVideoPreview();
+    }
+  }
+  
   controls.camera = !controls.camera
   ElMessage.success(`摄像头已${controls.camera ? '开启' : '关闭'}`)
 }
 
-const toggleMicrophone = () => {
+const toggleMicrophone = async () => {
+  // 如果是开启麦克风，先请求权限
+  if (!controls.microphone) {
+    const permissionGranted = await requestMicrophonePermission();
+    if (!permissionGranted) {
+      return;
+    }
+  }
+  
   controls.microphone = !controls.microphone
   ElMessage.success(`麦克风已${controls.microphone ? '开启' : '关闭'}`)
 }
 
-const toggleScreenShare = () => {
+const toggleScreenShare = async () => {
+  // 如果是开启屏幕共享，先请求权限
+  if (!controls.screenShare) {
+    const permissionGranted = await requestScreenSharePermission();
+    if (!permissionGranted) {
+      return;
+    }
+  }
+  
   controls.screenShare = !controls.screenShare
   ElMessage.success(`屏幕共享已${controls.screenShare ? '开启' : '关闭'}`)
+}
+
+// 请求摄像头权限的函数
+const requestCameraPermission = async () => {
+  try {
+    // 检查浏览器是否支持mediaDevices
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      ElMessage.error('您的浏览器不支持摄像头访问，请使用最新版本的Chrome、Firefox或Edge浏览器')
+      deviceStatus.cameraAvailable = false
+      deviceStatus.permissionDenied = true
+      return false
+    }
+    
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+    // 成功获取摄像头权限
+    console.log('摄像头权限已获取')
+    deviceStatus.cameraAvailable = true
+    deviceStatus.permissionDenied = false
+    // 停止摄像头流以避免持续使用
+    stream.getTracks().forEach(track => track.stop())
+    return true
+  } catch (error: any) {
+    console.error('无法获取摄像头权限:', error)
+    deviceStatus.cameraAvailable = false
+    deviceStatus.permissionDenied = true
+    
+    let errorMessage = '请允许访问摄像头权限以进行直播推流'
+    
+    // 根据错误类型提供更具体的提示
+    if (error.name === 'NotAllowedError') {
+      errorMessage = '摄像头访问被拒绝，请在浏览器设置中允许摄像头权限'
+    } else if (error.name === 'NotFoundError') {
+      errorMessage = '未检测到摄像头设备'
+    } else if (error.name === 'NotReadableError') {
+      errorMessage = '摄像头正在被其他应用占用'
+    } else if (error.name === 'OverconstrainedError') {
+      errorMessage = '摄像头不支持请求的分辨率'
+    } else if (error.name === 'SecurityError') {
+      errorMessage = '安全错误，请确保您在安全的HTTPS环境下访问'
+    }
+    
+    ElMessage.error(errorMessage)
+    return false
+  }
+}
+
+// 请求麦克风权限的函数
+const requestMicrophonePermission = async () => {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      ElMessage.error('您的浏览器不支持麦克风访问')
+      deviceStatus.microphoneAvailable = false
+      return false
+    }
+    
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    console.log('麦克风权限已获取')
+    deviceStatus.microphoneAvailable = true
+    stream.getTracks().forEach(track => track.stop())
+    return true
+  } catch (error: any) {
+    console.error('无法获取麦克风权限:', error)
+    deviceStatus.microphoneAvailable = false
+    
+    let errorMessage = '请允许访问麦克风权限以进行直播推流'
+    
+    if (error.name === 'NotAllowedError') {
+      errorMessage = '麦克风访问被拒绝，请在浏览器设置中允许麦克风权限'
+    } else if (error.name === 'NotFoundError') {
+      errorMessage = '未检测到麦克风设备'
+    } else if (error.name === 'NotReadableError') {
+      errorMessage = '麦克风正在被其他应用占用'
+    } else if (error.name === 'SecurityError') {
+      errorMessage = '安全错误，请确保您在安全的HTTPS环境下访问'
+    }
+    
+    ElMessage.error(errorMessage)
+    return false
+  }
 }
 
 // 复制功能
@@ -480,6 +881,27 @@ const copyStreamKey = async () => {
     ElMessage.success('推流密钥已复制到剪贴板')
   } catch (error) {
     ElMessage.error('复制失败')
+  }
+}
+
+// 获取推流信息
+const getPublishInfo = async () => {
+  try {
+    const response = await publishAPI.getPublishInfo(roomId)
+    publishInfo.value = response.data
+    streamStatus.value = response.data.status as any
+    
+    // 同步质量设置
+    qualitySettings.resolution = response.data.settings.resolution
+    qualitySettings.bitrate = response.data.settings.bitrate
+    qualitySettings.frame_rate = response.data.settings.frame_rate
+    qualitySettings.audio_bitrate = response.data.settings.audio_bitrate
+    
+    // 设置推流信息
+    streamInfo.pushUrl = response.data.push_url
+    streamInfo.streamKey = response.data.stream_key
+  } catch (error: any) {
+    ElMessage.error(`获取推流信息失败: ${error.message}`)
   }
 }
 
@@ -509,8 +931,15 @@ const loadRoomData = async () => {
     
     // 设置推流信息
     if (currentRoom.value) {
-      streamInfo.pushUrl = currentRoom.value.stream_url || `rtmp://localhost:1935/live/${roomId}`
-      streamInfo.streamKey = currentRoom.value.stream_key || `${roomId}_${Date.now()}`
+      // 优先使用API返回的推流信息
+      if (currentRoom.value.stream_url && currentRoom.value.stream_key) {
+        streamInfo.pushUrl = currentRoom.value.stream_url
+        streamInfo.streamKey = currentRoom.value.stream_key
+      } else {
+        // 如果没有，则使用默认格式
+        streamInfo.pushUrl = `rtmp://localhost:1935/live/${roomId}_${currentRoom.value.stream_key || Date.now()}`
+        streamInfo.streamKey = currentRoom.value.stream_key || `${roomId}_${Date.now()}`
+      }
       
       // 如果正在直播，设置相关状态
       if (currentRoom.value.status === 'live') {
@@ -518,11 +947,97 @@ const loadRoomData = async () => {
         streamStartTime.value = currentRoom.value.started_at ? new Date(currentRoom.value.started_at) : new Date()
       }
     }
+    
+    // 获取推流信息
+    await getPublishInfo()
   } catch (error: any) {
     ElMessage.error(error.message || '加载直播间信息失败')
     router.push('/live/manage')
   } finally {
     loading.room = false
+  }
+}
+
+// 检测所有设备
+const checkAllDevices = async () => {
+  loading.deviceCheck = true
+  try {
+    // 检查摄像头
+    loading.cameraCheck = true
+    await requestCameraPermission()
+    loading.cameraCheck = false
+    
+    // 检查麦克风
+    loading.microphoneCheck = true
+    await requestMicrophonePermission()
+    loading.microphoneCheck = false
+    
+    // 检查屏幕共享
+    loading.screenShareCheck = true
+    await requestScreenSharePermission()
+    loading.screenShareCheck = false
+    
+    ElMessage.success('设备检测完成')
+  } catch (error) {
+    ElMessage.error('设备检测过程中出现错误')
+  } finally {
+    loading.deviceCheck = false
+  }
+}
+
+// 单独检测摄像头
+const checkCamera = async () => {
+  loading.cameraCheck = true
+  try {
+    await requestCameraPermission()
+    ElMessage.success('摄像头检测完成')
+  } catch (error) {
+    ElMessage.error('摄像头检测失败')
+  } finally {
+    loading.cameraCheck = false
+  }
+}
+
+// 单独检测麦克风
+const checkMicrophone = async () => {
+  loading.microphoneCheck = true
+  try {
+    await requestMicrophonePermission()
+    ElMessage.success('麦克风检测完成')
+  } catch (error) {
+    ElMessage.error('麦克风检测失败')
+  } finally {
+    loading.microphoneCheck = false
+  }
+}
+
+// 单独检测屏幕共享
+const checkScreenShare = async () => {
+  loading.screenShareCheck = true
+  try {
+    await requestScreenSharePermission()
+    ElMessage.success('屏幕共享检测完成')
+  } catch (error) {
+    ElMessage.error('屏幕共享检测失败')
+  } finally {
+    loading.screenShareCheck = false
+  }
+}
+
+// 页面加载时检查摄像头权限状态
+const checkCameraPermissionOnLoad = async () => {
+  try {
+    if (navigator.permissions) {
+      const permissionStatus = await navigator.permissions.query({ name: 'camera' as PermissionName })
+      console.log('摄像头权限状态:', permissionStatus.state)
+      
+      // 如果权限已被授予，自动开启摄像头控制
+      if (permissionStatus.state === 'granted') {
+        controls.camera = true
+      }
+    }
+  } catch (error) {
+    console.log('无法检查摄像头权限状态:', error)
   }
 }
 
@@ -535,10 +1050,16 @@ onMounted(() => {
   }
   
   loadRoomData()
+  checkCameraPermissionOnLoad()
+  
+  // 页面加载时自动检测设备
+  checkAllDevices()
 })
 
 onUnmounted(() => {
   // 清理资源
+  stopVideoPreview()
+  stopRTMPStream()
 })
 </script>
 
@@ -666,6 +1187,12 @@ onUnmounted(() => {
           height: 100%;
           position: relative;
           
+          .preview-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+          }
+          
           .live-indicator {
             position: absolute;
             top: 16px;
@@ -679,6 +1206,7 @@ onUnmounted(() => {
             display: flex;
             align-items: center;
             gap: 6px;
+            z-index: 10;
             
             .live-dot {
               width: 8px;
@@ -708,10 +1236,54 @@ onUnmounted(() => {
             font-weight: 600;
           }
           
+          .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            
+            .device-check-buttons {
+              display: flex;
+              gap: 8px;
+            }
+          }
+          
           .device-controls {
             display: flex;
             gap: 12px;
             flex-wrap: wrap;
+            margin-bottom: 16px;
+          }
+          
+          .device-status {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            
+            .status-item {
+              display: flex;
+              align-items: center;
+              gap: 6px;
+              padding: 6px 12px;
+              border-radius: 16px;
+              background: #f3f4f6;
+              color: #6b7280;
+              font-size: 12px;
+              
+              &.available {
+                background: #dcfce7;
+                color: #16a34a;
+              }
+              
+              .el-icon {
+                font-size: 14px;
+              }
+            }
+          }
+          
+          .permission-warning {
+            margin-top: 16px;
           }
           
           .stream-settings {
@@ -784,7 +1356,6 @@ onUnmounted(() => {
       }
     }
   }
-}
 
 // 动画
 @keyframes pulse {
@@ -856,5 +1427,6 @@ onUnmounted(() => {
       }
     }
   }
+}
 }
 </style>
