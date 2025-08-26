@@ -64,7 +64,7 @@ export class WebRTCStreamer {
    */
   private connectWebSocket(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const wsUrl = `${import.meta.env.VITE_WS_URL || 'ws://localhost:8098/ws'}/publish/${this.roomId}`;
+      const wsUrl = `${import.meta.env.VITE_WS_URL || 'ws://localhost:8098'}/publish/${this.roomId}`;
       this.ws = new WebSocket(wsUrl);
 
       this.ws.onopen = () => {

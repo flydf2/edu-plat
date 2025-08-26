@@ -1,23 +1,15 @@
 <template>
-  <div class="live-room">
-    <!-- 加载状态 -->
-    <div v-if="liveStore.loading.detail" class="room-loading">
-      <el-skeleton :rows="8" animated />
-    </div>
-    
-    <!-- 直播间内容 -->
-    <div v-else-if="currentRoom" class="room-content">
-      <!-- 视频播放区域 -->
+  <div class="live-room" v-if="currentRoom">
+    <div class="room-content">
+      <!-- 视频区域 -->
       <div class="video-section">
         <div class="video-container">
+          <!-- 视频播放器 -->
           <VideoPlayer
             v-if="currentRoom.status === 'live' && playUrls.hls"
             ref="playerRef"
             :src="playUrls.hls"
-            type="hls"
-            :poster="currentRoom.cover_image"
-            :autoplay="true"
-            :muted="true"
+            :flv-src="playUrls.flv"
             :quality-options="qualityOptions"
             @ready="handlePlayerReady"
             @play="handlePlayerPlay"
@@ -25,139 +17,165 @@
             @error="handlePlayerError"
           />
           
-          <!-- 非直播状态的占位 -->
+          <!-- WebSocket视频播放器 -->
+          <video
+            v-else-if="currentRoom.status === 'live' && useWebSocket"
+            ref="websocketVideoRef"
+            class="websocket-video-player"
+            controls
+            autoplay
+            muted
+          ></video>
+          
+          <!-- 直播未开始占位符 -->
           <div v-else class="video-placeholder">
             <div class="placeholder-content">
-              <img 
-                v-if="currentRoom.cover_image" 
-                :src="currentRoom.cover_image" 
+              <img
+                v-if="currentRoom.cover_image"
+                :src="currentRoom.cover_image"
                 :alt="currentRoom.title"
                 class="cover-image"
               />
               <div class="status-overlay">
-                <el-icon class="status-icon"><VideoCamera /></el-icon>
-                <h3>{{ getStatusText() }}</h3>
-                <p v-if="currentRoom.status === 'created'">敬请期待开播</p>
-                <p v-else-if="currentRoom.status === 'paused'">主播暂时离开</p>
-                <p v-else>直播已结束</p>
+                <el-icon class="status-icon"><VideoPlay /></el-icon>
+                <h3>{{ currentRoom.title }}</h3>
+                <p v-if="currentRoom.status === 'created'">直播尚未开始</p>
+                <p v-else-if="currentRoom.status === 'paused'">直播已暂停</p>
+                <p v-else-if="currentRoom.status === 'ended'">直播已结束</p>
                 
-                <!-- 预约提醒 -->
+                <div class="host-info">
+                  <el-avatar :size="40" :src="currentRoom.user?.avatar" />
+                  <span class="host-name">{{ currentRoom.user?.nickname || currentRoom.user?.username }}</span>
+                </div>
+                
                 <div v-if="currentRoom.status === 'created'" class="reminder-actions">
                   <el-button 
                     type="primary" 
+                    :icon="Bell" 
                     @click="toggleReminder"
-                    :disabled="!authStore.isAuthenticated"
+                    :loading="isReminded"
                   >
-                    <el-icon><Bell /></el-icon>
-                    {{ isReminded ? '已预约' : '开播提醒' }}
+                    {{ isReminded ? '已预约' : '预约提醒' }}
                   </el-button>
                 </div>
               </div>
             </div>
           </div>
-
+          
           <!-- 礼物特效层 -->
           <div class="gift-effects-layer">
-            <div 
-              v-for="effect in activeEffects" 
+            <div
+              v-for="effect in activeEffects"
               :key="effect.id"
-              class="gift-effect"
-              :class="`effect-${effect.type}`"
+              :class="['gift-effect', `effect-${effect.type}`]"
             >
               <div class="effect-content">
-                <img :src="effect.gift.image" :alt="effect.gift.name" />
+                <img :src="effect.gift.icon" :alt="effect.gift.name" />
                 <div class="effect-text">
                   <div class="username">{{ effect.username }}</div>
-                  <div class="gift-info">赠送了 {{ effect.gift.name }} x{{ effect.quantity }}</div>
+                  <div class="gift-info">{{ effect.gift.name }} x{{ effect.quantity }}</div>
                 </div>
               </div>
             </div>
           </div>
         </div>
         
-        <!-- 直播信息栏 -->
+        <!-- 房间信息 -->
         <div class="room-info">
           <div class="info-left">
             <h1 class="room-title">{{ currentRoom.title }}</h1>
+            
             <div class="room-meta">
               <div class="host-info">
-                <el-avatar :src="currentRoom.host_avatar" :size="32">
-                  <el-icon><UserFilled /></el-icon>
-                </el-avatar>
-                <span class="host-name">{{ currentRoom.host_name }}</span>
-                <el-tag type="info" size="small">{{ getCategoryLabel() }}</el-tag>
-                <div v-if="currentRoom.tags" class="room-tags">
-                  <el-tag 
-                    v-for="tag in currentRoom.tags.slice(0, 3)" 
-                    :key="tag" 
-                    size="small" 
-                    class="tag-item"
-                  >
-                    {{ tag }}
+                <el-avatar :size="32" :src="currentRoom.user?.avatar" />
+                <span class="host-name">{{ currentRoom.user?.nickname || currentRoom.user?.username }}</span>
+                
+                <div class="room-tags">
+                  <el-tag class="tag-item" type="success" size="small">
+                    {{ getCategoryLabel() }}
+                  </el-tag>
+                  <el-tag class="tag-item" type="warning" size="small">
+                    {{ currentRoom.status === 'live' ? '直播中' : getStatusText() }}
                   </el-tag>
                 </div>
               </div>
+              
               <div class="room-stats">
                 <div class="stat-item">
-                  <el-icon><View /></el-icon>
-                  <span>{{ formatNumber(currentRoom.viewer_count) }} 观看</span>
+                  <el-icon><UserFilled /></el-icon>
+                  <span>{{ formatNumber(currentRoom.viewer_count) }} 人观看</span>
+                </div>
+                <div class="stat-item">
+                  <el-icon><Star /></el-icon>
+                  <span>{{ formatNumber(currentRoom.like_count) }} 点赞</span>
                 </div>
                 <div class="stat-item">
                   <el-icon><ChatDotSquare /></el-icon>
-                  <span>{{ formatNumber(currentRoom.like_count) }} 点赞</span>
+                  <span>{{ formatNumber(currentRoom.comment_count || 0) }} 评论</span>
                 </div>
-                <div v-if="currentRoom.started_at && currentRoom.status === 'live'" class="stat-item">
+                <div v-if="currentRoom.status === 'live'" class="stat-item recording">
                   <el-icon><Timer /></el-icon>
                   <span>{{ formatDuration(currentRoom.started_at) }}</span>
-                </div>
-                <div v-if="currentRoom.is_recording" class="stat-item recording">
-                  <el-icon><VideoPlay /></el-icon>
-                  <span>录制中</span>
                 </div>
               </div>
             </div>
           </div>
+          
           <div class="info-right">
             <div class="action-buttons">
               <el-button 
-                @click="toggleLike" 
-                :type="isLiked ? 'primary' : 'default'"
-                :disabled="!authStore.isAuthenticated"
+                :type="isLiked ? 'danger' : 'default'" 
+                :icon="isLiked ? StarFilled : Star" 
+                @click="toggleLike"
+                round
               >
-                <el-icon>
-                  <StarFilled v-if="isLiked" />
-                  <Star v-else />
-                </el-icon>
                 {{ isLiked ? '已点赞' : '点赞' }}
               </el-button>
-              <el-button @click="handleShare">
-                <el-icon><Share /></el-icon>
+              
+              <el-button 
+                type="primary" 
+                :icon="Share" 
+                @click="handleShare"
+                round
+              >
                 分享
               </el-button>
+              
               <el-button 
-                v-if="authStore.isAuthenticated && enableGifts"
+                v-if="enableGifts"
+                type="warning" 
+                :icon="Present" 
                 @click="showGiftPanel = true"
-                type="warning"
+                round
               >
-                <el-icon><Present /></el-icon>
                 礼物
               </el-button>
+              
               <el-button 
                 v-if="currentRoom.status === 'live'"
+                :icon="FullScreen" 
                 @click="toggleFullscreen"
+                round
               >
-                <el-icon><FullScreen /></el-icon>
                 全屏
+              </el-button>
+              
+              <el-button 
+                v-if="currentRoom.status === 'live' && !useWebSocket"
+                @click="toggleWebSocketMode"
+                round
+              >
+                {{ useWebSocket ? '切换到HLS' : '切换到WebSocket' }}
               </el-button>
             </div>
           </div>
         </div>
-
-        <!-- 直播间描述 -->
-        <div v-if="currentRoom.description" class="room-description">
+        
+        <!-- 房间描述 -->
+        <div class="room-description">
           <el-collapse>
-            <el-collapse-item title="直播间介绍" name="description">
-              <p>{{ currentRoom.description }}</p>
+            <el-collapse-item title="直播间介绍" name="1">
+              <p>{{ currentRoom.description || '主播暂未添加直播间介绍' }}</p>
             </el-collapse-item>
           </el-collapse>
         </div>
@@ -167,8 +185,6 @@
       <div class="chat-section">
         <LiveChat
           :room-id="roomId"
-          :enable-gifts="enableGifts"
-          :max-messages="200"
           @message-count="handleMessageCount"
           @user-join="handleUserJoin"
           @user-leave="handleUserLeave"
@@ -176,28 +192,11 @@
       </div>
     </div>
     
-    <!-- 错误状态 -->
-    <div v-else class="room-error">
-      <el-result
-        icon="error"
-        title="直播间不存在"
-        sub-title="该直播间可能已被删除或链接有误"
-      >
-        <template #extra>
-          <el-button type="primary" @click="$router.push('/live/home')">
-            返回首页
-          </el-button>
-        </template>
-      </el-result>
-    </div>
-
     <!-- 礼物面板 -->
     <el-dialog
       v-model="showGiftPanel"
-      title=""
-      width="450px"
-      :show-close="false"
-      :modal="true"
+      title="赠送礼物"
+      width="400px"
       append-to-body
     >
       <GiftPanel
@@ -210,10 +209,26 @@
       />
     </el-dialog>
   </div>
+  
+  <!-- 加载中 -->
+  <div v-else class="room-loading">
+    <el-skeleton animated>
+      <template #template>
+        <el-skeleton-item variant="image" style="width: 100%; height: 400px;" />
+        <div style="padding: 14px;">
+          <el-skeleton-item variant="h3" style="width: 50%" />
+          <div>
+            <el-skeleton-item variant="text" style="margin-right: 16px; width: 30%" />
+            <el-skeleton-item variant="text" style="width: 30%" />
+          </div>
+        </div>
+      </template>
+    </el-skeleton>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/store/modules/auth'
 import { useLiveStore } from '@/store/modules/live'
@@ -223,6 +238,7 @@ import { ElMessage } from 'element-plus'
 import VideoPlayer from '@/components/VideoPlayer.vue'
 import LiveChat from '@/components/LiveChat.vue'
 import GiftPanel from '@/components/GiftPanel.vue'
+import { WebSocketViewer } from '@/utils/websocketViewer'
 import {
   VideoCamera, UserFilled, View, ChatDotSquare, Timer,
   Star, StarFilled, Share, FullScreen, Present, Bell, VideoPlay
@@ -235,6 +251,7 @@ const liveStore = useLiveStore()
 
 // 响应式数据
 const playerRef = ref()
+const websocketVideoRef = ref<HTMLVideoElement | null>(null)
 const currentRoom = computed(() => liveStore.currentRoom)
 const roomId = route.params.roomId as string
 
@@ -247,6 +264,10 @@ const isLiked = ref(false)
 const isReminded = ref(false)
 const enableGifts = ref(true)
 const showGiftPanel = ref(false)
+const useWebSocket = ref(false) // 是否使用WebSocket模式
+
+// WebSocket观看器实例
+const websocketViewer = ref<WebSocketViewer | null>(null)
 
 // 礼物特效
 const activeEffects = ref<Array<{
@@ -319,6 +340,54 @@ const handlePlayerPause = () => {
 
 const handlePlayerError = (error: string) => {
   ElMessage.error(`播放器错误: ${error}`)
+}
+
+// 切换WebSocket模式
+const toggleWebSocketMode = async () => {
+  useWebSocket.value = !useWebSocket.value
+  
+  if (useWebSocket.value) {
+    // 启用WebSocket模式
+    await initWebSocketViewer()
+  } else {
+    // 禁用WebSocket模式，断开连接
+    if (websocketViewer.value) {
+      websocketViewer.value.disconnect()
+      websocketViewer.value = null
+    }
+  }
+}
+
+// 初始化WebSocket观看器
+const initWebSocketViewer = async () => {
+  if (!websocketVideoRef.value) {
+    ElMessage.error('视频元素未找到')
+    return
+  }
+  
+  // 断开现有连接
+  if (websocketViewer.value) {
+    websocketViewer.value.disconnect()
+  }
+  
+  // 创建新的WebSocket观看器
+  websocketViewer.value = new WebSocketViewer(
+    roomId,
+    websocketVideoRef.value,
+    (isPlaying: boolean) => {
+      console.log('WebSocket观看状态变化:', isPlaying)
+    }
+  )
+  
+  // 连接到WebSocket观看端点
+  const connected = await websocketViewer.value.connect()
+  if (!connected) {
+    ElMessage.error('连接WebSocket观看服务失败')
+    useWebSocket.value = false
+    websocketViewer.value = null
+  } else {
+    ElMessage.success('已切换到WebSocket观看模式')
+  }
 }
 
 // 用户交互
@@ -532,6 +601,27 @@ const loadRoomData = async () => {
   }
 }
 
+// 监听房间状态变化
+watch(
+  () => currentRoom.value?.status,
+  (newStatus, oldStatus) => {
+    if (newStatus === 'live' && oldStatus !== 'live') {
+      // 房间开始直播，如果使用WebSocket模式，重新连接
+      if (useWebSocket.value) {
+        nextTick(() => {
+          initWebSocketViewer()
+        })
+      }
+    } else if (newStatus !== 'live' && oldStatus === 'live') {
+      // 房间结束直播，断开WebSocket连接
+      if (websocketViewer.value) {
+        websocketViewer.value.disconnect()
+        websocketViewer.value = null
+      }
+    }
+  }
+)
+
 // 生命周期
 onMounted(() => {
   loadRoomData()
@@ -541,6 +631,11 @@ onUnmounted(() => {
   // 离开直播间
   if (currentRoom.value) {
     liveStore.leaveRoom(roomId)
+  }
+  
+  // 断开WebSocket连接
+  if (websocketViewer.value) {
+    websocketViewer.value.disconnect()
   }
 })
 </script>
@@ -570,6 +665,12 @@ onUnmounted(() => {
       flex: 1;
       background: #000;
       position: relative;
+      
+      .websocket-video-player {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
       
       .video-placeholder {
         width: 100%;
@@ -617,6 +718,13 @@ onUnmounted(() => {
               font-size: 16px;
               margin: 0 0 20px;
               opacity: 0.8;
+            }
+            
+            .host-info {
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              margin-bottom: 20px;
             }
             
             .reminder-actions {
@@ -801,14 +909,6 @@ onUnmounted(() => {
   }
 }
 
-.room-error {
-  height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-// 礼物特效动画
 @keyframes giftSlideIn {
   from {
     transform: translateX(100%);
@@ -820,54 +920,29 @@ onUnmounted(() => {
   }
 }
 
-@keyframes defaultGiftAnimation {
-  0% {
-    transform: translateX(0) scale(1);
-    opacity: 1;
-  }
-  80% {
-    transform: translateX(0) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(50px) scale(0.8);
-    opacity: 0;
-  }
-}
-
 @keyframes fireworksAnimation {
   0% {
-    transform: translateX(0) scale(1);
-    opacity: 1;
-  }
-  20% {
-    transform: translateX(-20px) scale(1.2);
-    opacity: 1;
-  }
-  40% {
-    transform: translateX(0) scale(1);
-    opacity: 1;
-  }
-  60% {
-    transform: translateX(-10px) scale(1.1);
-    opacity: 1;
-  }
-  80% {
-    transform: translateX(0) scale(1);
+    transform: translateX(0) translateY(0);
     opacity: 1;
   }
   100% {
-    transform: translateX(100px) scale(0.5);
+    transform: translateX(50px) translateY(-100px);
     opacity: 0;
   }
 }
 
-// 响应式设计
-@media (max-width: 1200px) {
-  .room-content {
-    .chat-section {
-      width: 300px;
-    }
+@keyframes defaultGiftAnimation {
+  0% {
+    transform: translateX(0) scale(0.8);
+    opacity: 0;
+  }
+  50% {
+    transform: translateX(-20px) scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(0) scale(1);
+    opacity: 1;
   }
 }
 
@@ -876,91 +951,15 @@ onUnmounted(() => {
     flex-direction: column;
     
     .video-section {
-      height: 60vh;
-      
       .room-info {
         flex-direction: column;
         gap: 16px;
-        
-        .info-left {
-          .room-meta {
-            .host-info {
-              flex-wrap: wrap;
-            }
-            
-            .room-stats {
-              gap: 16px;
-            }
-          }
-        }
-        
-        .info-right {
-          .action-buttons {
-            justify-content: center;
-            gap: 6px;
-            
-            .el-button {
-              flex: 1;
-              min-width: 0;
-            }
-          }
-        }
       }
     }
     
     .chat-section {
       width: 100%;
-      height: 40vh;
-      border-left: none;
-      border-top: 1px solid #e5e7eb;
-    }
-  }
-  
-  .gift-effects-layer {
-    .gift-effect {
-      .effect-content {
-        padding: 8px 12px;
-        
-        img {
-          width: 32px;
-          height: 32px;
-        }
-        
-        .effect-text {
-          .username {
-            font-size: 12px;
-          }
-          
-          .gift-info {
-            font-size: 11px;
-          }
-        }
-      }
-    }
-  }
-}
-
-@media (max-width: 480px) {
-  .room-content {
-    .video-section {
-      .room-info {
-        padding: 16px;
-        
-        .info-left {
-          .room-title {
-            font-size: 18px;
-          }
-        }
-        
-        .info-right {
-          .action-buttons {
-            .el-button {
-              padding: 8px 12px;
-              font-size: 12px;
-            }
-          }
-        }
-      }
+      height: 300px;
     }
   }
 }

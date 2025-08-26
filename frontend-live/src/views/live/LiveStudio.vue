@@ -278,11 +278,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/store/modules/auth'
 import { useLiveStore } from '@/store/modules/live'
 import { liveAPI } from '@/api/live'
+import { publishAPI } from '@/api/publish'
 import { extractApiData } from '@/utils/apiHelper'
 import { isDevelopmentMode } from '@/config/app'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import LiveChat from '@/components/LiveChat.vue'
-import { RTMPStreamer } from '@/utils/rtmpStreamer'
+import { ImprovedRealtimeRTMPStreamer as RTMPStreamer } from '@/utils/improvedRealtimeRTMPStreamer'
 import type { LiveRoom } from '@/api/live'
 
 const route = useRoute()
@@ -304,6 +305,8 @@ const rtmpStreamerRef = ref<RTMPStreamer | null>(null)
 const currentRoom = ref<LiveRoom | null>(null)
 const isStreaming = ref(false)
 const streamStartTime = ref<Date | null>(null)
+const publishInfo = ref<any>(null)
+const streamStatus = ref<string>('created')
 
 // 加载状态
 const loading = reactive({
@@ -334,6 +337,14 @@ const deviceStatus = reactive({
 const streamInfo = reactive({
   pushUrl: '',
   streamKey: ''
+})
+
+// 推流质量设置
+const qualitySettings = reactive({
+  resolution: '1280x720',
+  bitrate: 2000,
+  frame_rate: 30,
+  audio_bitrate: 128
 })
 
 // 直播设置
@@ -406,6 +417,10 @@ const startVideoPreview = async () => {
     // 将媒体流设置到video元素
     if (previewVideoRef.value) {
       previewVideoRef.value.srcObject = stream
+      // 优化视频预览设置以提高实时性
+      previewVideoRef.value.playsInline = true
+      previewVideoRef.value.muted = true
+      previewVideoRef.value.autoplay = true
     }
     
     ElMessage.success('视频预览已启动')
@@ -450,6 +465,11 @@ const startRTMPStream = async () => {
         isStreaming.value = streaming
       }
     )
+    
+    // 设置优化的推流参数
+    rtmpStreamerRef.value.setChunkInterval(50) // 50ms间隔提高实时性
+    rtmpStreamerRef.value.setVideoBitrate(3000000) // 3Mbps视频码率
+    rtmpStreamerRef.value.setAudioBitrate(128000) // 128kbps音频码率
     
     // 启动推流
     const success = await rtmpStreamerRef.value.startStreamingWithStream(mediaStreamRef.value)
@@ -1414,7 +1434,7 @@ onUnmounted(() => {
             }
           }
         }
-      }
+      }}
       
       .studio-right {
         flex-direction: column;
@@ -1427,6 +1447,5 @@ onUnmounted(() => {
       }
     }
   }
-}
 }
 </style>

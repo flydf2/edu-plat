@@ -30,6 +30,10 @@
               <el-button type="danger" @click="stopTest" :disabled="!isStreaming">停止测试</el-button>
               <el-button type="info" @click="testWebSocketConnection">测试WebSocket连接</el-button>
             </el-form-item>
+            <el-form-item>
+              <el-button type="warning" @click="testPublishEndpoint">测试推流端点</el-button>
+              <el-button type="warning" @click="testWatchEndpoint">测试观看端点</el-button>
+            </el-form-item>
           </el-form>
         </el-card>
       </div>
@@ -103,6 +107,7 @@ import { ref, reactive, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { VideoCamera } from '@element-plus/icons-vue'
 import { RTMPStreamer } from '@/utils/rtmpStreamer'
+import { websocketTester } from '@/utils/websocketTest'
 
 // 视频预览引用
 const previewVideoRef = ref<HTMLVideoElement | null>(null)
@@ -153,7 +158,10 @@ const testWebSocketConnection = async () => {
   try {
     addLog('测试WebSocket连接...')
     const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8098'
-    const wsUrl = `${wsBaseUrl}/rtmp-publish/${streamConfig.streamKey}`
+    // 使用正确的URL格式，移除/ws前缀，因为端点已经包含/ws路径
+    const baseUrl = wsBaseUrl.replace('/ws', '');
+    // 使用正确的推流端点：ws://localhost:8098/api/v1/live/ws/publish/{streamKey}
+    const wsUrl = `${baseUrl}/api/v1/live/ws/publish/${streamConfig.streamKey}`
     
     addLog(`尝试连接到: ${wsUrl}`)
     
@@ -171,7 +179,9 @@ const testWebSocketConnection = async () => {
       addLog('WebSocket连接成功', 'success')
       ws.send(JSON.stringify({
         type: 'test',
-        message: '连接测试'
+        message: '连接测试',
+        roomId: streamConfig.roomId,
+        streamKey: streamConfig.streamKey
       }))
       ws.close()
     }
@@ -186,6 +196,32 @@ const testWebSocketConnection = async () => {
     }
   } catch (error: any) {
     addLog(`WebSocket测试失败: ${error.message}`, 'error')
+  }
+}
+
+// 测试推流端点
+const testPublishEndpoint = async () => {
+  try {
+    addLog('测试推流端点...')
+    const result = await websocketTester.testPublishEndpoint(streamConfig.streamKey)
+    addLog(`推流端点测试${result ? '成功' : '失败'}`, result ? 'success' : 'error')
+    ElMessage[result ? 'success' : 'error'](`推流端点测试${result ? '成功' : '失败'}`)
+  } catch (error: any) {
+    addLog(`推流端点测试失败: ${error.message}`, 'error')
+    ElMessage.error(`推流端点测试失败: ${error.message}`)
+  }
+}
+
+// 测试观看端点
+const testWatchEndpoint = async () => {
+  try {
+    addLog('测试观看端点...')
+    const result = await websocketTester.testWatchEndpoint(streamConfig.roomId)
+    addLog(`观看端点测试${result ? '成功' : '失败'}`, result ? 'success' : 'error')
+    ElMessage[result ? 'success' : 'error'](`观看端点测试${result ? '成功' : '失败'}`)
+  } catch (error: any) {
+    addLog(`观看端点测试失败: ${error.message}`, 'error')
+    ElMessage.error(`观看端点测试失败: ${error.message}`)
   }
 }
 

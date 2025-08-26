@@ -241,6 +241,150 @@ const routes: RouteRecordRaw[] = [
       hidden: import.meta.env.PROD // 生产环境隐藏
     }
   },
+  
+  // 改进的实时RTMP推流测试页面 (开发环境)
+  {
+    path: '/improved-realtime-rtmp-stream-test',
+    name: 'ImprovedRealtimeRTMPStreamTest',
+    component: () => import('@/views/debug/ImprovedRealtimeRTMPStreamTest.vue'),
+    meta: {
+      title: '改进的实时RTMP推流测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // 视频流接收测试页面 (开发环境)
+  {
+    path: '/video-stream-receiver-test',
+    name: 'VideoStreamReceiverTest',
+    component: () => import('@/views/debug/VideoStreamReceiverTest.vue'),
+    meta: {
+      title: '视频流接收测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // WebSocket端点测试页面 (开发环境)
+  {
+    path: '/websocket-test',
+    name: 'WebSocketTest',
+    component: () => import('@/views/debug/WebSocketTest.vue'),
+    meta: {
+      title: 'WebSocket端点测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // WebSocket观看端点测试页面 (开发环境)
+  {
+    path: '/websocket-watcher-test',
+    name: 'WebSocketWatcherTest',
+    component: () => import('@/views/debug/WebSocketWatcherTest.vue'),
+    meta: {
+      title: 'WebSocket观看端点测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // 简单WebSocket连接测试页面 (开发环境)
+  {
+    path: '/simple-websocket-test',
+    name: 'SimpleWebSocketTest',
+    component: () => import('@/views/debug/SimpleWebSocketTest.vue'),
+    meta: {
+      title: '简单WebSocket连接测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // 增强版WebRTC流接收测试页面 (开发环境)
+  {
+    path: '/enhanced-webrtc-receiver-test',
+    name: 'EnhancedWebRTCReceiverTest',
+    component: () => import('@/views/debug/EnhancedWebRTCReceiverTest.vue'),
+    meta: {
+      title: '增强版WebRTC流接收测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // WebSocket消息接收测试页面 (开发环境)
+  {
+    path: '/websocket-message-test',
+    name: 'WebSocketMessageTest',
+    component: () => import('@/views/debug/WebSocketMessageTest.vue'),
+    meta: {
+      title: 'WebSocket消息接收测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // WebSocket消息分析页面 (开发环境)
+  {
+    path: '/websocket-message-analyzer',
+    name: 'WebSocketMessageAnalyzer',
+    component: () => import('@/views/debug/WebSocketMessageAnalyzer.vue'),
+    meta: {
+      title: 'WebSocket消息分析',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // WebSocket流接收诊断页面 (开发环境)
+  {
+    path: '/websocket-stream-diagnostics',
+    name: 'WebSocketStreamDiagnostics',
+    component: () => import('@/views/debug/WebSocketStreamDiagnostics.vue'),
+    meta: {
+      title: 'WebSocket流接收诊断',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // 增强版视频流接收诊断页面 (开发环境)
+  {
+    path: '/enhanced-stream-receiver-diagnostics',
+    name: 'EnhancedStreamReceiverDiagnostics',
+    component: () => import('@/views/debug/EnhancedStreamReceiverDiagnostics.vue'),
+    meta: {
+      title: '增强版视频流接收诊断',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // WebRTC连接诊断工具 (开发环境)
+  {
+    path: '/webrtc-connection-diagnostics',
+    name: 'WebRTCConnectionDiagnostics',
+    component: () => import('@/views/debug/WebRTCConnectionDiagnostics.vue'),
+    meta: {
+      title: 'WebRTC连接诊断工具',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // WebSocket二进制数据分析工具 (开发环境)
+  {
+    path: '/websocket-binary-data-analyzer',
+    name: 'WebSocketBinaryDataAnalyzer',
+    component: () => import('@/views/debug/WebSocketBinaryDataAnalyzer.vue'),
+    meta: {
+      title: 'WebSocket二进制数据分析工具',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
 
   // 认证相关路由
   {

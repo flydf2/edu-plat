@@ -3,7 +3,65 @@
  * 处理主播推流相关功能
  */
 
-import liveRequest from '@/utils/request'
+import axios, { type AxiosResponse } from 'axios'
+import { useAuthStore } from '@/store/modules/auth'
+import { ElMessage } from 'element-plus'
+import { handleApiResponse, ApiLogger, type StandardApiResponse, type PaginationApiResponse } from '@/utils/apiHelper'
+
+// 创建直播服务专用的axios实例
+const liveRequest = axios.create({
+  baseURL: import.meta.env.DEV ? 'http://localhost:8098/api/v1' : '/api/v1',
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json;charset=UTF-8'
+  }
+})
+
+// 请求拦截器 - 添加认证token
+liveRequest.interceptors.request.use(
+  (config) => {
+    const authStore = useAuthStore()
+    if (authStore.token) {
+      config.headers = config.headers || {}
+      config.headers['Authorization'] = `Bearer ${authStore.token}`
+    }
+    return config
+  },
+  (error) => {
+    console.error('Live request error:', error)
+    return Promise.reject(error)
+  }
+)
+
+// 响应拦截器 - 统一错误处理
+liveRequest.interceptors.response.use(
+  (response: AxiosResponse) => {
+    try {
+      // 使用统一的API响应处理工具
+      const result = handleApiResponse(response)
+      return result
+    } catch (error: any) {
+      if (error.code === 401) {
+        ElMessage.error('登录已过期，请重新登录')
+        const authStore = useAuthStore()
+        authStore.logout()
+      }
+      return Promise.reject(error)
+    }
+  },
+  (error) => {
+    console.error('Live response error:', error)
+    
+    if (error.response && error.response.status === 401) {
+      ElMessage.error('登录已过期，请重新登录')
+      const authStore = useAuthStore()
+      authStore.logout()
+      return Promise.reject(new Error('登录已过期'))
+    }
+    
+    return Promise.reject(error)
+  }
+)
 
 // 推流信息响应类型
 export interface PublishInfo {
@@ -92,7 +150,7 @@ export const publishAPI = {
    * @description 对应文档API: GET /api/v1/live/publish/{roomId}/info
    */
   getPublishInfo: (roomId: string) => {
-    return liveRequest.get<PublishInfo>(`/api/v1/live/publish/${roomId}/info`)
+    return liveRequest.get<PublishInfo>(`/live/publish/${roomId}/info`)
   },
 
   /**
@@ -102,7 +160,7 @@ export const publishAPI = {
    * @description 对应文档API: POST /api/v1/live/publish/{roomId}/start
    */
   startPublish: (roomId: string, settings?: Partial<StreamSettings>) => {
-    return liveRequest.post(`/api/v1/live/publish/${roomId}/start`, { settings })
+    return liveRequest.post(`/live/publish/${roomId}/start`, { settings })
   },
 
   /**
@@ -111,7 +169,7 @@ export const publishAPI = {
    * @description 对应文档API: POST /api/v1/live/publish/{roomId}/stop
    */
   stopPublish: (roomId: string) => {
-    return liveRequest.post(`/api/v1/live/publish/${roomId}/stop`)
+    return liveRequest.post(`/live/publish/${roomId}/stop`)
   },
 
   /**
@@ -120,7 +178,7 @@ export const publishAPI = {
    * @description 对应文档API: GET /api/v1/live/publish/{roomId}/status
    */
   getPublishStatus: (roomId: string) => {
-    return liveRequest.get(`/api/v1/live/publish/${roomId}/status`)
+    return liveRequest.get(`/live/publish/${roomId}/status`)
   },
 
   /**
@@ -130,7 +188,7 @@ export const publishAPI = {
    * @description 对应文档API: POST /api/v1/live/publish/{roomId}/device/test
    */
   testDevice: (roomId: string, params: DeviceTestParams) => {
-    return liveRequest.post(`/api/v1/live/publish/${roomId}/device/test`, params)
+    return liveRequest.post(`/live/publish/${roomId}/device/test`, params)
   },
 
   // === 以下是额外的扩展API（超出文档范围） ===
@@ -144,7 +202,7 @@ export const publishAPI = {
       room_id: string
       stream_url: string
       timestamp: number
-    }>(`/api/v1/live/publish/${roomId}/url`)
+    }>(`/live/publish/${roomId}/url`)
   },
 
   /**
@@ -157,7 +215,7 @@ export const publishAPI = {
       room_id: string
       stream_key: string
       ready: boolean
-    }>(`/api/v1/live/publish/${roomId}/prepare`)
+    }>(`/live/publish/${roomId}/prepare`)
   },
 
   /**
@@ -170,7 +228,7 @@ export const publishAPI = {
       room_id: string
       status: string
       paused_by: number
-    }>(`/api/v1/live/publish/${roomId}/pause`)
+    }>(`/live/publish/${roomId}/pause`)
   },
 
   /**
@@ -182,7 +240,7 @@ export const publishAPI = {
       message: string
       room_id: string
       status: string
-    }>(`/api/v1/live/publish/${roomId}/resume`)
+    }>(`/live/publish/${roomId}/resume`)
   },
 
   /**
@@ -196,7 +254,7 @@ export const publishAPI = {
       room_id: string
       settings: UpdateStreamQualityParams
       updated_by: number
-    }>(`/api/v1/live/publish/${roomId}/quality`, params)
+    }>(`/live/publish/${roomId}/quality`, params)
   },
 
   /**
@@ -204,6 +262,6 @@ export const publishAPI = {
    * @param roomId 直播间ID
    */
   getDeviceStatus: (roomId: string) => {
-    return liveRequest.get<DeviceStatus>(`/api/v1/live/publish/${roomId}/device/status`)
+    return liveRequest.get<DeviceStatus>(`/live/publish/${roomId}/device/status`)
   }
 }

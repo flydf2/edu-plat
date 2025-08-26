@@ -132,8 +132,8 @@ const refreshCaptcha = async () => {
   try {
     const result = await authAPI.getCaptcha()
     // axios响应拦截器已经处理了数据，直接访问返回的数据
-    loginForm.captcha_id = (result as any).captcha_id
-    captchaUrl.value = 'data:image/png;base64,' + (result as any).image_base64
+    loginForm.captcha_id = (result as any).data.captcha_id
+    captchaUrl.value = 'data:image/png;base64,' + (result as any).data.image_base64
   } catch (error) {
     ElMessage.error('获取验证码失败，请重试')
     console.error('Get captcha error:', error)

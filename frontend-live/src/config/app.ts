@@ -80,7 +80,7 @@ export const STREAM_CONFIG = {
   flvBaseURL: import.meta.env.VITE_FLV_BASE_URL || 'http://localhost:8080/flv',
   
   // WebSocket配置
-  wsURL: import.meta.env.VITE_WS_URL || 'ws://localhost:8098/ws',
+  wsURL: import.meta.env.VITE_WS_URL || 'ws://localhost:8098/',
   
   // 播放器配置
   player: {

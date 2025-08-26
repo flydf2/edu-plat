@@ -16,6 +16,7 @@ export class RTMPStreamer {
   private retryCount: number = 0;
   private maxRetries: number = 3;
   private useWebSocket: boolean = true;
+  private isPaused: boolean = false;
 
   constructor(
     roomId: string, 
@@ -46,12 +47,14 @@ export class RTMPStreamer {
         return false;
       }
 
-      // 构建WebSocket URL (需要后端支持WebSocket推流)
+      // 构建正确的WebSocket推流URL
       const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8098';
-      // 使用推流密钥作为WebSocket连接标识
-      const wsUrl = `${wsBaseUrl}/rtmp-publish/${this.streamKey}`;
+      // 使用正确的URL格式，移除/ws前缀，因为端点已经包含/ws路径
+      const baseUrl = wsBaseUrl.replace('/ws', '');
+      // 使用正确的推流端点：ws://localhost:8098/api/v1/live/ws/publish/{streamKey}
+      const wsUrl = `${baseUrl}/api/v1/live/ws/publish/${this.streamKey}`;
       
-      console.log('尝试连接WebSocket:', wsUrl);
+      console.log('尝试连接WebSocket推流端点:', wsUrl);
       
       return new Promise((resolve, reject) => {
         // 设置连接超时
@@ -68,13 +71,14 @@ export class RTMPStreamer {
         
         this.ws.onopen = () => {
           clearTimeout(timeout);
-          console.log('WebSocket连接已建立');
+          console.log('WebSocket推流连接已建立');
           // 发送初始化消息
           if (this.ws && this.ws.readyState === WebSocket.OPEN) {
             this.ws.send(JSON.stringify({
               type: 'init',
               roomId: this.roomId,
-              streamKey: this.streamKey
+              streamKey: this.streamKey,
+              timestamp: Date.now()
             }));
           }
           resolve(true);
@@ -82,7 +86,7 @@ export class RTMPStreamer {
         
         this.ws.onerror = (error) => {
           clearTimeout(timeout);
-          console.error('WebSocket连接错误:', error);
+          console.error('WebSocket推流连接错误:', error);
           // 如果WebSocket连接失败，禁用WebSocket并使用HTTP方式
           this.useWebSocket = false;
           resolve(false);
@@ -94,14 +98,14 @@ export class RTMPStreamer {
         
         this.ws.onclose = () => {
           clearTimeout(timeout);
-          console.log('WebSocket连接已关闭');
-          if (this.isStreaming) {
+          console.log('WebSocket推流连接已关闭');
+          if (this.isStreaming && !this.isPaused) {
             this.handleConnectionLost();
           }
         };
       });
     } catch (error) {
-      console.error('初始化WebSocket失败:', error);
+      console.error('初始化WebSocket推流连接失败:', error);
       // 如果WebSocket初始化失败，禁用WebSocket并使用HTTP方式
       this.useWebSocket = false;
       return false;
@@ -111,8 +115,14 @@ export class RTMPStreamer {
   /**
    * 处理WebSocket消息
    */
-  private handleWebSocketMessage(data: string): void {
+  private handleWebSocketMessage(data: string | Blob): void {
     try {
+      // 如果是Blob数据，可能是音视频数据，直接忽略
+      if (data instanceof Blob) {
+        console.log('收到WebSocket二进制数据:', data.size, 'bytes');
+        return;
+      }
+      
       // 尝试解析JSON消息
       let message;
       try {
@@ -123,13 +133,19 @@ export class RTMPStreamer {
         return;
       }
       
+      console.log('收到WebSocket消息:', message);
+      
       switch (message.type) {
+        case 'connected':
+          console.log('WebSocket连接已建立:', message.payload);
+          break;
         case 'stream-ready':
           console.log('推流服务已准备就绪');
           break;
         case 'stream-started':
           console.log('推流已开始');
           this.isStreaming = true;
+          this.isPaused = false;
           if (this.onStreamStateChange) {
             this.onStreamStateChange(true);
           }
@@ -137,12 +153,21 @@ export class RTMPStreamer {
         case 'stream-stopped':
           console.log('推流已停止');
           this.isStreaming = false;
+          this.isPaused = false;
           if (this.onStreamStateChange) {
             this.onStreamStateChange(false);
           }
           break;
+        case 'stream-paused':
+          console.log('推流已暂停');
+          this.isPaused = true;
+          break;
+        case 'stream-resumed':
+          console.log('推流已恢复');
+          this.isPaused = false;
+          break;
         case 'error':
-          console.error('推流服务错误:', message.message);
+          console.error('推流服务错误:', message.payload);
           break;
         default:
           console.log('未知消息类型:', message.type, message);
@@ -241,23 +266,67 @@ export class RTMPStreamer {
       this.mediaRecorder.onstart = () => {
         console.log('MediaRecorder已开始录制');
         this.isStreaming = true;
+        this.isPaused = false;
         this.retryCount = 0; // 重置重试计数
         if (this.onStreamStateChange) {
           this.onStreamStateChange(true);
+        }
+        
+        // 发送开始推流消息
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+          this.ws.send(JSON.stringify({
+            type: 'start',
+            timestamp: Date.now()
+          }));
         }
       };
       
       this.mediaRecorder.onstop = () => {
         console.log('MediaRecorder已停止录制');
         this.isStreaming = false;
+        this.isPaused = false;
         if (this.onStreamStateChange) {
           this.onStreamStateChange(false);
+        }
+        
+        // 发送停止推流消息
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+          this.ws.send(JSON.stringify({
+            type: 'stop',
+            timestamp: Date.now()
+          }));
         }
       };
       
       this.mediaRecorder.onerror = (event) => {
         console.error('MediaRecorder错误:', event);
         this.stopStreaming();
+      };
+      
+      this.mediaRecorder.onpause = () => {
+        console.log('MediaRecorder已暂停');
+        this.isPaused = true;
+        
+        // 发送暂停推流消息
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+          this.ws.send(JSON.stringify({
+            type: 'pause',
+            timestamp: Date.now()
+          }));
+        }
+      };
+      
+      this.mediaRecorder.onresume = () => {
+        console.log('MediaRecorder已恢复');
+        this.isPaused = false;
+        
+        // 发送恢复推流消息
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+          this.ws.send(JSON.stringify({
+            type: 'resume',
+            timestamp: Date.now()
+          }));
+        }
       };
       
       // 开始录制，每1000ms生成一个数据块
@@ -342,7 +411,8 @@ export class RTMPStreamer {
         // 发送停止消息
         if (this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'stop'
+            type: 'stop',
+            timestamp: Date.now()
           }));
         }
         this.ws.close();
@@ -350,6 +420,7 @@ export class RTMPStreamer {
       }
       
       this.isStreaming = false;
+      this.isPaused = false;
       if (this.onStreamStateChange) {
         this.onStreamStateChange(false);
       }
@@ -361,10 +432,67 @@ export class RTMPStreamer {
   }
 
   /**
+   * 暂停推流
+   */
+  pauseStreaming(): void {
+    try {
+      console.log('暂停RTMP推流');
+      
+      if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+        this.mediaRecorder.pause();
+      }
+      
+      // 发送暂停消息
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        this.ws.send(JSON.stringify({
+          type: 'pause',
+          timestamp: Date.now()
+        }));
+      }
+      
+      console.log('RTMP推流已暂停');
+    } catch (error) {
+      console.error('暂停RTMP推流失败:', error);
+    }
+  }
+
+  /**
+   * 恢复推流
+   */
+  resumeStreaming(): void {
+    try {
+      console.log('恢复RTMP推流');
+      
+      if (this.mediaRecorder && this.mediaRecorder.state === 'paused') {
+        this.mediaRecorder.resume();
+      }
+      
+      // 发送恢复消息
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        this.ws.send(JSON.stringify({
+          type: 'resume',
+          timestamp: Date.now()
+        }));
+      }
+      
+      console.log('RTMP推流已恢复');
+    } catch (error) {
+      console.error('恢复RTMP推流失败:', error);
+    }
+  }
+
+  /**
    * 检查是否正在推流
    */
   isCurrentlyStreaming(): boolean {
     return this.isStreaming;
+  }
+
+  /**
+   * 检查是否已暂停
+   */
+  isCurrentlyPaused(): boolean {
+    return this.isPaused;
   }
 
   /**
