@@ -1,0 +1,9 @@
+# 日志配置文件
+level: info
+format: json
+output: file
+file_path: /var/log/live-service/websocket.log
+max_size: 100
+max_age: 30
+max_backups: 10
+compress: true
