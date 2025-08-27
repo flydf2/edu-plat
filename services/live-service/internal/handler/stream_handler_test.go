@@ -24,7 +24,7 @@ func TestStreamHandler_GetStreamStatus(t *testing.T) {
 
 	// 创建模拟依赖
 	mockStreamRepo := repository.NewMockStreamRepository()
-	mockRoomRepo := &MockLiveRoomRepository{}
+	mockRoomRepo := repository.NewMockLiveRoomRepository()
 	streamService := service.NewStreamServerService(mockRoomRepo, mockStreamRepo)
 
 	// 创建处理器
@@ -59,7 +59,7 @@ func TestStreamHandler_GetPlayURLs(t *testing.T) {
 
 	// 创建模拟依赖
 	mockStreamRepo := repository.NewMockStreamRepository()
-	mockRoomRepo := &MockLiveRoomRepository{}
+	mockRoomRepo := repository.NewMockLiveRoomRepository()
 	streamService := service.NewStreamServerService(mockRoomRepo, mockStreamRepo)
 
 	// 创建处理器

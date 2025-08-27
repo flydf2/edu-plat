@@ -96,9 +96,9 @@ func TestWebSocketV2Handler_Close(t *testing.T) {
 }
 
 func TestMessage_JSON(t *testing.T) {
-	msg := Message{
+	msg := WebSocketV2Message{
 		Type:      "test",
-		Data:      "test data",
+		Payload:   "test data",
 		StreamKey: "test_stream",
 	}
 
@@ -109,7 +109,7 @@ func TestMessage_JSON(t *testing.T) {
 	}
 
 	// 测试JSON反序列化
-	var decodedMsg Message
+	var decodedMsg WebSocketV2Message
 	err = json.Unmarshal(data, &decodedMsg)
 	if err != nil {
 		t.Fatalf("JSON反序列化失败: %v", err)
@@ -125,7 +125,7 @@ func TestMessage_JSON(t *testing.T) {
 }
 
 func TestRTMPPushMessage_JSON(t *testing.T) {
-	rtmpMsg := RTMPPushMessage{
+	rtmpMsg := WebSocketV2Message{
 		StreamKey: "test_stream",
 		Action:    "start",
 	}
@@ -137,7 +137,7 @@ func TestRTMPPushMessage_JSON(t *testing.T) {
 	}
 
 	// 测试JSON反序列化
-	var decodedMsg RTMPPushMessage
+	var decodedMsg WebSocketV2Message
 	err = json.Unmarshal(data, &decodedMsg)
 	if err != nil {
 		t.Fatalf("RTMPPushMessage JSON反序列化失败: %v", err)
@@ -153,10 +153,10 @@ func TestRTMPPushMessage_JSON(t *testing.T) {
 }
 
 func TestWebRTCPushMessage_JSON(t *testing.T) {
-	webrtcMsg := WebRTCPushMessage{
+	webrtcMsg := WebSocketV2Message{
 		StreamKey: "test_stream",
 		Action:    "offer",
-		SDP:       "test_sdp",
+		Sdp:       "test_sdp",
 	}
 
 	// 测试JSON序列化
@@ -166,7 +166,7 @@ func TestWebRTCPushMessage_JSON(t *testing.T) {
 	}
 
 	// 测试JSON反序列化
-	var decodedMsg WebRTCPushMessage
+	var decodedMsg WebSocketV2Message
 	err = json.Unmarshal(data, &decodedMsg)
 	if err != nil {
 		t.Fatalf("WebRTCPushMessage JSON反序列化失败: %v", err)
@@ -180,7 +180,7 @@ func TestWebRTCPushMessage_JSON(t *testing.T) {
 		t.Errorf("Action不匹配: 期望%s，实际%s", webrtcMsg.Action, decodedMsg.Action)
 	}
 
-	if decodedMsg.SDP != webrtcMsg.SDP {
-		t.Errorf("SDP不匹配: 期望%s，实际%s", webrtcMsg.SDP, decodedMsg.SDP)
+	if decodedMsg.Sdp != webrtcMsg.Sdp {
+		t.Errorf("SDP不匹配: 期望%s，实际%s", webrtcMsg.Sdp, decodedMsg.Sdp)
 	}
 }
