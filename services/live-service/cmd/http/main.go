@@ -104,8 +104,13 @@ func main() {
 
 		// WebSocket路由
 		liveDI.WebSocketHandler.RegisterRoutes(apiV1)
-	}
 
+	}
+	apiV2 := router.Group("/api/v2/live")
+	{
+		// WebSocket v2路由
+		liveDI.WebSocketV2Handler.RegisterRoutes(apiV2)
+	}
 	// 启动HTTP服务器
 	srv := &http.Server{
 		Addr:    ":" + conf.Server.Port,
@@ -137,6 +142,9 @@ func main() {
 
 	// 关闭WebSocket连接
 	liveDI.WebSocketHandler.Close()
+
+	// 关闭WebSocket v2连接
+	liveDI.WebSocketV2Handler.Close()
 
 	// 关闭HTTP服务器
 	if err := srv.Shutdown(ctx); err != nil {

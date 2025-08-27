@@ -14,14 +14,15 @@ import (
 // LiveDI 直播服务依赖注入
 type LiveDI struct {
 	// Handlers
-	HealthHandler     *handler.HealthHandler
-	LiveRoomHandler   *handler.LiveRoomHandler
-	LiveViewerHandler *handler.LiveViewerHandler
-	LiveChatHandler   *handler.LiveChatHandler
-	StreamHandler     *handler.StreamHandler
-	PublishHandler    *handler.PublishHandler
-	AuthHandler       *handler.AuthHandler
-	WebSocketHandler  *handler.WebSocketHandler
+	HealthHandler      *handler.HealthHandler
+	LiveRoomHandler    *handler.LiveRoomHandler
+	LiveViewerHandler  *handler.LiveViewerHandler
+	LiveChatHandler    *handler.LiveChatHandler
+	StreamHandler      *handler.StreamHandler
+	PublishHandler     *handler.PublishHandler
+	AuthHandler        *handler.AuthHandler
+	WebSocketHandler   *handler.WebSocketHandler
+	WebSocketV2Handler *handler.WebSocketV2Handler
 
 	// Services
 	liveRoomService     service.LiveRoomService
@@ -70,17 +71,19 @@ func NewLiveDI(db *gorm.DB, cfg *config.Config) *LiveDI {
 	publishHandler := handler.NewPublishHandler(liveRoomService, streamServerService, cfg)
 	authHandler := handler.NewAuthHandler(streamServerService, liveRoomService)
 	webSocketHandler := handler.NewWebSocketHandler(liveRoomService, streamServerService, cfg, underlyingLogger)
+	webSocketV2Handler := handler.NewWebSocketV2Handler(liveRoomService, streamServerService, cfg, underlyingLogger)
 
 	return &LiveDI{
 		// Handlers
-		HealthHandler:     healthHandler,
-		LiveRoomHandler:   liveRoomHandler,
-		LiveViewerHandler: liveViewerHandler,
-		LiveChatHandler:   liveChatHandler,
-		StreamHandler:     streamHandler,
-		PublishHandler:    publishHandler,
-		AuthHandler:       authHandler,
-		WebSocketHandler:  webSocketHandler,
+		HealthHandler:      healthHandler,
+		LiveRoomHandler:    liveRoomHandler,
+		LiveViewerHandler:  liveViewerHandler,
+		LiveChatHandler:    liveChatHandler,
+		StreamHandler:      streamHandler,
+		PublishHandler:     publishHandler,
+		AuthHandler:        authHandler,
+		WebSocketHandler:   webSocketHandler,
+		WebSocketV2Handler: webSocketV2Handler,
 
 		// Services
 		liveRoomService:     liveRoomService,

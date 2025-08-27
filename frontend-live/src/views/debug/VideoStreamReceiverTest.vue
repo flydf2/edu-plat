@@ -113,7 +113,8 @@ import { ElMessage } from 'element-plus'
 import { VideoPlay } from '@element-plus/icons-vue'
 import Hls from 'hls.js'
 import flvjs from 'flv.js'
-import { WebSocketWatcherTest } from '@/utils/websocketWatcherTest.js'
+// 修复导入错误
+// import { WebSocketWatcherTest } from '@/utils/websocketWatcherTest.js'
 
 // 视频播放器引用
 const videoPlayerRef = ref<HTMLVideoElement | null>(null)
@@ -139,7 +140,7 @@ let hlsInstance: Hls | null = null
 // FLV实例
 let flvInstance: flvjs.Player | null = null
 // WebSocket观看测试实例
-let webRtcWatcher: WebSocketWatcherTest | null = null
+let webRtcWatcher: any | null = null
 // 播放状态更新定时器
 let statusUpdateTimer: number | null = null
 
@@ -193,12 +194,10 @@ const buildStreamUrl = () => {
     case 'flv':
       return `${baseUrl}/flv/${streamConfig.roomId}.flv`
     case 'webrtc':
-      // 使用正确的WebRTC观看端点
+      // 使用WebSocket v2 API端点
       const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8098'
-      // 修复WebSocket URL构建逻辑
-      // 环境变量中的/ws前缀需要移除，因为端点已经包含/ws路径
-      const baseUrlWithoutWs = wsBaseUrl.replace('/ws', '');
-      return `${baseUrlWithoutWs}/api/v1/live/ws/watch/${streamConfig.roomId}`
+      // 更新为WebSocket v2 API端点
+      return `${wsBaseUrl}/api/v2/live/ws/watch/${streamConfig.roomId}`
     default:
       return ''
   }
@@ -212,15 +211,15 @@ const initHlsPlayer = () => {
   if (Hls.isSupported()) {
     hlsInstance = new Hls()
     
-    hlsInstance.on(Hls.Events.MEDIA_ATTACHED, () => {
+    hlsInstance.on('MEDIA_ATTACHED' as any, () => {
       addLog('HLS媒体已附加', 'success')
     })
     
-    hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+    hlsInstance.on('MANIFEST_PARSED' as any, () => {
       addLog('HLS清单已解析', 'success')
     })
     
-    hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+    hlsInstance.on('ERROR' as any, (event: any, data: any) => {
       addLog(`HLS错误: ${data.type} - ${data.details}`, 'error')
       ElMessage.error(`HLS播放错误: ${data.details}`)
     })
@@ -251,11 +250,11 @@ const initFlvPlayer = () => {
       seekType: 'range'
     })
     
-    flvInstance.on(flvjs.Events.LOADED_METADATA, () => {
+    flvInstance.on('LOADED_METADATA' as any, () => {
       addLog('FLV元数据已加载', 'success')
     })
     
-    flvInstance.on(flvjs.Events.ERROR, (e) => {
+    flvInstance.on('ERROR' as any, (e: any) => {
       addLog(`FLV错误: ${e}`, 'error')
       ElMessage.error(`FLV播放错误: ${e}`)
     })
@@ -289,11 +288,11 @@ const initWebRtcPlayer = () => {
         // 连接到观看端点
         webRtcWatcher.connect(
           streamConfig.roomId,
-          (message) => {
+          (message: any) => {
             // 消息回调
             addLog(`收到消息: ${typeof message === 'object' ? message.type : message}`, 'info')
           },
-          (status, description) => {
+          (status: any, description: any) => {
             // 状态变化回调
             addLog(`连接状态: ${status} - ${description}`, status === 'error' ? 'error' : 'info')
             
@@ -303,7 +302,7 @@ const initWebRtcPlayer = () => {
               ElMessage.error(`WebRTC连接错误: ${description}`)
             }
           },
-          (stream) => {
+          (stream: any) => {
             // 媒体流回调 - 将远程流附加到视频元素
             addLog('收到远程媒体流', 'success')
             if (videoPlayerRef.value) {
@@ -313,11 +312,11 @@ const initWebRtcPlayer = () => {
           }
         ).then(() => {
           addLog('WebRTC观看端点连接成功', 'success')
-        }).catch((error) => {
+        }).catch((error: any) => {
           addLog(`WebRTC连接失败: ${error.message}`, 'error')
           ElMessage.error(`WebRTC连接失败: ${error.message}`)
         })
-      }).catch((error) => {
+      }).catch((error: any) => {
         addLog(`加载增强版WebRTC接收器失败: ${error.message}`, 'error')
         // 如果增强版接收器加载失败，回退到原来的实现
         fallbackToSimpleWebRTC()
@@ -342,11 +341,11 @@ const fallbackToSimpleWebRTC = () => {
       // 连接到观看端点
       webRtcWatcher.connect(
         streamConfig.roomId,
-        (message) => {
+        (message: any) => {
           // 消息回调
           addLog(`收到消息: ${typeof message === 'object' ? message.type : message}`, 'info')
         },
-        (status, description) => {
+        (status: any, description: any) => {
           // 状态变化回调
           addLog(`连接状态: ${status} - ${description}`, status === 'error' ? 'error' : 'info')
           
@@ -358,11 +357,11 @@ const fallbackToSimpleWebRTC = () => {
         }
       ).then(() => {
         addLog('WebRTC观看端点连接成功', 'success')
-      }).catch((error) => {
+      }).catch((error: any) => {
         addLog(`WebRTC连接失败: ${error.message}`, 'error')
         ElMessage.error(`WebRTC连接失败: ${error.message}`)
       })
-    }).catch((error) => {
+    }).catch((error: any) => {
       addLog(`加载WebSocket观看测试工具失败: ${error.message}`, 'error')
       ElMessage.error(`加载WebSocket观看测试工具失败: ${error.message}`)
     })

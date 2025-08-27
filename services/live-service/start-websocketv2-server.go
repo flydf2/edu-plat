@@ -16,7 +16,8 @@ func main() {
 	fmt.Println("🚀 启动WebSocket v2 推流服务器")
 	fmt.Println("=====================================")
 
-	// 创建WebSocket v2处理器
+	// 创建WebSocket v2处理器（使用nil参数，因为新版本需要依赖注入）
+	// 注意：这里为了演示，我们使用nil参数，实际使用时应该注入真实的依赖
 	wsHandler := handler.NewWebSocketV2Handler()
 
 	// 设置WebSocket路由

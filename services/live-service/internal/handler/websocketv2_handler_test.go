@@ -3,10 +3,27 @@ package handler
 import (
 	"encoding/json"
 	"testing"
+
+	"github.com/edt-platform/service-edt-plat/services/live-service/internal/config"
+	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
+	"go.uber.org/zap"
 )
 
+// 创建模拟的服务和配置
+func createMockServices() (service.LiveRoomService, service.StreamServerService, *config.Config, *zap.Logger) {
+	// 创建模拟的配置
+	cfg := &config.Config{}
+
+	// 创建模拟的日志记录器
+	logger, _ := zap.NewDevelopment()
+
+	// 返回nil服务（测试时不需要真实的服务）
+	return nil, nil, cfg, logger
+}
+
 func TestNewWebSocketV2Handler(t *testing.T) {
-	handler := NewWebSocketV2Handler()
+	roomService, streamService, cfg, logger := createMockServices()
+	handler := NewWebSocketV2Handler(roomService, streamService, cfg, logger)
 
 	if handler == nil {
 		t.Fatal("NewWebSocketV2Handler返回nil")
@@ -26,7 +43,8 @@ func TestNewWebSocketV2Handler(t *testing.T) {
 }
 
 func TestWebSocketV2Handler_GetStats(t *testing.T) {
-	handler := NewWebSocketV2Handler()
+	roomService, streamService, cfg, logger := createMockServices()
+	handler := NewWebSocketV2Handler(roomService, streamService, cfg, logger)
 
 	stats := handler.GetStats()
 
@@ -57,7 +75,8 @@ func TestWebSocketV2Handler_GetStats(t *testing.T) {
 }
 
 func TestWebSocketV2Handler_Close(t *testing.T) {
-	handler := NewWebSocketV2Handler()
+	roomService, streamService, cfg, logger := createMockServices()
+	handler := NewWebSocketV2Handler(roomService, streamService, cfg, logger)
 
 	// 测试关闭空处理器
 	handler.Close()

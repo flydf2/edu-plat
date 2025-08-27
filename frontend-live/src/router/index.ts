@@ -421,6 +421,42 @@ const routes: RouteRecordRaw[] = [
       hidden: import.meta.env.PROD // 生产环境隐藏
     }
   },
+  
+  // WebSocket v2推流测试页面 (开发环境)
+  {
+    path: '/websocket-v2-stream-test',
+    name: 'WebSocketV2StreamTest',
+    component: () => import('@/views/debug/WebSocketV2StreamTest.vue'),
+    meta: {
+      title: 'WebSocket v2推流测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // WebSocket v2观看测试页面 (开发环境)
+  {
+    path: '/websocket-v2-viewer-test',
+    name: 'WebSocketV2ViewerTest',
+    component: () => import('@/views/debug/WebSocketV2ViewerTest.vue'),
+    meta: {
+      title: 'WebSocket v2观看测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // WebSocket v2通用测试页面 (开发环境)
+  {
+    path: '/websocket-v2-general-test',
+    name: 'WebSocketV2GeneralTest',
+    component: () => import('@/views/debug/WebSocketV2GeneralTest.vue'),
+    meta: {
+      title: 'WebSocket v2通用测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
 
   // 认证相关路由
   {

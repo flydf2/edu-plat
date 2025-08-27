@@ -215,7 +215,8 @@ const formatBitrate = (bitrate: number) => {
 // 构建WebSocket URL
 const buildWebSocketUrl = () => {
   const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8098'
-  return `${wsBaseUrl}/api/v1/live/ws/publish/${streamConfig.streamKey}`
+  // 更新为WebSocket v2 API端点
+  return `${wsBaseUrl}/api/v2/live/ws/publish/${streamConfig.streamKey}`
 }
 
 // 获取媒体流
@@ -282,7 +283,7 @@ const startTest = async () => {
       streamConfig.roomId,
       streamConfig.pushUrl,
       streamConfig.streamKey,
-      (streaming) => {
+      (streaming: boolean) => {
         isStreaming.value = streaming
         addLog(streaming ? '推流已开始' : '推流已停止', streaming ? 'success' : 'info')
       }
