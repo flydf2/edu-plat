@@ -520,32 +520,112 @@ const initWebSocket = (): Promise<boolean> => {
             addLog(`收到WebSocket消息: ${data.type}`, 'info');
           }
           
-          // 处理不同类型的消息
+          // 处理不同类型的消息（根据您整理的WebSocket消息类型）
           switch (data.type) {
+            // 系统连接相关类型
             case 'connected':
               addLog('观看者已连接', 'success');
-              break;
-            case 'stream-ready':
-              addLog('流已准备就绪，初始化PeerConnection', 'info');
-              initPeerConnection();
-              break;
-            case 'offer':
-              addLog('收到SDP Offer', 'info');
-              handleOffer(data.payload);
-              break;
-            case 'ice-candidate':
-              addLog('收到ICE候选', 'info');
-              handleIceCandidate(data.payload);
-              break;
-            case 'stream-ended':
-              addLog('流已结束', 'warn');
+              addReceivedMessage('connected');
               break;
             case 'error':
               addLog(`服务端错误: ${data.payload}`, 'error');
               ElMessage.error(`服务端错误: ${data.payload}`);
+              addReceivedMessage(`error: ${data.payload}`);
               break;
+            case 'heartbeat':
+              addLog('收到心跳消息', 'info');
+              addReceivedMessage('heartbeat');
+              break;
+              
+            // 房间信息相关类型
+            case 'room_info':
+              addLog(`房间信息: ${JSON.stringify(data.payload)}`, 'info');
+              addReceivedMessage(`room_info: ${JSON.stringify(data.payload)}`);
+              break;
+              
+            // 推流控制相关类型
+            case 'init':
+              addLog('推流初始化', 'info');
+              addReceivedMessage('init');
+              break;
+            case 'start':
+              addLog('开始推流', 'info');
+              addReceivedMessage('start');
+              break;
+            case 'stop':
+              addLog('停止推流', 'info');
+              addReceivedMessage('stop');
+              break;
+            case 'pause':
+              addLog('暂停推流', 'info');
+              addReceivedMessage('pause');
+              break;
+            case 'resume':
+              addLog('恢复推流', 'info');
+              addReceivedMessage('resume');
+              break;
+            case 'watcher_join':
+              addLog('观看者加入', 'info');
+              addReceivedMessage('watcher_join');
+              break;
+            case 'watcher_leave':
+              addLog('观看者离开', 'info');
+              addReceivedMessage('watcher_leave');
+              break;
+              
+            // 推流状态相关类型
+            case 'stream-ready':
+              addLog('流已准备就绪，初始化PeerConnection', 'info');
+              addReceivedMessage('stream-ready');
+              initPeerConnection();
+              break;
+            case 'stream-started':
+              addLog('推流已开始', 'success');
+              addReceivedMessage('stream-started');
+              break;
+            case 'stream-stopped':
+              addLog('推流已停止', 'warn');
+              addReceivedMessage('stream-stopped');
+              break;
+            case 'stream-paused':
+              addLog('推流已暂停', 'warn');
+              addReceivedMessage('stream-paused');
+              break;
+            case 'stream-resumed':
+              addLog('推流已恢复', 'success');
+              addReceivedMessage('stream-resumed');
+              break;
+              
+            // 直播状态相关类型
+            case 'stream_started':
+              addLog('直播开始', 'success');
+              addReceivedMessage('stream_started');
+              break;
+            case 'stream_stopped':
+              addLog('直播结束', 'warn');
+              addReceivedMessage('stream_stopped');
+              break;
+              
+            // WebRTC相关类型
+            case 'offer':
+              addLog('收到SDP Offer', 'info');
+              addReceivedMessage('offer');
+              handleOffer(data.payload);
+              break;
+            case 'answer':
+              addLog('收到SDP Answer', 'info');
+              addReceivedMessage('answer');
+              // 在观看端通常不会收到answer，但为了完整性保留
+              break;
+            case 'ice-candidate':
+              addLog('收到ICE候选', 'info');
+              addReceivedMessage('ice-candidate');
+              handleIceCandidate(data.payload);
+              break;
+              
             default:
               addLog(`未知消息类型: ${data.type}`, 'warn');
+              addReceivedMessage(`unknown: ${data.type}`);
           }
         } catch (error) {
           // 如果不是JSON格式，且不是二进制数据，记录原始数据
@@ -901,3 +981,4 @@ onUnmounted(() => {
     }
   }
 }
+</style>

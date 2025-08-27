@@ -200,18 +200,26 @@ export class EnhancedWebRTCReceiver {
 
   /**
    * 处理接收到的消息
-   * @param {string|Blob} data - 接收到的数据
+   * @param {string|Blob|ArrayBuffer} data - 接收到的数据
    */
   handleMessage(data) {
     try {
-      // 如果是Blob数据，可能是音视频数据
-      if (data instanceof Blob) {
-        console.log('收到WebSocket二进制数据:', data.size, 'bytes');
+      // 如果是Blob或ArrayBuffer数据，可能是音视频数据
+      if (data instanceof Blob || data instanceof ArrayBuffer) {
+        // 获取数据大小
+        let dataSize = 0;
+        if (data instanceof ArrayBuffer) {
+          dataSize = data.byteLength;
+        } else if (data instanceof Blob) {
+          dataSize = data.size;
+        }
+        
+        console.log('收到WebSocket二进制数据:', dataSize, 'bytes');
         if (this.onMessageCallback) {
           this.onMessageCallback({
             type: 'binary',
             data: data,
-            size: data.size
+            size: dataSize
           });
         }
         return;
@@ -239,29 +247,11 @@ export class EnhancedWebRTCReceiver {
         this.onMessageCallback(message);
       }
 
-      // 处理特定类型的消息
+      // 处理特定类型的消息（根据整理的WebSocket消息类型）
       switch (message.type) {
+        // 系统连接相关类型
         case 'connected':
           console.log('观看者已连接:', message.payload);
-          break;
-        case 'stream-ready':
-          console.log('流已准备就绪');
-          // 初始化PeerConnection
-          this.initPeerConnection();
-          break;
-        case 'offer':
-          console.log('收到SDP Offer');
-          this.handleOffer(message.payload);
-          break;
-        case 'ice-candidate':
-          console.log('收到ICE候选');
-          this.handleIceCandidate(message.payload);
-          break;
-        case 'stream-ended':
-          console.log('流已结束');
-          if (this.onStatusChangeCallback) {
-            this.onStatusChangeCallback('ended', '流已结束');
-          }
           break;
         case 'error':
           console.error('观看端点错误:', message.payload);
@@ -269,6 +259,82 @@ export class EnhancedWebRTCReceiver {
             this.onStatusChangeCallback('error', `服务端错误: ${message.payload}`);
           }
           break;
+        case 'heartbeat':
+          console.log('收到心跳消息');
+          break;
+          
+        // 房间信息相关类型
+        case 'room_info':
+          console.log('房间信息:', message.payload);
+          break;
+          
+        // 推流控制相关类型
+        case 'init':
+          console.log('推流初始化');
+          break;
+        case 'start':
+          console.log('开始推流');
+          break;
+        case 'stop':
+          console.log('停止推流');
+          break;
+        case 'pause':
+          console.log('暂停推流');
+          break;
+        case 'resume':
+          console.log('恢复推流');
+          break;
+        case 'watcher_join':
+          console.log('观看者加入');
+          break;
+        case 'watcher_leave':
+          console.log('观看者离开');
+          break;
+          
+        // 推流状态相关类型
+        case 'stream-ready':
+          console.log('流已准备就绪');
+          // 初始化PeerConnection
+          this.initPeerConnection();
+          break;
+        case 'stream-started':
+          console.log('推流已开始');
+          break;
+        case 'stream-stopped':
+          console.log('推流已停止');
+          break;
+        case 'stream-paused':
+          console.log('推流已暂停');
+          break;
+        case 'stream-resumed':
+          console.log('推流已恢复');
+          break;
+          
+        // 直播状态相关类型
+        case 'stream_started':
+          console.log('直播开始');
+          break;
+        case 'stream_stopped':
+          console.log('直播结束');
+          if (this.onStatusChangeCallback) {
+            this.onStatusChangeCallback('ended', '流已结束');
+          }
+          break;
+          
+        // WebRTC相关类型
+        case 'offer':
+          console.log('收到SDP Offer');
+          this.handleOffer(message.payload);
+          break;
+        case 'answer':
+          console.log('收到SDP Answer');
+          // 在观看端通常不会收到answer，但为了完整性保留
+          break;
+        case 'ice-candidate':
+          console.log('收到ICE候选');
+          this.handleIceCandidate(message.payload);
+          break;
+          
         default:
           console.log('未知消息类型:', message.type, message);
       }

@@ -385,6 +385,42 @@ const routes: RouteRecordRaw[] = [
       hidden: import.meta.env.PROD // 生产环境隐藏
     }
   },
+  
+  // WebSocket二进制数据详细分析工具 (开发环境)
+  {
+    path: '/websocket-binary-data-detailed-analyzer',
+    name: 'WebSocketBinaryDataDetailedAnalyzer',
+    component: () => import('@/views/debug/WebSocketBinaryDataDetailedAnalyzer.vue'),
+    meta: {
+      title: 'WebSocket二进制数据详细分析工具',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // 简化WebSocket二进制数据传输测试页面 (开发环境)
+  {
+    path: '/simple-websocket-binary-test',
+    name: 'SimpleWebSocketBinaryTest',
+    component: () => import('@/views/debug/SimpleWebSocketBinaryTest.vue'),
+    meta: {
+      title: '简化WebSocket二进制数据传输测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+  
+  // WebSocket测试报告页面 (开发环境)
+  {
+    path: '/websocket-test-report',
+    name: 'WebSocketTestReport',
+    component: () => import('@/views/debug/WebSocketTestReport.vue'),
+    meta: {
+      title: 'WebSocket测试报告',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
 
   // 认证相关路由
   {

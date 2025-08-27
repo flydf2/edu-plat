@@ -638,21 +638,84 @@ const initWebSocket = (): Promise<boolean> => {
             addLog(`收到WebSocket消息: ${data.type}`, 'info')
           }
           
-          // 处理不同类型的消息
+          // 处理不同类型的消息（根据您整理的WebSocket消息类型）
           switch (data.type) {
+            // 系统连接相关类型
             case 'connected':
               addLog('观看者已连接', 'success')
-              break
-            case 'stream-ready':
-              addLog('流已准备就绪', 'success')
-              break
-            case 'stream-ended':
-              addLog('流已结束', 'warn')
               break
             case 'error':
               addLog(`服务端错误: ${data.payload}`, 'error')
               ElMessage.error(`服务端错误: ${data.payload}`)
               break
+            case 'heartbeat':
+              addLog('收到心跳消息', 'info')
+              break
+              
+            // 房间信息相关类型
+            case 'room_info':
+              addLog(`房间信息: ${JSON.stringify(data.payload)}`, 'info')
+              break
+              
+            // 推流控制相关类型
+            case 'init':
+              addLog('推流初始化', 'info')
+              break
+            case 'start':
+              addLog('开始推流', 'info')
+              break
+            case 'stop':
+              addLog('停止推流', 'info')
+              break
+            case 'pause':
+              addLog('暂停推流', 'info')
+              break
+            case 'resume':
+              addLog('恢复推流', 'info')
+              break
+            case 'watcher_join':
+              addLog('观看者加入', 'info')
+              break
+            case 'watcher_leave':
+              addLog('观看者离开', 'info')
+              break
+              
+            // 推流状态相关类型
+            case 'stream-ready':
+              addLog('推流服务准备就绪', 'success')
+              break
+            case 'stream-started':
+              addLog('推流已开始', 'success')
+              break
+            case 'stream-stopped':
+              addLog('推流已停止', 'warn')
+              break
+            case 'stream-paused':
+              addLog('推流已暂停', 'warn')
+              break
+            case 'stream-resumed':
+              addLog('推流已恢复', 'success')
+              break
+              
+            // 直播状态相关类型
+            case 'stream_started':
+              addLog('直播开始', 'success')
+              break
+            case 'stream_stopped':
+              addLog('直播结束', 'warn')
+              break
+              
+            // WebRTC相关类型
+            case 'offer':
+              addLog('收到SDP Offer', 'info')
+              break
+            case 'answer':
+              addLog('收到SDP Answer', 'info')
+              break
+            case 'ice-candidate':
+              addLog('收到ICE候选', 'info')
+              break
+              
             default:
               addLog(`未知消息类型: ${data.type}`, 'warn')
           }
@@ -1057,4 +1120,3 @@ onUnmounted(() => {
   }
 }
 </style>
-</file_content>
