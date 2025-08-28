@@ -1,87 +1,81 @@
-// WebSocket连接测试脚本
+#!/usr/bin/env node
+
+/**
+ * WebSocket连接测试脚本
+ * 验证修复后的WebSocket推流端点是否正常工作
+ */
+
 const WebSocket = require('ws');
 
-// 使用之前获取的stream_key
-const STREAM_KEY = '1_de76ce9bdc9c623461125cd50a8ee174';
-const WEBSOCKET_URL = `ws://localhost:8098/api/v1/live/ws/publish/${STREAM_KEY}`;
+// 测试配置
+const TEST_CONFIG = {
+    wsUrl: 'ws://localhost:8098/api/v1/live/ws/publish',
+    streamKey: 'test_stream_key_001',
+    testDuration: 5000 // 5秒测试
+};
 
-console.log('🚀 正在连接到WebSocket地址:', WEBSOCKET_URL);
+console.log('🧪 开始WebSocket连接测试...');
+console.log(`📡 WebSocket地址: ${TEST_CONFIG.wsUrl}/${TEST_CONFIG.streamKey}`);
+console.log(`🔑 流密钥: ${TEST_CONFIG.streamKey}`);
 
 // 创建WebSocket连接
-const ws = new WebSocket(WEBSOCKET_URL);
+const ws = new WebSocket(`${TEST_CONFIG.wsUrl}/${TEST_CONFIG.streamKey}`);
 
-ws.on('open', function open() {
-  console.log('✅ WebSocket连接已建立');
-  
-  // 发送初始化消息
-  const initMessage = {
-    type: 'init',
-    timestamp: Date.now()
-  };
-  
-  ws.send(JSON.stringify(initMessage));
-  console.log('📤 发送初始化消息:', JSON.stringify(initMessage));
-  
-  // 等待一段时间后发送开始推流消息
-  setTimeout(() => {
-    const startMessage = {
-      type: 'start',
-      timestamp: Date.now()
+// 连接事件处理
+ws.on('open', () => {
+    console.log('✅ WebSocket连接已建立');
+    
+    // 发送初始化消息
+    const initMsg = {
+        type: 'init',
+        stream_key: TEST_CONFIG.streamKey,
+        timestamp: Date.now()
     };
     
-    ws.send(JSON.stringify(startMessage));
-    console.log('📤 发送开始推流消息:', JSON.stringify(startMessage));
-    
-    // 发送一些测试数据
-    sendTestData();
-  }, 2000);
+    console.log('📤 发送初始化消息:', JSON.stringify(initMsg));
+    ws.send(JSON.stringify(initMsg));
 });
 
-ws.on('message', function incoming(data) {
-  if (data instanceof Buffer) {
-    console.log('📥 收到二进制数据，大小:', data.length, '字节');
-  } else {
+// 消息处理
+ws.on('message', (data) => {
     try {
-      const message = JSON.parse(data);
-      console.log('📥 收到消息:', message);
-    } catch (e) {
-      console.log('📥 收到数据:', data.toString());
+        const message = JSON.parse(data.toString());
+        console.log('📥 收到消息:', JSON.stringify(message, null, 2));
+        
+        // 根据消息类型处理
+        switch (message.type) {
+            case 'stream-ready':
+                console.log('🎯 推流服务已准备就绪');
+                break;
+                
+            case 'error':
+                console.error('❌ 收到错误消息:', message.payload);
+                break;
+                
+            default:
+                console.log('ℹ️  收到其他消息类型:', message.type);
+        }
+    } catch (error) {
+        console.error('❌ 解析消息失败:', error);
     }
-  }
 });
 
-ws.on('error', function error(err) {
-  console.error('❌ WebSocket连接错误:', err);
+// 错误处理
+ws.on('error', (error) => {
+    console.error('❌ WebSocket错误:', error);
 });
 
-ws.on('close', function close() {
-  console.log('🔚 WebSocket连接已关闭');
+// 连接关闭处理
+ws.on('close', (code, reason) => {
+    console.log(`🔌 WebSocket连接已关闭: ${code} - ${reason}`);
 });
 
-// 发送测试数据
-function sendTestData() {
-  console.log('📹 开始发送测试数据...');
-  
-  // 发送一些测试数据
-  for (let i = 0; i < 10; i++) {
-    setTimeout(() => {
-      // 创建一些测试二进制数据
-      const testData = Buffer.from(`Test data packet ${i + 1}`, 'utf8');
-      ws.send(testData);
-      console.log(`📤 发送测试数据包 ${i + 1}，大小: ${testData.length} 字节`);
-    }, i * 500);
-  }
-  
-  // 10秒后关闭连接
-  setTimeout(() => {
-    console.log('✅ 测试完成，关闭连接');
-    ws.close();
-  }, 10000);
-}
+// 超时处理
+setTimeout(() => {
+    if (ws.readyState === WebSocket.OPEN) {
+        console.log('⏰ 测试完成，关闭连接');
+        ws.close();
+    }
+}, TEST_CONFIG.testDuration);
 
-// 处理进程退出
-process.on('SIGINT', function() {
-  console.log('\n🛑 收到退出信号，关闭WebSocket连接...');
-  ws.close();
-  process.exit(0);
-});
+console.log('⏳ 等待测试完成...');

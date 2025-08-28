@@ -99,6 +99,9 @@ func main() {
 		// 推流相关路由
 		liveDI.PublishHandler.RegisterRoutes(apiV1, authMiddleware)
 
+		// 直接推流相关路由（不使用OSSRS 1985端口）
+		liveDI.DirectStreamHandler.RegisterRoutes(apiV1, authMiddleware)
+
 		// SRS认证回调路由
 		liveDI.AuthHandler.RegisterRoutes(apiV1)
 

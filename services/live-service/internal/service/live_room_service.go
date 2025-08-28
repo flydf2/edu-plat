@@ -51,6 +51,8 @@ type LiveRoomService interface {
 	ShareRoom(roomID string) error
 	// 获取直播间统计
 	GetRoomStats(roomID string) (*model.LiveStats, error)
+	// 获取所有房间列表
+	GetAllRooms() ([]model.LiveRoom, error)
 }
 
 // liveRoomService 直播间服务实现
@@ -439,4 +441,18 @@ func (s *liveRoomService) GetRoomStats(roomID string) (*model.LiveStats, error) 
 	}
 
 	return stats, nil
+}
+
+// GetAllRooms 获取所有房间列表
+func (s *liveRoomService) GetAllRooms() ([]model.LiveRoom, error) {
+	roomPtrs, _, err := s.roomRepo.List(1, 10000, "") // 获取所有房间，忽略总数
+	if err != nil {
+		return nil, err
+	}
+
+	rooms := make([]model.LiveRoom, len(roomPtrs))
+	for i, roomPtr := range roomPtrs {
+		rooms[i] = *roomPtr
+	}
+	return rooms, nil
 }

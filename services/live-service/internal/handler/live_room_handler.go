@@ -28,6 +28,7 @@ func (h *LiveRoomHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware
 
 	// 公开接口
 	rooms.GET("", h.GetLiveRooms)               // 获取直播间列表
+	rooms.GET("/all", h.GetAllRooms)            // 获取所有房间列表
 	rooms.GET("/:roomId", h.GetRoom)            // 获取直播间详情
 	rooms.POST("/:roomId/like", h.LikeRoom)     // 点赞直播间
 	rooms.POST("/:roomId/share", h.ShareRoom)   // 分享直播间
@@ -310,6 +311,17 @@ func (h *LiveRoomHandler) GetLiveRooms(c *gin.Context) {
 			"total":     total,
 		},
 	})
+}
+
+// GetAllRooms 获取所有房间列表
+func (h *LiveRoomHandler) GetAllRooms(c *gin.Context) {
+	rooms, err := h.roomService.GetAllRooms()
+	if err != nil {
+		response.InternalServerError(c, "获取所有房间列表失败")
+		return
+	}
+
+	response.Success(c, rooms)
 }
 
 // GetMyRooms 获取我的直播间

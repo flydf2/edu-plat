@@ -908,7 +908,7 @@ func (h *WebSocketHandler) writeToRtmpConnection(roomId string, data []byte) err
 
 // createRtmpConnection 创建RTMP连接
 func (h *WebSocketHandler) createRtmpConnection(room *model.LiveRoom) error {
-	// 获取RTMP服务器URL
+	// 获取RTMP服务器URL - 确保指向OSSRS服务器
 	rtmpServerUrl := "rtmp://localhost:1935/live" // 默认值
 
 	// 如果配置中有RTMP服务器URL，则使用配置中的值
@@ -916,8 +916,8 @@ func (h *WebSocketHandler) createRtmpConnection(room *model.LiveRoom) error {
 		rtmpServerUrl = h.config.LiveStream.RTMPServerURL
 	}
 
-	// 构建RTMP推流地址
-	rtmpUrl := fmt.Sprintf("%s/%s", rtmpServerUrl, room.StreamKey)
+	// 构建RTMP推流地址 - 使用房间ID作为流名称，确保HLS文件能正确生成
+	rtmpUrl := fmt.Sprintf("%s/%s", rtmpServerUrl, room.RoomID)
 	h.logger.Info("Creating RTMP connection", zap.String("rtmpUrl", rtmpUrl), zap.String("roomId", room.RoomID))
 
 	// 记录到文件日志
@@ -934,6 +934,9 @@ func (h *WebSocketHandler) createRtmpConnection(room *model.LiveRoom) error {
 		"-i", "pipe:0", // 从stdin读取输入
 		"-c", "copy", // 直接复制音视频流，不重新编码
 		"-f", "flv", // 输出格式为FLV
+		"-flvflags", "no_duration_filesize", // 禁用FLV元数据写入
+		"-tune", "zerolatency", // 优化低延迟
+		"-preset", "ultrafast", // 使用最快的编码预设
 		rtmpUrl) // RTMP推流地址
 
 	// 创建管道
@@ -980,7 +983,7 @@ func (h *WebSocketHandler) createRtmpConnection(room *model.LiveRoom) error {
 	rtmpConn := &RtmpConnection{
 		cmd:    cmd,
 		stdin:  stdin,
-		stream: room.StreamKey,
+		stream: room.RoomID, // 使用房间ID作为流名称
 	}
 
 	h.addRtmpConnection(room.RoomID, rtmpConn)

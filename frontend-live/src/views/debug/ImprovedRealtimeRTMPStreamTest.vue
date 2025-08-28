@@ -58,6 +58,35 @@
                 show-input
               />
             </el-form-item>
+            <el-form-item label="视频分辨率">
+              <el-select v-model="streamConfig.videoResolution" placeholder="选择视频分辨率">
+                <el-option label="720p (1280x720)" value="720p" />
+                <el-option label="1080p (1920x1080)" value="1080p" />
+                <el-option label="1440p (2560x1440)" value="1440p" />
+                <el-option label="4K (3840x2160)" value="4k" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="帧率(fps)">
+              <el-select v-model="streamConfig.frameRate" placeholder="选择帧率">
+                <el-option label="24 fps" value="24" />
+                <el-option label="30 fps" value="30" />
+                <el-option label="60 fps" value="60" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="音频采样率(Hz)">
+              <el-select v-model="streamConfig.sampleRate" placeholder="选择音频采样率">
+                <el-option label="44.1 kHz" value="44100" />
+                <el-option label="48 kHz" value="48000" />
+                <el-option label="96 kHz" value="96000" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="音频声道数">
+              <el-select v-model="streamConfig.channels" placeholder="选择音频声道数">
+                <el-option label="单声道" value="1" />
+                <el-option label="立体声" value="2" />
+                <el-option label="5.1声道" value="6" />
+              </el-select>
+            </el-form-item>
             <el-form-item>
               <el-button type="primary" @click="startTest">开始测试</el-button>
               <el-button type="danger" @click="stopTest" :disabled="!isStreaming">停止测试</el-button>
@@ -155,7 +184,11 @@ const streamConfig = reactive({
   useWebSocket: true,
   chunkInterval: 50, // 50ms间隔，提高实时性
   videoBitrate: 3000000, // 3Mbps视频码率
-  audioBitrate: 128000 // 128kbps音频码率
+  audioBitrate: 128000, // 128kbps音频码率
+  videoResolution: '720p', // 视频分辨率
+  frameRate: '30', // 帧率
+  sampleRate: '44100', // 音频采样率
+  channels: '2' // 音频声道数
 })
 
 const isStreaming = ref(false)
@@ -251,13 +284,13 @@ const getMediaStream = async (): Promise<MediaStream | null> => {
       return null
     }
 
+    // 根据配置设置视频参数
+    const videoConstraints = getVideoConstraints();
+    const audioConstraints = getAudioConstraints();
+
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
-        frameRate: { ideal: 30 }
-      },
-      audio: true
+      video: videoConstraints,
+      audio: audioConstraints
     })
 
     addLog('成功获取媒体流', 'success')
@@ -266,6 +299,103 @@ const getMediaStream = async (): Promise<MediaStream | null> => {
     addLog(`获取媒体流失败: ${error.message}`, 'error')
     ElMessage.error(`获取媒体流失败: ${error.message}`)
     return null
+  }
+}
+
+// 获取视频约束参数
+const getVideoConstraints = () => {
+  const resolutionMap = {
+    '720p': { width: 1280, height: 720 },
+    '1080p': { width: 1920, height: 1080 },
+    '1440p': { width: 2560, height: 1440 },
+    '4k': { width: 3840, height: 2160 }
+  };
+  
+  const resolution = resolutionMap[streamConfig.videoResolution as keyof typeof resolutionMap] || { width: 1280, height: 720 };
+  
+  return {
+    width: { ideal: resolution.width },
+    height: { ideal: resolution.height },
+    frameRate: { ideal: parseInt(streamConfig.frameRate) }
+  };
+}
+
+// 获取音频约束参数
+const getAudioConstraints = () => {
+  return {
+    sampleRate: { ideal: parseInt(streamConfig.sampleRate) },
+    channelCount: { ideal: parseInt(streamConfig.channels) }
+  };
+}
+
+// 上报推流格式信息
+const reportStreamFormat = async () => {
+  try {
+    if (!streamConfig.useWebSocket) {
+      addLog('WebSocket未启用，跳过格式上报', 'warn')
+      return
+    }
+
+    // 获取实际的分辨率信息
+    const resolutionMap = {
+      '720p': { width: 1280, height: 720 },
+      '1080p': { width: 1920, height: 1080 },
+      '1440p': { width: 2560, height: 1440 },
+      '4k': { width: 3840, height: 2160 }
+    };
+    
+    const resolution = resolutionMap[streamConfig.videoResolution as keyof typeof resolutionMap] || { width: 1280, height: 720 };
+    
+    // 构建格式上报消息
+    const formatMessage = {
+      type: 'stream_format',
+      stream_key: streamConfig.streamKey,
+      video_codec: getVideoCodec(),
+      audio_codec: getAudioCodec(),
+      video_bitrate: Math.round(streamConfig.videoBitrate / 1000), // 转换为kbps
+      audio_bitrate: Math.round(streamConfig.audioBitrate / 1000), // 转换为kbps
+      video_width: resolution.width,
+      video_height: resolution.height,
+      frame_rate: parseInt(streamConfig.frameRate),
+      sample_rate: parseInt(streamConfig.sampleRate),
+      channels: parseInt(streamConfig.channels),
+      container: getContainerFormat(),
+      timestamp: Date.now()
+    };
+
+    addLog('上报推流格式信息', 'info')
+    addLog(`格式信息: ${JSON.stringify(formatMessage)}`, 'info')
+    
+    // 这里可以添加WebSocket发送逻辑
+    // 在实际实现中，应该通过WebSocket发送这个消息
+    rtmpStreamerRef.value?.sendFormatMessage(JSON.stringify(formatMessage))
+    
+  } catch (error: any) {
+    addLog(`格式上报失败: ${error.message}`, 'error')
+  }
+}
+
+// 获取视频编码格式
+const getVideoCodec = () => {
+  // 根据推流类型和浏览器支持情况返回编码格式
+  if (streamConfig.streamType === 'webrtc') {
+    return 'VP8'; // WebRTC通常使用VP8
+  } else {
+    return 'H.264'; // RTMP通常使用H.264
+  }
+}
+
+// 获取音频编码格式
+const getAudioCodec = () => {
+  return 'Opus'; // 现代浏览器通常使用Opus
+}
+
+// 获取容器格式
+const getContainerFormat = () => {
+  if (streamConfig.streamType === 'webrtc') {
+    return 'WebM'; // WebRTC通常使用WebM容器
+  } else {
+    return 'MP4'; // RTMP通常使用MP4容器
   }
 }
 
@@ -305,6 +435,8 @@ const startTest = async () => {
     if (streamConfig.useWebSocket) {
       wsUrl.value = buildWebSocketUrl()
       addLog(`WebSocket推流URL: ${wsUrl.value}`, 'info')
+      
+      
       
       // 根据推流类型发送相应的开始消息
       if (streamConfig.streamType === 'rtmp') {
@@ -352,6 +484,9 @@ const startTest = async () => {
     const success = await rtmpStreamerRef.value.startStreamingWithStream(stream)
     
     if (success) {
+      // 上报推流格式信息
+      await reportStreamFormat();
+      
       isPaused.value = false
       wsStatus.value = streamConfig.useWebSocket ? '已连接' : '未连接'
       mediaRecorderStatus.value = '正在录制'

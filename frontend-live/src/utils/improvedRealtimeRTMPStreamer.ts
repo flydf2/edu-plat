@@ -441,6 +441,11 @@ export class ImprovedRealtimeRTMPStreamer {
     }
   }
 
+  sendFormatMessage(formatMessage: string): void {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(formatMessage);
+    }
+  }
   /**
    * 停止推流
    */

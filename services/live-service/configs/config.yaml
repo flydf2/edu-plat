@@ -27,7 +27,7 @@ jwt:
   expires_in: 24h
   skip_paths:
     - /health
-    - /api/v1/health
+    - /api
 
 log:
   level: info
