@@ -15,14 +15,14 @@ import (
 // PublishHandler 推流管理处理器
 type PublishHandler struct {
 	roomService   service.LiveRoomService
-	streamService service.StreamServerService
+	streamService service.StreamService
 	config        *config.Config
 }
 
 // NewPublishHandler 创建推流处理器实例
 func NewPublishHandler(
 	roomService service.LiveRoomService,
-	streamService service.StreamServerService,
+	streamService service.StreamService,
 	cfg *config.Config,
 ) *PublishHandler {
 	return &PublishHandler{
@@ -161,7 +161,14 @@ func (h *PublishHandler) GetPublishInfo(c *gin.Context) {
 	}
 
 	// 生成播放地址
-	playURLs, _ := h.streamService.GeneratePlayURL(roomID, "")
+	_ = h.streamService.GeneratePlayURL(roomID, "")
+
+	// 手动构建播放地址（因为 GeneratePlayURL 现在只是日志记录）
+	playURLs := map[string]string{
+		"hls":  fmt.Sprintf("http://localhost:7080/live/%s/index.m3u8", roomID),
+		"flv":  fmt.Sprintf("http://localhost:7080/live/%s.flv", roomID),
+		"rtmp": fmt.Sprintf("rtmp://localhost:1935/live/%s", roomID),
+	}
 
 	// 构建响应
 	publishInfo := PublishInfoResponse{
@@ -292,7 +299,7 @@ func (h *PublishHandler) StartPublish(c *gin.Context) {
 	}
 
 	// 开始推流
-	if err := h.streamService.StartStream(roomID, uint64(userID)); err != nil {
+	if err := h.streamService.StartStreamSimple(roomID, uint64(userID)); err != nil {
 		response.BadRequest(c, err.Error())
 		return
 	}
@@ -325,7 +332,7 @@ func (h *PublishHandler) StopPublish(c *gin.Context) {
 	}
 
 	// 停止推流
-	if err := h.streamService.StopStream(roomID, uint64(userID)); err != nil {
+	if err := h.streamService.StopStreamSimple(roomID, uint64(userID)); err != nil {
 		response.BadRequest(c, err.Error())
 		return
 	}
@@ -387,7 +394,7 @@ func (h *PublishHandler) ResumePublish(c *gin.Context) {
 	}
 
 	// 恢复推流
-	if err := h.streamService.StartStream(roomID, uint64(userID)); err != nil {
+	if err := h.streamService.StartStreamSimple(roomID, uint64(userID)); err != nil {
 		response.BadRequest(c, err.Error())
 		return
 	}

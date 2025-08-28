@@ -1,6 +1,7 @@
 /**
  * 改进的实时RTMP推流服务 V2
- * 实现浏览器端到RTMP服务器的实时视频流推送，优化了延迟和质量，支持WebSocket V2协议
+ * 实现浏览器端到RTMP服务器的实时视频流推送，支持WebSocket V2协议
+ * 注意：此版本不处理媒体数据块，仅用于状态管理和连接控制
  */
 
 export class ImprovedRealtimeRTMPStreamer {
@@ -17,7 +18,7 @@ export class ImprovedRealtimeRTMPStreamer {
   private retryCount: number = 0;
   private maxRetries: number = 3;
   private useWebSocket: boolean = true;
-  private chunkInterval: number = 50; // 50ms间隔，显著提高实时性
+  private chunkInterval: number = 50; // 50ms间隔，用于MediaRecorder数据块生成
   private videoBitrate: number = 3000000; // 3Mbps视频码率
   private audioBitrate: number = 128000; // 128kbps音频码率
 
@@ -281,8 +282,13 @@ export class ImprovedRealtimeRTMPStreamer {
       
       // 设置事件处理
       this.mediaRecorder.ondataavailable = (event) => {
+        // 数据块可用事件，但不处理数据块
         if (event.data && event.data.size > 0) {
-          this.processMediaChunk(event.data);
+          console.log('收到媒体数据块:', {
+            size: event.data.size,
+            type: event.data.type,
+            timestamp: Date.now()
+          });
         }
       };
       
@@ -366,80 +372,11 @@ export class ImprovedRealtimeRTMPStreamer {
     }
   }
 
-  /**
-   * 处理媒体数据块
-   */
-  private async processMediaChunk(chunk: Blob): Promise<void> {
-    try {
-      // 发送数据块
-      await this.sendChunk(chunk);
-    } catch (error) {
-      console.error('处理媒体数据块失败:', error);
-    }
-  }
 
-  /**
-   * 发送数据块到服务器
-   */
-  private async sendChunk(chunk: Blob): Promise<void> {
-    try {
-      // 如果WebSocket连接可用，优先使用WebSocket
-      if (this.useWebSocket && this.ws && this.ws.readyState === WebSocket.OPEN) {
-        // 记录发送的数据块信息
-        console.log('通过WebSocket发送数据块:', {
-          size: chunk.size,
-          type: chunk.type,
-          timestamp: Date.now(),
-          wsReadyState: this.ws.readyState
-        });
-        // 发送到WebSocket
-        this.ws.send(chunk);
-      } else {
-        console.log('WebSocket不可用，使用HTTP方式发送数据:', {
-          useWebSocket: this.useWebSocket,
-          wsExists: !!this.ws,
-          wsReadyState: this.ws ? this.ws.readyState : 'N/A'
-        });
-        // 否则使用HTTP POST方式发送
-        await this.sendChunkViaHttp(chunk);
-      }
-    } catch (error) {
-      console.error('发送数据块失败:', error);
-    }
-  }
 
-  /**
-   * 通过HTTP发送数据块
-   */
-  private async sendChunkViaHttp(chunk: Blob): Promise<void> {
-    try {
-      // 构建推流URL
-      // 注意：这需要后端支持HTTP分块上传
-      const baseUrl = import.meta.env.VITE_LIVE_SERVICE_URL || 'http://localhost:8098/api/v1';
-      const uploadUrl = `${baseUrl}/live/publish/${this.roomId}/chunk`;
-      
-      const formData = new FormData();
-      formData.append('chunk', chunk);
-      formData.append('streamKey', this.streamKey);
-      
-      console.log('通过HTTP发送数据块到:', uploadUrl);
-      
-      const response = await fetch(uploadUrl, {
-        method: 'POST',
-        body: formData
-      });
-      
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`HTTP ${response.status}: ${response.statusText} - ${errorText}`);
-      }
-      
-      console.log('数据块发送成功');
-    } catch (error) {
-      console.error('通过HTTP发送数据块失败:', error);
-      // 如果HTTP发送失败，可能需要重新考虑推流策略
-    }
-  }
+
+
+
 
   sendFormatMessage(formatMessage: string): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {

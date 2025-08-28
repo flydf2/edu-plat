@@ -93,9 +93,6 @@ func main() {
 		// 聊天相关路由
 		liveDI.LiveChatHandler.RegisterRoutes(apiV1, authMiddleware)
 
-		// 流媒体相关路由
-		liveDI.StreamHandler.RegisterRoutes(apiV1)
-
 		// 推流相关路由
 		liveDI.PublishHandler.RegisterRoutes(apiV1, authMiddleware)
 

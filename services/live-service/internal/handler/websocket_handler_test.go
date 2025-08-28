@@ -115,42 +115,42 @@ func (m *MockLiveRoomService) GetRoomStats(roomID string) (*model.LiveStats, err
 	return args.Get(0).(*model.LiveStats), args.Error(1)
 }
 
-// MockStreamServerService 模拟流媒体服务器服务
-type MockStreamServerService struct {
+// MockStreamService 模拟流媒体服务器服务
+type MockStreamService struct {
 	mock.Mock
 }
 
-func (m *MockStreamServerService) GenerateStreamURL(roomID string, userID uint64, streamKey string) (string, error) {
+func (m *MockStreamService) GenerateStreamURL(roomID string, userID uint64, streamKey string) (string, error) {
 	args := m.Called(roomID, userID, streamKey)
 	return args.String(0), args.Error(1)
 }
 
-func (m *MockStreamServerService) GeneratePlayURL(roomID string, format string) (map[string]string, error) {
+func (m *MockStreamService) GeneratePlayURL(roomID string, format string) (map[string]string, error) {
 	args := m.Called(roomID, format)
 	return args.Get(0).(map[string]string), args.Error(1)
 }
 
-func (m *MockStreamServerService) StartStream(roomID string, userID uint64) error {
+func (m *MockStreamService) StartStream(roomID string, userID uint64) error {
 	args := m.Called(roomID, userID)
 	return args.Error(0)
 }
 
-func (m *MockStreamServerService) StopStream(roomID string, userID uint64) error {
+func (m *MockStreamService) StopStream(roomID string, userID uint64) error {
 	args := m.Called(roomID, userID)
 	return args.Error(0)
 }
 
-func (m *MockStreamServerService) GetStreamStatus(roomID string) (*service.StreamStatus, error) {
+func (m *MockStreamService) GetStreamStatus(roomID string) (*service.StreamStatus, error) {
 	args := m.Called(roomID)
 	return args.Get(0).(*service.StreamStatus), args.Error(1)
 }
 
-func (m *MockStreamServerService) OnStreamPublish(roomID string, streamKey string) error {
+func (m *MockStreamService) OnStreamPublish(roomID string, streamKey string) error {
 	args := m.Called(roomID, streamKey)
 	return args.Error(0)
 }
 
-func (m *MockStreamServerService) OnStreamUnpublish(roomID string, streamKey string) error {
+func (m *MockStreamService) OnStreamUnpublish(roomID string, streamKey string) error {
 	args := m.Called(roomID, streamKey)
 	return args.Error(0)
 }
@@ -165,7 +165,7 @@ func TestCreateRecordingFile(t *testing.T) {
 
 	// 创建模拟服务
 	mockRoomService := new(MockLiveRoomService)
-	mockStreamService := new(MockStreamServerService)
+	mockStreamService := new(MockStreamService)
 
 	// 创建配置
 	cfg := &config.Config{
@@ -225,7 +225,7 @@ func TestWriteToRecordingFile(t *testing.T) {
 
 	// 创建模拟服务
 	mockRoomService := new(MockLiveRoomService)
-	mockStreamService := new(MockStreamServerService)
+	mockStreamService := new(MockStreamService)
 
 	// 创建配置
 	cfg := &config.Config{
@@ -295,7 +295,7 @@ func TestCloseRecordingFile(t *testing.T) {
 
 	// 创建模拟服务
 	mockRoomService := new(MockLiveRoomService)
-	mockStreamService := new(MockStreamServerService)
+	mockStreamService := new(MockStreamService)
 
 	// 创建配置
 	cfg := &config.Config{

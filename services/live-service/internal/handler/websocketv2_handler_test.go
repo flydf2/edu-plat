@@ -6,11 +6,12 @@ import (
 
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
+	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service/streaming"
 	"go.uber.org/zap"
 )
 
 // 创建模拟的服务和配置
-func createMockServices() (service.LiveRoomService, service.StreamServerService, *config.Config, *zap.Logger) {
+func createMockServices() (service.LiveRoomService, streaming.StreamService, *config.Config, *zap.Logger) {
 	// 创建模拟的配置
 	cfg := &config.Config{}
 
