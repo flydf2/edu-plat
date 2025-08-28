@@ -1,6 +1,6 @@
 /**
- * WebSocket观看器
- * 实现通过WebSocket接收和播放视频流
+ * WebSocket观看器 V2
+ * 实现通过WebSocket接收和播放视频流，支持WebSocket V2协议
  */
 
 export class WebSocketViewer {
@@ -29,14 +29,14 @@ export class WebSocketViewer {
   }
 
   /**
-   * 连接到WebSocket观看端点
+   * 连接到WebSocket V2观看端点
    */
   async connect(): Promise<boolean> {
     try {
-      // 构建WebSocket观看URL
+      // 构建WebSocket观看URL - V2版本
       const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8098';
-      // 使用正确的观看端点
-      const wsUrl = `${wsBaseUrl}/api/v1/live/ws/watch/${this.roomId}`;
+      // 使用正确的V2观看端点
+      const wsUrl = `${wsBaseUrl}/api/v2/live/ws/watch/${this.roomId}`;
       
       console.log('尝试连接WebSocket观看端点:', wsUrl);
       
@@ -126,42 +126,73 @@ export class WebSocketViewer {
   }
 
   /**
-   * 处理文本数据（控制消息）
+   * 处理文本数据（控制消息）- 符合WebSocket V2协议
    */
   private handleTextData(data: string): void {
     try {
       const message = JSON.parse(data);
-      console.log('收到文本消息:', message);
+      console.log('收到WebSocket V2文本消息:', message);
       
-      switch (message.type) {
-        case 'connected':
-          console.log('WebSocket连接已建立:', message.payload);
-          break;
-        case 'room_info':
-          console.log('房间信息:', message.payload);
-          break;
-        case 'stream_started':
-          console.log('直播已开始:', message.payload);
-          this.isPlaying = true;
-          if (this.onStreamStateChange) {
-            this.onStreamStateChange(true);
+      // 符合WebSocket V2协议的统一消息结构处理
+      // 提取type和action字段进行双重判断
+      const messageType = message.type;
+      const messageAction = message.action;
+      const messagePayload = message.payload;
+      
+      switch (messageType) {
+        case 'connection':
+          // 连接状态消息处理
+          if (messageAction === 'connected') {
+            console.log('WebSocket V2连接已建立:', messagePayload);
+            // 可选：发送初始化观看者信息
+            this.sendViewerInitMessage();
           }
           break;
-        case 'stream_stopped':
-          console.log('直播已结束:', message.payload);
-          this.isPlaying = false;
-          if (this.onStreamStateChange) {
-            this.onStreamStateChange(false);
+        case 'room':
+          // 房间相关消息处理
+          if (messageAction === 'info') {
+            console.log('房间信息:', messagePayload);
+          }
+          break;
+        case 'stream':
+          // 流状态消息处理
+          if (messageAction === 'started') {
+            console.log('直播已开始:', messagePayload);
+            this.isPlaying = true;
+            if (this.onStreamStateChange) {
+              this.onStreamStateChange(true);
+            }
+          } else if (messageAction === 'stopped') {
+            console.log('直播已结束:', messagePayload);
+            this.isPlaying = false;
+            if (this.onStreamStateChange) {
+              this.onStreamStateChange(false);
+            }
+          } else if (messageAction === 'rtmp_push_started') {
+            console.log('RTMP推流已开始:', messagePayload);
+            this.isPlaying = true;
+            if (this.onStreamStateChange) {
+              this.onStreamStateChange(true);
+            }
+          } else if (messageAction === 'webrtc_push_started') {
+            console.log('WebRTC推流已开始:', messagePayload);
+            this.isPlaying = true;
+            if (this.onStreamStateChange) {
+              this.onStreamStateChange(true);
+            }
           }
           break;
         case 'heartbeat':
-          // 心跳消息，无需特殊处理
+          // 心跳消息，发送响应
+          this.handleHeartbeat(message);
           break;
         case 'error':
-          console.error('观看服务错误:', message.payload);
+          console.error('观看服务错误:', messagePayload);
+          // 处理错误消息
+          this.handleError(message);
           break;
         default:
-          console.log('未知消息类型:', message.type, message);
+          console.log('未知消息类型:', messageType, message);
       }
     } catch (error) {
       console.error('解析文本消息失败:', error);
@@ -211,16 +242,18 @@ export class WebSocketViewer {
           }
           
           // 设置SourceBuffer事件处理
-          this.sourceBuffer.addEventListener('updateend', () => {
-            // 处理队列中的下一个数据块
-            if (this.queue.length > 0) {
-              this.processQueue();
-            }
-          });
-          
-          this.sourceBuffer.addEventListener('error', (e) => {
-            console.error('SourceBuffer错误:', e);
-          });
+          if (this.sourceBuffer) {
+            this.sourceBuffer.addEventListener('updateend', () => {
+              // 处理队列中的下一个数据块
+              if (this.queue.length > 0) {
+                this.processQueue();
+              }
+            });
+            
+            this.sourceBuffer.addEventListener('error', (e) => {
+              console.error('SourceBuffer错误:', e);
+            });
+          }
           
           console.log('MediaSource初始化成功');
         } catch (error) {
@@ -264,7 +297,7 @@ export class WebSocketViewer {
    * 处理连接关闭
    */
   private handleConnectionClosed(): void {
-    console.log('WebSocket观看连接已关闭');
+    console.log('WebSocket V2观看连接已关闭');
     this.isPlaying = false;
     if (this.onStreamStateChange) {
       this.onStreamStateChange(false);
@@ -285,6 +318,69 @@ export class WebSocketViewer {
       }
       this.mediaSource = null;
       this.sourceBuffer = null;
+    }
+  }
+  
+  /**
+   * 发送观看者初始化消息 - 符合WebSocket V2协议
+   */
+  private sendViewerInitMessage(): void {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    
+    const initMessage = {
+      type: 'viewer',
+      action: 'join',
+      room_id: this.roomId,
+      timestamp: Date.now()
+    };
+    
+    console.log('发送观看者初始化消息:', initMessage);
+    this.ws.send(JSON.stringify(initMessage));
+  }
+  
+  /**
+   * 处理心跳消息 - 符合WebSocket V2协议
+   */
+  private handleHeartbeat(message: any): void {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    
+    const heartbeatResponse = {
+      type: 'heartbeat',
+      action: 'response',
+      timestamp: Date.now(),
+      echo: message.timestamp || 0
+    };
+    
+    console.log('发送心跳响应:', heartbeatResponse);
+    this.ws.send(JSON.stringify(heartbeatResponse));
+  }
+  
+  /**
+   * 处理错误消息 - 符合WebSocket V2协议
+   */
+  private handleError(message: any): void {
+    console.error('WebSocket V2错误消息:', message);
+    
+    // 根据错误类型进行不同处理
+    const errorCode = message.code || 'unknown';
+    const errorMessage = message.message || '未知错误';
+    
+    switch (errorCode) {
+      case 'room_not_found':
+        console.error('房间不存在:', errorMessage);
+        break;
+      case 'stream_not_available':
+        console.error('流不可用:', errorMessage);
+        break;
+      case 'connection_refused':
+        console.error('连接被拒绝:', errorMessage);
+        break;
+      default:
+        console.error('其他错误:', errorMessage);
     }
   }
 

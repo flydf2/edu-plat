@@ -2,7 +2,7 @@
   <div class="websocket-test">
     <div class="test-header">
       <h1>WebSocket端点测试</h1>
-      <p>用于测试推流和观看WebSocket端点连接</p>
+      <p>用于测试推流和观看WebSocket端点连接 (支持V1/V2协议)</p>
     </div>
 
     <div class="test-content">
@@ -18,6 +18,12 @@
             </el-form-item>
             <el-form-item label="推流密钥">
               <el-input v-model="testConfig.streamKey" placeholder="请输入推流密钥" />
+            </el-form-item>
+            <el-form-item label="协议版本">
+              <el-radio-group v-model="testConfig.protocolVersion">
+                <el-radio label="v1">V1</el-radio>
+                <el-radio label="v2">V2 (推荐)</el-radio>
+              </el-radio-group>
             </el-form-item>
             <el-form-item>
               <el-button type="primary" @click="testPublishEndpoint">测试推流端点</el-button>
@@ -80,7 +86,8 @@ import { websocketTester } from '@/utils/websocketTest'
 // 测试配置
 const testConfig = reactive({
   roomId: '1756192783_9bf75d38',
-  streamKey: '10_1e76d60919da9f2b41421ff38c9d1511'
+  streamKey: '10_1e76d60919da9f2b41421ff38c9d1511',
+  protocolVersion: 'v2'
 })
 
 // 测试结果
@@ -130,7 +137,7 @@ const testPublishEndpoint = async () => {
     addLog('开始测试推流端点...')
     publishResult.value = 'pending'
     
-    const result = await websocketTester.testPublishEndpoint(testConfig.streamKey)
+    const result = await websocketTester.testPublishEndpoint(testConfig.streamKey, testConfig.protocolVersion)
     
     publishResult.value = result ? 'success' : 'error'
     addLog(`推流端点测试${result ? '成功' : '失败'}`, result ? 'success' : 'error')
@@ -148,7 +155,7 @@ const testWatchEndpoint = async () => {
     addLog('开始测试观看端点...')
     watchResult.value = 'pending'
     
-    const result = await websocketTester.testWatchEndpoint(testConfig.roomId)
+    const result = await websocketTester.testWatchEndpoint(testConfig.roomId, testConfig.protocolVersion)
     
     watchResult.value = result ? 'success' : 'error'
     addLog(`观看端点测试${result ? '成功' : '失败'}`, result ? 'success' : 'error')
@@ -167,7 +174,7 @@ const testBothEndpoints = async () => {
     publishResult.value = 'pending'
     watchResult.value = 'pending'
     
-    const results = await websocketTester.testBothEndpoints(testConfig.streamKey, testConfig.roomId)
+    const results = await websocketTester.testBothEndpoints(testConfig.streamKey, testConfig.roomId, testConfig.protocolVersion)
     
     publishResult.value = results.publish ? 'success' : 'error'
     watchResult.value = results.watch ? 'success' : 'error'

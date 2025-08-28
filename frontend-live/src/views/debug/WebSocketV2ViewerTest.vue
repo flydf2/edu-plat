@@ -1,8 +1,8 @@
 <template>
   <div class="websocket-v2-viewer-test">
     <div class="test-header">
-      <h1>WebSocket v2 观看测试</h1>
-      <p>用于测试和验证WebSocket v2观看API</p>
+      <h1>WebSocket v2 观看测试 (支持二进制视频流)</h1>
+      <p>用于测试和验证WebSocket v2观看API，支持文本消息和二进制视频流数据</p>
     </div>
 
     <div class="test-content">
@@ -69,6 +69,9 @@
               <p><strong>WebSocket URL:</strong> {{ wsUrl }}</p>
               <p><strong>连接状态:</strong> {{ connectionStatus }}</p>
               <p><strong>播放状态:</strong> {{ playbackStatus }}</p>
+              <p><strong>二进制流数据:</strong> {{ binaryStreamCount }} 包</p>
+              <p><strong>文本消息:</strong> {{ textMessageCount }} 条</p>
+              <p><strong>检测到的视频格式:</strong> {{ detectedVideoFormat }}</p>
               <p v-if="roomInfo"><strong>房间信息:</strong> {{ roomInfo }}</p>
             </div>
           </div>
@@ -119,6 +122,10 @@ const wsUrl = ref('')
 const connectionStatus = ref('未连接')
 const playbackStatus = ref('未播放')
 const roomInfo = ref('')
+const currentVideoUrl = ref('') // 当前视频URL，用于清理
+const binaryStreamCount = ref(0) // 二进制流数据包计数
+const textMessageCount = ref(0) // 文本消息计数
+const detectedVideoFormat = ref('未知') // 检测到的视频格式
 const messages = ref<Array<{ time: string; content: string; type: 'info' | 'success' | 'error' | 'warn' }>>([])
 
 // WebSocket实例
@@ -146,6 +153,17 @@ const addMessage = (content: string, type: 'info' | 'success' | 'error' | 'warn'
 // 清空消息
 const clearMessages = () => {
   messages.value = []
+}
+
+// 格式化字节数
+const formatBytes = (bytes: number): string => {
+  if (bytes === 0) return '0 Bytes'
+  if (bytes === undefined || bytes === null) return '0 Bytes'
+  
+  const k = 1024
+  const sizes = ['Bytes', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
 }
 
 // 获取连接状态类型
@@ -189,7 +207,15 @@ const connect = async () => {
     
     ws.onmessage = (event) => {
       try {
+        // 检查是否为二进制数据（视频流）
+        if (event.data instanceof ArrayBuffer || event.data instanceof Blob) {
+          handleBinaryStream(event.data)
+          return
+        }
+        
+        // 处理文本消息
         const message = JSON.parse(event.data)
+        textMessageCount.value++ // 增加文本消息计数
         addMessage(`收到消息: ${JSON.stringify(message)}`, 'info')
         handleMessage(message)
       } catch (error) {
@@ -213,6 +239,93 @@ const connect = async () => {
   } catch (error: any) {
     addMessage(`连接失败: ${error.message}`, 'error')
     ElMessage.error(`连接失败: ${error.message}`)
+  }
+}
+
+// 处理二进制视频流数据
+const handleBinaryStream = (data: ArrayBuffer | Blob) => {
+  try {
+    const dataSize = data instanceof ArrayBuffer ? data.byteLength : data.size
+    binaryStreamCount.value++ // 增加二进制流计数
+    addMessage(`收到二进制视频流数据: ${formatBytes(dataSize)}`, 'info')
+    
+    // 如果是Blob数据，转换为ArrayBuffer
+    if (data instanceof Blob) {
+      data.arrayBuffer().then(buffer => {
+        processVideoStream(buffer)
+      }).catch(error => {
+        addMessage(`Blob转换失败: ${error.message}`, 'error')
+      })
+    } else {
+      // 直接处理ArrayBuffer
+      processVideoStream(data)
+    }
+  } catch (error: any) {
+    addMessage(`处理二进制流失败: ${error.message}`, 'error')
+  }
+}
+
+// 处理视频流数据
+const processVideoStream = (buffer: ArrayBuffer) => {
+  try {
+    // 检查是否有视频播放器引用
+    if (!videoPlayerRef.value) {
+      addMessage('视频播放器未初始化', 'error')
+      return
+    }
+    
+    // 创建Blob URL用于视频播放
+    // 根据实际数据内容动态确定MIME类型
+    let mimeType = 'video/webm'; // 默认使用WebM
+    
+    // 检查数据头部，尝试识别格式
+    const header = new Uint8Array(buffer.slice(0, 12));
+    const headerStr = Array.from(header).map(b => String.fromCharCode(b)).join('');
+    
+    if (headerStr.startsWith('ftyp')) {
+      // MP4格式的特征
+      mimeType = 'video/mp4';
+    } else if (headerStr.startsWith('RIFF') && headerStr.includes('WEBM')) {
+      // WebM格式的特征
+      mimeType = 'video/webm';
+    } else if (headerStr.startsWith('GIF')) {
+      // GIF格式的特征
+      mimeType = 'image/gif';
+    }
+    
+    console.log('检测到的视频格式:', mimeType, '数据大小:', formatBytes(buffer.byteLength));
+    
+    // 更新检测到的视频格式
+    detectedVideoFormat.value = mimeType;
+    
+    const blob = new Blob([buffer], { type: mimeType })
+    const videoUrl = URL.createObjectURL(blob)
+    
+    // 设置视频源并播放
+    videoPlayerRef.value.src = videoUrl
+    videoPlayerRef.value.load()
+    
+    // 自动播放（如果启用）
+    if (viewerConfig.autoplay) {
+      videoPlayerRef.value.play().catch(error => {
+        addMessage(`自动播放失败: ${error.message}`, 'warn')
+      })
+    }
+    
+    // 更新播放状态
+    isPlaying.value = true
+    playbackStatus.value = '播放中'
+    
+    addMessage('视频流开始播放', 'success')
+    
+    // 清理之前的URL
+    if (currentVideoUrl.value) {
+      URL.revokeObjectURL(currentVideoUrl.value)
+    }
+    currentVideoUrl.value = videoUrl
+    
+  } catch (error: any) {
+    addMessage(`处理视频流失败: ${error.message}`, 'error')
   }
 }
 
@@ -278,6 +391,12 @@ const stopPlayback = () => {
       videoPlayerRef.value.load()
     }
     
+    // 清理当前视频URL
+    if (currentVideoUrl.value) {
+      URL.revokeObjectURL(currentVideoUrl.value)
+      currentVideoUrl.value = ''
+    }
+    
     isPlaying.value = false
     playbackStatus.value = '已停止'
   } catch (error: any) {
@@ -308,12 +427,21 @@ const disconnect = () => {
       videoPlayerRef.value.load()
     }
     
+    // 清理当前视频URL
+    if (currentVideoUrl.value) {
+      URL.revokeObjectURL(currentVideoUrl.value)
+      currentVideoUrl.value = ''
+    }
+    
     isConnected.value = false
     isPlaying.value = false
     connectionStatus.value = '已断开'
     playbackStatus.value = '未播放'
     wsUrl.value = ''
     roomInfo.value = ''
+    binaryStreamCount.value = 0
+    textMessageCount.value = 0
+    detectedVideoFormat.value = '未知'
     
     addMessage('WebSocket连接已断开', 'info')
     ElMessage.info('WebSocket连接已断开')
@@ -360,6 +488,7 @@ onUnmounted(() => {
     
     .video-panel {
       .video-container {
+        width: 300px;
         height: 300px;
         background: #000;
         border-radius: 8px;

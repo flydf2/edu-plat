@@ -106,7 +106,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onUnmounted } from 'vue'
+import { ref, reactive, onUnmounted, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { VideoCamera } from '@element-plus/icons-vue'
 
@@ -190,6 +190,7 @@ const getMediaStream = async (): Promise<MediaStream | null> => {
       return null
     }
 
+    addMessage('开始获取媒体流', 'info')
     const stream = await navigator.mediaDevices.getUserMedia({
       video: {
         width: { ideal: 1280 },
@@ -200,6 +201,10 @@ const getMediaStream = async (): Promise<MediaStream | null> => {
     })
 
     addMessage('成功获取媒体流', 'success')
+    addMessage(`媒体流轨道数: ${stream.getTracks().length}`, 'info')
+    stream.getTracks().forEach((track, index) => {
+      addMessage(`轨道${index}: ${track.kind} - ${track.readyState}`, 'info')
+    })
     return stream
   } catch (error: any) {
     addMessage(`获取媒体流失败: ${error.message}`, 'error')
@@ -214,6 +219,8 @@ const connect = async () => {
     // 获取媒体流
     const stream = await getMediaStream()
     if (!stream) {
+      addMessage('获取媒体流失败，无法建立连接', 'error')
+      ElMessage.error('获取媒体流失败，无法建立连接')
       return
     }
     
@@ -222,6 +229,26 @@ const connect = async () => {
     // 设置视频预览
     if (previewVideoRef.value) {
       previewVideoRef.value.srcObject = stream
+      // 确保视频元素已加载数据
+      previewVideoRef.value.onloadedmetadata = () => {
+        addMessage('视频预览已加载元数据', 'success')
+      }
+      
+      previewVideoRef.value.onloadeddata = () => {
+        addMessage('视频预览已加载数据', 'success')
+      }
+      
+      previewVideoRef.value.onplay = () => {
+        addMessage('视频预览开始播放', 'success')
+      }
+      
+      previewVideoRef.value.onerror = (e) => {
+        addMessage(`视频预览错误: ${e}`, 'error')
+      }
+      
+      addMessage('视频预览已设置', 'success')
+    } else {
+      addMessage('视频预览元素未找到', 'error')
     }
     
     // 构建WebSocket URL
@@ -235,6 +262,13 @@ const connect = async () => {
       isConnected.value = true
       connectionStatus.value = '已连接'
       addMessage('WebSocket连接已建立', 'success')
+      
+      // 确保视频预览已设置
+      if (mediaStream && previewVideoRef.value) {
+        previewVideoRef.value.srcObject = mediaStream
+        addMessage('视频预览已设置', 'success')
+      }
+      
       ElMessage.success('WebSocket连接已建立')
       
       // 如果启用自动开始，则开始推流
@@ -250,6 +284,7 @@ const connect = async () => {
       try {
         const message = JSON.parse(event.data)
         addMessage(`收到消息: ${JSON.stringify(message)}`, 'info')
+        addMessage(`消息类型: ${message.type}`, 'info')
         handleMessage(message)
       } catch (error) {
         addMessage(`解析消息失败: ${event.data}`, 'error')
@@ -325,6 +360,10 @@ const handleMessage = (message: any) => {
       break
     default:
       addMessage(`未知消息类型: ${message.type}`, 'warn')
+      // 尝试解析可能的其他消息格式
+      if (message.payload) {
+        addMessage(`消息内容: ${JSON.stringify(message.payload)}`, 'info')
+      }
   }
 }
 
@@ -338,6 +377,10 @@ const sendRTMPPushMessage = (action: 'start' | 'stop') => {
     }
     ws.send(JSON.stringify(message))
     addMessage(`发送RTMP推流消息: ${action}`, 'info')
+    addMessage(`消息内容: ${JSON.stringify(message)}`, 'info')
+  } else {
+    addMessage(`无法发送RTMP推流消息，WebSocket状态: ${ws?.readyState}`, 'error')
+    ElMessage.error('WebSocket连接未建立')
   }
 }
 
@@ -356,6 +399,10 @@ const sendWebRTCPushMessage = (action: 'start' | 'stop' | 'offer', sdp?: string)
     
     ws.send(JSON.stringify(message))
     addMessage(`发送WebRTC推流消息: ${action}`, 'info')
+    addMessage(`消息内容: ${JSON.stringify(message)}`, 'info')
+  } else {
+    addMessage(`无法发送WebRTC推流消息，WebSocket状态: ${ws?.readyState}`, 'error')
+    ElMessage.error('WebSocket连接未建立')
   }
 }
 
@@ -365,10 +412,13 @@ let peerConnection: RTCPeerConnection | null = null
 // 启动WebRTC推流
 const startWebRTCStream = async () => {
   try {
+    addMessage('开始启动WebRTC推流', 'info')
     if (!mediaStream) {
       addMessage('没有可用的媒体流', 'error')
       return
     }
+    
+    addMessage(`媒体流轨道数: ${mediaStream.getTracks().length}`, 'info')
     
     // 创建PeerConnection
     peerConnection = new RTCPeerConnection({
@@ -377,14 +427,19 @@ const startWebRTCStream = async () => {
       ]
     })
     
+    addMessage('PeerConnection已创建', 'success')
+    
     // 添加本地流
     mediaStream.getTracks().forEach(track => {
       peerConnection!.addTrack(track, mediaStream!)
+      addMessage(`添加轨道: ${track.kind}`, 'info')
     })
     
     // 创建Offer
     const offer = await peerConnection.createOffer()
+    addMessage('Offer已创建', 'success')
     await peerConnection.setLocalDescription(offer)
+    addMessage('本地描述已设置', 'success')
     
     // 发送Offer
     sendWebRTCPushMessage('offer', offer.sdp)
@@ -396,13 +451,20 @@ const startWebRTCStream = async () => {
 
 // 处理WebRTC应答
 const handleWebRTCAnswer = (sdp: string) => {
+  addMessage(`处理WebRTC应答，SDP长度: ${sdp?.length || 0}`, 'info')
   if (peerConnection) {
     const answer = new RTCSessionDescription({
       type: 'answer',
       sdp: sdp
     })
-    peerConnection.setRemoteDescription(answer)
-    addMessage('WebRTC连接已建立', 'success')
+    peerConnection.setRemoteDescription(answer).then(() => {
+      addMessage('WebRTC连接已建立', 'success')
+    }).catch((error) => {
+      addMessage(`设置远程描述失败: ${error.message}`, 'error')
+      ElMessage.error(`设置远程描述失败: ${error.message}`)
+    })
+  } else {
+    addMessage('PeerConnection未初始化', 'error')
   }
 }
 
@@ -416,6 +478,7 @@ const startStream = () => {
     }
     
     addMessage(`开始${streamConfig.streamType.toUpperCase()}推流`)
+    addMessage(`当前WebSocket状态: ${ws?.readyState}`, 'info')
     
     switch (streamConfig.streamType) {
       case 'rtmp':
@@ -515,6 +578,11 @@ const disconnect = () => {
     ElMessage.error(`断开连接失败: ${error.message}`)
   }
 }
+
+// 组件挂载时的初始化
+onMounted(() => {
+  addMessage('组件已挂载', 'info')
+})
 
 // 组件卸载时清理资源
 onUnmounted(() => {

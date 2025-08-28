@@ -1,6 +1,6 @@
 /**
  * WebSocket连接和消息接收测试脚本
- * 用于测试WebSocket观看端点的消息接收情况
+ * 用于测试WebSocket观看端点的消息接收情况 (支持V1/V2协议)
  */
 
 export class WebSocketMessageTest {
@@ -8,6 +8,7 @@ export class WebSocketMessageTest {
     this.ws = null;
     this.isConnected = false;
     this.roomId = '';
+    this.protocolVersion = 'v1';
     this.messageCount = 0;
     this.binaryDataCount = 0;
     this.textDataCount = 0;
@@ -17,16 +18,19 @@ export class WebSocketMessageTest {
   /**
    * 连接到观看端点
    * @param {string} roomId - 房间ID
+   * @param {string} protocolVersion - 协议版本 ('v1' 或 'v2')
    */
-  async connect(roomId) {
+  async connect(roomId, protocolVersion = 'v1') {
     try {
       this.roomId = roomId;
+      this.protocolVersion = protocolVersion;
 
       // 构建正确的WebSocket观看端点URL
       const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8098';
       // 修复WebSocket URL构建逻辑
       const baseUrlWithoutWs = wsBaseUrl.replace('/ws', '');
-      const watchUrl = `${baseUrlWithoutWs}/api/v1/live/ws/watch/${roomId}`;
+      const apiVersion = protocolVersion === 'v2' ? 'v2' : 'v1';
+      const watchUrl = `${baseUrlWithoutWs}/api/${apiVersion}/live/ws/watch/${roomId}`;
 
       console.log('尝试连接WebSocket观看端点:', watchUrl);
 
@@ -50,11 +54,24 @@ export class WebSocketMessageTest {
           
           // 发送初始化消息
           if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-            this.ws.send(JSON.stringify({
-              type: 'watcher_join',
-              roomId: this.roomId,
-              timestamp: Date.now()
-            }));
+            let initMessage = {};
+            if (this.protocolVersion === 'v2') {
+              // V2协议消息格式
+              initMessage = {
+                type: 'viewer',
+                action: 'join',
+                room_id: this.roomId,
+                timestamp: Date.now()
+              };
+            } else {
+              // V1协议消息格式
+              initMessage = {
+                type: 'watcher_join',
+                roomId: this.roomId,
+                timestamp: Date.now()
+              };
+            }
+            this.ws.send(JSON.stringify(initMessage));
           }
 
           resolve(true);
@@ -142,48 +159,85 @@ export class WebSocketMessageTest {
       }
 
       // 尝试解析JSON消息
-      let message;
-      try {
-        message = JSON.parse(data);
-        this.textDataCount++;
-        
-        // 记录消息类型
-        const messageType = message.type || 'unknown';
-        this.messageTypes.set(messageType, (this.messageTypes.get(messageType) || 0) + 1);
-        
-        console.log(`[${this.messageCount}] 收到WebSocket JSON消息:`, message);
-      } catch (e) {
-        // 如果不是JSON格式，可能是文本数据
-        this.textDataCount++;
-        console.log(`[${this.messageCount}] 收到WebSocket文本数据:`, data.substring(0, 100) + '...');
-        return;
-      }
+        let message;
+        try {
+          message = JSON.parse(data);
+          this.textDataCount++;
+          
+          // 根据协议版本处理消息类型
+          let messageType = 'unknown';
+          if (this.protocolVersion === 'v2') {
+            // V2协议使用type-action结构
+            messageType = message.type ? `${message.type}.${message.action || 'default'}` : 'unknown';
+          } else {
+            // V1协议直接使用type字段
+            messageType = message.type || 'unknown';
+          }
+          
+          this.messageTypes.set(messageType, (this.messageTypes.get(messageType) || 0) + 1);
+          
+          console.log(`[${this.messageCount}] 收到WebSocket JSON消息:`, message);
+        } catch (e) {
+          // 如果不是JSON格式，可能是文本数据
+          this.textDataCount++;
+          console.log(`[${this.messageCount}] 收到WebSocket文本数据:`, data.substring(0, 100) + '...');
+          return;
+        }
 
-      // 处理特定类型的消息
-      switch (message.type) {
-        case 'connected':
-          console.log('观看者已连接:', message.payload);
-          break;
-        case 'stream-ready':
-          console.log('流已准备就绪');
-          break;
-        case 'offer':
-          console.log('收到SDP Offer');
-          break;
-        case 'answer':
-          console.log('收到SDP Answer');
-          break;
-        case 'ice-candidate':
-          console.log('收到ICE候选');
-          break;
-        case 'stream-ended':
-          console.log('流已结束');
-          break;
-        case 'error':
-          console.error('观看端点错误:', message.payload);
-          break;
-        default:
-          console.log('未知消息类型:', message.type, message);
+      // 根据协议版本处理不同格式的消息
+      if (this.protocolVersion === 'v2') {
+        // V2协议消息处理逻辑
+        if (message.type === 'connection' && message.action === 'connected') {
+          console.log('V2观看者已连接:', message.payload);
+        } else if (message.type === 'stream') {
+          if (message.action === 'started') {
+            console.log('V2直播已开始:', message.payload);
+          } else if (message.action === 'stopped') {
+            console.log('V2直播已结束:', message.payload);
+          }
+        } else if (message.type === 'heartbeat') {
+          console.log('V2收到心跳消息:', message);
+          // 回复心跳
+          if (this.ws && this.isConnected && this.ws.readyState === WebSocket.OPEN) {
+            this.ws.send(JSON.stringify({
+              type: 'heartbeat',
+              action: 'response',
+              timestamp: Date.now(),
+              echo: message.timestamp || 0
+            }));
+          }
+        } else if (message.type === 'error') {
+          console.error('V2观看端点错误:', message.payload);
+        } else {
+          console.log('V2未知消息类型:', message.type, message.action, message);
+        }
+      } else {
+        // V1协议消息处理逻辑
+        switch (message.type) {
+          case 'connected':
+            console.log('观看者已连接:', message.payload);
+            break;
+          case 'stream-ready':
+            console.log('流已准备就绪');
+            break;
+          case 'offer':
+            console.log('收到SDP Offer');
+            break;
+          case 'answer':
+            console.log('收到SDP Answer');
+            break;
+          case 'ice-candidate':
+            console.log('收到ICE候选');
+            break;
+          case 'stream-ended':
+            console.log('流已结束');
+            break;
+          case 'error':
+            console.error('观看端点错误:', message.payload);
+            break;
+          default:
+            console.log('未知消息类型:', message.type, message);
+        }
       }
     } catch (error) {
       console.error('处理WebSocket消息失败:', error);
@@ -196,6 +250,7 @@ export class WebSocketMessageTest {
   getStats() {
     return {
       isConnected: this.isConnected,
+      protocolVersion: this.protocolVersion,
       messageCount: this.messageCount,
       binaryDataCount: this.binaryDataCount,
       textDataCount: this.textDataCount,
@@ -223,11 +278,24 @@ export class WebSocketMessageTest {
       if (this.ws) {
         // 发送离开消息
         if (this.isConnected && this.ws.readyState === WebSocket.OPEN) {
-          this.ws.send(JSON.stringify({
-            type: 'watcher_leave',
-            roomId: this.roomId,
-            timestamp: Date.now()
-          }));
+          let leaveMessage = {};
+          if (this.protocolVersion === 'v2') {
+            // V2协议消息格式
+            leaveMessage = {
+              type: 'viewer',
+              action: 'leave',
+              room_id: this.roomId,
+              timestamp: Date.now()
+            };
+          } else {
+            // V1协议消息格式
+            leaveMessage = {
+              type: 'watcher_leave',
+              roomId: this.roomId,
+              timestamp: Date.now()
+            };
+          }
+          this.ws.send(JSON.stringify(leaveMessage));
         }
         this.ws.close();
         this.ws = null;
@@ -244,6 +312,13 @@ export class WebSocketMessageTest {
    */
   isConnected() {
     return this.isConnected && this.ws && this.ws.readyState === WebSocket.OPEN;
+  }
+  
+  /**
+   * 获取当前使用的协议版本
+   */
+  getProtocolVersion() {
+    return this.protocolVersion;
   }
 }
 

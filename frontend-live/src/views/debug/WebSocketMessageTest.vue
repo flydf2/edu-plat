@@ -2,7 +2,7 @@
   <div class="websocket-message-test">
     <div class="test-header">
       <h1>WebSocket消息接收测试</h1>
-      <p>用于测试和验证WebSocket观看端点的消息接收情况</p>
+      <p>用于测试和验证WebSocket观看端点的消息接收情况 (支持V1/V2协议)</p>
     </div>
 
     <div class="test-content">
@@ -14,11 +14,17 @@
           </template>
           <el-form :model="testConfig" label-width="120px">
             <el-form-item label="房间ID">
-              <el-input v-model="testConfig.roomId" placeholder="请输入房间ID" />
-            </el-form-item>
-            <el-form-item label="测试时长(秒)">
-              <el-input-number v-model="testConfig.duration" :min="10" :max="300" />
-            </el-form-item>
+            <el-input v-model="testConfig.roomId" placeholder="请输入房间ID" />
+          </el-form-item>
+          <el-form-item label="协议版本">
+            <el-radio-group v-model="testConfig.protocolVersion">
+              <el-radio :label="'v1'">V1协议</el-radio>
+              <el-radio :label="'v2'">V2协议</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="测试时长(秒)">
+            <el-input-number v-model="testConfig.duration" :min="10" :max="300" />
+          </el-form-item>
             <el-form-item>
               <el-button type="primary" @click="startTest" :loading="isTesting" :disabled="isTesting">开始测试</el-button>
               <el-button type="danger" @click="stopTest" :disabled="!isTesting">停止测试</el-button>
@@ -96,7 +102,8 @@
             </el-tag>
             <div class="status-details">
               <p><strong>房间ID:</strong> {{ testConfig.roomId }}</p>
-              <p><strong>连接状态:</strong> {{ connectionStatus }}</p>
+          <p><strong>协议版本:</strong> {{ testConfig.protocolVersion }}</p>
+          <p><strong>连接状态:</strong> {{ connectionStatus }}</p>
               <p><strong>测试时间:</strong> {{ testTime }}</p>
               <p><strong>剩余时间:</strong> {{ remainingTime }}秒</p>
             </div>
@@ -135,6 +142,7 @@ import { WebSocketMessageTest } from '@/utils/websocketMessageTest.js'
 // 响应式数据
 const testConfig = reactive({
   roomId: '1756192783_9bf75d38',
+  protocolVersion: 'v2', // 默认使用V2协议
   duration: 30 // 秒
 })
 
@@ -227,13 +235,13 @@ const startTest = async () => {
     connectionStatus.value = '连接中...'
     testTime.value = new Date().toLocaleString()
     remainingTime.value = testConfig.duration
-    addMessage(`开始测试WebSocket消息接收，房间ID: ${testConfig.roomId}，测试时长: ${testConfig.duration}秒`)
+    addMessage(`开始测试WebSocket消息接收，房间ID: ${testConfig.roomId}，协议版本: ${testConfig.protocolVersion}，测试时长: ${testConfig.duration}秒`)
     
     // 创建WebSocket测试实例
     webSocketTester = new WebSocketMessageTest()
     
     // 连接到观看端点
-    await webSocketTester.connect(testConfig.roomId)
+    await webSocketTester.connect(testConfig.roomId, testConfig.protocolVersion)
     
     connectionStatus.value = '已连接'
     addMessage('WebSocket连接已建立!', 'success')

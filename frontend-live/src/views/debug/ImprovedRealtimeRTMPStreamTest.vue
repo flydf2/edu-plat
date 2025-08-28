@@ -1,8 +1,8 @@
 <template>
-  <div class="improved-realtime-rtmp-stream-test">
+  <div class="improved-realtime-stream-test">
     <div class="test-header">
-      <h1>改进的实时RTMP推流测试</h1>
-      <p>用于测试和调试改进的实时RTMP推流功能</p>
+      <h1>改进的实时推流测试 (RTMP/WebRTC)</h1>
+      <p>用于测试和调试改进的实时RTMP和WebRTC推流功能，支持WebSocket v2协议</p>
     </div>
 
     <div class="test-content">
@@ -13,10 +13,16 @@
             <span>推流配置</span>
           </template>
           <el-form :model="streamConfig" label-width="120px">
+            <el-form-item label="推流类型">
+              <el-select v-model="streamConfig.streamType" placeholder="选择推流类型">
+                <el-option label="RTMP推流" value="rtmp" />
+                <el-option label="WebRTC推流" value="webrtc" />
+              </el-select>
+            </el-form-item>
             <el-form-item label="房间ID">
               <el-input v-model="streamConfig.roomId" placeholder="请输入房间ID" />
             </el-form-item>
-            <el-form-item label="推流地址">
+            <el-form-item label="推流地址" v-if="streamConfig.streamType === 'rtmp'">
               <el-input v-model="streamConfig.pushUrl" placeholder="请输入RTMP推流地址" />
             </el-form-item>
             <el-form-item label="推流密钥">
@@ -96,6 +102,7 @@
               {{ getStatusText() }}
             </el-tag>
             <div class="status-details">
+              <p><strong>推流类型:</strong> {{ getStreamTypeText() }}</p>
               <p><strong>WebSocket连接:</strong> {{ wsStatus }}</p>
               <p><strong>MediaRecorder状态:</strong> {{ mediaRecorderStatus }}</p>
               <p><strong>数据块间隔:</strong> {{ streamConfig.chunkInterval }}ms</p>
@@ -141,6 +148,7 @@ const previewVideoRef = ref<HTMLVideoElement | null>(null)
 
 // 响应式数据
 const streamConfig = reactive({
+  streamType: 'rtmp', // 'rtmp' or 'webrtc'
   roomId: '1756192783_9bf75d38',
   pushUrl: 'rtmp://localhost:1935/live/1756192783_9bf75d38_10_1e76d60919da9f2b41421ff38c9d1511',
   streamKey: '10_1e76d60919da9f2b41421ff38c9d1511',
@@ -201,6 +209,17 @@ const getStatusText = () => {
   return '未推流'
 }
 
+// 获取推流类型文本
+const getStreamTypeText = () => {
+  const typeMap = {
+    rtmp: 'RTMP推流',
+    webrtc: 'WebRTC推流'
+  }
+  return typeMap[streamConfig.streamType as keyof typeof typeMap] || '未知类型'
+}
+
+
+
 // 格式化码率
 const formatBitrate = (bitrate: number) => {
   if (bitrate >= 1000000) {
@@ -215,8 +234,12 @@ const formatBitrate = (bitrate: number) => {
 // 构建WebSocket URL
 const buildWebSocketUrl = () => {
   const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8098'
-  // 更新为WebSocket v2 API端点
-  return `${wsBaseUrl}/api/v2/live/ws/publish/${streamConfig.streamKey}`
+  // 根据推流类型构建不同的WebSocket v2 API端点
+  if (streamConfig.streamType === 'webrtc') {
+    return `${wsBaseUrl}/api/v2/live/ws/publish/${streamConfig.streamKey}`
+  } else {
+    return `${wsBaseUrl}/api/v2/live/ws/publish/${streamConfig.streamKey}`
+  }
 }
 
 // 获取媒体流
@@ -249,8 +272,9 @@ const getMediaStream = async (): Promise<MediaStream | null> => {
 // 开始测试
 const startTest = async () => {
   try {
-    addLog('开始改进的实时RTMP推流测试')
+    addLog(`开始${getStreamTypeText()}测试`)
     addLog(`推流配置: ${JSON.stringify({
+      streamType: streamConfig.streamType,
       roomId: streamConfig.roomId,
       pushUrl: streamConfig.pushUrl,
       streamKey: streamConfig.streamKey,
@@ -271,11 +295,39 @@ const startTest = async () => {
     if (previewVideoRef.value) {
       previewVideoRef.value.srcObject = stream
     }
-    
+    var wsTypeConfig = {
+      type: 'stream',
+      action: 'start',
+      stream_key: streamConfig.streamKey,
+      timestamp: Date.now()
+    }
     // 构建WebSocket URL并显示
     if (streamConfig.useWebSocket) {
       wsUrl.value = buildWebSocketUrl()
       addLog(`WebSocket推流URL: ${wsUrl.value}`, 'info')
+      
+      // 根据推流类型发送相应的开始消息
+      if (streamConfig.streamType === 'rtmp') {
+        // 发送RTMP推流开始消息
+        wsTypeConfig = {
+          type: 'rtmp_push',
+          action: 'start',
+          stream_key: streamConfig.streamKey,
+          timestamp: Date.now()
+        }
+        addLog('发送RTMP推流开始消息', 'info')
+        // 这里可以添加WebSocket发送逻辑
+      } else if (streamConfig.streamType === 'webrtc') {
+        // 发送WebRTC推流开始消息
+        wsTypeConfig = {
+          type: 'webrtc_push',
+          action: 'start',
+          stream_key: streamConfig.streamKey,
+          timestamp: Date.now()
+        }
+        addLog('发送WebRTC推流开始消息', 'info')
+        // 这里可以添加WebSocket发送逻辑
+      }
     }
     
     // 创建改进的实时RTMP推流器
@@ -290,6 +342,7 @@ const startTest = async () => {
     )
     
     // 设置配置
+    rtmpStreamerRef.value.setWsTypeConfig(JSON.stringify(wsTypeConfig))
     rtmpStreamerRef.value.setUseWebSocket(streamConfig.useWebSocket)
     rtmpStreamerRef.value.setChunkInterval(streamConfig.chunkInterval)
     rtmpStreamerRef.value.setVideoBitrate(streamConfig.videoBitrate)
@@ -346,8 +399,8 @@ const stopTest = () => {
     mediaRecorderStatus.value = '未初始化'
     wsUrl.value = ''
     
-    addLog('改进的实时RTMP推流测试已停止', 'info')
-    ElMessage.info('改进的实时RTMP推流测试已停止')
+    addLog(`${getStreamTypeText()}测试已停止`, 'info')
+    ElMessage.info(`${getStreamTypeText()}测试已停止`)
   } catch (error: any) {
     addLog(`停止测试失败: ${error.message}`, 'error')
     ElMessage.error(`停止测试失败: ${error.message}`)
@@ -361,8 +414,8 @@ const pauseTest = () => {
       rtmpStreamerRef.value.pauseStreaming()
       isPaused.value = true
       mediaRecorderStatus.value = '已暂停'
-      addLog('改进的实时RTMP推流已暂停', 'info')
-      ElMessage.info('改进的实时RTMP推流已暂停')
+      addLog(`${getStreamTypeText()}已暂停`, 'info')
+      ElMessage.info(`${getStreamTypeText()}已暂停`)
     }
   } catch (error: any) {
     addLog(`暂停测试失败: ${error.message}`, 'error')
@@ -377,8 +430,8 @@ const resumeTest = () => {
       rtmpStreamerRef.value.resumeStreaming()
       isPaused.value = false
       mediaRecorderStatus.value = '正在录制'
-      addLog('改进的实时RTMP推流已恢复', 'info')
-      ElMessage.info('改进的实时RTMP推流已恢复')
+      addLog(`${getStreamTypeText()}已恢复`, 'info')
+      ElMessage.info(`${getStreamTypeText()}已恢复`)
     }
   } catch (error: any) {
     addLog(`恢复测试失败: ${error.message}`, 'error')
@@ -393,7 +446,7 @@ onUnmounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.improved-realtime-rtmp-stream-test {
+.improved-realtime-stream-test {
   padding: 20px;
   max-width: 1200px;
   margin: 0 auto;
@@ -507,7 +560,7 @@ onUnmounted(() => {
 }
 
 @media (max-width: 768px) {
-  .improved-realtime-rtmp-stream-test {
+  .improved-realtime-stream-test {
     .test-content {
       grid-template-columns: 1fr;
       

@@ -398,13 +398,13 @@ const routes: RouteRecordRaw[] = [
     }
   },
   
-  // 简化WebSocket二进制数据传输测试页面 (开发环境)
+  // WebSocket v2二进制数据传输测试页面 (开发环境)
   {
     path: '/simple-websocket-binary-test',
     name: 'SimpleWebSocketBinaryTest',
     component: () => import('@/views/debug/SimpleWebSocketBinaryTest.vue'),
     meta: {
-      title: '简化WebSocket二进制数据传输测试',
+      title: 'WebSocket v2二进制数据传输测试',
       requiresAuth: false,
       hidden: import.meta.env.PROD // 生产环境隐藏
     }
@@ -453,6 +453,18 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/debug/WebSocketV2GeneralTest.vue'),
     meta: {
       title: 'WebSocket v2通用测试',
+      requiresAuth: false,
+      hidden: import.meta.env.PROD // 生产环境隐藏
+    }
+  },
+
+  // WebSocket v2完整功能测试页面 (开发环境)
+  {
+    path: '/websocket-v2-test',
+    name: 'WebSocketV2Test',
+    component: () => import('@/views/debug/WebSocketV2Test.vue'),
+    meta: {
+      title: 'WebSocket v2完整功能测试',
       requiresAuth: false,
       hidden: import.meta.env.PROD // 生产环境隐藏
     }

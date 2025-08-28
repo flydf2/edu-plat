@@ -1,9 +1,10 @@
 /**
- * 改进的实时RTMP推流服务
- * 实现浏览器端到RTMP服务器的实时视频流推送，优化了延迟和质量
+ * 改进的实时RTMP推流服务 V2
+ * 实现浏览器端到RTMP服务器的实时视频流推送，优化了延迟和质量，支持WebSocket V2协议
  */
 
 export class ImprovedRealtimeRTMPStreamer {
+  private wsTypeConfig: string = '';
   private mediaRecorder: MediaRecorder | null = null;
   private mediaStream: MediaStream | null = null;
   private ws: WebSocket | null = null;
@@ -31,15 +32,15 @@ export class ImprovedRealtimeRTMPStreamer {
     this.streamKey = streamKey;
     this.onStreamStateChange = onStreamStateChange || null;
     
-    console.log('改进的实时RTMP推流器初始化:', {
-      roomId,
-      pushUrl,
-      streamKey
-    });
+    console.log('改进的实时RTMP推流器 V2初始化:', {
+        roomId,
+        pushUrl,
+        streamKey
+      });
   }
 
   /**
-   * 初始化WebSocket连接到推流服务
+   * 初始化WebSocket V2连接到推流服务
    */
   private async initWebSocket(): Promise<boolean> {
     try {
@@ -49,12 +50,12 @@ export class ImprovedRealtimeRTMPStreamer {
         return false;
       }
 
-      // 构建正确的WebSocket推流URL
+      // 构建正确的WebSocket V2推流URL
       const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8098';
-      // 使用正确的URL格式，确保包含/ws路径
-      const wsUrl = `${wsBaseUrl}/api/v1/live/ws/publish/${this.streamKey}`;
+      // 使用正确的V2格式URL
+      const wsUrl = `${wsBaseUrl}/api/v2/live/ws/publish/${this.streamKey}`;
       
-      console.log('尝试连接WebSocket推流端点:', wsUrl);
+      console.log('尝试连接WebSocket V2推流端点:', wsUrl);
       
       return new Promise((resolve, reject) => {
         // 设置连接超时
@@ -71,13 +72,14 @@ export class ImprovedRealtimeRTMPStreamer {
         
         this.ws.onopen = () => {
           clearTimeout(timeout);
-          console.log('WebSocket推流连接已建立');
-          // 发送初始化消息
+          console.log('WebSocket V2推流连接已建立');
+          // 发送初始化消息 - 符合WebSocket V2协议
           if (this.ws && this.ws.readyState === WebSocket.OPEN) {
             this.ws.send(JSON.stringify({
-              type: 'init',
-              roomId: this.roomId,
-              streamKey: this.streamKey,
+              type: 'publisher',
+              action: 'join',
+              room_id: this.roomId,
+              stream_key: this.streamKey,
               timestamp: Date.now()
             }));
           }
@@ -86,7 +88,7 @@ export class ImprovedRealtimeRTMPStreamer {
         
         this.ws.onerror = (error) => {
           clearTimeout(timeout);
-          console.error('WebSocket推流连接错误:', error);
+          console.error('WebSocket V2推流连接错误:', error);
           // 如果WebSocket连接失败，禁用WebSocket并使用HTTP方式
           this.useWebSocket = false;
           resolve(false);
@@ -98,14 +100,14 @@ export class ImprovedRealtimeRTMPStreamer {
         
         this.ws.onclose = () => {
           clearTimeout(timeout);
-          console.log('WebSocket推流连接已关闭');
+          console.log('WebSocket V2推流连接已关闭');
           if (this.isStreaming && !this.isPaused) {
             this.handleConnectionLost();
           }
         };
       });
     } catch (error) {
-      console.error('初始化WebSocket推流连接失败:', error);
+      console.error('初始化WebSocket V2推流连接失败:', error);
       // 如果WebSocket初始化失败，禁用WebSocket并使用HTTP方式
       this.useWebSocket = false;
       return false;
@@ -113,15 +115,15 @@ export class ImprovedRealtimeRTMPStreamer {
   }
 
   /**
-   * 处理WebSocket消息
+   * 处理WebSocket V2消息
    */
   private handleWebSocketMessage(data: string | Blob): void {
     try {
       // 如果是Blob数据，可能是音视频数据，直接忽略
-      if (data instanceof Blob) {
-        console.log('收到WebSocket二进制数据:', data.size, 'bytes');
-        return;
-      }
+        if (data instanceof Blob) {
+          console.log('收到WebSocket V2二进制数据:', data.size, 'bytes');
+          return;
+        }
       
       // 尝试解析JSON消息
       let message;
@@ -129,51 +131,70 @@ export class ImprovedRealtimeRTMPStreamer {
         message = JSON.parse(data);
       } catch (e) {
         // 如果不是JSON格式，可能是二进制数据或其他格式
-        console.log('收到WebSocket数据:', data.substring(0, 100) + '...');
-        return;
+          console.log('收到WebSocket V2数据:', data.substring(0, 100) + '...');
+          return;
       }
       
-      console.log('收到WebSocket消息:', message);
-      
-      switch (message.type) {
-        case 'connected':
-          console.log('WebSocket连接已建立:', message.payload);
-          break;
-        case 'stream-ready':
-          console.log('推流服务已准备就绪');
-          break;
-        case 'stream-started':
-          console.log('推流已开始');
-          this.isStreaming = true;
-          this.isPaused = false;
-          if (this.onStreamStateChange) {
-            this.onStreamStateChange(true);
-          }
-          break;
-        case 'stream-stopped':
-          console.log('推流已停止');
-          this.isStreaming = false;
-          this.isPaused = false;
-          if (this.onStreamStateChange) {
-            this.onStreamStateChange(false);
-          }
-          break;
-        case 'stream-paused':
-          console.log('推流已暂停');
-          this.isPaused = true;
-          break;
-        case 'stream-resumed':
-          console.log('推流已恢复');
-          this.isPaused = false;
-          break;
-        case 'error':
-          console.error('推流服务错误:', message.payload);
-          break;
-        default:
-          console.log('未知消息类型:', message.type, message);
-      }
+      console.log('收到WebSocket V2消息:', message);
+        
+        // 符合WebSocket V2协议的统一消息结构处理
+        const messageType = message.type;
+        const messageAction = message.action;
+        const messagePayload = message.payload;
+        
+        switch (messageType) {
+          case 'connection':
+            // 连接状态消息处理
+            if (messageAction === 'connected') {
+              console.log('WebSocket V2连接已建立:', messagePayload);
+            } else if (messageAction === 'refused') {
+              console.error('WebSocket V2连接被拒绝:', messagePayload);
+            }
+            break;
+          case 'stream':
+            // 流状态消息处理
+            if (messageAction === 'ready') {
+              console.log('推流服务已准备就绪:', messagePayload);
+            } else if (messageAction === 'started') {
+              console.log('推流已开始:', messagePayload);
+              this.isStreaming = true;
+              this.isPaused = false;
+              if (this.onStreamStateChange) {
+                this.onStreamStateChange(true);
+              }
+            } else if (messageAction === 'stopped') {
+              console.log('推流已停止:', messagePayload);
+              this.isStreaming = false;
+              this.isPaused = false;
+              if (this.onStreamStateChange) {
+                this.onStreamStateChange(false);
+              }
+            } else if (messageAction === 'paused') {
+              console.log('推流已暂停:', messagePayload);
+              this.isPaused = true;
+            } else if (messageAction === 'resumed') {
+              console.log('推流已恢复:', messagePayload);
+              this.isPaused = false;
+            } else if (messageAction === 'rtmp_push_started') {
+              console.log('RTMP推流已开始:', messagePayload);
+            } else if (messageAction === 'webrtc_push_started') {
+              console.log('WebRTC推流已开始:', messagePayload);
+            }
+            break;
+          case 'heartbeat':
+            // 心跳消息，发送响应
+            this.handleHeartbeat(message);
+            break;
+          case 'error':
+            console.error('推流服务错误:', messagePayload);
+            // 处理错误消息
+            this.handleError(message);
+            break;
+          default:
+            console.log('未知消息类型:', messageType, message);
+        }
     } catch (error) {
-      console.error('处理WebSocket消息失败:', error);
+      console.error('处理WebSocket V2消息失败:', error);
     }
   }
 
@@ -221,40 +242,39 @@ export class ImprovedRealtimeRTMPStreamer {
         console.warn('WebSocket连接失败或被禁用，将使用HTTP方式推流');
       }
       
-      // 配置MediaRecorder
+      // 配置MediaRecorder - 优先使用更兼容的格式
       const options = {
-        mimeType: 'video/webm;codecs=vp9,opus', // 使用WebM格式
+        mimeType: '', // 先不设置，让浏览器自动选择最佳格式
         videoBitsPerSecond: this.videoBitrate,
         audioBitsPerSecond: this.audioBitrate
       };
       
-      // 检查浏览器是否支持指定的MIME类型
-      if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-        console.warn('不支持的MIME类型:', options.mimeType);
-        // 尝试其他MIME类型
-        const fallbackTypes = [
-          'video/webm;codecs=vp8,opus',
-          'video/webm;codecs=h264',
-          'video/webm',
-          'video/mp4'
-        ];
-        
-        let foundSupported = false;
-        for (const type of fallbackTypes) {
-          if (MediaRecorder.isTypeSupported(type)) {
-            options.mimeType = type;
-            foundSupported = true;
-            console.log('使用支持的MIME类型:', type);
-            break;
-          }
-        }
-        
-        if (!foundSupported) {
-          throw new Error('浏览器不支持任何可用的视频编码格式');
+      // 按优先级尝试不同的MIME类型，优先选择更兼容的格式
+      const preferredTypes = [
+        'video/webm;codecs=vp8,opus',  // VP8 + Opus，兼容性最好
+        'video/webm;codecs=h264,opus', // H.264 + Opus，兼容性好
+        'video/webm;codecs=vp9,opus',  // VP9 + Opus，质量高但兼容性稍差
+        'video/webm',                   // 纯WebM，让浏览器自动选择编码器
+        'video/mp4'                     // MP4格式
+      ];
+      
+      let foundSupported = false;
+      for (const type of preferredTypes) {
+        if (MediaRecorder.isTypeSupported(type)) {
+          options.mimeType = type;
+          foundSupported = true;
+          console.log('使用支持的MIME类型:', type);
+          break;
         }
       }
       
-      console.log('使用MIME类型:', options.mimeType);
+      if (!foundSupported) {
+        // 如果都不支持，让浏览器自动选择
+        console.warn('预定义的MIME类型都不支持，让浏览器自动选择');
+        options.mimeType = '';
+      }
+      
+      console.log('最终使用的MIME类型:', options.mimeType || '浏览器自动选择');
       
       // 创建MediaRecorder实例
       this.mediaRecorder = new MediaRecorder(stream, options);
@@ -275,12 +295,9 @@ export class ImprovedRealtimeRTMPStreamer {
           this.onStreamStateChange(true);
         }
         
-        // 发送开始推流消息
+        // 发送开始推流消息 - 符合WebSocket V2协议
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-          this.ws.send(JSON.stringify({
-            type: 'start',
-            timestamp: Date.now()
-          }));
+          this.ws.send(this.wsTypeConfig);
         }
       };
       
@@ -292,10 +309,12 @@ export class ImprovedRealtimeRTMPStreamer {
           this.onStreamStateChange(false);
         }
         
-        // 发送停止推流消息
+        // 发送停止推流消息 - 符合WebSocket V2协议
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'stop',
+            type: 'stream',
+            action: 'stop',
+            stream_key: this.streamKey,
             timestamp: Date.now()
           }));
         }
@@ -310,10 +329,12 @@ export class ImprovedRealtimeRTMPStreamer {
         console.log('MediaRecorder已暂停');
         this.isPaused = true;
         
-        // 发送暂停推流消息
+        // 发送暂停推流消息 - 符合WebSocket V2协议
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'pause',
+            type: 'stream',
+            action: 'pause',
+            stream_key: this.streamKey,
             timestamp: Date.now()
           }));
         }
@@ -323,10 +344,12 @@ export class ImprovedRealtimeRTMPStreamer {
         console.log('MediaRecorder已恢复');
         this.isPaused = false;
         
-        // 发送恢复推流消息
+        // 发送恢复推流消息 - 符合WebSocket V2协议
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'resume',
+            type: 'stream',
+            action: 'resume',
+            stream_key: this.streamKey,
             timestamp: Date.now()
           }));
         }
@@ -432,10 +455,12 @@ export class ImprovedRealtimeRTMPStreamer {
       
       // 关闭WebSocket连接
       if (this.ws) {
-        // 发送停止消息
+        // 发送停止消息 - 符合WebSocket V2协议
         if (this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'stop',
+            type: 'stream',
+            action: 'stop',
+            stream_key: this.streamKey,
             timestamp: Date.now()
           }));
         }
@@ -466,10 +491,12 @@ export class ImprovedRealtimeRTMPStreamer {
         this.mediaRecorder.pause();
       }
       
-      // 发送暂停消息
+      // 发送暂停消息 - 符合WebSocket V2协议
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify({
-          type: 'pause',
+          type: 'stream',
+          action: 'pause',
+          stream_key: this.streamKey,
           timestamp: Date.now()
         }));
       }
@@ -491,10 +518,12 @@ export class ImprovedRealtimeRTMPStreamer {
         this.mediaRecorder.resume();
       }
       
-      // 发送恢复消息
+      // 发送恢复消息 - 符合WebSocket V2协议
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify({
-          type: 'resume',
+          type: 'stream',
+          action: 'resume',
+          stream_key: this.streamKey,
           timestamp: Date.now()
         }));
       }
@@ -540,7 +569,13 @@ export class ImprovedRealtimeRTMPStreamer {
   setUseWebSocket(use: boolean): void {
     this.useWebSocket = use;
   }
-  
+
+  /**
+   * 设置WebSocket类型配置
+   */
+  setWsTypeConfig(config: string): void {
+    this.wsTypeConfig = config;
+  }
   /**
    * 设置数据块间隔时间（毫秒）
    */
@@ -560,5 +595,91 @@ export class ImprovedRealtimeRTMPStreamer {
    */
   setAudioBitrate(bitrate: number): void {
     this.audioBitrate = bitrate;
+  }
+  
+  /**
+   * 获取当前使用的录制格式
+   */
+  getRecordingFormat(): string {
+    if (this.mediaRecorder) {
+      return this.mediaRecorder.mimeType || 'unknown';
+    }
+    return 'unknown';
+  }
+  
+  /**
+   * 获取录制格式的MIME类型（用于播放）
+   */
+  getRecordingMimeType(): string {
+    const format = this.getRecordingFormat();
+    
+    // 根据录制格式返回对应的MIME类型
+    if (format.includes('webm')) {
+      if (format.includes('vp8')) {
+        return 'video/webm;codecs=vp8,opus';
+      } else if (format.includes('vp9')) {
+        return 'video/webm;codecs=vp9,opus';
+      } else if (format.includes('h264')) {
+        return 'video/webm;codecs=h264,opus';
+      } else {
+        return 'video/webm';
+      }
+    } else if (format.includes('mp4')) {
+      return 'video/mp4';
+    }
+    
+    // 默认返回WebM格式
+    return 'video/webm';
+  }
+  
+  /**
+   * 处理心跳消息 - 符合WebSocket V2协议
+   */
+  private handleHeartbeat(message: any): void {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    
+    const heartbeatResponse = {
+      type: 'heartbeat',
+      action: 'response',
+      stream_key: this.streamKey,
+      timestamp: Date.now(),
+      echo: message.timestamp || 0
+    };
+    
+    console.log('发送心跳响应:', heartbeatResponse);
+    this.ws.send(JSON.stringify(heartbeatResponse));
+  }
+  
+  /**
+   * 处理错误消息 - 符合WebSocket V2协议
+   */
+  private handleError(message: any): void {
+    console.error('WebSocket V2错误消息:', message);
+    
+    // 根据错误类型进行不同处理
+    const errorCode = message.code || 'unknown';
+    const errorMessage = message.message || '未知错误';
+    
+    switch (errorCode) {
+      case 'invalid_stream_key':
+        console.error('无效的流密钥:', errorMessage);
+        this.stopStreaming();
+        break;
+      case 'stream_conflict':
+        console.error('流冲突:', errorMessage);
+        this.stopStreaming();
+        break;
+      case 'server_error':
+        console.error('服务器错误:', errorMessage);
+        break;
+      case 'bandwidth_limit_exceeded':
+        console.error('带宽限制超出:', errorMessage);
+        // 可以考虑降低码率
+        break;
+      default:
+        console.error('其他错误:', errorMessage);
+    }
   }
 }

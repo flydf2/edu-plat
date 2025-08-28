@@ -1,8 +1,8 @@
 <template>
   <div class="simple-websocket-binary-test">
     <div class="test-header">
-      <h1>简化WebSocket二进制数据传输测试</h1>
-      <p>用于快速诊断和测试WebSocket二进制数据传输问题</p>
+      <h1>WebSocket v2 二进制数据传输测试</h1>
+      <p>用于快速诊断和测试WebSocket v2二进制数据传输问题，支持新的扁平化消息结构</p>
     </div>
 
     <div class="test-content">
@@ -13,8 +13,8 @@
             <span>连接配置</span>
           </template>
           <el-form :model="connectionConfig" label-width="120px">
-            <el-form-item label="房间ID">
-              <el-input v-model="connectionConfig.roomId" placeholder="请输入房间ID" />
+            <el-form-item label="流密钥">
+              <el-input v-model="connectionConfig.roomId" placeholder="请输入流密钥" />
             </el-form-item>
             <el-form-item label="WebSocket URL">
               <el-input v-model="connectionConfig.wsUrl" placeholder="请输入WebSocket URL" />
@@ -39,11 +39,12 @@
               {{ getConnectionStatusText() }}
             </el-tag>
             <div class="status-details">
-              <p><strong>连接状态:</strong> {{ connectionStatus }}</p>
-              <p><strong>二进制数据包:</strong> {{ binaryPacketCount }}</p>
-              <p><strong>文本消息:</strong> {{ textMessageCount }}</p>
-              <p><strong>总接收数据:</strong> {{ formatBytes(totalReceivedBytes) }}</p>
-              <p><strong>连接时间:</strong> {{ connectionTime }}</p>
+                          <p><strong>连接状态:</strong> {{ connectionStatus }}</p>
+            <p><strong>流密钥:</strong> {{ connectionConfig.roomId }}</p>
+            <p><strong>二进制数据包:</strong> {{ binaryPacketCount }}</p>
+            <p><strong>文本消息:</strong> {{ textMessageCount }}</p>
+            <p><strong>总接收数据:</strong> {{ formatBytes(totalReceivedBytes) }}</p>
+            <p><strong>连接时间:</strong> {{ connectionTime }}</p>
             </div>
           </div>
         </el-card>
@@ -77,7 +78,7 @@ import { ElMessage } from 'element-plus'
 
 // 响应式数据
 const connectionConfig = reactive({
-  roomId: '1756192783_9bf75d38',
+  roomId: '10_1e76d60919da9f2b41421ff38c9d1511',
   wsUrl: ''
 })
 
@@ -150,19 +151,19 @@ const buildWebSocketUrl = () => {
     return connectionConfig.wsUrl
   }
   
-  // 否则自动构建
+  // 否则自动构建 - 使用新的v2接口地址
   const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8098'
-  // 修复WebSocket URL构建逻辑
+  // 修复WebSocket URL构建逻辑 - 使用新的v2接口
   const baseUrlWithoutWs = wsBaseUrl.replace('/ws', '')
-  return `${baseUrlWithoutWs}/api/v1/live/ws/watch/${connectionConfig.roomId}`
+  return `${baseUrlWithoutWs}/api/v2/live/ws`
 }
 
 // 连接
 const connect = () => {
   try {
     if (!connectionConfig.roomId) {
-      addLog('请输入房间ID', 'error')
-      ElMessage.error('请输入房间ID')
+      addLog('请输入流密钥', 'error')
+      ElMessage.error('请输入流密钥')
       return
     }
     
@@ -190,16 +191,16 @@ const connect = () => {
       addLog('WebSocket连接已建立', 'success')
       ElMessage.success('WebSocket连接已建立')
       
-      // 发送加入消息
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        const joinMessage = {
-          type: 'watcher_join',
-          roomId: connectionConfig.roomId,
-          timestamp: Date.now()
+              // 发送加入消息 - 使用新的v2消息结构
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          const joinMessage = {
+            type: 'watcher_join',
+            stream_key: connectionConfig.roomId,
+            timestamp: Date.now()
+          }
+          ws.send(JSON.stringify(joinMessage))
+          addLog('观看者加入消息已发送', 'success')
         }
-        ws.send(JSON.stringify(joinMessage))
-        addLog('观看者加入消息已发送', 'success')
-      }
     }
     
     ws.onerror = (error) => {
@@ -249,11 +250,11 @@ const disconnect = () => {
   try {
     addLog('断开连接', 'info')
     
-    // 发送离开消息
+    // 发送离开消息 - 使用新的v2消息结构
     if (ws && ws.readyState === WebSocket.OPEN) {
       const leaveMessage = {
         type: 'watcher_leave',
-        roomId: connectionConfig.roomId,
+        stream_key: connectionConfig.roomId,
         timestamp: Date.now()
       }
       ws.send(JSON.stringify(leaveMessage))

@@ -2,7 +2,7 @@
   <div class="websocket-watcher-test">
     <div class="test-header">
       <h1>WebSocket观看端点测试</h1>
-      <p>用于测试和验证WebRTC观看端点连接</p>
+      <p>用于测试和验证WebRTC观看端点连接 (支持V1/V2协议)</p>
     </div>
 
     <div class="test-content">
@@ -18,6 +18,12 @@
             </el-form-item>
             <el-form-item label="WebSocket URL">
               <el-input v-model="connectionConfig.wsUrl" placeholder="请输入WebSocket URL" />
+            </el-form-item>
+            <el-form-item label="协议版本">
+              <el-radio-group v-model="connectionConfig.protocolVersion">
+                <el-radio label="v1">V1</el-radio>
+                <el-radio label="v2">V2 (推荐)</el-radio>
+              </el-radio-group>
             </el-form-item>
             <el-form-item>
               <el-button type="primary" @click="connect" :disabled="isConnected">连接</el-button>
@@ -79,7 +85,8 @@ import { WebSocketWatcherTest } from '@/utils/websocketWatcherTest.js'
 // 响应式数据
 const connectionConfig = reactive({
   roomId: '1756192783_9bf75d38',
-  wsUrl: ''
+  wsUrl: '',
+  protocolVersion: 'v2'
 })
 
 const isConnected = ref(false)
@@ -137,7 +144,8 @@ const buildWebSocketUrl = () => {
   const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8098'
   // 修复WebSocket URL构建逻辑
   const baseUrlWithoutWs = wsBaseUrl.replace('/ws', '');
-  return `${baseUrlWithoutWs}/api/v1/live/ws/watch/${connectionConfig.roomId}`
+  const apiVersion = connectionConfig.protocolVersion === 'v2' ? 'v2' : 'v1'
+  return `${baseUrlWithoutWs}/api/${apiVersion}/live/ws/watch/${connectionConfig.roomId}`
 }
 
 // 连接
@@ -216,11 +224,28 @@ const disconnect = () => {
 const sendTestMessage = () => {
   try {
     if (webRtcWatcher) {
-      const success = webRtcWatcher.sendMessage({
-        type: 'test',
-        message: 'Hello from WebSocket watcher test',
-        timestamp: Date.now()
-      })
+      let message = {}
+      
+      if (connectionConfig.protocolVersion === 'v2') {
+        // V2协议消息格式
+        message = {
+          type: 'test',
+          action: 'echo',
+          data: {
+            message: 'Hello from WebSocket watcher test (V2)',
+            timestamp: Date.now()
+          }
+        }
+      } else {
+        // V1协议消息格式
+        message = {
+          type: 'test',
+          message: 'Hello from WebSocket watcher test',
+          timestamp: Date.now()
+        }
+      }
+      
+      const success = webRtcWatcher.sendMessage(message)
       
       if (success) {
         addMessage('测试消息发送成功', 'success')
