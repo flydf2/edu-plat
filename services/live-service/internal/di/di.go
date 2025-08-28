@@ -23,14 +23,12 @@ type LiveDI struct {
 	AuthHandler        *handler.AuthHandler
 	WebSocketHandler   *handler.WebSocketHandler
 	WebSocketV2Handler *handler.WebSocketV2Handler
-	DirectStreamHandler *handler.DirectStreamHandler
 
 	// Services
 	liveRoomService     service.LiveRoomService
 	liveViewerService   service.LiveViewerService
 	liveChatService     service.LiveChatService
 	streamServerService service.StreamServerService
-	directStreamService service.DirectStreamService
 
 	// Repositories
 	liveRoomRepo   repository.LiveRoomRepository
@@ -52,7 +50,6 @@ func NewLiveDI(db *gorm.DB, cfg *config.Config) *LiveDI {
 	liveViewerService := service.NewLiveViewerService(liveViewerRepo, liveRoomRepo)
 	liveChatService := service.NewLiveChatService(liveChatRepo, liveRoomRepo, liveViewerRepo)
 	streamServerService := service.NewStreamServerService(liveRoomRepo, streamRepo)
-	directStreamService := service.NewDirectStreamService(liveRoomRepo, streamRepo)
 
 	// 创建日志记录器
 	zapLogger := logger.NewLogger(cfg.Log.Level, cfg.Log.Output)
@@ -75,27 +72,24 @@ func NewLiveDI(db *gorm.DB, cfg *config.Config) *LiveDI {
 	authHandler := handler.NewAuthHandler(streamServerService, liveRoomService)
 	webSocketHandler := handler.NewWebSocketHandler(liveRoomService, streamServerService, cfg, underlyingLogger)
 	webSocketV2Handler := handler.NewWebSocketV2Handler(liveRoomService, streamServerService, cfg, underlyingLogger)
-	directStreamHandler := handler.NewDirectStreamHandler(directStreamService)
 
 	return &LiveDI{
 		// Handlers
-		HealthHandler:         healthHandler,
-		LiveRoomHandler:       liveRoomHandler,
-		LiveViewerHandler:     liveViewerHandler,
-		LiveChatHandler:       liveChatHandler,
-		StreamHandler:         streamHandler,
-		PublishHandler:        publishHandler,
-		AuthHandler:           authHandler,
-		WebSocketHandler:      webSocketHandler,
-		WebSocketV2Handler:    webSocketV2Handler,
-		DirectStreamHandler:   directStreamHandler,
+		HealthHandler:      healthHandler,
+		LiveRoomHandler:    liveRoomHandler,
+		LiveViewerHandler:  liveViewerHandler,
+		LiveChatHandler:    liveChatHandler,
+		StreamHandler:      streamHandler,
+		PublishHandler:     publishHandler,
+		AuthHandler:        authHandler,
+		WebSocketHandler:   webSocketHandler,
+		WebSocketV2Handler: webSocketV2Handler,
 
 		// Services
-		liveRoomService:        liveRoomService,
-		liveViewerService:      liveViewerService,
-		liveChatService:        liveChatService,
-		streamServerService:    streamServerService,
-		directStreamService:    directStreamService,
+		liveRoomService:     liveRoomService,
+		liveViewerService:   liveViewerService,
+		liveChatService:     liveChatService,
+		streamServerService: streamServerService,
 
 		// Repositories
 		liveRoomRepo:   liveRoomRepo,
