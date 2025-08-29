@@ -398,6 +398,10 @@ func (h *WebSocketV2Handler) handlePublishBinaryMessage(conn *websocket.Conn, me
 
 // handleInitPublish 处理初始化推流
 func (h *WebSocketV2Handler) handleInitPublish(conn *websocket.Conn, wsMessage WebSocketV2Message, room *model.LiveRoom) {
+	// 初始化推流
+	streamKey := wsMessage.StreamKey
+	h.streamService.StartStream(streamKey, wsMessage.Type)
+
 	responseMsg := WebSocketV2Message{
 		Type:      "stream-ready",
 		Payload:   "Streaming service is ready",

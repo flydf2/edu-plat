@@ -45,7 +45,13 @@
   - 服务启动、推流、播放验证
   - 问题排查和解决方案
 
-### 6. 代码备份文档
+### 6. 问题修复文档
+- **[ffmpeg-provider-mkfifo-fix.md](./ffmpeg-provider-mkfifo-fix.md)** - FFmpeg Provider mkfifo问题修复
+  - 跨平台兼容性解决方案
+  - 错误处理和调试方法
+  - 测试验证步骤
+
+### 7. 代码备份文档
 - **[api-live-ts-backup.ts](./api-live-ts-backup.ts)** - Live API代码备份
 - **[api-user-ts-backup.ts](./api-user-ts-backup.ts)** - User API代码备份
 - **[api-files-changelog.md](./api-files-changelog.md)** - API文件变更日志

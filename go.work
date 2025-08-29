@@ -18,7 +18,6 @@ use (
 	./services/reminder-service
 	./services/spider-service
 	./services/task-service
-	./services/test
 	./services/user-service
 	./services/trace-service
 )
