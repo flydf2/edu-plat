@@ -14,6 +14,7 @@ export class ImprovedRealtimeRTMPStreamer {
   private streamKey: string = '';
   private isStreaming: boolean = false;
   private isPaused: boolean = false;
+  private isRecording: boolean = false; // 新增：录制状态
   private onStreamStateChange: ((isStreaming: boolean) => void) | null = null;
   private retryCount: number = 0;
   private maxRetries: number = 3;
@@ -153,7 +154,7 @@ export class ImprovedRealtimeRTMPStreamer {
             this.sendStartStreamMessage();
             break;
           case 'stream-started':
-            // 推流已开始
+            // 推流已开始 - 这是真正的推流开始信号
             console.log('推流已开始:', message.payload);
             this.isStreaming = true;
             this.isPaused = false;
@@ -312,24 +313,25 @@ export class ImprovedRealtimeRTMPStreamer {
       
       // 设置事件处理
       this.mediaRecorder.ondataavailable = (event) => {
-        // 数据块可用事件，但不处理数据块
+        // 数据块可用事件 - 现在要真正处理数据块并推流
         if (event.data && event.data.size > 0) {
           console.log('收到媒体数据块:', {
             size: event.data.size,
             type: event.data.type,
             timestamp: Date.now()
           });
+          
+          // 将音视频数据通过WebSocket发送到服务器进行推流
+          this.sendVideoData(event.data);
         }
       };
       
       this.mediaRecorder.onstart = () => {
         console.log('MediaRecorder已开始录制');
-        this.isStreaming = true;
-        this.isPaused = false;
+        this.isRecording = true; // 设置录制状态为开始
+        // 注意：此时只是录制开始，不是推流开始
+        // 推流状态需要等待WebSocket服务器的确认消息
         this.retryCount = 0; // 重置重试计数
-        if (this.onStreamStateChange) {
-          this.onStreamStateChange(true);
-        }
         
         // 发送准备就绪消息 - 符合文档规范
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
@@ -346,6 +348,7 @@ export class ImprovedRealtimeRTMPStreamer {
       
       this.mediaRecorder.onstop = () => {
         console.log('MediaRecorder已停止录制');
+        this.isRecording = false; // 重置录制状态
         this.isStreaming = false;
         this.isPaused = false;
         if (this.onStreamStateChange) {
@@ -409,6 +412,46 @@ export class ImprovedRealtimeRTMPStreamer {
     }
   }
 
+  /**
+   * 发送音视频数据到服务器进行推流
+   */
+  private sendVideoData(videoData: Blob): void {
+    try {
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+        console.warn('WebSocket未连接，无法发送音视频数据');
+        return;
+      }
+      
+      if (!this.isRecording) {
+        console.warn('录制未开始，跳过音视频数据发送');
+        return;
+      }
+      
+      // 将Blob数据转换为ArrayBuffer并发送
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (reader.result instanceof ArrayBuffer) {
+          // 发送二进制音视频数据
+          this.ws!.send(reader.result);
+          console.log('音视频数据已发送到服务器:', {
+            size: videoData.size,
+            type: videoData.type,
+            timestamp: Date.now()
+          });
+        }
+      };
+      
+      reader.onerror = (error) => {
+        console.error('读取音视频数据失败:', error);
+      };
+      
+      reader.readAsArrayBuffer(videoData);
+      
+    } catch (error) {
+      console.error('发送音视频数据失败:', error);
+    }
+  }
+
   sendFormatMessage(formatMessage: string): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(formatMessage);
@@ -442,6 +485,7 @@ export class ImprovedRealtimeRTMPStreamer {
         this.ws = null;
       }
       
+      this.isRecording = false;
       this.isStreaming = false;
       this.isPaused = false;
       if (this.onStreamStateChange) {
@@ -513,6 +557,13 @@ export class ImprovedRealtimeRTMPStreamer {
    */
   isCurrentlyStreaming(): boolean {
     return this.isStreaming;
+  }
+
+  /**
+   * 检查是否正在录制
+   */
+  isCurrentlyRecording(): boolean {
+    return this.isRecording;
   }
 
   /**

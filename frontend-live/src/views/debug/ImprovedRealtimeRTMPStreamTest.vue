@@ -137,6 +137,8 @@
               <p><strong>推流类型:</strong> {{ getStreamTypeText() }}</p>
               <p><strong>WebSocket连接:</strong> {{ wsStatus }}</p>
               <p><strong>MediaRecorder状态:</strong> {{ mediaRecorderStatus }}</p>
+              <p><strong>录制状态:</strong> {{ isRecording ? '正在录制' : '未录制' }}</p>
+              <p><strong>推流状态:</strong> {{ isStreaming ? '正在推流' : '未推流' }}</p>
               <p><strong>数据块间隔:</strong> {{ streamConfig.chunkInterval }}ms</p>
               <p><strong>视频码率:</strong> {{ formatBitrate(streamConfig.videoBitrate) }}</p>
               <p><strong>音频码率:</strong> {{ formatBitrate(streamConfig.audioBitrate) }}</p>
@@ -197,6 +199,7 @@ const streamConfig = reactive({
 
 const isStreaming = ref(false)
 const isPaused = ref(false)
+const isRecording = ref(false) // 新增：录制状态
 const wsStatus = ref('未连接')
 const mediaRecorderStatus = ref('未初始化')
 const wsUrl = ref('') // WebSocket URL显示
@@ -234,6 +237,8 @@ const clearLogs = () => {
 const getStatusType = () => {
   if (isStreaming.value) {
     return isPaused.value ? 'warning' : 'success'
+  } else if (isRecording.value) {
+    return 'warning' // 录制中但未推流，显示警告色
   }
   return 'info'
 }
@@ -242,6 +247,8 @@ const getStatusType = () => {
 const getStatusText = () => {
   if (isStreaming.value) {
     return isPaused.value ? '已暂停' : '正在推流'
+  } else if (isRecording.value) {
+    return '正在录制，等待推流确认'
   }
   return '未推流'
 }
@@ -443,6 +450,24 @@ const startTest = async () => {
       }
     )
     
+    // 监听录制状态变化
+    if (rtmpStreamerRef.value) {
+      // 定期检查录制状态
+      const checkRecordingStatus = () => {
+        if (rtmpStreamerRef.value) {
+          isRecording.value = rtmpStreamerRef.value.isCurrentlyRecording()
+        }
+      }
+      
+      // 每秒检查一次录制状态
+      const recordingStatusTimer = setInterval(checkRecordingStatus, 1000)
+      
+      // 在组件卸载时清理定时器
+      onUnmounted(() => {
+        clearInterval(recordingStatusTimer)
+      })
+    }
+    
     // 设置配置
     rtmpStreamerRef.value.setUseWebSocket(streamConfig.useWebSocket)
     rtmpStreamerRef.value.setChunkInterval(streamConfig.chunkInterval)
@@ -542,6 +567,7 @@ const stopTest = () => {
     
     isStreaming.value = false
     isPaused.value = false
+    isRecording.value = false
     wsStatus.value = '未连接'
     mediaRecorderStatus.value = '未初始化'
     wsUrl.value = ''
