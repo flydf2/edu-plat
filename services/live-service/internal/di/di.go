@@ -68,7 +68,7 @@ func NewLiveDI(db *gorm.DB, cfg *config.Config) *LiveDI {
 	liveChatHandler := handler.NewLiveChatHandler(liveChatService)
 	// streamHandler := handler.NewStreamHandler(StreamManager, cfg)  // 暂时禁用
 	publishHandler := handler.NewPublishHandler(liveRoomService, streamService, cfg)
-	authHandler := handler.NewAuthHandler(streamService, liveRoomService)
+	authHandler := handler.NewAuthHandler(liveRoomService)
 	webSocketHandler := handler.NewWebSocketHandler(liveRoomService, streamService, cfg, underlyingLogger)
 	webSocketV2Handler := handler.NewWebSocketV2Handler(liveRoomService, streamService, cfg, underlyingLogger)
 

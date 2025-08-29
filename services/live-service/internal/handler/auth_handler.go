@@ -3,25 +3,21 @@ package handler
 import (
 	"net/http"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs"
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
 	"github.com/gin-gonic/gin"
 )
 
 // AuthHandler SRS认证回调处理器
 type AuthHandler struct {
-	streamService ossrs.StreamManager
-	roomService   service.LiveRoomService
+	roomService service.LiveRoomService
 }
 
 // NewAuthHandler 创建认证处理器实例
 func NewAuthHandler(
-	streamService service.StreamService,
 	roomService service.LiveRoomService,
 ) *AuthHandler {
 	return &AuthHandler{
-		streamService: streamService,
-		roomService:   roomService,
+		roomService: roomService,
 	}
 }
 

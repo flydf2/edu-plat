@@ -13,8 +13,6 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
-	"github.com/nareix/joy4/format/rtmp"
-	"github.com/pion/webrtc/v3"
 	"go.uber.org/zap"
 )
 
@@ -56,9 +54,10 @@ type StreamFormat struct {
 
 // WebSocketV2Message WebSocket v2消息结构
 type WebSocketV2Message struct {
-	Type       string      `json:"type"`
+	Type       string      `json:"type" validate:"required,oneof=rtmp webrtc ffmpeg ffmpeg_goav"` // 类型为 处理器的类型：rtmp,webrtc,ffmpeg,ffmpeg_goav
 	StreamKey  string      `json:"stream_key,omitempty"`
-	Action     string      `json:"action,omitempty"`
+	Action     string      `json:"action,omitempty" validate:"required,oneof=start offer stop ping pong "`
+	Role       string      `json:"role,omitempty" validate:"required,oneof=publisher viewer"`
 	Payload    interface{} `json:"payload,omitempty"`
 	Timestamp  int64       `json:"timestamp,omitempty"`
 	Sdp        string      `json:"sdp,omitempty"`
@@ -105,35 +104,11 @@ func NewWebSocketV2Handler(
 
 // RegisterRoutes 注册WebSocket v2相关路由
 func (h *WebSocketV2Handler) RegisterRoutes(router *gin.RouterGroup) {
-	// WebSocket v2通用端点
-	router.GET("/ws", h.HandleWebSocket)
-
 	// WebSocket推流端点
 	router.GET("/ws/publish/:streamKey", h.HandlePublishWebSocket)
 
 	// WebSocket观看端点
 	router.GET("/ws/watch/:roomId", h.HandleWatchWebSocket)
-}
-
-// HandleWebSocket 处理WebSocket连接（通用端点）
-func (h *WebSocketV2Handler) HandleWebSocket(c *gin.Context) {
-	conn, err := h.upgrader.Upgrade(c.Writer, c.Request, nil)
-	if err != nil {
-		h.logger.Error("WebSocket升级失败", zap.Error(err))
-		return
-	}
-
-	// 生成连接ID
-	connectionId := fmt.Sprintf("general_%d", time.Now().UnixNano())
-
-	h.mutex.Lock()
-	h.clients[connectionId] = conn
-	h.mutex.Unlock()
-
-	h.logger.Info("新的WebSocket连接建立", zap.String("connectionId", connectionId), zap.String("remoteAddr", conn.RemoteAddr().String()))
-
-	// 启动goroutine处理连接
-	go h.handleGeneralConnection(conn, connectionId)
 }
 
 // HandlePublishWebSocket 处理WebSocket推流连接
@@ -268,36 +243,6 @@ func (h *WebSocketV2Handler) HandleWatchWebSocket(c *gin.Context) {
 	h.handleWatchConnection(conn, roomId, connectionId)
 }
 
-// handleGeneralConnection 处理通用WebSocket连接
-func (h *WebSocketV2Handler) handleGeneralConnection(conn *websocket.Conn, connectionId string) {
-	defer func() {
-		h.mutex.Lock()
-		delete(h.clients, connectionId)
-		h.mutex.Unlock()
-		conn.Close()
-		h.logger.Info("WebSocket连接关闭", zap.String("connectionId", connectionId))
-	}()
-
-	for {
-		// 读取消息
-		_, message, err := conn.ReadMessage()
-		if err != nil {
-			h.logger.Error("读取WebSocket消息失败", zap.Error(err), zap.String("connectionId", connectionId))
-			break
-		}
-
-		// 解析消息
-		var msg WebSocketV2Message
-		if err := json.Unmarshal(message, &msg); err != nil {
-			h.logger.Error("解析消息失败", zap.Error(err), zap.String("connectionId", connectionId))
-			continue
-		}
-
-		// 处理消息
-		h.handleMessage(conn, msg, connectionId)
-	}
-}
-
 // handlePublishConnection 处理推流连接
 func (h *WebSocketV2Handler) handlePublishConnection(conn *websocket.Conn, streamKey string) {
 	// 获取房间信息（连接时已经获取过，这里再次获取以确保数据最新）
@@ -391,20 +336,30 @@ func (h *WebSocketV2Handler) handlePublishTextMessage(conn *websocket.Conn, mess
 		h.logger.Error("Failed to parse WebSocket message", zap.Error(err))
 		return
 	}
-
-	switch wsMessage.Type {
-	case "rtmp_push":
-		h.handlePush(conn, wsMessage)
-	case "webrtc_push":
-		h.handlePush(conn, wsMessage)
-	case "stream_format":
-		h.handleStreamFormatReport(conn, wsMessage, room)
-	case "publisher":
-		h.handlePublisherMessage(conn, wsMessage, room)
+	switch wsMessage.Action {
+	case "join":
+		if wsMessage.Role == "publisher" {
+			h.handlePublisherMessage(conn, wsMessage, room)
+		} else {
+			unknownMsg := WebSocketV2Message{
+				Type:      "error",
+				Payload:   fmt.Sprintf("Unknown message type: %s", wsMessage.Type),
+				Timestamp: time.Now().Unix(),
+			}
+			conn.WriteJSON(unknownMsg)
+			return
+		}
+	case "ready":
+		h.handlePublisherReady(conn, wsMessage, room)
+	case "leave":
+		h.handlePublisherLeave(conn, wsMessage, room)
 	case "init":
-		h.handleInitPublish(conn, room)
+		h.handleInitPublish(conn, wsMessage, room)
 	case "start":
-		h.handleStartPublish(conn, room)
+		h.handleStartPublish(conn, wsMessage, room)
+	case "offer":
+		h.logger.Info("WebRTC Offer处理完成", zap.String("streamKey", wsMessage.StreamKey))
+		return
 	case "stop":
 		h.handleStopPublish(conn, room)
 	case "ping":
@@ -428,7 +383,7 @@ func (h *WebSocketV2Handler) handlePublishBinaryMessage(conn *websocket.Conn, me
 	h.broadcastToViewers(room.RoomID, message)
 
 	// 🔥 核心：推流到OSSRS服务器
-	h.pushToOSSRS(room.StreamKey, message)
+	h.streamService.PushData(room.StreamKey, message)
 
 	// 添加确认日志
 	if len(message) > 0 {
@@ -440,7 +395,7 @@ func (h *WebSocketV2Handler) handlePublishBinaryMessage(conn *websocket.Conn, me
 }
 
 // handleInitPublish 处理初始化推流
-func (h *WebSocketV2Handler) handleInitPublish(conn *websocket.Conn, room *model.LiveRoom) {
+func (h *WebSocketV2Handler) handleInitPublish(conn *websocket.Conn, wsMessage WebSocketV2Message, room *model.LiveRoom) {
 	responseMsg := WebSocketV2Message{
 		Type:      "stream-ready",
 		Payload:   "Streaming service is ready",
@@ -450,9 +405,9 @@ func (h *WebSocketV2Handler) handleInitPublish(conn *websocket.Conn, room *model
 }
 
 // handleStartPublish 处理开始推流
-func (h *WebSocketV2Handler) handleStartPublish(conn *websocket.Conn, room *model.LiveRoom) {
+func (h *WebSocketV2Handler) handleStartPublish(conn *websocket.Conn, wsMessage WebSocketV2Message, room *model.LiveRoom) {
 	// 开始推流逻辑
-	err := h.streamService.StartStream(room.RoomID, "ffmpeg")
+	err := h.streamService.StartStream(room.RoomID, wsMessage.Type)
 	if err != nil {
 		errorMsg := WebSocketV2Message{
 			Type:      "error",
@@ -462,30 +417,6 @@ func (h *WebSocketV2Handler) handleStartPublish(conn *websocket.Conn, room *mode
 		conn.WriteJSON(errorMsg)
 		return
 	}
-
-	// 使用新的RTMP管理器启动推流
-	if err := h.streamService.StartStream(room.StreamKey, "ffmpeg"); err != nil {
-		h.logger.Error("推流启动失败", zap.Error(err), zap.String("streamKey", room.StreamKey))
-		errorMsg := WebSocketV2Message{
-			Type:      "error",
-			Payload:   fmt.Sprintf("推流启动失败: %v", err),
-			Timestamp: time.Now().Unix(),
-		}
-		conn.WriteJSON(errorMsg)
-		return
-	}
-
-	// 保留兼容性：创建旧的连接对象
-	// rtmpURL := fmt.Sprintf("rtmp://localhost:1935/live/%s", room.StreamKey)
-	// rtmpConn, err := rtmp.Dial(rtmpURL) // This line is removed as per the new_code
-	// if err != nil {
-	// 	h.logger.Error("RTMP兼容连接失败", zap.Error(err), zap.String("streamKey", room.StreamKey))
-	// 	// 即使兼容连接失败，新管理器已经成功，继续执行
-	// } else {
-	// 	h.rtmpMutex.Lock()
-	// 	h.rtmpConnections[room.StreamKey] = rtmpConn
-	// 	h.rtmpMutex.Unlock()
-	// }
 
 	responseMsg := WebSocketV2Message{
 		Type:      "stream-started",
@@ -519,65 +450,6 @@ func (h *WebSocketV2Handler) handleStopPublish(conn *websocket.Conn, room *model
 		Payload:   "Live streaming ended",
 		Timestamp: time.Now().Unix(),
 	})
-}
-
-// handleMessage 处理不同类型的消息
-func (h *WebSocketV2Handler) handleMessage(conn *websocket.Conn, msg WebSocketV2Message, connectionId string) {
-
-	if msg.Type == "ping" {
-		h.sendMessage(conn, WebSocketV2Message{Type: "pong", Timestamp: time.Now().Unix()})
-		return
-	}
-
-	h.handlePush(conn, msg)
-}
-
-// handleRTMPPush 处理RTMP推流
-func (h *WebSocketV2Handler) handlePush(conn *websocket.Conn, msg WebSocketV2Message) {
-	var providerType string
-	switch msg.Type {
-
-	case "ffmpeg_push":
-		providerType = "ffmpeg"
-	case "rtmp_push":
-		providerType = "rtmp"
-	case "webrtc_push":
-		providerType = "webrtc"
-	case "ffmpeg_goav_push":
-		providerType = "ffmpeg_goav"
-	default:
-		h.sendMessage(conn, WebSocketV2Message{Type: "error", Payload: "无效的推流类型", Timestamp: time.Now().Unix()})
-		return
-	}
-
-	switch msg.Action {
-	case "start":
-		if err := h.streamService.StartStream(msg.StreamKey, providerType); err != nil { // This line is changed as per the new_code
-			h.logger.Error("RTMP推流启动失败", zap.Error(err), zap.String("streamKey", msg.StreamKey))
-			h.sendMessage(conn, WebSocketV2Message{Type: "error", Payload: fmt.Sprintf("RTMP推流启动失败: %v", err), Timestamp: time.Now().Unix()})
-			return
-		}
-		// 发送成功消息
-		h.sendMessage(conn, WebSocketV2Message{
-			Type:      "rtmp_push_started",
-			StreamKey: msg.StreamKey,
-			// RtmpURL:   rtmpURL, // This line is removed as per the new_code
-			Timestamp: time.Now().Unix(),
-		})
-
-		h.logger.Info("RTMP推流开始（新管理器）", zap.String("streamKey", msg.StreamKey))
-		return
-	case "offer":
-		h.logger.Info("WebRTC Offer处理完成", zap.String("streamKey", msg.StreamKey))
-		return
-	case "stop":
-		if err := h.streamService.StopStream(msg.StreamKey); err != nil { // This line is changed as per the new_code
-			h.logger.Error("RTMP推流停止失败", zap.Error(err), zap.String("streamKey", msg.StreamKey))
-		}
-		h.logger.Info("RTMP推流停止（新管理器）", zap.String("streamKey", msg.StreamKey))
-	default:
-		h.sendMessage(conn, WebSocketV2Message{Type: "error", Payload: "无效的推流操作", Timestamp: time.Now().Unix()})
-	}
 }
 
 // sendMessage 发送消息到WebSocket客户端
@@ -1056,128 +928,3 @@ func (h *WebSocketV2Handler) handlePublisherReady(conn *websocket.Conn, msg WebS
 		zap.String("roomId", room.RoomID),
 		zap.String("streamKey", room.StreamKey))
 }
-
-// pushToOSSRS 将音视频数据推流到OSSRS服务器
-func (h *WebSocketV2Handler) pushToOSSRS(streamKey string, data []byte) {
-	// 检查是否有活跃的RTMP连接 // This line is removed as per the new_code
-	// h.rtmpMutex.RLock() // This line is removed as per the new_code
-	// rtmpConn, hasRTMP := h.rtmpConnections[streamKey] // This line is removed as per the new_code
-	// h.rtmpMutex.RUnlock() // This line is removed as per the new_code
-
-	// 检查是否有活跃的WebRTC连接 // This line is removed as per the new_code
-	// h.webrtcMutex.RLock() // This line is removed as per the new_code
-	// webrtcConn, hasWebRTC := h.webrtcConnections[streamKey] // This line is removed as per the new_code
-	// h.webrtcMutex.RUnlock() // This line is removed as per the new_code
-
-	// 检查是否有活跃的FFmpeg进程 // This line is removed as per the new_code
-	// h.ffmpegMutex.RLock() // This line is removed as per the new_code
-	// ffmpegProcess, hasFFmpeg := h.ffmpegProcesses[streamKey] // This line is removed as per the new_code
-	// h.ffmpegMutex.RUnlock() // This line is removed as per the new_code
-
-	// 优先推流到RTMP连接 // This line is removed as per the new_code
-	// if hasRTMP && rtmpConn != nil { // This line is removed as per the new_code
-	// 	h.logger.Info("Pushing data to RTMP OSSRS", zap.String("streamKey", streamKey), zap.Int("dataSize", len(data))) // This line is removed as per the new_code
-	// 	h.pushToRTMP(streamKey, rtmpConn, data) // This line is removed as per the new_code
-	// 	return // This line is removed as per the new_code
-	// } // This line is removed as per the new_code
-
-	// 如果没有RTMP连接，尝试推流到WebRTC连接 // This line is removed as per the new_code
-	// if hasWebRTC && webrtcConn != nil { // This line is removed as per the new_code
-	// 	h.logger.Info("Pushing data to WebRTC OSSRS", zap.String("streamKey", streamKey), zap.Int("dataSize", len(data))) // This line is removed as per the new_code
-	// 	h.pushToWebRTC(streamKey, webrtcConn, data) // This line is removed as per the new_code
-	// 	return // This line is removed as per the new_code
-	// } // This line is removed as per the new_code
-
-	// 如果没有WebRTC连接，尝试推流到FFmpeg进程 // This line is removed as per the new_code
-	// if hasFFmpeg && ffmpegProcess != nil { // This line is removed as per the new_code
-	// 	h.logger.Info("Pushing data to FFmpeg OSSRS", zap.String("streamKey", streamKey), zap.Int("dataSize", len(data))) // This line is removed as per the new_code
-	// 	h.pushToFFmpeg(streamKey, ffmpegProcess, data) // This line is removed as per the new_code
-	// 	return // This line is removed as per the new_code
-	// } // This line is removed as per the new_code
-
-	// 如果都没有连接，记录警告 // This line is removed as per the new_code
-	// if !hasRTMP && !hasWebRTC && !hasFFmpeg { // This line is removed as per the new_code
-	// 	h.logger.Warn("No active streaming connection for OSSRS push", // This line is removed as per the new_code
-	// 		zap.String("streamKey", streamKey), // This line is removed as per the new_code
-	// 		zap.Int("dataSize", len(data))) // This line is removed as per the new_code
-	// } // This line is removed as per the new_code
-}
-
-// pushToRTMP 推流到RTMP连接 // This line is removed as per the new_code
-func (h *WebSocketV2Handler) pushToRTMP(streamKey string, rtmpConn *rtmp.Conn, data []byte) { // This line is removed as per the new_code
-	// h.logger.Info("Attempting to push data to RTMP OSSRS", // This line is removed as per the new_code
-	// 	zap.String("streamKey", streamKey), // This line is removed as per the new_code
-	// 	zap.Int("dataSize", len(data))) // This line is removed as per the new_code
-
-	// if len(data) > 0 { // This line is removed as per the new_code
-	// 	// 使用新的RTMP管理器推流数据 // This line is removed as per the new_code
-	// 	if err := h.rtmpManager.PushData(streamKey, data); err != nil { // This line is changed as per the new_code
-	// 		h.logger.Error("Failed to push data via RTMP manager", // This line is removed as per the new_code
-	// 			zap.Error(err), // This line is removed as per the new_code
-	// 			zap.String("streamKey", streamKey), // This line is removed as per the new_code
-	// 			zap.Int("dataSize", len(data))) // This line is removed as per the new_code
-
-	// 		// 如果新管理器失败，回退到旧方法 // This line is removed as per the new_code
-	// 		h.logger.Warn("Falling back to legacy RTMP method", zap.String("streamKey", streamKey)) // This line is removed as per the new_code
-	// 		h.recordStreamingData(streamKey, data) // This line is removed as per the new_code
-	// 	} else { // This line is removed as per the new_code
-	// 		h.logger.Debug("Successfully pushed data via RTMP manager", // This line is removed as per the new_code
-	// 			zap.String("streamKey", streamKey), // This line is removed as per the new_code
-	// 			zap.Int("dataSize", len(data))) // This line is removed as per the new_code
-	// 	} // This line is removed as per the new_code
-	// } // This line is removed as per the new_code
-}
-
-// recordStreamingData 记录推流数据（临时实现） // This line is removed as per the new_code
-func (h *WebSocketV2Handler) recordStreamingData(streamKey string, data []byte) { // This line is removed as per the new_code
-	// 记录推流统计信息 // This line is removed as per the new_code
-	// h.logger.Info("Streaming data recorded", // This line is removed as per the new_code
-	// 	zap.String("streamKey", streamKey), // This line is removed as per the new_code
-	// 	zap.Int("dataSize", len(data)), // This line is removed as per the new_code
-	// 	zap.Int64("timestamp", time.Now().Unix())) // This line is removed as per the new_code
-
-	// TODO: 这里可以添加推流数据的缓存、统计等功能 // This line is removed as per the new_code
-	// 例如：计算码率、帧率、数据包数量等 // This line is removed as per the new_code
-} // This line is removed as per the new_code
-
-// pushToWebRTC 推流到WebRTC连接 // This line is removed as per the new_code
-func (h *WebSocketV2Handler) pushToWebRTC(streamKey string, peerConnection *webrtc.PeerConnection, data []byte) { // This line is removed as per the new_code
-	// 检查是否已经有就绪的数据通道 // This line is removed as per the new_code
-	// h.dataChannelMutex.RLock() // This line is removed as per the new_code
-	// dataChannel, exists := h.webrtcDataChannels[streamKey] // This line is removed as per the new_code
-	// h.dataChannelMutex.RUnlock() // This line is removed as per the new_code
-
-	// if !exists || dataChannel == nil { // This line is removed as per the new_code
-	// 	h.logger.Warn("WebRTC data channel not found or not ready", // This line is removed as per the new_code
-	// 		zap.String("streamKey", streamKey)) // This line is removed as per the new_code
-	// 	return // This line is removed as per the new_code
-	// } // This line is removed as per the new_code
-
-	// 检查数据通道状态 // This line is removed as per the new_code
-	// if dataChannel.ReadyState() != webrtc.DataChannelStateOpen { // This line is removed as per the new_code
-	// 	h.logger.Warn("WebRTC data channel not ready", // This line is removed as per the new_code
-	// 		zap.String("streamKey", streamKey), // This line is removed as per the new_code
-	// 		zap.String("state", dataChannel.ReadyState().String())) // This line is removed as per the new_code
-	// 	return // This line is removed as per the new_code
-	// } // This line is removed as per the new_code
-
-	// 发送数据 // This line is removed as per the new_code
-	// err := dataChannel.Send(data) // This line is removed as per the new_code
-	// if err != nil { // This line is removed as per the new_code
-	// 	h.logger.Error("Failed to send data via WebRTC", // This line is removed as per the new_code
-	// 		zap.Error(err), // This line is removed as per the new_code
-	// 		zap.String("streamKey", streamKey), // This line is removed as per the new_code
-	// 		zap.Int("dataSize", len(data))) // This line is removed as per the new_code
-
-	// 	// 如果发送失败，清理数据通道引用 // This line is removed as per the new_code
-	// 	h.dataChannelMutex.Lock() // This line is removed as per the new_code
-	// 	delete(h.webrtcDataChannels, streamKey) // This line is removed as per the new_code
-	// 	h.dataChannelMutex.Unlock() // This line is removed as per the new_code
-
-	// 	h.logger.Info("WebRTC data channel cleaned up due to send error", zap.String("streamKey", streamKey)) // This line is removed as per the new_code
-	// } else { // This line is removed as per the new_code
-	// 	h.logger.Debug("Successfully sent data via WebRTC", // This line is removed as per the new_code
-	// 		zap.String("streamKey", streamKey), // This line is removed as per the new_code
-	// 		zap.Int("dataSize", len(data))) // This line is removed as per the new_code
-	// } // This line is removed as per the new_code
-} // This line is removed as per the new_code
