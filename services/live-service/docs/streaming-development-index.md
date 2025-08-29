@@ -33,6 +33,11 @@
   - 直播服务API接口
   - 用户服务API接口
   - 请求响应示例
+- **[websocketv2-handler-api-reference.md](./websocketv2-handler-api-reference.md)** - WebSocket v2 Handler API参考
+  - 完整的WebSocket v2接口文档
+  - 消息格式和数据结构
+  - 推流和观看流程
+  - 使用示例和注意事项
 
 ### 5. 测试文档
 - **[streaming-test-report.md](./streaming-test-report.md)** - 推流功能测试报告

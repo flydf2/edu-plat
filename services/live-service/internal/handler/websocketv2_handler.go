@@ -56,7 +56,7 @@ type StreamFormat struct {
 type WebSocketV2Message struct {
 	Type       string      `json:"type" validate:"required,oneof=rtmp webrtc ffmpeg ffmpeg_goav"` // 类型为 处理器的类型：rtmp,webrtc,ffmpeg,ffmpeg_goav
 	StreamKey  string      `json:"stream_key,omitempty"`
-	Action     string      `json:"action,omitempty" validate:"required,oneof=start offer stop ping pong "`
+	Action     string      `json:"action,omitempty" validate:"required,oneof=start offer stop ping pong stream_format join ready leave init"`
 	Role       string      `json:"role,omitempty" validate:"required,oneof=publisher viewer"`
 	Payload    interface{} `json:"payload,omitempty"`
 	Timestamp  int64       `json:"timestamp,omitempty"`
@@ -351,6 +351,8 @@ func (h *WebSocketV2Handler) handlePublishTextMessage(conn *websocket.Conn, mess
 		}
 	case "ready":
 		h.handlePublisherReady(conn, wsMessage, room)
+	case "stream_format":
+		h.handleStreamFormatReport(conn, wsMessage, room)
 	case "leave":
 		h.handlePublisherLeave(conn, wsMessage, room)
 	case "init":

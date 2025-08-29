@@ -51,9 +51,8 @@ export class ImprovedRealtimeRTMPStreamer {
         return false;
       }
 
-      // 构建正确的WebSocket V2推流URL
-      const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8098';
-      // 使用正确的V2格式URL
+      // 构建正确的WebSocket V2推流URL - 根据文档使用 /api/v2/live/ws/publish/:streamKey
+      const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8080';
       const wsUrl = `${wsBaseUrl}/api/v2/live/ws/publish/${this.streamKey}`;
       
       console.log('尝试连接WebSocket V2推流端点:', wsUrl);
@@ -74,12 +73,11 @@ export class ImprovedRealtimeRTMPStreamer {
         this.ws.onopen = () => {
           clearTimeout(timeout);
           console.log('WebSocket V2推流连接已建立');
-          // 发送初始化消息 - 符合WebSocket V2协议
+          // 发送初始化消息 - 符合WebSocket V2协议文档
           if (this.ws && this.ws.readyState === WebSocket.OPEN) {
             this.ws.send(JSON.stringify({
-              type: 'publisher',
-              action: 'join',
-              room_id: this.roomId,
+              type: 'ffmpeg',
+              action: 'init',
               stream_key: this.streamKey,
               timestamp: Date.now()
             }));
@@ -116,7 +114,7 @@ export class ImprovedRealtimeRTMPStreamer {
   }
 
   /**
-   * 处理WebSocket V2消息
+   * 处理WebSocket V2消息 - 根据文档更新消息处理逻辑
    */
   private handleWebSocketMessage(data: string | Blob): void {
     try {
@@ -138,56 +136,54 @@ export class ImprovedRealtimeRTMPStreamer {
       
       console.log('收到WebSocket V2消息:', message);
         
-        // 符合WebSocket V2协议的统一消息结构处理
+        // 根据文档更新消息类型处理
         const messageType = message.type;
-        const messageAction = message.action;
-        const messagePayload = message.payload;
         
         switch (messageType) {
-          case 'connection':
-            // 连接状态消息处理
-            if (messageAction === 'connected') {
-              console.log('WebSocket V2连接已建立:', messagePayload);
-            } else if (messageAction === 'refused') {
-              console.error('WebSocket V2连接被拒绝:', messagePayload);
+          case 'connected':
+            // 连接成功消息
+            console.log('WebSocket V2连接已建立:', message.payload);
+            // 连接成功后，发送加入房间消息
+            this.sendJoinRoomMessage();
+            break;
+          case 'stream-ready':
+            // 推流服务已准备就绪
+            console.log('推流服务已准备就绪:', message.payload);
+            // 发送开始推流消息
+            this.sendStartStreamMessage();
+            break;
+          case 'stream-started':
+            // 推流已开始
+            console.log('推流已开始:', message.payload);
+            this.isStreaming = true;
+            this.isPaused = false;
+            if (this.onStreamStateChange) {
+              this.onStreamStateChange(true);
             }
             break;
-          case 'stream':
-            // 流状态消息处理
-            if (messageAction === 'ready') {
-              console.log('推流服务已准备就绪:', messagePayload);
-            } else if (messageAction === 'started') {
-              console.log('推流已开始:', messagePayload);
-              this.isStreaming = true;
-              this.isPaused = false;
-              if (this.onStreamStateChange) {
-                this.onStreamStateChange(true);
-              }
-            } else if (messageAction === 'stopped') {
-              console.log('推流已停止:', messagePayload);
-              this.isStreaming = false;
-              this.isPaused = false;
-              if (this.onStreamStateChange) {
-                this.onStreamStateChange(false);
-              }
-            } else if (messageAction === 'paused') {
-              console.log('推流已暂停:', messagePayload);
-              this.isPaused = true;
-            } else if (messageAction === 'resumed') {
-              console.log('推流已恢复:', messagePayload);
-              this.isPaused = false;
-            } else if (messageAction === 'rtmp_push_started') {
-              console.log('RTMP推流已开始:', messagePayload);
-            } else if (messageAction === 'webrtc_push_started') {
-              console.log('WebRTC推流已开始:', messagePayload);
+          case 'stream-stopped':
+            // 推流已停止
+            console.log('推流已停止:', message.payload);
+            this.isStreaming = false;
+            this.isPaused = false;
+            if (this.onStreamStateChange) {
+              this.onStreamStateChange(false);
             }
             break;
-          case 'heartbeat':
-            // 心跳消息，发送响应
-            this.handleHeartbeat(message);
+          case 'publisher_joined':
+            // 推流者已加入房间
+            console.log('推流者已加入房间:', message.payload);
+            break;
+          case 'publisher_ready':
+            // 推流者已准备就绪
+            console.log('推流者已准备就绪:', message.payload);
+            break;
+          case 'pong':
+            // 心跳响应
+            console.log('收到心跳响应:', message.timestamp);
             break;
           case 'error':
-            console.error('推流服务错误:', messagePayload);
+            console.error('推流服务错误:', message.payload);
             // 处理错误消息
             this.handleError(message);
             break;
@@ -196,6 +192,40 @@ export class ImprovedRealtimeRTMPStreamer {
         }
     } catch (error) {
       console.error('处理WebSocket V2消息失败:', error);
+    }
+  }
+
+  /**
+   * 发送加入房间消息 - 符合文档规范
+   */
+  private sendJoinRoomMessage(): void {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      const joinMessage = {
+        type: 'ffmpeg',
+        action: 'join',
+        role: 'publisher',
+        room_id: this.roomId,
+        stream_key: this.streamKey,
+        timestamp: Date.now()
+      };
+      console.log('发送加入房间消息:', joinMessage);
+      this.ws.send(JSON.stringify(joinMessage));
+    }
+  }
+
+  /**
+   * 发送开始推流消息 - 符合文档规范
+   */
+  private sendStartStreamMessage(): void {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      const startMessage = {
+        type: 'ffmpeg',
+        action: 'start',
+        stream_key: this.streamKey,
+        timestamp: Date.now()
+      };
+      console.log('发送开始推流消息:', startMessage);
+      this.ws.send(JSON.stringify(startMessage));
     }
   }
 
@@ -301,9 +331,16 @@ export class ImprovedRealtimeRTMPStreamer {
           this.onStreamStateChange(true);
         }
         
-        // 发送开始推流消息 - 符合WebSocket V2协议
+        // 发送准备就绪消息 - 符合文档规范
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-          this.ws.send(this.wsTypeConfig);
+          this.ws.send(JSON.stringify({
+            type: 'ffmpeg',
+            action: 'ready',
+            role: 'publisher',
+            room_id: this.roomId,
+            stream_key: this.streamKey,
+            timestamp: Date.now()
+          }));
         }
       };
       
@@ -315,10 +352,10 @@ export class ImprovedRealtimeRTMPStreamer {
           this.onStreamStateChange(false);
         }
         
-        // 发送停止推流消息 - 符合WebSocket V2协议
+        // 发送停止推流消息 - 符合文档规范
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'stream',
+            type: 'ffmpeg',
             action: 'stop',
             stream_key: this.streamKey,
             timestamp: Date.now()
@@ -335,10 +372,10 @@ export class ImprovedRealtimeRTMPStreamer {
         console.log('MediaRecorder已暂停');
         this.isPaused = true;
         
-        // 发送暂停推流消息 - 符合WebSocket V2协议
+        // 发送暂停推流消息 - 符合文档规范
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'stream',
+            type: 'ffmpeg',
             action: 'pause',
             stream_key: this.streamKey,
             timestamp: Date.now()
@@ -350,10 +387,10 @@ export class ImprovedRealtimeRTMPStreamer {
         console.log('MediaRecorder已恢复');
         this.isPaused = false;
         
-        // 发送恢复推流消息 - 符合WebSocket V2协议
+        // 发送恢复推流消息 - 符合文档规范
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'stream',
+            type: 'ffmpeg',
             action: 'resume',
             stream_key: this.streamKey,
             timestamp: Date.now()
@@ -372,17 +409,12 @@ export class ImprovedRealtimeRTMPStreamer {
     }
   }
 
-
-
-
-
-
-
   sendFormatMessage(formatMessage: string): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(formatMessage);
     }
   }
+
   /**
    * 停止推流
    */
@@ -397,10 +429,10 @@ export class ImprovedRealtimeRTMPStreamer {
       
       // 关闭WebSocket连接
       if (this.ws) {
-        // 发送停止消息 - 符合WebSocket V2协议
+        // 发送停止消息 - 符合文档规范
         if (this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'stream',
+            type: 'ffmpeg',
             action: 'stop',
             stream_key: this.streamKey,
             timestamp: Date.now()
@@ -433,10 +465,10 @@ export class ImprovedRealtimeRTMPStreamer {
         this.mediaRecorder.pause();
       }
       
-      // 发送暂停消息 - 符合WebSocket V2协议
+      // 发送暂停消息 - 符合文档规范
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify({
-          type: 'stream',
+          type: 'ffmpeg',
           action: 'pause',
           stream_key: this.streamKey,
           timestamp: Date.now()
@@ -460,10 +492,10 @@ export class ImprovedRealtimeRTMPStreamer {
         this.mediaRecorder.resume();
       }
       
-      // 发送恢复消息 - 符合WebSocket V2协议
+      // 发送恢复推流消息 - 符合文档规范
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify({
-          type: 'stream',
+          type: 'ffmpeg',
           action: 'resume',
           stream_key: this.streamKey,
           timestamp: Date.now()
@@ -518,6 +550,7 @@ export class ImprovedRealtimeRTMPStreamer {
   setWsTypeConfig(config: string): void {
     this.wsTypeConfig = config;
   }
+
   /**
    * 设置数据块间隔时间（毫秒）
    */
@@ -575,27 +608,25 @@ export class ImprovedRealtimeRTMPStreamer {
   }
   
   /**
-   * 处理心跳消息 - 符合WebSocket V2协议
+   * 发送心跳消息 - 符合文档规范
    */
-  private handleHeartbeat(message: any): void {
+  sendHeartbeat(): void {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
       return;
     }
     
-    const heartbeatResponse = {
-      type: 'heartbeat',
-      action: 'response',
-      stream_key: this.streamKey,
-      timestamp: Date.now(),
-      echo: message.timestamp || 0
+    const heartbeatMessage = {
+      type: 'ffmpeg',
+      action: 'ping',
+      timestamp: Date.now()
     };
     
-    console.log('发送心跳响应:', heartbeatResponse);
-    this.ws.send(JSON.stringify(heartbeatResponse));
+    console.log('发送心跳消息:', heartbeatMessage);
+    this.ws.send(JSON.stringify(heartbeatMessage));
   }
   
   /**
-   * 处理错误消息 - 符合WebSocket V2协议
+   * 处理错误消息 - 符合文档规范
    */
   private handleError(message: any): void {
     console.error('WebSocket V2错误消息:', message);
@@ -622,6 +653,24 @@ export class ImprovedRealtimeRTMPStreamer {
         break;
       default:
         console.error('其他错误:', errorMessage);
+    }
+  }
+
+  /**
+   * 离开房间 - 符合文档规范
+   */
+  leaveRoom(): void {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      const leaveMessage = {
+        type: 'ffmpeg',
+        action: 'leave',
+        role: 'publisher',
+        room_id: this.roomId,
+        stream_key: this.streamKey,
+        timestamp: Date.now()
+      };
+      console.log('发送离开房间消息:', leaveMessage);
+      this.ws.send(JSON.stringify(leaveMessage));
     }
   }
 }

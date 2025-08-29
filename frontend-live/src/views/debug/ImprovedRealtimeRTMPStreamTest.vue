@@ -17,6 +17,7 @@
               <el-select v-model="streamConfig.streamType" placeholder="选择推流类型">
                 <el-option label="RTMP推流" value="rtmp" />
                 <el-option label="WebRTC推流" value="webrtc" />
+                <el-option label="FFmpeg推流" value="ffmpeg" />
               </el-select>
             </el-form-item>
             <el-form-item label="房间ID">
@@ -92,6 +93,8 @@
               <el-button type="danger" @click="stopTest" :disabled="!isStreaming">停止测试</el-button>
               <el-button type="warning" @click="pauseTest" :disabled="!isStreaming || isPaused">暂停</el-button>
               <el-button type="success" @click="resumeTest" :disabled="!isPaused">恢复</el-button>
+              <el-button type="info" @click="sendHeartbeat" :disabled="!isStreaming || !streamConfig.useWebSocket">发送心跳</el-button>
+              <el-button type="warning" @click="leaveRoom" :disabled="!isStreaming || !streamConfig.useWebSocket">离开房间</el-button>
             </el-form-item>
           </el-form>
         </el-card>
@@ -138,6 +141,7 @@
               <p><strong>视频码率:</strong> {{ formatBitrate(streamConfig.videoBitrate) }}</p>
               <p><strong>音频码率:</strong> {{ formatBitrate(streamConfig.audioBitrate) }}</p>
               <p v-if="streamConfig.useWebSocket"><strong>WebSocket URL:</strong> {{ wsUrl }}</p>
+              <p v-if="streamConfig.useWebSocket"><strong>心跳状态:</strong> {{ heartbeatTimer ? '活跃' : '未启动' }}</p>
             </div>
           </div>
         </el-card>
@@ -266,13 +270,9 @@ const formatBitrate = (bitrate: number) => {
 
 // 构建WebSocket URL
 const buildWebSocketUrl = () => {
-  const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8098'
-  // 根据推流类型构建不同的WebSocket v2 API端点
-  if (streamConfig.streamType === 'webrtc') {
-    return `${wsBaseUrl}/api/v2/live/ws/publish/${streamConfig.streamKey}`
-  } else {
-    return `${wsBaseUrl}/api/v2/live/ws/publish/${streamConfig.streamKey}`
-  }
+  const wsBaseUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8080'
+  // 根据文档使用正确的WebSocket V2 API端点
+  return `${wsBaseUrl}/api/v2/live/ws/publish/${streamConfig.streamKey}`
 }
 
 // 获取媒体流
@@ -346,9 +346,10 @@ const reportStreamFormat = async () => {
     
     const resolution = resolutionMap[streamConfig.videoResolution as keyof typeof resolutionMap] || { width: 1280, height: 720 };
     
-    // 构建格式上报消息
+    // 构建格式上报消息 - 符合WebSocket V2 API规范
     const formatMessage = {
-      type: 'stream_format',
+      type: 'ffmpeg',
+      action: 'stream_format',
       stream_key: streamConfig.streamKey,
       video_codec: getVideoCodec(),
       audio_codec: getAudioCodec(),
@@ -366,8 +367,7 @@ const reportStreamFormat = async () => {
     addLog('上报推流格式信息', 'info')
     addLog(`格式信息: ${JSON.stringify(formatMessage)}`, 'info')
     
-    // 这里可以添加WebSocket发送逻辑
-    // 在实际实现中，应该通过WebSocket发送这个消息
+    // 通过推流器发送格式消息
     rtmpStreamerRef.value?.sendFormatMessage(JSON.stringify(formatMessage))
     
   } catch (error: any) {
@@ -425,41 +425,11 @@ const startTest = async () => {
     if (previewVideoRef.value) {
       previewVideoRef.value.srcObject = stream
     }
-    var wsTypeConfig = {
-      type: 'stream',
-      action: 'start',
-      stream_key: streamConfig.streamKey,
-      timestamp: Date.now()
-    }
+    
     // 构建WebSocket URL并显示
     if (streamConfig.useWebSocket) {
       wsUrl.value = buildWebSocketUrl()
       addLog(`WebSocket推流URL: ${wsUrl.value}`, 'info')
-      
-      
-      
-      // 根据推流类型发送相应的开始消息
-      if (streamConfig.streamType === 'rtmp') {
-        // 发送RTMP推流开始消息
-        wsTypeConfig = {
-          type: 'rtmp_push',
-          action: 'start',
-          stream_key: streamConfig.streamKey,
-          timestamp: Date.now()
-        }
-        addLog('发送RTMP推流开始消息', 'info')
-        // 这里可以添加WebSocket发送逻辑
-      } else if (streamConfig.streamType === 'webrtc') {
-        // 发送WebRTC推流开始消息
-        wsTypeConfig = {
-          type: 'webrtc_push',
-          action: 'start',
-          stream_key: streamConfig.streamKey,
-          timestamp: Date.now()
-        }
-        addLog('发送WebRTC推流开始消息', 'info')
-        // 这里可以添加WebSocket发送逻辑
-      }
     }
     
     // 创建改进的实时RTMP推流器
@@ -474,7 +444,6 @@ const startTest = async () => {
     )
     
     // 设置配置
-    rtmpStreamerRef.value.setWsTypeConfig(JSON.stringify(wsTypeConfig))
     rtmpStreamerRef.value.setUseWebSocket(streamConfig.useWebSocket)
     rtmpStreamerRef.value.setChunkInterval(streamConfig.chunkInterval)
     rtmpStreamerRef.value.setVideoBitrate(streamConfig.videoBitrate)
@@ -492,6 +461,11 @@ const startTest = async () => {
       mediaRecorderStatus.value = '正在录制'
       addLog('改进的实时RTMP推流启动成功', 'success')
       ElMessage.success('改进的实时RTMP推流启动成功')
+      
+      // 启动心跳检测
+      if (streamConfig.useWebSocket) {
+        startHeartbeat()
+      }
     } else {
       wsStatus.value = '连接失败'
       mediaRecorderStatus.value = '启动失败'
@@ -506,10 +480,48 @@ const startTest = async () => {
   }
 }
 
+// 心跳检测定时器
+let heartbeatTimer: number | null = null
+
+// 启动心跳检测
+const startHeartbeat = () => {
+  if (heartbeatTimer) {
+    clearInterval(heartbeatTimer)
+  }
+  
+  // 每30秒发送一次心跳
+  heartbeatTimer = setInterval(() => {
+    if (rtmpStreamerRef.value && isStreaming.value) {
+      rtmpStreamerRef.value.sendHeartbeat()
+      addLog('发送心跳消息', 'info')
+    }
+  }, 30000)
+  
+  addLog('心跳检测已启动', 'info')
+}
+
+// 停止心跳检测
+const stopHeartbeat = () => {
+  if (heartbeatTimer) {
+    clearInterval(heartbeatTimer)
+    heartbeatTimer = null
+    addLog('心跳检测已停止', 'info')
+  }
+}
+
 // 停止测试
 const stopTest = () => {
   try {
     addLog('停止改进的实时RTMP推流测试')
+    
+    // 停止心跳检测
+    stopHeartbeat()
+    
+    // 发送离开房间消息
+    if (rtmpStreamerRef.value && streamConfig.useWebSocket) {
+      rtmpStreamerRef.value.leaveRoom()
+      addLog('发送离开房间消息', 'info')
+    }
     
     // 停止推流
     if (rtmpStreamerRef.value) {
@@ -571,6 +583,34 @@ const resumeTest = () => {
   } catch (error: any) {
     addLog(`恢复测试失败: ${error.message}`, 'error')
     ElMessage.error(`恢复测试失败: ${error.message}`)
+  }
+}
+
+// 手动发送心跳
+const sendHeartbeat = () => {
+  try {
+    if (rtmpStreamerRef.value && streamConfig.useWebSocket) {
+      rtmpStreamerRef.value.sendHeartbeat()
+      addLog('手动发送心跳消息', 'info')
+      ElMessage.info('心跳消息已发送')
+    }
+  } catch (error: any) {
+    addLog(`发送心跳失败: ${error.message}`, 'error')
+    ElMessage.error(`发送心跳失败: ${error.message}`)
+  }
+}
+
+// 离开房间
+const leaveRoom = () => {
+  try {
+    if (rtmpStreamerRef.value && streamConfig.useWebSocket) {
+      rtmpStreamerRef.value.leaveRoom()
+      addLog('发送离开房间消息', 'info')
+      ElMessage.info('离开房间消息已发送')
+    }
+  } catch (error: any) {
+    addLog(`离开房间失败: ${error.message}`, 'error')
+    ElMessage.error(`离开房间失败: ${error.message}`)
   }
 }
 
