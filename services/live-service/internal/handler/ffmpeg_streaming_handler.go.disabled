@@ -1,0 +1,343 @@
+package handler
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/edt-platform/service-edt-plat/services/live-service/internal/dto/response"
+	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service/streaming"
+	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
+)
+
+// FFmpegStreamingHandler FFmpeg推流处理器
+type FFmpegStreamingHandler struct {
+	ffmpegService streaming.FFmpegStreamService
+	logger        *zap.Logger
+}
+
+// NewFFmpegStreamingHandler 创建FFmpeg推流处理器
+func NewFFmpegStreamingHandler(ffmpegService streaming.FFmpegStreamService, logger *zap.Logger) *FFmpegStreamingHandler {
+	return &FFmpegStreamingHandler{
+		ffmpegService: ffmpegService,
+		logger:        logger,
+	}
+}
+
+// StartStream 启动推流
+// @Summary 启动FFmpeg推流
+// @Description 启动FFmpeg推流服务
+// @Tags FFmpeg推流
+// @Accept json
+// @Produce json
+// @Param streamKey path string true "推流密钥"
+// @Param config body streaming.FFmpegConfig true "推流配置"
+// @Success 200 {object} response.StandardResponse{data=streaming.FFmpegProcess}
+// @Failure 400 {object} response.StandardResponse
+// @Failure 500 {object} response.StandardResponse
+// @Router /api/v1/ffmpeg/stream/{streamKey}/start [post]
+func (h *FFmpegStreamingHandler) StartStream(c *gin.Context) {
+	streamKey := c.Param("streamKey")
+	if streamKey == "" {
+		c.JSON(http.StatusBadRequest, response.NewErrorResponse(http.StatusBadRequest, "推流密钥不能为空"))
+		return
+	}
+
+	var config streaming.FFmpegConfig
+	if err := c.ShouldBindJSON(&config); err != nil {
+		h.logger.Error("解析推流配置失败", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewErrorResponse(http.StatusBadRequest, "推流配置格式错误"))
+		return
+	}
+
+	// 验证配置
+	if err := streaming.ValidateFFmpegConfig(&config); err != nil {
+		h.logger.Error("推流配置验证失败", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewErrorResponse(http.StatusBadRequest, "推流配置验证失败: "+err.Error()))
+		return
+	}
+
+	// 启动推流
+	process, err := h.ffmpegService.StartFFmpegStream(streamKey, &config)
+	if err != nil {
+		h.logger.Error("启动推流失败", zap.String("streamKey", streamKey), zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewErrorResponse(http.StatusInternalServerError, "启动推流失败: "+err.Error()))
+		return
+	}
+
+	h.logger.Info("推流已启动",
+		zap.String("streamKey", streamKey),
+		zap.Int("pid", process.Pid),
+		zap.String("rtmpURL", process.RtmpURL))
+
+	c.JSON(http.StatusOK, response.NewSuccessResponse(process))
+}
+
+// StopStream 停止推流
+// @Summary 停止FFmpeg推流
+// @Description 停止指定的FFmpeg推流服务
+// @Tags FFmpeg推流
+// @Accept json
+// @Produce json
+// @Param streamKey path string true "推流密钥"
+// @Success 200 {object} response.StandardResponse
+// @Failure 400 {object} response.StandardResponse
+// @Failure 500 {object} response.StandardResponse
+// @Router /api/v1/ffmpeg/stream/{streamKey}/stop [post]
+func (h *FFmpegStreamingHandler) StopStream(c *gin.Context) {
+	streamKey := c.Param("streamKey")
+	if streamKey == "" {
+		c.JSON(http.StatusBadRequest, response.NewErrorResponse(http.StatusBadRequest, "推流密钥不能为空"))
+		return
+	}
+
+	// 停止推流
+	if err := h.ffmpegService.StopFFmpegStream(streamKey); err != nil {
+		h.logger.Error("停止推流失败", zap.String("streamKey", streamKey), zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewErrorResponse(http.StatusInternalServerError, "停止推流失败: "+err.Error()))
+		return
+	}
+
+	h.logger.Info("推流已停止", zap.String("streamKey", streamKey))
+	c.JSON(http.StatusOK, response.NewSuccessResponse("推流已停止"))
+}
+
+// GetStreamStatus 获取推流状态
+// @Summary 获取推流状态
+// @Description 获取指定推流的详细状态信息
+// @Tags FFmpeg推流
+// @Accept json
+// @Produce json
+// @Param streamKey path string true "推流密钥"
+// @Success 200 {object} response.StandardResponse{data=streaming.FFmpegProcess}
+// @Failure 400 {object} response.StandardResponse
+// @Failure 404 {object} response.StandardResponse
+// @Router /api/v1/ffmpeg/stream/{streamKey}/status [get]
+func (h *FFmpegStreamingHandler) GetStreamStatus(c *gin.Context) {
+	streamKey := c.Param("streamKey")
+	if streamKey == "" {
+		c.JSON(http.StatusBadRequest, response.NewErrorResponse(http.StatusBadRequest, "推流密钥不能为空"))
+		return
+	}
+
+	// 获取推流状态
+	process, exists := h.ffmpegService.GetFFmpegStreamStatus(streamKey)
+	if !exists {
+		c.JSON(http.StatusNotFound, response.NewErrorResponse(http.StatusNotFound, "推流不存在"))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewSuccessResponse(process))
+}
+
+// GetAllStreamStatus 获取所有推流状态
+// @Summary 获取所有推流状态
+// @Description 获取所有当前推流的状态信息
+// @Tags FFmpeg推流
+// @Accept json
+// @Produce json
+// @Success 200 {object} response.StandardResponse{data=map[string]streaming.FFmpegProcess}
+// @Router /api/v1/ffmpeg/streams [get]
+func (h *FFmpegStreamingHandler) GetAllStreamStatus(c *gin.Context) {
+	// 获取所有推流状态
+	allStatus := h.ffmpegService.GetAllFFmpegStreamStatus()
+
+	c.JSON(http.StatusOK, response.NewSuccessResponse(allStatus))
+}
+
+// CloseAllStreams 关闭所有推流
+// @Summary 关闭所有推流
+// @Description 关闭所有当前运行的推流服务
+// @Tags FFmpeg推流
+// @Accept json
+// @Produce json
+// @Success 200 {object} response.StandardResponse
+// @Router /api/v1/ffmpeg/streams/close-all [post]
+func (h *FFmpegStreamingHandler) CloseAllStreams(c *gin.Context) {
+	// 关闭所有推流
+	h.ffmpegService.CloseAllStreams()
+
+	h.logger.Info("所有推流已关闭")
+	c.JSON(http.StatusOK, response.NewSuccessResponse("所有推流已关闭"))
+}
+
+// GetFFmpegVersion 获取FFmpeg版本
+// @Summary 获取FFmpeg版本
+// @Description 获取系统安装的FFmpeg版本信息
+// @Tags FFmpeg推流
+// @Accept json
+// @Produce json
+// @Success 200 {object} response.StandardResponse{data=string}
+// @Failure 500 {object} response.StandardResponse
+// @Router /api/v1/ffmpeg/version [get]
+func (h *FFmpegStreamingHandler) GetFFmpegVersion(c *gin.Context) {
+	// 获取FFmpeg版本
+	version, err := streaming.GetFFmpegVersion()
+	if err != nil {
+		h.logger.Error("获取FFmpeg版本失败", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewErrorResponse("获取FFmpeg版本失败: "+err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewSuccessResponse(version))
+}
+
+// PushData 推送推流数据
+// @Summary 推送推流数据
+// @Description 向指定推流推送数据
+// @Tags FFmpeg推流
+// @Accept json
+// @Produce json
+// @Param streamKey path string true "推流密钥"
+// @Param data body []byte true "推流数据"
+// @Success 200 {object} response.StandardResponse
+// @Failure 400 {object} response.StandardResponse
+// @Failure 500 {object} response.StandardResponse
+// @Router /api/v1/ffmpeg/stream/{streamKey}/push [post]
+func (h *FFmpegStreamingHandler) PushData(c *gin.Context) {
+	streamKey := c.Param("streamKey")
+	if streamKey == "" {
+		c.JSON(http.StatusBadRequest, response.NewErrorResponse("推流密钥不能为空"))
+		return
+	}
+
+	var data []byte
+	if err := c.ShouldBindJSON(&data); err != nil {
+		h.logger.Error("解析推流数据失败", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewErrorResponse("推流数据格式错误"))
+		return
+	}
+
+	// 推送数据
+	if err := h.ffmpegService.PushData(streamKey, data); err != nil {
+		h.logger.Error("推送数据失败", zap.String("streamKey", streamKey), zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewErrorResponse("推送数据失败: "+err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewSuccessResponse("数据推送成功"))
+}
+
+// CheckProcessHealth 检查进程健康状态
+// @Summary 检查进程健康状态
+// @Description 检查指定推流进程的健康状态
+// @Tags FFmpeg推流
+// @Accept json
+// @Produce json
+// @Param streamKey path string true "推流密钥"
+// @Success 200 {object} response.StandardResponse
+// @Failure 400 {object} response.StandardResponse
+// @Router /api/v1/ffmpeg/stream/{streamKey}/health [get]
+func (h *FFmpegStreamingHandler) CheckProcessHealth(c *gin.Context) {
+	streamKey := c.Param("streamKey")
+	if streamKey == "" {
+		c.JSON(http.StatusBadRequest, response.NewErrorResponse("推流密钥不能为空"))
+		return
+	}
+
+	// 检查进程健康状态
+	h.ffmpegService.CheckProcessHealth(streamKey)
+
+	c.JSON(http.StatusOK, response.NewSuccessResponse("健康检查完成"))
+}
+
+// GetStreamStats 获取推流统计信息
+// @Summary 获取推流统计信息
+// @Description 获取指定推流的统计信息
+// @Tags FFmpeg推流
+// @Accept json
+// @Produce json
+// @Param streamKey path string true "推流密钥"
+// @Success 200 {object} response.StandardResponse{data=map[string]interface{}}
+// @Failure 400 {object} response.StandardResponse
+// @Failure 404 {object} response.StandardResponse
+// @Router /api/v1/ffmpeg/stream/{streamKey}/stats [get]
+func (h *FFmpegStreamingHandler) GetStreamStats(c *gin.Context) {
+	streamKey := c.Param("streamKey")
+	if streamKey == "" {
+		c.JSON(http.StatusBadRequest, response.NewErrorResponse("推流密钥不能为空"))
+		return
+	}
+
+	// 获取推流状态
+	process, exists := h.ffmpegService.GetFFmpegStreamStatus(streamKey)
+	if !exists {
+		c.JSON(http.StatusNotFound, response.NewErrorResponse("推流不存在"))
+		return
+	}
+
+	// 返回统计信息
+	stats := map[string]interface{}{
+		"stream_key":      process.StreamKey,
+		"is_running":      process.IsRunning,
+		"start_time":      process.StartTime,
+		"runtime_seconds": time.Since(process.StartTime).Seconds(),
+		"pid":             process.Pid,
+		"rtmp_url":        process.RtmpURL,
+		"stats":           process.Stats,
+	}
+
+	c.JSON(http.StatusOK, response.NewSuccessResponse(stats))
+}
+
+// UpdateStreamConfig 更新推流配置
+// @Summary 更新推流配置
+// @Description 更新指定推流的配置参数
+// @Tags FFmpeg推流
+// @Accept json
+// @Produce json
+// @Param streamKey path string true "推流密钥"
+// @Param config body streaming.FFmpegConfig true "新的推流配置"
+// @Success 200 {object} response.StandardResponse
+// @Failure 400 {object} response.StandardResponse
+// @Failure 500 {object} response.StandardResponse
+// @Router /api/v1/ffmpeg/stream/{streamKey}/config [put]
+func (h *FFmpegStreamingHandler) UpdateStreamConfig(c *gin.Context) {
+	streamKey := c.Param("streamKey")
+	if streamKey == "" {
+		c.JSON(http.StatusBadRequest, response.NewErrorResponse("推流密钥不能为空"))
+		return
+	}
+
+	var config streaming.FFmpegConfig
+	if err := c.ShouldBindJSON(&config); err != nil {
+		h.logger.Error("解析推流配置失败", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewErrorResponse("推流配置格式错误"))
+		return
+	}
+
+	// 验证配置
+	if err := streaming.ValidateFFmpegConfig(&config); err != nil {
+		h.logger.Error("推流配置验证失败", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewErrorResponse("推流配置验证失败: "+err.Error()))
+		return
+	}
+
+	// 检查推流是否存在
+	_, exists := h.ffmpegService.GetFFmpegStreamStatus(streamKey)
+	if !exists {
+		c.JSON(http.StatusNotFound, response.NewErrorResponse("推流不存在"))
+		return
+	}
+
+	// 停止当前推流
+	if err := h.ffmpegService.StopFFmpegStream(streamKey); err != nil {
+		h.logger.Error("停止推流失败", zap.String("streamKey", streamKey), zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewErrorResponse("停止推流失败: "+err.Error()))
+		return
+	}
+
+	// 使用新配置重新启动推流
+	process, err := h.ffmpegService.StartFFmpegStream(streamKey, &config)
+	if err != nil {
+		h.logger.Error("重新启动推流失败", zap.String("streamKey", streamKey), zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewErrorResponse("重新启动推流失败: "+err.Error()))
+		return
+	}
+
+	h.logger.Info("推流配置已更新",
+		zap.String("streamKey", streamKey),
+		zap.Int("pid", process.Pid))
+
+	c.JSON(http.StatusOK, response.NewSuccessResponse(process))
+}
