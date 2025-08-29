@@ -6,12 +6,11 @@ import (
 
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service/streaming"
 	"go.uber.org/zap"
 )
 
 // 创建模拟的服务和配置
-func createMockServices() (service.LiveRoomService, streaming.StreamService, *config.Config, *zap.Logger) {
+func createMockServices() (service.LiveRoomService, service.StreamService, *config.Config, *zap.Logger) {
 	// 创建模拟的配置
 	cfg := &config.Config{}
 
@@ -34,12 +33,12 @@ func TestNewWebSocketV2Handler(t *testing.T) {
 		t.Error("clients map未初始化")
 	}
 
-	if handler.rtmpConnections == nil {
-		t.Error("rtmpConnections map未初始化")
+	if handler.streamFormats == nil {
+		t.Error("streamFormats map未初始化")
 	}
 
-	if handler.webrtcConnections == nil {
-		t.Error("webrtcConnections map未初始化")
+	if handler.viewerConnections == nil {
+		t.Error("viewerConnections map未初始化")
 	}
 }
 
@@ -54,7 +53,7 @@ func TestWebSocketV2Handler_GetStats(t *testing.T) {
 	}
 
 	// 检查必要的字段
-	requiredFields := []string{"websocket_clients", "rtmp_streams", "webrtc_streams", "timestamp"}
+	requiredFields := []string{"websocket_clients", "stream_formats", "viewer_connections", "timestamp"}
 	for _, field := range requiredFields {
 		if _, exists := stats[field]; !exists {
 			t.Errorf("缺少字段: %s", field)
@@ -66,12 +65,12 @@ func TestWebSocketV2Handler_GetStats(t *testing.T) {
 		t.Errorf("期望websocket_clients为0，实际为%d", stats["websocket_clients"])
 	}
 
-	if stats["rtmp_streams"] != 0 {
-		t.Errorf("期望rtmp_streams为0，实际为%d", stats["rtmp_streams"])
+	if stats["stream_formats"] != 0 {
+		t.Errorf("期望stream_formats为0，实际为%d", stats["stream_formats"])
 	}
 
-	if stats["webrtc_streams"] != 0 {
-		t.Errorf("期望webrtc_streams为0，实际为%d", stats["webrtc_streams"])
+	if stats["viewer_connections"] != 0 {
+		t.Errorf("期望viewer_connections为0，实际为%d", stats["viewer_connections"])
 	}
 }
 
@@ -87,12 +86,12 @@ func TestWebSocketV2Handler_Close(t *testing.T) {
 		t.Error("关闭后clients map未清空")
 	}
 
-	if len(handler.rtmpConnections) != 0 {
-		t.Error("关闭后rtmpConnections map未清空")
+	if len(handler.streamFormats) != 0 {
+		t.Error("关闭后streamFormats map未清空")
 	}
 
-	if len(handler.webrtcConnections) != 0 {
-		t.Error("关闭后webrtcConnections map未清空")
+	if len(handler.viewerConnections) != 0 {
+		t.Error("关闭后viewerConnections map未清空")
 	}
 }
 

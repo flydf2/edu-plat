@@ -9,7 +9,7 @@ import (
 
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
+	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"go.uber.org/zap"
@@ -115,6 +115,11 @@ func (m *MockLiveRoomService) GetRoomStats(roomID string) (*model.LiveStats, err
 	return args.Get(0).(*model.LiveStats), args.Error(1)
 }
 
+func (m *MockLiveRoomService) GetAllRooms() ([]model.LiveRoom, error) {
+	args := m.Called()
+	return args.Get(0).([]model.LiveRoom), args.Error(1)
+}
+
 // MockStreamService 模拟流媒体服务器服务
 type MockStreamService struct {
 	mock.Mock
@@ -125,24 +130,29 @@ func (m *MockStreamService) GenerateStreamURL(roomID string, userID uint64, stre
 	return args.String(0), args.Error(1)
 }
 
-func (m *MockStreamService) GeneratePlayURL(roomID string, format string) (map[string]string, error) {
+func (m *MockStreamService) GeneratePlayURL(roomID string, format string) error {
 	args := m.Called(roomID, format)
-	return args.Get(0).(map[string]string), args.Error(1)
+	return args.Error(0)
 }
 
-func (m *MockStreamService) StartStream(roomID string, userID uint64) error {
+func (m *MockStreamService) StartStreamSimple(roomID string, userID uint64) error {
 	args := m.Called(roomID, userID)
 	return args.Error(0)
 }
 
-func (m *MockStreamService) StopStream(roomID string, userID uint64) error {
+func (m *MockStreamService) StopStreamSimple(roomID string, userID uint64) error {
 	args := m.Called(roomID, userID)
 	return args.Error(0)
 }
 
-func (m *MockStreamService) GetStreamStatus(roomID string) (*service.StreamStatus, error) {
+func (m *MockStreamService) GetStreamStatus(roomID string) (ossrs.StreamingStatus, bool) {
 	args := m.Called(roomID)
-	return args.Get(0).(*service.StreamStatus), args.Error(1)
+	return args.Get(0).(ossrs.StreamingStatus), args.Bool(1)
+}
+
+func (m *MockStreamService) GetAllStreamStatus() map[string]ossrs.StreamingStatus {
+	args := m.Called()
+	return args.Get(0).(map[string]ossrs.StreamingStatus)
 }
 
 func (m *MockStreamService) OnStreamPublish(roomID string, streamKey string) error {
@@ -153,6 +163,76 @@ func (m *MockStreamService) OnStreamPublish(roomID string, streamKey string) err
 func (m *MockStreamService) OnStreamUnpublish(roomID string, streamKey string) error {
 	args := m.Called(roomID, streamKey)
 	return args.Error(0)
+}
+
+func (m *MockStreamService) AddProvider(provider ossrs.ProviderInterface) error {
+	args := m.Called(provider)
+	return args.Error(0)
+}
+
+func (m *MockStreamService) GetProvider(streamKey string) (ossrs.ProviderInterface, bool) {
+	args := m.Called(streamKey)
+	return args.Get(0).(ossrs.ProviderInterface), args.Bool(1)
+}
+
+func (m *MockStreamService) GetAllProviders() map[string]ossrs.ProviderInterface {
+	args := m.Called()
+	return args.Get(0).(map[string]ossrs.ProviderInterface)
+}
+
+func (m *MockStreamService) Close() error {
+	args := m.Called()
+	return args.Error(0)
+}
+
+func (m *MockStreamService) RemoveProvider(streamKey string) error {
+	args := m.Called(streamKey)
+	return args.Error(0)
+}
+
+func (m *MockStreamService) StartStreamWithConfig(streamKey string, providerType string, config map[string]interface{}) error {
+	args := m.Called(streamKey, providerType, config)
+	return args.Error(0)
+}
+
+func (m *MockStreamService) StartStream(streamKey string) error {
+	args := m.Called(streamKey)
+	return args.Error(0)
+}
+
+func (m *MockStreamService) StopStream(streamKey string) error {
+	args := m.Called(streamKey)
+	return args.Error(0)
+}
+
+func (m *MockStreamService) RestartStream(streamKey string) error {
+	args := m.Called(streamKey)
+	return args.Error(0)
+}
+
+func (m *MockStreamService) PushData(streamKey string, data []byte) error {
+	args := m.Called(streamKey, data)
+	return args.Error(0)
+}
+
+func (m *MockStreamService) PushFrame(streamKey string, frame *ossrs.StreamFrame) error {
+	args := m.Called(streamKey, frame)
+	return args.Error(0)
+}
+
+func (m *MockStreamService) GetProviderInfo(streamKey string) (map[string]interface{}, bool) {
+	args := m.Called(streamKey)
+	return args.Get(0).(map[string]interface{}), args.Bool(1)
+}
+
+func (m *MockStreamService) GetStats() map[string]interface{} {
+	args := m.Called()
+	return args.Get(0).(map[string]interface{})
+}
+
+func (m *MockStreamService) GetProviderStats(streamKey string) (map[string]interface{}, bool) {
+	args := m.Called(streamKey)
+	return args.Get(0).(map[string]interface{}), args.Bool(1)
 }
 
 // TestCreateRecordingFile 测试创建录制文件功能

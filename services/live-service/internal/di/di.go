@@ -3,7 +3,6 @@ package di
 import (
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs"
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/repository"
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
 	"github.com/edt-platform/service-edt-plat/services/live-service/pkg/logger"
@@ -28,7 +27,7 @@ type LiveDI struct {
 	liveRoomService   service.LiveRoomService
 	liveViewerService service.LiveViewerService
 	liveChatService   service.LiveChatService
-	StreamManager     ossrs.StreamManager
+	streamService     service.StreamService
 
 	// Repositories
 	liveRoomRepo   repository.LiveRoomRepository
@@ -89,7 +88,7 @@ func NewLiveDI(db *gorm.DB, cfg *config.Config) *LiveDI {
 		liveRoomService:   liveRoomService,
 		liveViewerService: liveViewerService,
 		liveChatService:   liveChatService,
-		StreamManager:     streamService,
+		streamService:     streamService,
 
 		// Repositories
 		liveRoomRepo:   liveRoomRepo,
