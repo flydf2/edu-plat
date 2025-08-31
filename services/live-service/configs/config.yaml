@@ -16,18 +16,24 @@ database:
     max_open_conns: 100
 
 redis:
-  host: localhost
+  host: "localhost"
   port: 6379
-  password: 
-  db: 3
+  password: ""
+  db: 0
   pool_size: 10
+  stream:
+    key_prefix: "goredis:stream"
+    max_len: 1000
+    group_name: "goredis_consumers"
+    consumer_name: "consumer_1"
+    batch_size: 10
+    block_time: 100
 
 jwt:
   secret: your-secret-key
   expires_in: 24h
   skip_paths:
     - /health
-    - /api
 
 log:
   level: info

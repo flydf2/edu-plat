@@ -7,6 +7,7 @@ import (
 
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs"
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs/channel"
+	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
@@ -591,4 +592,73 @@ func parseWebRTCConfig(config map[string]interface{}) channel.WebRTCConfig {
 	}
 
 	return webrtcConfig
+}
+
+// StartRedisStreamWithConfig 启动Redis Stream推流（带配置参数）
+func (s *streamServiceImpl) StartRedisStreamWithConfig(streamKey string, redisClient interface{}, config map[string]interface{}) error {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	// 检查是否已存在
+	if _, exists := s.providers[streamKey]; exists {
+		return fmt.Errorf("streaming already in progress: %s", streamKey)
+	}
+
+	// 检查Redis客户端
+	redis, ok := redisClient.(*redis.Client)
+	if !ok {
+		return fmt.Errorf("invalid Redis client type")
+	}
+
+	// 创建OSSRS配置
+	ossrsConfig := ossrs.OSSRSConfig{
+		ServerURL: "rtmp://localhost:1935",
+		AppName:   "live",
+		StreamKey: streamKey,
+		Timeout:   30,
+	}
+
+	// 创建Redis Stream Provider
+	provider := channel.NewRedisStreamProvider(streamKey, ossrsConfig, redis, config, s.logger)
+
+	// 初始化Provider
+	if err := provider.Initialize(config); err != nil {
+		return fmt.Errorf("failed to initialize Redis Stream provider: %v", err)
+	}
+
+	// 启动推流
+	if err := provider.Start(); err != nil {
+		return fmt.Errorf("failed to start Redis Stream: %v", err)
+	}
+
+	// 存储Provider
+	s.providers[streamKey] = provider
+
+	// 更新统计信息
+	s.updateStats()
+
+	s.logger.Info("Redis Stream started",
+		zap.String("streamKey", streamKey),
+		zap.String("providerName", provider.GetProviderName()))
+
+	return nil
+}
+
+// StartRedisStream 启动Redis Stream推流（使用默认配置）
+func (s *streamServiceImpl) StartRedisStream(streamKey string, redisClient interface{}) error {
+	return s.StartRedisStreamWithConfig(streamKey, redisClient, nil)
+}
+
+// GetRedisStreamStats 获取Redis Stream统计信息
+func (s *streamServiceImpl) GetRedisStreamStats(streamKey string) (map[string]interface{}, bool) {
+	provider, exists := s.GetProvider(streamKey)
+	if !exists {
+		return nil, false
+	}
+
+	if provider.GetProviderName() != "redis_stream" {
+		return nil, false
+	}
+
+	return provider.GetStats(), true
 }

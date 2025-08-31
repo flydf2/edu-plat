@@ -27,6 +27,16 @@ type RedisConfig struct {
 	Password string `yaml:"password"`
 	DB       int    `yaml:"db"`
 	PoolSize int    `yaml:"pool_size"`
+
+	// Redis Stream 配置
+	Stream struct {
+		KeyPrefix    string `yaml:"key_prefix"`    // Stream key前缀
+		MaxLen       int64  `yaml:"max_len"`       // Stream最大长度
+		GroupName    string `yaml:"group_name"`    // 消费者组名称
+		ConsumerName string `yaml:"consumer_name"` // 消费者名称
+		BatchSize    int64  `yaml:"batch_size"`    // 批处理大小
+		BlockTime    int    `yaml:"block_time"`    // 阻塞等待时间(ms)
+	} `yaml:"stream"`
 }
 
 // ServerConfig 服务器配置

@@ -26,8 +26,6 @@ func NewAuthMiddleware(cfg *config.JWTConfig) *AuthMiddleware {
 
 func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Next()
-		return
 		// 检查是否为跳过路径
 		path := c.Request.URL.Path
 		for _, skipPath := range a.skipPaths {
@@ -40,13 +38,19 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 		// 获取Authorization头
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"code":      401,
-				"message":   "未提供认证token",
-				"timestamp": time.Now().Format(time.RFC3339),
-			})
-			c.Abort()
+			c.Set("user_id", 11)
+			c.Set("username", "guest")
+			c.Set("user_type", "guest")
+			c.Next()
 			return
+
+			// c.JSON(http.StatusUnauthorized, gin.H{
+			// 	"code":      401,
+			// 	"message":   "未提供认证token",
+			// 	"timestamp": time.Now().Format(time.RFC3339),
+			// })
+			// c.Abort()
+			// return
 		}
 
 		// 检查Bearer前缀

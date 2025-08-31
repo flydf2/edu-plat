@@ -8,7 +8,9 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs"
@@ -48,6 +50,11 @@ type FFmpegProvider struct {
 	// 数据通道管理
 	dataChanMutex  sync.RWMutex
 	dataChanClosed bool
+	// 管道状态管理
+	pipeBroken bool
+	pipeMutex  sync.RWMutex
+	// FFmpeg进程状态管理
+	ffmpegProcessStarted bool
 }
 
 // FFmpegConfig FFmpeg推流配置
@@ -91,6 +98,8 @@ func NewFFmpegProvider(streamKey string, ossrsConfig ossrs.OSSRSConfig, config F
 		wg:             sync.WaitGroup{},
 		dataChanMutex:  sync.RWMutex{},
 		dataChanClosed: false,
+		pipeBroken:     false,
+		pipeMutex:      sync.RWMutex{},
 	}
 }
 
@@ -312,6 +321,11 @@ func (p *FFmpegProvider) Stop() error {
 	}
 	p.dataChanMutex.Unlock()
 
+	// 重置管道状态
+	p.pipeMutex.Lock()
+	p.pipeBroken = false
+	p.pipeMutex.Unlock()
+
 	p.isRunning = false
 	p.isRealTime = false
 	p.status.Status = ossrs.StatusStopped
@@ -423,6 +437,15 @@ func (p *FFmpegProvider) buildFFmpegArgs(rtmpURL string) []string {
 
 	// 输入源配置
 	switch p.config.InputSource {
+	case "realtime":
+		// 实时推流
+		args = append(args,
+			"-f", "flv",
+			"-i", p.pipePath,
+			"-c:v", "libx264",
+			"-preset", "ultrafast",
+			"-f", "flv",
+		)
 	case "testsrc":
 		// 测试视频源
 		args = append(args,
@@ -517,6 +540,22 @@ func (p *FFmpegProvider) startRealTimeStream() {
 		return
 	}
 
+	// 验证目录权限
+	if err := p.verifyDirectoryPermissions(p.config.TempDir); err != nil {
+		p.mutex.Lock()
+		p.status.Status = ossrs.StatusError
+		p.status.Error = fmt.Sprintf("目录权限验证失败: %v", err)
+		p.status.LastUpdate = time.Now()
+		p.stats["last_error"] = p.status.Error
+		p.mutex.Unlock()
+
+		p.logger.Error("目录权限验证失败",
+			zap.Error(err),
+			zap.String("streamKey", p.streamKey),
+			zap.String("tempDir", p.config.TempDir))
+		return
+	}
+
 	// 创建命名管道（跨平台兼容）
 	pipePath := filepath.Join(p.config.TempDir, fmt.Sprintf("%s.fifo", p.streamKey))
 
@@ -547,9 +586,8 @@ func (p *FFmpegProvider) startRealTimeStream() {
 			zap.String("streamKey", p.streamKey),
 			zap.String("filePath", pipePath))
 	} else {
-		// Unix/Linux/macOS系统使用mkfifo命令
-		cmdMkfifo := exec.Command("mkfifo", pipePath)
-		if err := cmdMkfifo.Run(); err != nil {
+		// Unix/Linux/macOS系统使用多种方式创建管道
+		if err := p.createNamedPipe(pipePath); err != nil {
 			p.mutex.Lock()
 			p.status.Status = ossrs.StatusError
 			p.status.Error = fmt.Sprintf("创建命名管道失败: %v", err)
@@ -560,8 +598,7 @@ func (p *FFmpegProvider) startRealTimeStream() {
 			p.logger.Error("创建命名管道失败",
 				zap.Error(err),
 				zap.String("streamKey", p.streamKey),
-				zap.String("pipePath", pipePath),
-				zap.Error(err))
+				zap.String("pipePath", pipePath))
 			return
 		}
 
@@ -580,8 +617,11 @@ func (p *FFmpegProvider) startRealTimeStream() {
 		p.startFFmpegFromPipe(pipePath)
 	}()
 
-	// 等待FFmpeg启动
-	time.Sleep(2 * time.Second)
+	// 等待FFmpeg进程启动并验证状态
+	if !p.waitForFFmpegReady(pipePath) {
+		p.logger.Error("FFmpeg进程启动失败或未就绪", zap.String("streamKey", p.streamKey))
+		return
+	}
 
 	// 启动数据写入协程
 	p.wg.Add(1)
@@ -621,7 +661,6 @@ func (p *FFmpegProvider) startFFmpegFromPipe(pipePath string) {
 		zap.String("streamKey", p.streamKey),
 		zap.String("rtmpURL", rtmpURL),
 		zap.Strings("args", args))
-
 	// 创建命令
 	cmd := exec.Command("ffmpeg", args...)
 	cmd.Stdout = p.stdout
@@ -651,6 +690,12 @@ func (p *FFmpegProvider) startFFmpegFromPipe(pipePath string) {
 		zap.String("streamKey", p.streamKey),
 		zap.Int("pid", cmd.Process.Pid))
 
+	// 设置进程启动标志，通知等待的协程
+	p.mutex.Lock()
+	p.ffmpegProcessStarted = true
+	p.mutex.Unlock()
+	// 打印输出cmd.Stdout
+	p.logger.Info("实时FFmpeg进程输出", zap.String("stdout", p.stdout.String()))
 	// 监控进程
 	p.wg.Add(1)
 	go func() {
@@ -702,29 +747,306 @@ func (p *FFmpegProvider) buildRealTimeFFmpegArgs(pipePath, rtmpURL string) []str
 	return args
 }
 
+// verifyFFmpegProcess 验证FFmpeg进程是否真正启动成功
+func (p *FFmpegProvider) verifyFFmpegProcess(cmd *exec.Cmd) bool {
+	// 等待一段时间，确保进程已启动
+	time.Sleep(2 * time.Second)
+
+	// 检查进程是否存在
+	if cmd.Process == nil {
+		p.logger.Error("FFmpeg进程启动后Process为nil", zap.String("streamKey", p.streamKey))
+		return false
+	}
+
+	// 检查进程是否仍在运行（通过发送信号0来检查进程状态）
+	if err := cmd.Process.Signal(syscall.Signal(0)); err != nil {
+		p.logger.Error("FFmpeg进程启动后状态检查失败", zap.String("streamKey", p.streamKey), zap.Error(err))
+		return false
+	}
+
+	// 检查进程是否能够响应
+	time.Sleep(1 * time.Second)
+	if err := cmd.Process.Signal(syscall.Signal(0)); err != nil {
+		p.logger.Error("FFmpeg进程启动后二次状态检查失败", zap.String("streamKey", p.streamKey), zap.Error(err))
+		return false
+	}
+
+	p.logger.Info("FFmpeg进程启动验证成功", zap.String("streamKey", p.streamKey))
+	return true
+}
+
+// isFFmpegProcessRunning 检查FFmpeg进程是否仍在运行
+func (p *FFmpegProvider) isFFmpegProcessRunning() bool {
+	p.mutex.RLock()
+	defer p.mutex.RUnlock()
+
+	if p.cmd == nil || p.process == nil {
+		return false
+	}
+
+	// 通过发送信号0来检查进程是否仍在运行
+	if err := p.process.Signal(syscall.Signal(0)); err != nil {
+		return false
+	}
+
+	return true
+}
+
+// verifyDirectoryPermissions 验证目录权限
+func (p *FFmpegProvider) verifyDirectoryPermissions(dirPath string) error {
+	// 检查目录是否存在
+	if _, err := os.Stat(dirPath); os.IsNotExist(err) {
+		return fmt.Errorf("目录不存在: %s", dirPath)
+	}
+
+	// 检查目录是否可写
+	if err := p.testDirectoryWrite(dirPath); err != nil {
+		return fmt.Errorf("目录不可写: %v", err)
+	}
+
+	return nil
+}
+
+// testDirectoryWrite 测试目录是否可写
+func (p *FFmpegProvider) testDirectoryWrite(dirPath string) error {
+	// 创建测试文件
+	testFile := filepath.Join(dirPath, fmt.Sprintf(".test_%d", time.Now().UnixNano()))
+
+	// 尝试创建文件
+	file, err := os.Create(testFile)
+	if err != nil {
+		return fmt.Errorf("无法在目录中创建文件: %v", err)
+	}
+
+	// 尝试写入数据
+	testData := []byte("test")
+	if _, err := file.Write(testData); err != nil {
+		file.Close()
+		os.Remove(testFile)
+		return fmt.Errorf("无法在目录中写入文件: %v", err)
+	}
+
+	// 清理测试文件
+	file.Close()
+	os.Remove(testFile)
+
+	return nil
+}
+
+// createNamedPipe 创建命名管道（多种方式）
+func (p *FFmpegProvider) createNamedPipe(pipePath string) error {
+	// 方法1: 使用mkfifo命令
+	if err := p.createPipeWithMkfifo(pipePath); err == nil {
+		return nil
+	}
+
+	// 方法2: 使用Go的syscall.Mkfifo
+	if err := p.createPipeWithSyscall(pipePath); err == nil {
+		return nil
+	}
+
+	// 方法3: 使用临时文件作为备用方案
+	p.logger.Warn("命名管道创建失败，使用临时文件作为备用方案",
+		zap.String("streamKey", p.streamKey),
+		zap.String("pipePath", pipePath))
+
+	return p.createPipeWithTempFile(pipePath)
+}
+
+// isPipeReady 检查管道是否就绪（FFmpeg进程是否正在读取）
+func (p *FFmpegProvider) isPipeReady(pipePath string) bool {
+	// 检查管道文件是否存在
+	if _, err := os.Stat(pipePath); os.IsNotExist(err) {
+		return false
+	}
+
+	// 检查FFmpeg进程是否正在运行
+	if !p.isFFmpegProcessRunning() {
+		return false
+	}
+
+	// 尝试打开管道进行写入测试（非阻塞）
+	file, err := os.OpenFile(pipePath, os.O_WRONLY|syscall.O_NONBLOCK, 0600)
+	if err != nil {
+		// 如果管道不可写，说明FFmpeg进程可能还没有准备好
+		return false
+	}
+	defer file.Close()
+
+	return true
+}
+
+// createPipeWithMkfifo 使用mkfifo命令创建管道
+func (p *FFmpegProvider) createPipeWithMkfifo(pipePath string) error {
+	cmd := exec.Command("mkfifo", pipePath)
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("mkfifo命令失败: %v, 输出: %s", err, string(output))
+	}
+	return nil
+}
+
+// createPipeWithSyscall 使用系统调用创建管道
+func (p *FFmpegProvider) createPipeWithSyscall(pipePath string) error {
+	// 获取目录权限
+	dir := filepath.Dir(pipePath)
+	base := filepath.Base(pipePath)
+
+	// 切换到目标目录
+	originalDir, err := os.Getwd()
+	if err != nil {
+		return fmt.Errorf("获取当前目录失败: %v", err)
+	}
+	defer os.Chdir(originalDir)
+
+	if err := os.Chdir(dir); err != nil {
+		return fmt.Errorf("切换到目录失败: %v", err)
+	}
+
+	// 创建命名管道
+	if err := syscall.Mkfifo(base, 0644); err != nil {
+		return fmt.Errorf("系统调用创建管道失败: %v", err)
+	}
+
+	return nil
+}
+
+// createPipeWithTempFile 使用临时文件作为管道备用方案
+func (p *FFmpegProvider) createPipeWithTempFile(pipePath string) error {
+	// 修改路径为临时文件
+	tempPath := pipePath + ".tmp"
+
+	// 创建临时文件
+	file, err := os.Create(tempPath)
+	if err != nil {
+		return fmt.Errorf("创建临时文件失败: %v", err)
+	}
+	file.Close()
+
+	// 更新管道路径
+	p.pipePath = tempPath
+
+	p.logger.Info("使用临时文件作为管道备用方案",
+		zap.String("streamKey", p.streamKey),
+		zap.String("originalPath", pipePath),
+		zap.String("tempPath", tempPath))
+
+	return nil
+}
+
 // writeDataToPipe 将数据写入管道
 func (p *FFmpegProvider) writeDataToPipe(pipePath string) {
 	defer func() {
 		p.logger.Info("数据写入管道协程结束", zap.String("streamKey", p.streamKey))
 	}()
 
+	consecutiveErrors := 0
+	maxConsecutiveErrors := 3
+	initialDelay := 100 * time.Millisecond
+	maxDelay := 2 * time.Second
+	currentDelay := initialDelay
+
 	for {
+		// 检查管道是否已损坏
+		p.pipeMutex.RLock()
+		if p.pipeBroken {
+			p.pipeMutex.RUnlock()
+			p.logger.Warn("管道已损坏，停止数据写入", zap.String("streamKey", p.streamKey))
+			return
+		}
+		p.pipeMutex.RUnlock()
+
+		// 检查FFmpeg进程是否仍在运行
+		if !p.isFFmpegProcessRunning() {
+			p.logger.Error("FFmpeg进程已停止，停止数据写入", zap.String("streamKey", p.streamKey))
+			// 发送停止信号
+			select {
+			case p.realTimeStop <- true:
+			default:
+			}
+			return
+		}
+
+		// 检查管道是否就绪（FFmpeg进程是否正在读取）
+		if !p.isPipeReady(pipePath) {
+			p.logger.Warn("管道未就绪，等待FFmpeg进程准备", zap.String("streamKey", p.streamKey))
+			time.Sleep(100 * time.Millisecond)
+			continue
+		}
+
 		select {
 		case data := <-p.dataChan:
 			if err := p.writeToPipe(pipePath, data); err != nil {
+				consecutiveErrors++
 				p.logger.Error("写入管道失败",
 					zap.Error(err),
 					zap.String("streamKey", p.streamKey),
-					zap.Int("dataSize", len(data)))
+					zap.Int("dataSize", len(data)),
+					zap.Int("consecutiveErrors", consecutiveErrors))
 
 				p.mutex.Lock()
 				p.stats["last_error"] = fmt.Sprintf("写入管道失败: %v", err)
 				p.mutex.Unlock()
+
+				// 检查是否是broken pipe错误
+				if isBrokenPipeError(err) {
+					p.pipeMutex.Lock()
+					p.pipeBroken = true
+					p.pipeMutex.Unlock()
+
+					p.logger.Error("检测到broken pipe错误，标记管道为损坏状态",
+						zap.String("streamKey", p.streamKey))
+
+					// 发送停止信号
+					select {
+					case p.realTimeStop <- true:
+					default:
+					}
+					return
+				}
+
+				// 如果连续错误过多，停止推流
+				if consecutiveErrors >= maxConsecutiveErrors {
+					p.logger.Error("连续错误过多，停止推流",
+						zap.String("streamKey", p.streamKey),
+						zap.Int("consecutiveErrors", consecutiveErrors))
+
+					// 发送停止信号
+					select {
+					case p.realTimeStop <- true:
+					default:
+					}
+					return
+				}
+
+				// 指数退避重试延迟
+				time.Sleep(currentDelay)
+				currentDelay = time.Duration(float64(currentDelay) * 1.5)
+				if currentDelay > maxDelay {
+					currentDelay = maxDelay
+				}
+			} else {
+				// 写入成功，重置错误计数和延迟
+				consecutiveErrors = 0
+				currentDelay = initialDelay
 			}
 		case <-p.realTimeStop:
 			return
 		}
 	}
+}
+
+// isBrokenPipeError 检查是否是broken pipe错误
+func isBrokenPipeError(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	// 检查错误字符串中是否包含broken pipe相关关键词
+	errStr := err.Error()
+	return strings.Contains(errStr, "broken pipe") ||
+		strings.Contains(errStr, "Broken pipe") ||
+		strings.Contains(errStr, "EPIPE")
 }
 
 // writeToPipe 写入数据到管道
@@ -772,5 +1094,55 @@ func (p *FFmpegProvider) monitorProcess() {
 			zap.String("stderr", p.stderr.String()))
 	} else {
 		p.logger.Info("FFmpeg进程正常退出", zap.String("streamKey", p.streamKey))
+	}
+}
+
+// waitForFFmpegReady 等待FFmpeg进程启动并验证状态
+func (p *FFmpegProvider) waitForFFmpegReady(pipePath string) bool {
+	timeout := 15 * time.Second // 等待超时时间
+	start := time.Now()
+
+	for {
+		if time.Since(start) > timeout {
+			p.logger.Error("等待FFmpeg进程启动超时", zap.String("streamKey", p.streamKey), zap.Duration("timeout", timeout))
+			return false
+		}
+
+		// 检查进程启动标志
+		p.mutex.RLock()
+		processStarted := p.ffmpegProcessStarted
+		p.mutex.RUnlock()
+
+		if !processStarted {
+			time.Sleep(500 * time.Millisecond)
+			continue
+		}
+
+		// 检查进程是否存在
+		p.mutex.RLock()
+		cmd := p.cmd
+		process := p.process
+		p.mutex.RUnlock()
+
+		if cmd == nil || process == nil {
+			p.logger.Error("FFmpeg进程启动后Process为nil", zap.String("streamKey", p.streamKey))
+			return false
+		}
+
+		// 检查进程是否仍在运行（通过发送信号0来检查进程状态）
+		if err := process.Signal(syscall.Signal(0)); err != nil {
+			p.logger.Error("FFmpeg进程启动后状态检查失败", zap.String("streamKey", p.streamKey), zap.Error(err))
+			return false
+		}
+
+		// 检查进程是否能够响应
+		time.Sleep(1 * time.Second)
+		if err := process.Signal(syscall.Signal(0)); err != nil {
+			p.logger.Error("FFmpeg进程启动后二次状态检查失败", zap.String("streamKey", p.streamKey), zap.Error(err))
+			return false
+		}
+
+		p.logger.Info("FFmpeg进程启动验证成功", zap.String("streamKey", p.streamKey))
+		return true
 	}
 }

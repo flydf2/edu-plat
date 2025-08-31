@@ -1,7 +1,0 @@
-/* 测试文件 - 验证Sass @use导入是否正常工作 */
-
-.test-class {
-  font-size: v.$font-size-base;
-  color: v.$primary-color;
-  background-color: v.$background-light;
-}

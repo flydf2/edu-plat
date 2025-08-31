@@ -275,10 +275,29 @@ func (h *WebSocketV2Handler) handlePublishConnection(conn *websocket.Conn, strea
 		Timestamp: time.Now().Unix(),
 	})
 
+	// 添加连接关闭检测
+	conn.SetCloseHandler(func(code int, text string) error {
+		h.logger.Info("推流连接关闭",
+			zap.String("streamKey", streamKey),
+			zap.String("roomId", room.RoomID),
+			zap.Int("closeCode", code),
+			zap.String("closeReason", text))
+		return nil
+	})
+
 	for {
 		messageType, message, err := conn.ReadMessage()
 		if err != nil {
-			h.logger.Error("Failed to read message", zap.Error(err), zap.String("streamKey", streamKey))
+			// 检查是否是正常的连接关闭
+			if websocket.IsCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
+				h.logger.Info("WebSocket连接正常关闭",
+					zap.String("streamKey", streamKey),
+					zap.String("closeReason", err.Error()))
+			} else {
+				h.logger.Error("Failed to read message",
+					zap.Error(err),
+					zap.String("streamKey", streamKey))
+			}
 			break
 		}
 
@@ -311,6 +330,16 @@ func (h *WebSocketV2Handler) handleWatchConnection(conn *websocket.Conn, roomId,
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 
+	// 添加连接关闭检测
+	conn.SetCloseHandler(func(code int, text string) error {
+		h.logger.Info("观看连接关闭",
+			zap.String("roomId", roomId),
+			zap.String("connectionId", connectionId),
+			zap.Int("closeCode", code),
+			zap.String("closeReason", text))
+		return nil
+	})
+
 	for {
 		select {
 		case <-ticker.C:
@@ -322,7 +351,18 @@ func (h *WebSocketV2Handler) handleWatchConnection(conn *websocket.Conn, roomId,
 
 			err := conn.WriteJSON(heartbeatMsg)
 			if err != nil {
-				h.logger.Error("Failed to send heartbeat message", zap.Error(err))
+				// 检查是否是连接关闭错误
+				if websocket.IsCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
+					h.logger.Info("观看连接关闭，停止心跳",
+						zap.String("roomId", roomId),
+						zap.String("connectionId", connectionId),
+						zap.String("closeReason", err.Error()))
+				} else {
+					h.logger.Error("Failed to send heartbeat message",
+						zap.Error(err),
+						zap.String("roomId", roomId),
+						zap.String("connectionId", connectionId))
+				}
 				return
 			}
 		}
