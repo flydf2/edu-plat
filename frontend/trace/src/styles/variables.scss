@@ -1,0 +1,193 @@
+// 主题颜色
+$primary-color: #409EFF;
+$success-color: #67C23A;
+$warning-color: #E6A23C;
+$danger-color: #F56C6C;
+$info-color: #909399;
+
+// 辅助颜色
+$primary-light: #ecf5ff;
+$success-light: #f0f9ff;
+$warning-light: #fdf6ec;
+$danger-light: #fef0f0;
+$info-light: #f4f4f5;
+
+// 文本颜色
+$text-primary: #303133;
+$text-regular: #606266;
+$text-secondary: #909399;
+$text-placeholder: #C0C4CC;
+
+// 边框颜色
+$border-base: #DCDFE6;
+$border-light: #E4E7ED;
+$border-lighter: #EBEEF5;
+$border-extra-light: #F2F6FC;
+
+// 背景颜色
+$background-base: #F5F7FA;
+$background-light: #FAFAFA;
+$background-white: #FFFFFF;
+
+// 字体大小
+$font-size-extra-large: 20px;
+$font-size-large: 18px;
+$font-size-medium: 16px;
+$font-size-base: 14px;
+$font-size-small: 13px;
+$font-size-extra-small: 12px;
+
+// 间距
+$spacing-xs: 4px;
+$spacing-sm: 8px;
+$spacing-md: 12px;
+$spacing-lg: 16px;
+$spacing-xl: 20px;
+$spacing-xxl: 24px;
+
+// 圆角
+$border-radius-base: 4px;
+$border-radius-small: 2px;
+$border-radius-large: 6px;
+$border-radius-round: 20px;
+$border-radius-circle: 50%;
+
+// 阴影
+$box-shadow-light: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.04);
+$box-shadow-base: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.12);
+$box-shadow-dark: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.24);
+
+// 链路追踪特定颜色
+$trace-success: #52c41a;
+$trace-error: #ff4d4f;
+$trace-warning: #faad14;
+$trace-running: #1890ff;
+$trace-timeout: #722ed1;
+
+// 服务颜色
+$service-colors: (
+  1: #409EFF,
+  2: #67C23A,
+  3: #E6A23C,
+  4: #F56C6C,
+  5: #909399,
+  6: #9C27B0,
+  7: #FF9800,
+  8: #4CAF50,
+  9: #2196F3,
+  10: #FF5722
+);
+
+// 状态颜色映射
+$status-colors: (
+  success: $trace-success,
+  error: $trace-error,
+  warning: $trace-warning,
+  running: $trace-running,
+  timeout: $trace-timeout
+);
+
+// 层级颜色
+$level-colors: (
+  0: rgba(64, 158, 255, 0.1),
+  1: rgba(103, 194, 58, 0.1),
+  2: rgba(230, 162, 60, 0.1),
+  3: rgba(245, 108, 108, 0.1),
+  4: rgba(144, 147, 153, 0.1)
+);
+
+// 响应式断点
+$breakpoint-xs: 480px;
+$breakpoint-sm: 768px;
+$breakpoint-md: 992px;
+$breakpoint-lg: 1200px;
+$breakpoint-xl: 1920px;
+
+// Z-index 层级
+$z-index-dropdown: 1000;
+$z-index-sticky: 1020;
+$z-index-fixed: 1030;
+$z-index-modal-backdrop: 1040;
+$z-index-modal: 1050;
+$z-index-popover: 1060;
+$z-index-tooltip: 1070;
+
+// 动画时间
+$transition-base: 0.3s;
+$transition-fast: 0.2s;
+$transition-slow: 0.5s;
+
+// 动画缓动函数
+$ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+$ease-out: cubic-bezier(0, 0, 0.2, 1);
+$ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+// Mixins
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@mixin text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin clearfix {
+  &::after {
+    content: '';
+    display: block;
+    clear: both;
+  }
+}
+
+// 响应式 Mixin
+@mixin respond-to($breakpoint) {
+  @if $breakpoint == xs {
+    @media (max-width: #{$breakpoint-xs - 1px}) {
+      @content;
+    }
+  }
+  @if $breakpoint == sm {
+    @media (min-width: #{$breakpoint-xs}) and (max-width: #{$breakpoint-sm - 1px}) {
+      @content;
+    }
+  }
+  @if $breakpoint == md {
+    @media (min-width: #{$breakpoint-sm}) and (max-width: #{$breakpoint-md - 1px}) {
+      @content;
+    }
+  }
+  @if $breakpoint == lg {
+    @media (min-width: #{$breakpoint-md}) and (max-width: #{$breakpoint-lg - 1px}) {
+      @content;
+    }
+  }
+  @if $breakpoint == xl {
+    @media (min-width: #{$breakpoint-lg}) {
+      @content;
+    }
+  }
+}
+
+// 状态颜色 Mixin
+@mixin status-color($status) {
+  @if map-has-key($status-colors, $status) {
+    color: map-get($status-colors, $status);
+  }
+}
+
+// 服务颜色 Mixin
+@mixin service-color($index) {
+  @if map-has-key($service-colors, $index) {
+    color: map-get($service-colors, $index);
+  }
+}
