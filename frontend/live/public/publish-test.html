@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>推流API测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .test-section h3 {
+            margin-top: 0;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .result {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .success {
+            border-color: #28a745;
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .error {
+            border-color: #dc3545;
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        input, select {
+            padding: 6px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>推流API测试页面</h1>
+    
+    <div class="test-section">
+        <h3>基础配置</h3>
+        <div>
+            <label>房间ID:</label>
+            <input type="text" id="roomId" value="123456" />
+        </div>
+        <div style="margin-top: 10px;">
+            <button onclick="setValidRoomId()">设置有效房间ID</button>
+            <button onclick="setInvalidRoomId()">设置无效房间ID</button>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h3>推流API测试</h3>
+        <div>
+            <button onclick="testGetPublishInfo()">获取推流信息</button>
+            <button onclick="testGetPublishStatus()">获取推流状态</button>
+            <button onclick="testStartPublish()">开始推流</button>
+            <button onclick="testStopPublish()">停止推流</button>
+            <button onclick="testDeviceTest()">设备测试</button>
+        </div>
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>批量测试</h3>
+        <div>
+            <button onclick="runAllTests()">运行所有测试</button>
+            <button onclick="clearResults()">清空结果</button>
+        </div>
+    </div>
+
+    <script>
+        // 获取房间ID
+        function getRoomId() {
+            return document.getElementById('roomId').value;
+        }
+        
+        // 显示结果
+        function showResult(message, isSuccess = true) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = message;
+            resultDiv.className = 'result ' + (isSuccess ? 'success' : 'error');
+            resultDiv.style.display = 'block';
+        }
+        
+        // 清空结果
+        function clearResults() {
+            document.getElementById('result').style.display = 'none';
+        }
+        
+        // 设置有效房间ID
+        function setValidRoomId() {
+            document.getElementById('roomId').value = '123456';
+        }
+        
+        // 设置无效房间ID
+        function setInvalidRoomId() {
+            document.getElementById('roomId').value = 'invalid-room-id';
+        }
+        
+        // 测试获取推流信息
+        async function testGetPublishInfo() {
+            const roomId = getRoomId();
+            try {
+                const response = await fetch(`/api/v1/live/publish/${roomId}/info`);
+                const data = await response.json();
+                showResult(`获取推流信息成功:\n${JSON.stringify(data, null, 2)}`, true);
+            } catch (error) {
+                showResult(`获取推流信息失败: ${error.message}`, false);
+            }
+        }
+        
+        // 测试获取推流状态
+        async function testGetPublishStatus() {
+            const roomId = getRoomId();
+            try {
+                const response = await fetch(`/api/v1/live/publish/${roomId}/status`);
+                const data = await response.json();
+                showResult(`获取推流状态成功:\n${JSON.stringify(data, null, 2)}`, true);
+            } catch (error) {
+                showResult(`获取推流状态失败: ${error.message}`, false);
+            }
+        }
+        
+        // 测试开始推流
+        async function testStartPublish() {
+            const roomId = getRoomId();
+            try {
+                const response = await fetch(`/api/v1/live/publish/${roomId}/start`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        settings: {
+                            resolution: '1280x720',
+                            bitrate: 2000,
+                            frame_rate: 30,
+                            audio_bitrate: 128
+                        }
+                    })
+                });
+                const data = await response.json();
+                showResult(`开始推流成功:\n${JSON.stringify(data, null, 2)}`, true);
+            } catch (error) {
+                showResult(`开始推流失败: ${error.message}`, false);
+            }
+        }
+        
+        // 测试停止推流
+        async function testStopPublish() {
+            const roomId = getRoomId();
+            try {
+                const response = await fetch(`/api/v1/live/publish/${roomId}/stop`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                showResult(`停止推流成功:\n${JSON.stringify(data, null, 2)}`, true);
+            } catch (error) {
+                showResult(`停止推流失败: ${error.message}`, false);
+            }
+        }
+        
+        // 测试设备测试
+        async function testDeviceTest() {
+            const roomId = getRoomId();
+            try {
+                const response = await fetch(`/api/v1/live/publish/${roomId}/device/test`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        device_type: 'camera',
+                        test_duration: 5
+                    })
+                });
+                const data = await response.json();
+                showResult(`设备测试成功:\n${JSON.stringify(data, null, 2)}`, true);
+            } catch (error) {
+                showResult(`设备测试失败: ${error.message}`, false);
+            }
+        }
+        
+        // 运行所有测试
+        async function runAllTests() {
+            const tests = [
+                testGetPublishInfo,
+                testGetPublishStatus,
+                testStartPublish,
+                testStopPublish,
+                testDeviceTest
+            ];
+            
+            for (const test of tests) {
+                await test();
+                // 等待一段时间再执行下一个测试
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+        }
+    </script>
+</body>
+</html>
