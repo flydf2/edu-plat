@@ -137,7 +137,7 @@ const logout = () => {
   sessionStorage.remove('auth')
   userInfo.avatar = ''
   userInfo.name = '学生用户'
-  router.push('/student/login')
+  router.push('/login')
 }
 
 // 新增：切换导航组的显示状态

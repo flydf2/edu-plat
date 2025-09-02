@@ -21,7 +21,7 @@ func main() {
 	defer logger.Sync()
 
 	// 创建推流服务
-	streamService := service.NewStreamService(logger)
+	streamService := service.NewStreamService(nil, logger) // 测试时不需要数据库
 	defer streamService.Close()
 
 	// 测试 WebRTC 推流
@@ -39,14 +39,14 @@ func testWebRTCStreaming(streamService service.StreamService, logger *zap.Logger
 
 	// 配置 WebRTC 推流参数
 	config := map[string]interface{}{
-		"provider_type":    "webrtc",
-		"ice_servers":      []string{"stun:stun.l.google.com:19302"},
-		"data_channel_id":  1,
-		"max_data_size":    65536,
-		"enable_reliable":  true,
-		"enable_ordered":   true,
-		"max_retransmits":  3,
-		"priority":         "normal",
+		"provider_type":   "webrtc",
+		"ice_servers":     []string{"stun:stun.l.google.com:19302"},
+		"data_channel_id": 1,
+		"max_data_size":   65536,
+		"enable_reliable": true,
+		"enable_ordered":  true,
+		"max_retransmits": 3,
+		"priority":        "normal",
 	}
 
 	// 启动 WebRTC 推流
@@ -72,7 +72,7 @@ func testWebRTCStreaming(streamService service.StreamService, logger *zap.Logger
 
 	// 测试兼容性方法
 	fmt.Println("🔄 测试兼容性方法...")
-	
+
 	// StartStreamSimple
 	err = streamService.StartStreamSimple(roomID, userID)
 	if err != nil {
@@ -151,13 +151,13 @@ func testWebRTCProviderDirectly() {
 
 	// 初始化提供者
 	config := map[string]interface{}{
-		"ice_servers":      []string{"stun:stun.l.google.com:19302"},
-		"data_channel_id":  1,
-		"max_data_size":    65536,
-		"enable_reliable":  true,
-		"enable_ordered":   true,
-		"max_retransmits":  3,
-		"priority":         "normal",
+		"ice_servers":     []string{"stun:stun.l.google.com:19302"},
+		"data_channel_id": 1,
+		"max_data_size":   65536,
+		"enable_reliable": true,
+		"enable_ordered":  true,
+		"max_retransmits": 3,
+		"priority":        "normal",
 	}
 
 	err := provider.Initialize(config)
@@ -169,7 +169,7 @@ func testWebRTCProviderDirectly() {
 	// 获取提供者信息
 	fmt.Printf("📊 提供者名称: %s\n", provider.GetProviderName())
 	fmt.Printf("📊 流密钥: %s\n", provider.GetStreamKey())
-	
+
 	status := provider.GetStatus()
 	fmt.Printf("📊 状态: %s\n", status.Status)
 

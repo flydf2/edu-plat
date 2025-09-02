@@ -7,7 +7,7 @@ import type { TeacherInfo, TeacherStats } from './user'
 
 // 创建课程服务专用axios实例
 const courseRequest = axios.create({
-  baseURL: import.meta.env.VITE_APP_AUTH_API || 'http://localhost:8081/api/v1',
+  baseURL: import.meta.env.VITE_APP_COURSE_API || 'http://localhost:8082/api/v1',
   timeout: 8000,
   headers: {
     'Content-Type': 'application/json;charset=UTF-8'

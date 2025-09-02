@@ -42,20 +42,22 @@ type WebRTCProvider struct {
 
 // WebRTCConfig WebRTC推流配置
 type WebRTCConfig struct {
-	ICEServers     []string            `json:"ice_servers"`     // ICE服务器列表
-	DataChannelID  uint16              `json:"data_channel_id"` // 数据通道ID
-	MaxDataSize    int                 `json:"max_data_size"`   // 最大数据包大小
-	EnableReliable bool                `json:"enable_reliable"` // 是否启用可靠传输
-	EnableOrdered  bool                `json:"enable_ordered"`  // 是否启用有序传输
-	MaxRetransmits uint16              `json:"max_retransmits"` // 最大重传次数
-	Priority       string              `json:"priority"`        // 数据通道优先级
+	ICEServers     []string `json:"ice_servers"`     // ICE服务器列表
+	DataChannelID  uint16   `json:"data_channel_id"` // 数据通道ID
+	MaxDataSize    int      `json:"max_data_size"`   // 最大数据包大小
+	EnableReliable bool     `json:"enable_reliable"` // 是否启用可靠传输
+	EnableOrdered  bool     `json:"enable_ordered"`  // 是否启用有序传输
+	MaxRetransmits uint16   `json:"max_retransmits"` // 最大重传次数
+	Priority       string   `json:"priority"`        // 数据通道优先级
 }
 
 // NewWebRTCProvider 创建新的WebRTC推流提供者
 func NewWebRTCProvider(streamKey string, ossrsConfig ossrs.OSSRSConfig, config WebRTCConfig, logger *zap.Logger) *WebRTCProvider {
 	// 设置默认配置
 	if len(config.ICEServers) == 0 {
-		config.ICEServers = []string{"stun:stun.l.google.com:19302"}
+		config.ICEServers = []string{
+			"stun:localhost:3475", // 本地STUN服务器（首选）
+		}
 	}
 	if config.DataChannelID == 0 {
 		config.DataChannelID = 1
@@ -347,6 +349,11 @@ func (p *WebRTCProvider) startWebRTCConnection() {
 	p.mutex.Lock()
 	p.status.Status = ossrs.StatusConnecting
 	p.status.LastUpdate = time.Now()
+
+	// 确保统计信息字段已初始化
+	if p.stats["connection_attempts"] == nil {
+		p.stats["connection_attempts"] = 0
+	}
 	p.stats["connection_attempts"] = p.stats["connection_attempts"].(int) + 1
 	p.mutex.Unlock()
 
@@ -355,16 +362,24 @@ func (p *WebRTCProvider) startWebRTCConnection() {
 		ICEServers: []webrtc.ICEServer{},
 	}
 
-	// 添加ICE服务器
-	for _, server := range p.config.ICEServers {
-		config.ICEServers = append(config.ICEServers, webrtc.ICEServer{
-			URLs: []string{server},
-		})
+	// 添加ICE服务器（如果有配置）
+	if len(p.config.ICEServers) > 0 {
+		for _, server := range p.config.ICEServers {
+			config.ICEServers = append(config.ICEServers, webrtc.ICEServer{
+				URLs: []string{server},
+			})
+		}
+		p.logger.Info("使用配置的ICE服务器",
+			zap.String("streamKey", p.streamKey),
+			zap.Strings("iceServers", p.config.ICEServers))
+	} else {
+		p.logger.Info("不使用外部ICE服务器，依赖SRS内置STUN服务",
+			zap.String("streamKey", p.streamKey))
 	}
 
 	p.logger.Info("正在建立WebRTC连接",
 		zap.String("streamKey", p.streamKey),
-		zap.Strings("iceServers", p.config.ICEServers))
+		zap.Int("iceServerCount", len(config.ICEServers)))
 
 	// 创建PeerConnection
 	peerConnection, err := webrtc.NewPeerConnection(config)
@@ -382,21 +397,6 @@ func (p *WebRTCProvider) startWebRTCConnection() {
 		Ordered:        &p.config.EnableOrdered,
 		MaxRetransmits: &p.config.MaxRetransmits,
 	}
-
-	// 设置优先级（新版本WebRTC库可能不支持优先级设置）
-	// 注释掉优先级设置，使用默认值
-	// var priority webrtc.PriorityType
-	// switch p.config.Priority {
-	// case "high":
-	// 	priority = webrtc.PriorityTypeHigh
-	// case "medium":
-	// 	priority = webrtc.PriorityTypeMedium
-	// case "low":
-	// 	priority = webrtc.PriorityTypeLow
-	// default:
-	// 	priority = webrtc.PriorityTypeNormal
-	// }
-	// dataChannelInit.Priority = &priority
 
 	dataChannel, err := peerConnection.CreateDataChannel("streaming", dataChannelInit)
 	if err != nil {
@@ -417,6 +417,16 @@ func (p *WebRTCProvider) startWebRTCConnection() {
 		p.status.Error = ""
 		p.status.LastUpdate = time.Now()
 		p.mutex.Unlock()
+
+		// 发送测试数据确认连接
+		testData := []byte("WebRTC连接测试")
+		if err := dataChannel.Send(testData); err != nil {
+			p.logger.Warn("WebRTC测试数据发送失败",
+				zap.Error(err),
+				zap.String("streamKey", p.streamKey))
+		} else {
+			p.logger.Info("WebRTC测试数据发送成功", zap.String("streamKey", p.streamKey))
+		}
 	})
 
 	dataChannel.OnClose(func() {
@@ -449,14 +459,23 @@ func (p *WebRTCProvider) startWebRTCConnection() {
 			p.status.Error = ""
 			p.status.LastUpdate = time.Now()
 			p.mutex.Unlock()
+			p.logger.Info("WebRTC连接已建立", zap.String("streamKey", p.streamKey))
 		case webrtc.PeerConnectionStateDisconnected:
 			p.mutex.Lock()
 			p.isConnected = false
 			p.status.Status = ossrs.StatusStopped
 			p.status.LastUpdate = time.Now()
 			p.mutex.Unlock()
+			p.logger.Warn("WebRTC连接已断开", zap.String("streamKey", p.streamKey))
 		case webrtc.PeerConnectionStateFailed:
 			p.updateErrorStatus("WebRTC连接失败")
+			p.logger.Error("WebRTC连接失败", zap.String("streamKey", p.streamKey))
+		case webrtc.PeerConnectionStateNew:
+			p.logger.Info("WebRTC连接状态: 新建", zap.String("streamKey", p.streamKey))
+		case webrtc.PeerConnectionStateConnecting:
+			p.logger.Info("WebRTC连接状态: 连接中", zap.String("streamKey", p.streamKey))
+		case webrtc.PeerConnectionStateClosed:
+			p.logger.Info("WebRTC连接状态: 已关闭", zap.String("streamKey", p.streamKey))
 		}
 	})
 
@@ -465,6 +484,34 @@ func (p *WebRTCProvider) startWebRTCConnection() {
 		p.logger.Info("WebRTC ICE连接状态变化",
 			zap.String("streamKey", p.streamKey),
 			zap.String("state", s.String()))
+
+		switch s {
+		case webrtc.ICEConnectionStateNew:
+			p.logger.Info("ICE连接状态: 新建", zap.String("streamKey", p.streamKey))
+		case webrtc.ICEConnectionStateChecking:
+			p.logger.Info("ICE连接状态: 检查中", zap.String("streamKey", p.streamKey))
+		case webrtc.ICEConnectionStateConnected:
+			p.logger.Info("ICE连接状态: 已连接", zap.String("streamKey", p.streamKey))
+		case webrtc.ICEConnectionStateCompleted:
+			p.logger.Info("ICE连接状态: 已完成", zap.String("streamKey", p.streamKey))
+		case webrtc.ICEConnectionStateFailed:
+			p.logger.Error("ICE连接状态: 失败", zap.String("streamKey", p.streamKey))
+		case webrtc.ICEConnectionStateDisconnected:
+			p.logger.Warn("ICE连接状态: 已断开", zap.String("streamKey", p.streamKey))
+		case webrtc.ICEConnectionStateClosed:
+			p.logger.Info("ICE连接状态: 已关闭", zap.String("streamKey", p.streamKey))
+		}
+	})
+
+	// 设置ICE候选处理
+	peerConnection.OnICECandidate(func(candidate *webrtc.ICECandidate) {
+		if candidate == nil {
+			p.logger.Info("ICE候选收集完成", zap.String("streamKey", p.streamKey))
+		} else {
+			p.logger.Debug("收到ICE候选",
+				zap.String("streamKey", p.streamKey),
+				zap.String("candidate", candidate.String()))
+		}
 	})
 
 	// 存储连接组件
@@ -475,7 +522,8 @@ func (p *WebRTCProvider) startWebRTCConnection() {
 	p.mutex.Unlock()
 
 	p.logger.Info("WebRTC连接建立成功",
-		zap.String("streamKey", p.streamKey))
+		zap.String("streamKey", p.streamKey),
+		zap.Bool("useExternalICE", len(config.ICEServers) > 0))
 
 	// 启动心跳检测
 	go p.heartbeat()
@@ -553,4 +601,75 @@ func (p *WebRTCProvider) listenReconnect() {
 			}
 		}
 	}
+}
+
+// TestConnection 测试WebRTC连接
+func (p *WebRTCProvider) TestConnection() error {
+	if !p.isRunning {
+		return fmt.Errorf("WebRTC推流未启动")
+	}
+
+	if p.dataChannel == nil {
+		return fmt.Errorf("WebRTC数据通道未创建")
+	}
+
+	// 检查数据通道状态
+	state := p.dataChannel.ReadyState()
+	p.logger.Info("WebRTC数据通道状态",
+		zap.String("streamKey", p.streamKey),
+		zap.String("state", state.String()))
+
+	if state != webrtc.DataChannelStateOpen {
+		return fmt.Errorf("WebRTC数据通道未就绪，当前状态: %s", state.String())
+	}
+
+	// 发送测试数据
+	testData := []byte("WebRTC连接测试")
+	err := p.dataChannel.Send(testData)
+	if err != nil {
+		p.logger.Error("WebRTC测试数据发送失败",
+			zap.Error(err),
+			zap.String("streamKey", p.streamKey))
+		return fmt.Errorf("测试数据发送失败: %v", err)
+	}
+
+	p.logger.Info("WebRTC连接测试成功",
+		zap.String("streamKey", p.streamKey),
+		zap.Int("dataSize", len(testData)))
+
+	return nil
+}
+
+// GetConnectionInfo 获取连接详细信息
+func (p *WebRTCProvider) GetConnectionInfo() map[string]interface{} {
+	p.mutex.RLock()
+	defer p.mutex.RUnlock()
+
+	info := make(map[string]interface{})
+
+	// 基本状态
+	info["is_running"] = p.isRunning
+	info["is_connected"] = p.isConnected
+	info["stream_key"] = p.streamKey
+	info["status"] = p.status.Status
+	info["last_update"] = p.status.LastUpdate
+
+	// WebRTC连接状态
+	if p.peerConnection != nil {
+		info["connection_state"] = p.peerConnection.ConnectionState().String()
+		info["ice_connection_state"] = p.peerConnection.ICEConnectionState().String()
+		info["ice_gathering_state"] = p.peerConnection.ICEGatheringState().String()
+	}
+
+	// 数据通道状态
+	if p.dataChannel != nil {
+		info["data_channel_state"] = p.dataChannel.ReadyState().String()
+		info["data_channel_id"] = p.dataChannel.ID()
+	}
+
+	// 统计信息
+	info["stats"] = p.stats
+	info["uptime"] = time.Since(p.status.StartTime).String()
+
+	return info
 }

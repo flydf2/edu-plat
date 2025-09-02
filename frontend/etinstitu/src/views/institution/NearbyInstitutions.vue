@@ -278,8 +278,8 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
-import type { Institution } from '@/types/institution'
-import { fetchNearbyInstitutions } from '@/api/institution'
+import type { Institution } from '@/types/api'
+import { getNearbyInstitutions } from '@/api/institution'
 
 const router = useRouter()
 
@@ -373,7 +373,7 @@ const loadNearbyInstitutions = async () => {
       pageSize: pageSize.value
     }
     
-    const response = await fetchNearbyInstitutions(params)
+    const response = await getNearbyInstitutions(params.latitude, params.longitude, params.radius)
     
     // 这里使用模拟数据填充
     if (!response.data || response.data.length === 0) {

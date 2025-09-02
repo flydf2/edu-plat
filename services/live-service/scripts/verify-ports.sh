@@ -21,6 +21,12 @@ lsof -i :1985 2>/dev/null || echo "   - 未占用"
 echo "   8098端口 (直播服务):"
 lsof -i :8098 2>/dev/null || echo "   - 未占用"
 
+echo "   8000端口 (WebRTC):"
+lsof -i :8000 2>/dev/null || echo "   - 未占用"
+
+echo "   3478端口 (STUN):"
+lsof -i :3478 2>/dev/null || echo "   - 未占用"
+
 echo ""
 echo "✅ 端口配置检查完成"
 

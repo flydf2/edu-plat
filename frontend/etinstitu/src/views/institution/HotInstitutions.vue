@@ -169,8 +169,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import type { Institution } from '@/types/institution'
-import { fetchHotInstitutions } from '@/api/institution'
+import type { Institution } from '@/types/api'
+import { getHotInstitutions } from '@/api/institution'
 
 // 筛选和排序参数
 const sortBy = ref('popularity')
@@ -217,7 +217,7 @@ const loadHotInstitutions = async () => {
       pageSize: pageSize.value
     }
     
-    const response = await fetchHotInstitutions(params)
+    const response = await getHotInstitutions(20)
     
     // 这里使用模拟数据填充
     if (!response.data || response.data.length === 0) {

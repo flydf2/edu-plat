@@ -8,7 +8,7 @@
             "type": "node",
             "request": "launch",
             "cwd": "${workspaceFolder}",
-            "name": "Frontend",
+            "name": "F-live",
             "runtimeExecutable": "npm",
             "runtimeArgs": ["run", "dev"]
         },

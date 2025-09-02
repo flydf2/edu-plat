@@ -79,31 +79,8 @@ import { ref, onMounted } from 'vue'
 import { useAuthStore } from '@/store/modules/auth'
 import { Reading, Clock, Check, Star } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { userAPI } from '@/api/user'
-import { courseAPI } from '@/api/course'
-import { enrollmentAPI } from '@/api/enrollment'
-
-declare interface DashboardStats {
-  enrolledCourses: number
-  learningHours: number
-  completedLessons: number
-  averageScore: number
-}
-
-declare interface UpcomingClass {
-  id: number
-  courseName: string
-  teacherName: string
-  date: string
-  time: string
-}
-
-declare interface CourseProgress {
-  id: number
-  name: string
-  teacher: string
-  progress: number
-}
+import { dashboardAPI } from '@/api/dashboard'
+import type { DashboardStats, UpcomingClass, CourseProgress } from '@/api/dashboard'
 
 const authStore = useAuthStore()
 const username = ref('')
@@ -111,7 +88,9 @@ const stats = ref<DashboardStats>({
   enrolledCourses: 0,
   learningHours: 0,
   completedLessons: 0,
-  averageScore: 0
+  averageScore: 0,
+  upcomingClassesCount: 0,
+  progressRate: 0
 })
 const upcomingClasses = ref<UpcomingClass[]>([])
 const progressCourses = ref<CourseProgress[]>([])
@@ -119,47 +98,13 @@ const progressCourses = ref<CourseProgress[]>([])
 // 加载仪表板数据
 const loadDashboardData = async () => {
   try {
-    // 获取用户信息
-    const userInfoResponse = await userAPI.getUserProfile()
-    const userInfo = userInfoResponse.data
-    username.value = userInfo.real_name || userInfo.username
-    const userId = userInfo.id
-
-    // 获取学习统计数据
-    const statsResponse = await userAPI.getLearningStats(userId)
-    const statsData = statsResponse.data
-
-    // 获取平均成绩
-    const scoreResponse = await userAPI.getStudentAverageScore(userId)
-    const scoreData = scoreResponse.data
-
-    stats.value = {
-      enrolledCourses: statsData.enrolled_courses,
-      learningHours: statsData.learning_hours,
-      completedLessons: statsData.completed_courses,
-      averageScore: scoreData.average_score
-    }
-
-    // 获取近期课程数据
-    const upcomingResponse = await enrollmentAPI.getStudentEnrollments(userId)
-    const upcomingData = upcomingResponse.data.list
-    upcomingClasses.value = upcomingData.map((item: any) => ({
-      id: item.id,
-      courseName: item.course.title,
-      teacherName: item.course.teacher_id,
-      date: item.expires_at	,
-      time: `${item.course.start_date	}-${item.course.end_date}`
-    }))
-
-    // 获取课程进度数据
-    const progressResponse = await courseAPI.getCourseProgress(userId)
-    const progressData = progressResponse.data.list
-    progressCourses.value = progressData.map((item: any) => ({
-      id: item.course_id,
-      name: item.course_name,
-      teacher: item.teacher_name,
-      progress: item.progress
-    }))
+    // 使用统一的dashboardAPI加载所有仪表板数据
+    const response = await dashboardAPI.getStudentDashboardData()
+    const result = response.data || response
+    stats.value = result.stats
+    username.value = result.username
+    upcomingClasses.value = result.upcoming_classes
+    progressCourses.value = result.course_progress
   } catch (error) {
     ElMessage.error('加载仪表板数据失败')
     console.error('加载仪表板数据失败:', error)

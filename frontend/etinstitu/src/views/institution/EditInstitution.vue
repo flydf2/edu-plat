@@ -16,14 +16,14 @@
     </div>
     
     <!-- 面包屑导航 -->
-    <el-breadcrumb v-else separator-class="el-icon-arrow-right">
+    <el-breadcrumb separator-class="el-icon-arrow-right">
       <el-breadcrumb-item><router-link to="/admin/dashboard">仪表盘</router-link></el-breadcrumb-item>
       <el-breadcrumb-item><router-link to="/admin/institutions">机构管理</router-link></el-breadcrumb-item>
       <el-breadcrumb-item>编辑机构</el-breadcrumb-item>
     </el-breadcrumb>
     
     <!-- 表单内容 -->
-    <div v-else class="form-container">
+    <div class="form-container">
       <el-form 
         :model="institutionForm" 
         :rules="institutionRules" 
@@ -476,7 +476,7 @@
     <!-- 提交成功对话框 -->
     <el-dialog v-model="successDialogVisible" title="保存成功" width="30%">
       <div class="success-message">
-        <el-icon><Success /></el-icon>
+        <el-icon><Check /></el-icon>
         <p>机构信息已成功更新！</p>
       </div>
       <template #footer>
@@ -500,15 +500,51 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, FormInstance, FormRules } from 'element-plus'
-import { Loading, Success, Warning } from '@element-plus/icons-vue'
-import { getInstitutionDetail, updateInstitution } from '@/api/institution'
-import type { Institution, InstitutionForm } from '@/types/institution'
+import { Loading, Check, Warning } from '@element-plus/icons-vue'
+import { getInstitutionById, updateInstitution } from '@/api/institution'
+import type { Institution } from '@/types/api'
+
+// 定义InstitutionForm类型
+interface InstitutionForm {
+  id: number
+  name: string
+  shortName?: string
+  type: string
+  level: string
+  phone: string
+  email: string
+  website?: string
+  establishmentYear?: number
+  scale: string
+  status: string
+  businessScope: string[]
+  province: string
+  city: string
+  district: string
+  street: string
+  address: string
+  longitude?: number | null
+  latitude?: number | null
+  description: string
+  advantages?: string
+  recruitmentScope?: string
+  businessLicense: string
+  qualifications: string[]
+  legalPerson: string
+  contactPersonPhone: string
+  businessHours?: string
+  featureTags: string[]
+  customTags: string[]
+  coverImage: string
+  environmentImages: string[]
+  isHot: boolean
+  isRecommended: boolean
+  rating: number
+  sortWeight: number
+}
 
 const route = useRoute()
 const router = useRouter()
-
-// 机构ID
-const institutionId = route.params.id
 
 // 表单引用
 const institutionFormRef = ref<FormInstance>()
@@ -516,6 +552,20 @@ const institutionFormRef = ref<FormInstance>()
 // 加载状态
 const loading = ref(true)
 const error = ref('')
+
+// 机构ID
+const institutionId = route.params.id ? String(route.params.id) : ''
+
+// 调试信息
+console.log('路由参数:', route.params)
+console.log('机构ID:', institutionId)
+
+// 验证机构ID
+if (!institutionId) {
+  console.error('机构ID缺失:', route.params)
+  error.value = '机构ID无效，请检查URL'
+  loading.value = false
+}
 
 // 表单数据
 const institutionForm = reactive<InstitutionForm>({
@@ -662,7 +712,7 @@ const loadInstitutionDetail = async () => {
     loading.value = true
     error.value = ''
     
-    const response = await getInstitutionDetail(institutionId as string)
+    const response = await getInstitutionById(Number(institutionId))
     
     let institutionData: Institution | null = null
     

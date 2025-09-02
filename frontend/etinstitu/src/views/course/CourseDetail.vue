@@ -66,14 +66,22 @@
           <h3 class="section-title">课程大纲</h3>
           <div class="syllabus-content">
             <div v-if="course.syllabusSections && course.syllabusSections.length > 0">
-              <el-accordion v-model="activeSection">
-                <el-accordion-item 
+              <div class="syllabus-sections">
+                <div 
                   v-for="(section, index) in course.syllabusSections" 
                   :key="index"
-                  :title="section.title"
-                  :name="index.toString()"
+                  class="syllabus-section"
                 >
-                  <div class="section-content">
+                  <div class="section-header" @click="toggleSection(index)">
+                    <h4 class="section-title">{{ section.title }}</h4>
+                    <el-icon class="section-icon" :class="{ 'expanded': activeSection.includes(index.toString()) }">
+                      <ArrowDown />
+                    </el-icon>
+                  </div>
+                  <div 
+                    v-show="activeSection.includes(index.toString())"
+                    class="section-content"
+                  >
                     <p class="section-desc">{{ section.description }}</p>
                     <div class="lessons-list">
                       <div 
@@ -92,8 +100,8 @@
                       </div>
                     </div>
                   </div>
-                </el-accordion-item>
-              </el-accordion>
+                </div>
+              </div>
             </div>
             <div v-else>
               <p class="no-syllabus">{{ course.syllabus }}</p>
@@ -152,7 +160,7 @@
                 </div>
                 <div class="review-actions">
                   <button class="action-btn" @click="handleLikeReview(index)">
-                    <el-icon><Like /></el-icon>
+                    <el-icon><Star /></el-icon>
                     <span>{{ review.likes }}</span>
                   </button>
                   <button class="action-btn" @click="handleReplyReview(review.id)">
@@ -250,17 +258,17 @@
           <!-- 服务保障 -->
           <div class="service-guarantee">
             <div class="guarantee-item">
-              <el-icon class="guarantee-icon"><Shield /></el-icon>
-              <span class="guarantee-text">品质保证</span>
-            </div>
-            <div class="guarantee-item">
-              <el-icon class="guarantee-icon"><RefreshLeft /></el-icon>
-              <span class="guarantee-text">可退可换</span>
-            </div>
-            <div class="guarantee-item">
-              <el-icon class="guarantee-icon"><Headset /></el-icon>
-              <span class="guarantee-text">专属客服</span>
-            </div>
+                              <el-icon class="guarantee-icon"><Lock /></el-icon>
+                <span class="guarantee-text">品质保证</span>
+              </div>
+              <div class="guarantee-item">
+                <el-icon class="guarantee-icon"><Refresh /></el-icon>
+                <span class="guarantee-text">可退可换</span>
+              </div>
+              <div class="guarantee-item">
+                <el-icon class="guarantee-icon"><Service /></el-icon>
+                <span class="guarantee-text">专属客服</span>
+              </div>
           </div>
         </div>
         
@@ -315,11 +323,11 @@
               <span class="contact-text">{{ course.contactPhone }}</span>
             </div>
             <div class="contact-item">
-              <el-icon class="contact-icon"><MessageEl /></el-icon>
+                              <el-icon class="contact-icon"><ChatDotRound /></el-icon>
               <span class="contact-text">{{ course.contactWechat }}</span>
             </div>
             <div class="contact-item">
-              <el-icon class="contact-icon"><Mail /></el-icon>
+                              <el-icon class="contact-icon"><Message /></el-icon>
               <span class="contact-text">{{ course.contactEmail }}</span>
             </div>
           </div>
@@ -330,7 +338,7 @@
               class="contact-btn"
               @click="handleContactUs"
             >
-              <el-icon><MessageEl /></el-icon>
+                              <el-icon><ChatDotRound /></el-icon>
               在线咨询
             </el-button>
           </div>
@@ -352,9 +360,23 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Document, Like, Message, Shield, RefreshLeft, Headset, Phone, MessageEl, Mail, User, Calendar, Clock, Location } from '@element-plus/icons-vue'
-import { getCourseDetail } from '@/api/course'
-import type { Course, CourseReview } from '@/types/course'
+import { Document, Star, Message, Lock, Refresh, Service, Phone, ChatDotRound, User, Calendar, Clock, Location, ArrowDown } from '@element-plus/icons-vue'
+import { getCourseById } from '@/api/course'
+import type { Course } from '@/types/api'
+
+// 定义CourseReview类型
+interface CourseReview {
+  id: number
+  userId: number
+  userName: string
+  userAvatar: string
+  rating: number
+  content: string
+  images?: string[]
+  likes: number
+  replies: number
+  createdAt: string
+}
 
 const router = useRouter()
 const route = useRoute()
@@ -418,6 +440,16 @@ const imagePreviewUrl = ref('')
 
 // 手风琴激活的部分
 const activeSection = ref<string[]>(['0'])
+
+// 切换章节展开/收起
+const toggleSection = (index: number) => {
+  const sectionKey = index.toString()
+  if (activeSection.value.includes(sectionKey)) {
+    activeSection.value = activeSection.value.filter(key => key !== sectionKey)
+  } else {
+    activeSection.value.push(sectionKey)
+  }
+}
 
 // 课程类型标签
 const getCourseTypeLabel = (type: string): string => {
@@ -496,7 +528,7 @@ const formatDate = (dateString: string): string => {
 const loadCourseDetail = async () => {
   try {
     // 调用API获取课程详情
-    const response = await getCourseDetail(courseId)
+    const response = await getCourseById(courseId)
     
     // 如果没有获取到数据，使用模拟数据
     if (!response?.data) {
@@ -799,6 +831,12 @@ const loadRelatedCourses = () => {
 
 // 查看机构详情
 const handleViewInstitution = () => {
+  // 验证机构ID
+  if (!course.institutionId || course.institutionId === 0) {
+    ElMessage.error('机构ID无效，无法跳转')
+    return
+  }
+  
   router.push({ name: 'InstitutionDetail', params: { id: course.institutionId } })
 }
 

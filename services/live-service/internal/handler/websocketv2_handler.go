@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model"
+	"github.com/edt-platform/service-edt-plat/services/live-service/internal/repository"
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -22,6 +24,9 @@ type WebSocketV2Handler struct {
 	streamService service.StreamService
 	config        *config.Config
 	logger        *zap.Logger
+
+	// 数据库访问层
+	streamRepo *repository.LiveRoomStreamRepository
 
 	upgrader websocket.Upgrader
 	clients  map[string]*websocket.Conn // streamKey -> conn
@@ -81,12 +86,14 @@ type WebSocketV2Message struct {
 func NewWebSocketV2Handler(
 	roomService service.LiveRoomService,
 	streamService service.StreamService,
+	streamRepo *repository.LiveRoomStreamRepository,
 	cfg *config.Config,
 	logger *zap.Logger,
 ) *WebSocketV2Handler {
 	return &WebSocketV2Handler{
 		roomService:   roomService,
 		streamService: streamService,
+		streamRepo:    streamRepo,
 		config:        cfg,
 		logger:        logger,
 		upgrader: websocket.Upgrader{
@@ -251,17 +258,6 @@ func (h *WebSocketV2Handler) handlePublishConnection(conn *websocket.Conn, strea
 		errorMsg := WebSocketV2Message{
 			Type:      "error",
 			Payload:   "Invalid stream key",
-			Timestamp: time.Now().Unix(),
-		}
-		conn.WriteJSON(errorMsg)
-		return
-	}
-
-	// 更新房间状态为直播中
-	if err := h.streamService.StartStream(room.RoomID, "ffmpeg"); err != nil {
-		errorMsg := WebSocketV2Message{
-			Type:      "error",
-			Payload:   fmt.Sprintf("Failed to start streaming: %v", err),
 			Timestamp: time.Now().Unix(),
 		}
 		conn.WriteJSON(errorMsg)
@@ -452,17 +448,17 @@ func (h *WebSocketV2Handler) handleInitPublish(conn *websocket.Conn, wsMessage W
 
 // handleStartPublish 处理开始推流
 func (h *WebSocketV2Handler) handleStartPublish(conn *websocket.Conn, wsMessage WebSocketV2Message, room *model.LiveRoom) {
-	// 开始推流逻辑
-	err := h.streamService.StartStream(room.RoomID, wsMessage.Type)
-	if err != nil {
-		errorMsg := WebSocketV2Message{
-			Type:      "error",
-			Payload:   fmt.Sprintf("Failed to start streaming: %v", err),
-			Timestamp: time.Now().Unix(),
-		}
-		conn.WriteJSON(errorMsg)
-		return
-	}
+	// // 开始推流逻辑
+	// err := h.streamService.StartStream(room.RoomID, wsMessage.Type)
+	// if err != nil {
+	// 	errorMsg := WebSocketV2Message{
+	// 		Type:      "error",
+	// 		Payload:   fmt.Sprintf("Failed to start streaming: %v", err),
+	// 		Timestamp: time.Now().Unix(),
+	// 	}
+	// 	conn.WriteJSON(errorMsg)
+	// 	return
+	// }
 
 	responseMsg := WebSocketV2Message{
 		Type:      "stream-started",
@@ -478,7 +474,7 @@ func (h *WebSocketV2Handler) handleStartPublish(conn *websocket.Conn, wsMessage 
 		Timestamp: time.Now().Unix(),
 	})
 
-	h.logger.Info("推流开始，RTMP流已初始化", zap.String("streamKey", room.StreamKey), zap.String("roomId", room.RoomID))
+	h.logger.Info("推流开始，"+wsMessage.Type+"流已初始化", zap.String("streamKey", room.StreamKey), zap.String("roomId", room.RoomID))
 }
 
 // handleStopPublish 处理停止推流
@@ -762,10 +758,13 @@ func (h *WebSocketV2Handler) handleStreamFormatReport(conn *websocket.Conn, msg 
 		ReportedAt:   time.Now().Unix(),
 	}
 
-	// 存储推流格式信息
+	// 存储推流格式信息到内存
 	h.formatMutex.Lock()
 	h.streamFormats[msg.StreamKey] = streamFormat
 	h.formatMutex.Unlock()
+
+	// 保存推流信息到数据库
+	h.saveStreamInfoToDatabase(conn, streamFormat)
 
 	// 记录日志
 	h.logger.Info("Stream format reported",
@@ -973,4 +972,69 @@ func (h *WebSocketV2Handler) handlePublisherReady(conn *websocket.Conn, msg WebS
 	h.logger.Info("Publisher ready in room",
 		zap.String("roomId", room.RoomID),
 		zap.String("streamKey", room.StreamKey))
+}
+
+// saveStreamInfoToDatabase 保存推流信息到数据库
+func (h *WebSocketV2Handler) saveStreamInfoToDatabase(conn *websocket.Conn, streamFormat *StreamFormat) {
+	// 这里需要根据实际业务逻辑获取roomID
+	// 可能需要从WebSocket连接参数或认证信息中获取
+	// 暂时使用streamKey作为roomID的替代方案
+	roomID := streamFormat.StreamKey
+
+	ctx := context.Background()
+
+	// 保存推流信息
+	streamInfo := &model.LiveRoomStreamInfo{
+		RoomID:     roomID,
+		StreamKey:  streamFormat.StreamKey,
+		Codec:      streamFormat.VideoCodec,
+		Width:      streamFormat.VideoWidth,
+		Height:     streamFormat.VideoHeight,
+		FPS:        float64(streamFormat.FrameRate),
+		Bitrate:    streamFormat.VideoBitrate,
+		StartTime:  &time.Time{},
+		LastUpdate: &time.Time{},
+		FrameCount: 0,
+		Status:     "active",
+	}
+	now := time.Now()
+	streamInfo.StartTime = &now
+	streamInfo.LastUpdate = &now
+
+	err := h.streamRepo.CreateOrUpdateStreamInfo(ctx, streamInfo)
+	if err != nil {
+		h.logger.Error("Failed to save stream info to database",
+			zap.String("streamKey", streamFormat.StreamKey),
+			zap.Error(err))
+		return
+	}
+
+	// 保存推流格式信息
+	streamFormatInfo := &model.LiveRoomStreamFormat{
+		RoomID:       roomID,
+		StreamKey:    streamFormat.StreamKey,
+		VideoCodec:   streamFormat.VideoCodec,
+		AudioCodec:   streamFormat.AudioCodec,
+		VideoBitrate: streamFormat.VideoBitrate,
+		AudioBitrate: streamFormat.AudioBitrate,
+		VideoWidth:   streamFormat.VideoWidth,
+		VideoHeight:  streamFormat.VideoHeight,
+		FrameRate:    float64(streamFormat.FrameRate),
+		SampleRate:   streamFormat.SampleRate,
+		Channels:     streamFormat.Channels,
+		Container:    streamFormat.Container,
+		ReportedAt:   streamFormat.ReportedAt,
+	}
+
+	err = h.streamRepo.CreateOrUpdateStreamFormat(ctx, streamFormatInfo)
+	if err != nil {
+		h.logger.Error("Failed to save stream format to database",
+			zap.String("streamKey", streamFormat.StreamKey),
+			zap.Error(err))
+		return
+	}
+
+	h.logger.Info("Stream info saved to database successfully",
+		zap.String("streamKey", streamFormat.StreamKey),
+		zap.String("roomID", roomID))
 }

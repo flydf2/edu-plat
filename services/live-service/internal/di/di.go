@@ -30,10 +30,11 @@ type LiveDI struct {
 	streamService     service.StreamService
 
 	// Repositories
-	liveRoomRepo   repository.LiveRoomRepository
-	liveViewerRepo repository.LiveViewerRepository
-	liveChatRepo   repository.LiveChatRepository
-	streamRepo     repository.StreamRepository
+	liveRoomRepo       repository.LiveRoomRepository
+	liveViewerRepo     repository.LiveViewerRepository
+	liveChatRepo       repository.LiveChatRepository
+	streamRepo         repository.StreamRepository
+	liveRoomStreamRepo *repository.LiveRoomStreamRepository
 }
 
 // NewLiveDI 创建直播服务依赖注入实例
@@ -43,6 +44,7 @@ func NewLiveDI(db *gorm.DB, cfg *config.Config) *LiveDI {
 	liveViewerRepo := repository.NewLiveViewerRepository(db)
 	liveChatRepo := repository.NewLiveChatRepository(db)
 	streamRepo := repository.NewMockStreamRepository() // 使用模拟实现
+	liveRoomStreamRepo := repository.NewLiveRoomStreamRepository(db)
 
 	// 创建日志记录器
 	zapLogger := logger.NewLogger(cfg.Log.Level, cfg.Log.Output)
@@ -59,7 +61,7 @@ func NewLiveDI(db *gorm.DB, cfg *config.Config) *LiveDI {
 	liveRoomService := service.NewLiveRoomService(liveRoomRepo, liveViewerRepo)
 	liveViewerService := service.NewLiveViewerService(liveViewerRepo, liveRoomRepo)
 	liveChatService := service.NewLiveChatService(liveChatRepo, liveRoomRepo, liveViewerRepo)
-	streamService := service.NewStreamService(underlyingLogger)
+	streamService := service.NewStreamService(liveRoomStreamRepo, underlyingLogger)
 
 	// 创建处理器层
 	healthHandler := handler.NewHealthHandler()
@@ -70,7 +72,7 @@ func NewLiveDI(db *gorm.DB, cfg *config.Config) *LiveDI {
 	publishHandler := handler.NewPublishHandler(liveRoomService, streamService, cfg)
 	authHandler := handler.NewAuthHandler(liveRoomService)
 	webSocketHandler := handler.NewWebSocketHandler(liveRoomService, streamService, cfg, underlyingLogger)
-	webSocketV2Handler := handler.NewWebSocketV2Handler(liveRoomService, streamService, cfg, underlyingLogger)
+	webSocketV2Handler := handler.NewWebSocketV2Handler(liveRoomService, streamService, liveRoomStreamRepo, cfg, underlyingLogger)
 
 	return &LiveDI{
 		// Handlers
@@ -91,9 +93,10 @@ func NewLiveDI(db *gorm.DB, cfg *config.Config) *LiveDI {
 		streamService:     streamService,
 
 		// Repositories
-		liveRoomRepo:   liveRoomRepo,
-		liveViewerRepo: liveViewerRepo,
-		liveChatRepo:   liveChatRepo,
-		streamRepo:     streamRepo,
+		liveRoomRepo:       liveRoomRepo,
+		liveViewerRepo:     liveViewerRepo,
+		liveChatRepo:       liveChatRepo,
+		streamRepo:         streamRepo,
+		liveRoomStreamRepo: liveRoomStreamRepo,
 	}
 }

@@ -1,0 +1,1 @@
+import{r as e}from"./request-k7WDrnbM.js";const t=async s=>await e.get("/courses",{params:s}),n=async s=>await e.get(`/courses/${s}`),a=async s=>await e.post("/courses",s),c=async s=>{if(!s.id)throw new Error("课程ID不能为空");return await e.put(`/courses/${s.id}`,s)};export{n as a,a as c,t as g,c as u};

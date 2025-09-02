@@ -7,7 +7,7 @@ import (
 
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs"
 	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs/channel"
-	"github.com/redis/go-redis/v9"
+	"github.com/edt-platform/service-edt-plat/services/live-service/internal/repository"
 	"go.uber.org/zap"
 )
 
@@ -49,20 +49,22 @@ type StreamService interface {
 
 // streamServiceImpl 统一推流服务实现
 type streamServiceImpl struct {
-	providers map[string]ossrs.ProviderInterface // streamKey -> provider
-	mutex     sync.RWMutex
-	logger    *zap.Logger
+	providers  map[string]ossrs.ProviderInterface // streamKey -> provider
+	streamRepo *repository.LiveRoomStreamRepository
+	mutex      sync.RWMutex
+	logger     *zap.Logger
 
 	// 统计信息
 	stats map[string]interface{}
 }
 
 // NewStreamService 创建统一推流服务实例
-func NewStreamService(logger *zap.Logger) StreamService {
+func NewStreamService(streamRepo *repository.LiveRoomStreamRepository, logger *zap.Logger) StreamService {
 	return &streamServiceImpl{
-		providers: make(map[string]ossrs.ProviderInterface),
-		logger:    logger,
-		stats:     make(map[string]interface{}),
+		providers:  make(map[string]ossrs.ProviderInterface),
+		streamRepo: streamRepo,
+		logger:     logger,
+		stats:      make(map[string]interface{}),
 	}
 }
 
@@ -91,6 +93,15 @@ func (s *streamServiceImpl) StartStreamWithConfig(streamKey string, providerType
 	case "ffmpeg":
 		ffmpegConfig := parseFFmpegConfig(config)
 		provider = channel.NewFFmpegProvider(streamKey, ossrsConfig, ffmpegConfig, s.logger)
+	case "redis":
+		redisConfig := map[string]interface{}{
+			"group_name":    "goredis_consumers",
+			"consumer_name": "consumer_1",
+			"max_len":       1000,
+			"batch_size":    10,
+			"block_time":    100,
+		}
+		provider = channel.NewRedisStreamProvider(streamKey, ossrsConfig, s.streamRepo, redisConfig, s.logger)
 	case "ffmpeg_goav":
 		// 使用条件编译，只有在 goav 标签下才编译这部分代码
 		// 这里暂时注释掉，因为 goav 库有编译问题
@@ -550,7 +561,6 @@ func parseFFmpegConfig(config map[string]interface{}) channel.FFmpegConfig {
 // parseWebRTCConfig 解析WebRTC配置
 func parseWebRTCConfig(config map[string]interface{}) channel.WebRTCConfig {
 	webrtcConfig := channel.WebRTCConfig{
-		ICEServers:     []string{"stun:stun.l.google.com:19302"},
 		DataChannelID:  1,
 		MaxDataSize:    65536,
 		EnableReliable: true,
@@ -604,12 +614,6 @@ func (s *streamServiceImpl) StartRedisStreamWithConfig(streamKey string, redisCl
 		return fmt.Errorf("streaming already in progress: %s", streamKey)
 	}
 
-	// 检查Redis客户端
-	redis, ok := redisClient.(*redis.Client)
-	if !ok {
-		return fmt.Errorf("invalid Redis client type")
-	}
-
 	// 创建OSSRS配置
 	ossrsConfig := ossrs.OSSRSConfig{
 		ServerURL: "rtmp://localhost:1935",
@@ -619,7 +623,7 @@ func (s *streamServiceImpl) StartRedisStreamWithConfig(streamKey string, redisCl
 	}
 
 	// 创建Redis Stream Provider
-	provider := channel.NewRedisStreamProvider(streamKey, ossrsConfig, redis, config, s.logger)
+	provider := channel.NewRedisStreamProvider(streamKey, ossrsConfig, s.streamRepo, config, s.logger)
 
 	// 初始化Provider
 	if err := provider.Initialize(config); err != nil {

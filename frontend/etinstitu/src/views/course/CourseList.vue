@@ -323,7 +323,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Search, Clock, User, Location } from '@element-plus/icons-vue'
 import { getCourses } from '@/api/course'
-import type { Course } from '@/types/course'
+import type { Course } from '@/types/api'
 
 const router = useRouter()
 

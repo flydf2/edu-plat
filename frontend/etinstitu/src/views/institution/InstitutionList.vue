@@ -111,21 +111,14 @@
               </div>
             </div>
             
-            <div class="institution-categories">
-              <span 
-                v-for="category in institution.categories"
-                :key="category.id"
-                class="category-tag"
-              >
-                {{ category.name }}
-              </span>
+            <div class="institution-meta-extra">
+              <span class="type-tag">{{ institution.type || '培训' }}</span>
+              <span class="level-tag">{{ institution.level || '中级' }}</span>
             </div>
             
             <div class="course-info">
               <span class="course-count">{{ institution.courseCount || 0 }}门课程</span>
-              <span class="price-range">
-                ￥{{ institution.minPrice || 0 }}起
-              </span>
+              <span class="teacher-count">{{ institution.teacherCount || 0 }}位老师</span>
             </div>
           </div>
         </router-link>
@@ -169,8 +162,8 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import type { Institution } from '@/types/institution'
-import { fetchInstitutions } from '@/api/institution'
+import type { Institution } from '@/types/api'
+import { getInstitutions } from '@/api/institution'
 
 const router = useRouter()
 
@@ -225,15 +218,15 @@ const loadInstitutions = async () => {
       pageSize: pageSize.value
     }
     
-    const response = await fetchInstitutions(params)
+    const response = await getInstitutions(params)
     
     // 这里使用模拟数据填充
-    if (!response.data || response.data.length === 0) {
+    if (!response.data || response.data.list.length === 0) {
       institutions.value = generateMockInstitutions()
       total.value = 100
     } else {
-      institutions.value = response.data
-      total.value = response.total
+      institutions.value = response.data.list
+      total.value = response.data.total
     }
   } catch (error) {
     console.error('加载机构列表失败:', error)
@@ -291,21 +284,41 @@ const generateMockInstitutions = (): Institution[] => {
     mockData.push({
       id: i + 1,
       name: mockNames[i % mockNames.length] + (i + 1),
-      description: '专注于提供高质量的教育培训服务，拥有专业的师资团队和完善的教学体系。',
+      shortName: mockNames[i % mockNames.length],
+      type: 'training',
+      level: 'intermediate',
+      phone: `13${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,
+      email: `contact@edu${i + 1}.com`,
+      website: `https://www.edu${i + 1}.com`,
+      establishmentYear: 2010 + Math.floor(Math.random() * 14),
+      scale: 'medium',
+      status: 'normal',
+      province: '广东省',
+      city: '深圳市',
+      district: '南山区',
+      street: '科技园路',
       address: mockAddresses[i % mockAddresses.length],
       longitude: 116.397128 + (Math.random() - 0.5) * 0.1,
       latitude: 39.916527 + (Math.random() - 0.5) * 0.1,
-      rating: Math.random() * 2 + 3, // 3-5分
+      description: '专注于提供高质量的教育培训服务，拥有专业的师资团队和完善的教学体系。',
+      advantages: '师资力量雄厚，教学经验丰富',
+      recruitmentScope: '面向全国招生',
+      businessLicense: `粤教${Math.floor(Math.random() * 10000000).toString().padStart(7, '0')}`,
+      legalPerson: '张三',
+      contactPersonPhone: `13${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,
+      businessHours: '周一至周五 9:00-18:00',
       coverImage: `/institution-${i % 5 + 1}.jpg`,
-      courseCount: Math.floor(Math.random() * 20) + 5, // 5-25门课程
-      minPrice: Math.floor(Math.random() * 1000) + 500, // 500-1500元
-      maxPrice: Math.floor(Math.random() * 5000) + 1000, // 1000-6000元
+      logo: `/logo-${i % 5 + 1}.jpg`,
       isHot: Math.random() > 0.7,
       isRecommended: Math.random() > 0.8,
-      categories: [
-        { id: 1, name: '小学教育' },
-        { id: 2, name: '初中教育' }
-      ],
+      rating: Math.random() * 2 + 3, // 3-5分
+      sortWeight: Math.floor(Math.random() * 100),
+      courseCount: Math.floor(Math.random() * 20) + 5, // 5-25门课程
+      reviewCount: Math.floor(Math.random() * 500) + 50,
+      teacherCount: Math.floor(Math.random() * 50) + 10,
+      studentCount: Math.floor(Math.random() * 5000) + 1000,
+      createdAt: new Date(Date.now() - Math.random() * 365 * 24 * 60 * 60 * 1000).toISOString(),
+      updatedAt: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString(),
       distance: Math.floor(Math.random() * 5000) + 500 // 500-5500米
     })
   }

@@ -5,6 +5,7 @@ use (
 	./services/collect-service
 	./services/comment-service
 	./services/course-service
+	./services/etinstitu-service
 	./services/file-service
 	./services/gateway-service
 	./services/like-service

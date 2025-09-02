@@ -4,7 +4,7 @@ import router from '../router'
 
 // 创建axios实例
 const request: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json'
@@ -37,7 +37,7 @@ request.interceptors.response.use(
     // 统一处理响应数据
     const { data } = response
     
-    // 这里假设后端返回的格式是 { success: boolean, code: number, message: string, data: any }
+    // 根据API文档，后端返回的格式是 { success: boolean, code: number, message: string, data: any }
     if (data && typeof data === 'object') {
       // 如果有success字段，且为false，则视为错误
       if ('success' in data && !data.success) {
@@ -50,7 +50,7 @@ request.interceptors.response.use(
         return Promise.reject(new Error(data.message || '请求失败'))
       }
       
-      // 返回响应数据中的data字段
+      // 返回完整的响应数据，包含success、code、message、data
       return data
     }
     

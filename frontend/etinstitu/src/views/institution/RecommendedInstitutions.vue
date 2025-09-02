@@ -189,8 +189,8 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import type { Institution } from '@/types/institution'
-import { fetchRecommendedInstitutions } from '@/api/institution'
+import type { Institution } from '@/types/api'
+import { getRecommendedInstitutions } from '@/api/institution'
 
 const router = useRouter()
 
@@ -231,7 +231,7 @@ const loadRecommendedInstitutions = async () => {
       pageSize: pageSize.value
     }
     
-    const response = await fetchRecommendedInstitutions(params)
+    const response = await getRecommendedInstitutions(20)
     
     // 这里使用模拟数据填充
     if (!response.data || response.data.length === 0) {

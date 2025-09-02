@@ -36,10 +36,13 @@ docker run -d \
     -p 1985:1985 \
     -p 9000:9000 \
     -p 8000:8000/udp \
+    -p 3478:3478/udp \
     -v ~/custom_srs.conf:/usr/local/srs/conf/srs.conf \
     -v ~/service-edt-plat/services/live-service/data/srs/html:/usr/local/srs/objs/nginx/html \
     -v ~/service-edt-plat/services/live-service/data/srs/logs:/usr/local/srs/objs/logs \
     ossrs/srs:4 ./objs/srs -c /usr/local/srs/conf/srs.conf
+
+    # ossrs/srs:4 ./objs/srs -c /usr/local/srs/conf/srs.conf
 
 # 检查启动状态
 sleep 3
@@ -51,12 +54,14 @@ if docker ps | grep -q "srs-server"; then
     echo "   HLS播放端口: 9000"
     echo "   API管理端口: 1985"
     echo "   WebRTC端口: 8000"
+    echo "   STUN端口: 3478"
     echo ""
     echo "🔗 访问地址："
     echo "   管理后台: http://localhost:9000"
     echo "   API接口: http://localhost:1985/api/v1"
     echo "   推流地址: rtmp://localhost:1935/live/{room_id}"
     echo "   播放地址: http://localhost:9000/live/{room_id}/index.m3u8"
+    echo "   WebRTC地址: webrtc://localhost:8000/live/{room_id}"
     echo ""
     echo "📁 HLS文件目录: ~/service-edt-plat/services/live-service/data/srs/html/live/"
     echo "📊 查看日志: docker logs -f srs-server"

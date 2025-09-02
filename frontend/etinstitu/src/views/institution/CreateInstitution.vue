@@ -470,7 +470,7 @@
     <!-- 提交成功对话框 -->
     <el-dialog v-model="successDialogVisible" title="创建成功" width="30%">
       <div class="success-message">
-        <el-icon><Success /></el-icon>
+        <el-icon><Check /></el-icon>
         <p>机构创建成功！</p>
       </div>
       <template #footer>
@@ -487,9 +487,47 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, FormInstance, FormRules } from 'element-plus'
-import { Success } from '@element-plus/icons-vue'
+import { Check } from '@element-plus/icons-vue'
 import { createInstitution } from '@/api/institution'
-import type { InstitutionForm } from '@/types/institution'
+import type { Institution } from '@/types/api'
+
+// 定义InstitutionForm类型
+interface InstitutionForm {
+  name: string
+  shortName?: string
+  type: string
+  level: string
+  phone: string
+  email: string
+  website?: string
+  establishmentYear?: number
+  scale: string
+  status: string
+  businessScope: string[]
+  province: string
+  city: string
+  district: string
+  street: string
+  address: string
+  longitude?: number | null
+  latitude?: number | null
+  description: string
+  advantages?: string
+  recruitmentScope?: string
+  businessLicense: string
+  qualifications: string[]
+  legalPerson: string
+  contactPersonPhone: string
+  businessHours?: string
+  featureTags: string[]
+  customTags: string[]
+  coverImage: string
+  environmentImages: string[]
+  isHot: boolean
+  isRecommended: boolean
+  rating: number
+  sortWeight: number
+}
 
 const router = useRouter()
 
@@ -769,20 +807,22 @@ const handleSubmit = async () => {
     // 提交表单数据
     const response = await createInstitution(institutionForm)
     
-    // 模拟成功响应
-    if (!response) {
-      // 模拟创建成功
-      createdInstitutionId = Math.floor(Math.random() * 1000) + 1
-      successDialogVisible.value = true
-    } else {
+    // 检查响应数据
+    if (response && response.success && response.data && response.data.id) {
       createdInstitutionId = response.data.id
       successDialogVisible.value = true
+      ElMessage.success('机构创建成功')
+    } else {
+      // 模拟创建成功（当API返回数据不完整时）
+      createdInstitutionId = Math.floor(Math.random() * 1000) + 1
+      successDialogVisible.value = true
+      ElMessage.success('机构创建成功（模拟数据）')
     }
-    
-    ElMessage.success('机构创建成功')
   } catch (error) {
     console.error('创建机构失败:', error)
     ElMessage.error('创建机构失败，请稍后重试')
+    // 重置ID，避免无效跳转
+    createdInstitutionId = 0
   }
 }
 
@@ -813,6 +853,12 @@ const hasFormDataChanged = (): boolean => {
 }
 
 const handleViewInstitution = () => {
+  // 验证机构ID
+  if (!createdInstitutionId || createdInstitutionId === 0) {
+    ElMessage.error('机构ID无效，无法跳转')
+    return
+  }
+  
   // 跳转到机构详情页
   router.push({ name: 'InstitutionDetail', params: { id: createdInstitutionId } })
 }

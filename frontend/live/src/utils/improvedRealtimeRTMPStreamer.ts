@@ -22,22 +22,31 @@ export class ImprovedRealtimeRTMPStreamer {
   private chunkInterval: number = 50; // 50ms间隔，用于MediaRecorder数据块生成
   private videoBitrate: number = 3000000; // 3Mbps视频码率
   private audioBitrate: number = 128000; // 128kbps音频码率
+  private streamType: string = 'rtmp'; // 新增：推流类型
 
   constructor(
     roomId: string, 
     pushUrl: string, 
     streamKey: string,
-    onStreamStateChange?: (isStreaming: boolean) => void
+    onStreamStateChange?: (isStreaming: boolean) => void,
+    streamType?: string // 新增参数
   ) {
     this.roomId = roomId;
     this.pushUrl = pushUrl;
     this.streamKey = streamKey;
     this.onStreamStateChange = onStreamStateChange || null;
+    this.streamType = streamType || 'rtmp'; // 设置推流类型，默认为rtmp
+    
+    // 初始化状态
+    this.isStreaming = false;
+    this.isPaused = false;
+    this.isRecording = false;
     
     console.log('改进的实时RTMP推流器 V2初始化:', {
         roomId,
         pushUrl,
-        streamKey
+        streamKey,
+        streamType: this.streamType
       });
   }
 
@@ -77,7 +86,7 @@ export class ImprovedRealtimeRTMPStreamer {
           // 发送初始化消息 - 符合WebSocket V2协议文档
           if (this.ws && this.ws.readyState === WebSocket.OPEN) {
             this.ws.send(JSON.stringify({
-              type: 'ffmpeg',
+              type: this.getMessageType(),
               action: 'init',
               stream_key: this.streamKey,
               timestamp: Date.now()
@@ -187,6 +196,8 @@ export class ImprovedRealtimeRTMPStreamer {
             console.error('推流服务错误:', message.payload);
             // 处理错误消息
             this.handleError(message);
+            // 错误时停止推流
+            this.stopStreaming();
             break;
           default:
             console.log('未知消息类型:', messageType, message);
@@ -202,7 +213,7 @@ export class ImprovedRealtimeRTMPStreamer {
   private sendJoinRoomMessage(): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       const joinMessage = {
-        type: 'ffmpeg',
+        type: this.getMessageType(),
         action: 'join',
         role: 'publisher',
         room_id: this.roomId,
@@ -220,7 +231,7 @@ export class ImprovedRealtimeRTMPStreamer {
   private sendStartStreamMessage(): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       const startMessage = {
-        type: 'ffmpeg',
+        type: this.getMessageType(),
         action: 'start',
         stream_key: this.streamKey,
         timestamp: Date.now()
@@ -257,6 +268,11 @@ export class ImprovedRealtimeRTMPStreamer {
   async startStreamingWithStream(stream: MediaStream): Promise<boolean> {
     try {
       this.mediaStream = stream;
+      
+      // 重置状态
+      this.isStreaming = false;
+      this.isPaused = false;
+      this.isRecording = false;
       
       console.log('开始改进的实时RTMP推流，配置信息:', {
         roomId: this.roomId,
@@ -336,13 +352,18 @@ export class ImprovedRealtimeRTMPStreamer {
         // 发送准备就绪消息 - 符合文档规范
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'ffmpeg',
+            type: this.getMessageType(),
             action: 'ready',
             role: 'publisher',
             room_id: this.roomId,
             stream_key: this.streamKey,
             timestamp: Date.now()
           }));
+        }
+        
+        // 通知状态变化
+        if (this.onStreamStateChange) {
+          this.onStreamStateChange(this.isStreaming);
         }
       };
       
@@ -358,7 +379,7 @@ export class ImprovedRealtimeRTMPStreamer {
         // 发送停止推流消息 - 符合文档规范
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'ffmpeg',
+            type: this.getMessageType(),
             action: 'stop',
             stream_key: this.streamKey,
             timestamp: Date.now()
@@ -378,11 +399,16 @@ export class ImprovedRealtimeRTMPStreamer {
         // 发送暂停推流消息 - 符合文档规范
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'ffmpeg',
+            type: this.getMessageType(),
             action: 'pause',
             stream_key: this.streamKey,
             timestamp: Date.now()
           }));
+        }
+        
+        // 通知状态变化
+        if (this.onStreamStateChange) {
+          this.onStreamStateChange(this.isStreaming);
         }
       };
       
@@ -393,11 +419,16 @@ export class ImprovedRealtimeRTMPStreamer {
         // 发送恢复推流消息 - 符合文档规范
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'ffmpeg',
+            type: this.getMessageType(),
             action: 'resume',
             stream_key: this.streamKey,
             timestamp: Date.now()
           }));
+        }
+        
+        // 通知状态变化
+        if (this.onStreamStateChange) {
+          this.onStreamStateChange(this.isStreaming);
         }
       };
       
@@ -408,6 +439,10 @@ export class ImprovedRealtimeRTMPStreamer {
       return true;
     } catch (error) {
       console.error('启动改进的实时RTMP推流失败:', error);
+      // 确保在出错时状态正确
+      this.isStreaming = false;
+      this.isRecording = false;
+      this.isPaused = false;
       return false;
     }
   }
@@ -475,7 +510,7 @@ export class ImprovedRealtimeRTMPStreamer {
         // 发送停止消息 - 符合文档规范
         if (this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
-            type: 'ffmpeg',
+            type: this.getMessageType(),
             action: 'stop',
             stream_key: this.streamKey,
             timestamp: Date.now()
@@ -485,9 +520,12 @@ export class ImprovedRealtimeRTMPStreamer {
         this.ws = null;
       }
       
+      // 重置所有状态
       this.isRecording = false;
       this.isStreaming = false;
       this.isPaused = false;
+      
+      // 通知状态变化
       if (this.onStreamStateChange) {
         this.onStreamStateChange(false);
       }
@@ -507,16 +545,22 @@ export class ImprovedRealtimeRTMPStreamer {
       
       if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
         this.mediaRecorder.pause();
-      }
-      
-      // 发送暂停消息 - 符合文档规范
-      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-        this.ws.send(JSON.stringify({
-          type: 'ffmpeg',
-          action: 'pause',
-          stream_key: this.streamKey,
-          timestamp: Date.now()
-        }));
+        this.isPaused = true;
+        
+        // 发送暂停消息 - 符合文档规范
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+          this.ws.send(JSON.stringify({
+            type: this.getMessageType(),
+            action: 'pause',
+            stream_key: this.streamKey,
+            timestamp: Date.now()
+          }));
+        }
+        
+        // 通知状态变化
+        if (this.onStreamStateChange) {
+          this.onStreamStateChange(this.isStreaming);
+        }
       }
       
       console.log('改进的实时RTMP推流已暂停');
@@ -534,16 +578,22 @@ export class ImprovedRealtimeRTMPStreamer {
       
       if (this.mediaRecorder && this.mediaRecorder.state === 'paused') {
         this.mediaRecorder.resume();
-      }
-      
-      // 发送恢复推流消息 - 符合文档规范
-      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-        this.ws.send(JSON.stringify({
-          type: 'ffmpeg',
-          action: 'resume',
-          stream_key: this.streamKey,
-          timestamp: Date.now()
-        }));
+        this.isPaused = false;
+        
+        // 发送恢复推流消息 - 符合文档规范
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+          this.ws.send(JSON.stringify({
+            type: this.getMessageType(),
+            action: 'resume',
+            stream_key: this.streamKey,
+            timestamp: Date.now()
+          }));
+        }
+        
+        // 通知状态变化
+        if (this.onStreamStateChange) {
+          this.onStreamStateChange(this.isStreaming);
+        }
       }
       
       console.log('改进的实时RTMP推流已恢复');
@@ -697,6 +747,8 @@ export class ImprovedRealtimeRTMPStreamer {
         break;
       case 'server_error':
         console.error('服务器错误:', errorMessage);
+        // 服务器错误时停止推流
+        this.stopStreaming();
         break;
       case 'bandwidth_limit_exceeded':
         console.error('带宽限制超出:', errorMessage);
@@ -704,6 +756,8 @@ export class ImprovedRealtimeRTMPStreamer {
         break;
       default:
         console.error('其他错误:', errorMessage);
+        // 未知错误时也停止推流以确保状态一致
+        this.stopStreaming();
     }
   }
 
@@ -722,6 +776,66 @@ export class ImprovedRealtimeRTMPStreamer {
       };
       console.log('发送离开房间消息:', leaveMessage);
       this.ws.send(JSON.stringify(leaveMessage));
+    }
+  }
+
+  /**
+   * 获取当前推流状态的详细信息
+   */
+  getStreamStatus(): { 
+    isStreaming: boolean; 
+    isRecording: boolean; 
+    isPaused: boolean;
+    useWebSocket: boolean;
+  } {
+    return {
+      isStreaming: this.isStreaming,
+      isRecording: this.isRecording,
+      isPaused: this.isPaused,
+      useWebSocket: this.useWebSocket
+    };
+  }
+
+  /**
+   * 获取当前推流类型
+   */
+  getStreamType(): string {
+    return this.streamType;
+  }
+
+  /**
+   * 设置推流类型
+   */
+  setStreamType(streamType: string): void {
+    this.streamType = streamType;
+  }
+  
+  /**
+   * 更新推流设置（包括推流类型）
+   */
+  updateStreamSettings(pushUrl: string, streamKey: string, streamType?: string): void {
+    this.pushUrl = pushUrl;
+    this.streamKey = streamKey;
+    if (streamType) {
+      this.streamType = streamType;
+    }
+  }
+  
+  /**
+   * 根据推流类型获取消息类型
+   */
+  private getMessageType(): string {
+    // 根据推流类型返回对应的消息类型
+    switch (this.streamType) {
+      case 'webrtc':
+        return 'webrtc';
+      case 'redis':
+        return 'redis';
+      case 'ffmpeg':
+        return 'ffmpeg';
+      case 'rtmp':
+      default:
+        return 'ffmpeg'; // RTMP默认使用ffmpeg类型
     }
   }
 }

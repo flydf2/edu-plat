@@ -238,7 +238,7 @@
             <!-- 查看更多课程按钮 -->
             <div class="more-courses">
               <router-link 
-                :to="{ name: 'InstitutionCourses', params: { id: institution.id } }"
+                :to="{ name: 'CourseList', params: { institutionId: institution.id } }"
                 class="more-link"
               >
                 查看全部课程
@@ -463,8 +463,31 @@ import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, FormInstance, FormRules } from 'element-plus'
 import { Loading, Warning } from '@element-plus/icons-vue'
-import type { Institution, Course, Review, ContactForm } from '@/types/institution'
-import { fetchInstitutionDetail, submitContactForm } from '@/api/institution'
+import type { Institution, Course } from '@/types/api'
+
+// 定义Review类型
+interface Review {
+  id: number
+  userId: number
+  userName: string
+  userAvatar: string
+  rating: number
+  content: string
+  images?: string[]
+  likes: number
+  replies: number
+  createdAt: string
+}
+
+// 定义ContactForm类型
+interface ContactForm {
+  name: string
+  phone: string
+  email?: string
+  message: string
+  type: string
+}
+import { getInstitutionById } from '@/api/institution'
 
 const route = useRoute()
 const router = useRouter()
@@ -573,10 +596,11 @@ const loadInstitutionDetail = async () => {
   }
   
   try {
-    const response = await fetchInstitutionDetail(id as string)
+    const response = await getInstitutionById(Number(id))
     
     // 这里使用模拟数据填充
     if (!response.data) {
+      const { generateMockInstitutionDetail } = await import('@/api/mock')
       institution.value = generateMockInstitutionDetail()
     } else {
       institution.value = response.data
@@ -589,6 +613,7 @@ const loadInstitutionDetail = async () => {
     ElMessage.error('加载机构详情失败，请稍后重试')
     
     // 加载失败时使用模拟数据
+    const { generateMockInstitutionDetail } = await import('@/api/mock')
     institution.value = generateMockInstitutionDetail()
     loadReviews()
   } finally {
@@ -596,8 +621,9 @@ const loadInstitutionDetail = async () => {
   }
 }
 
-const loadReviews = () => {
+const loadReviews = async () => {
   // 生成模拟评价数据
+  const { generateMockReviews } = await import('@/api/mock')
   reviews.value = generateMockReviews()
 }
 
@@ -673,8 +699,9 @@ const handleCloseImagePreview = () => {
   currentPreviewImage.value = ''
 }
 
-const loadMoreReviews = () => {
+const loadMoreReviews = async () => {
   // 加载更多评价
+  const { generateMockReviews } = await import('@/api/mock')
   const moreReviews = generateMockReviews(5)
   reviews.value = [...reviews.value, ...moreReviews]
   ElMessage.success('已加载更多评价')
@@ -709,192 +736,9 @@ const getStarPercentage = (star: number): number => {
   return distribution[star as keyof typeof distribution] || 0
 }
 
-// 生成模拟机构详情数据
-const generateMockInstitutionDetail = (): Institution => {
-  const mockInstitution: Institution = {
-    id: route.params.id || 1,
-    name: '优学教育精品校区',
-    description: '优学教育创立于2005年，是一家专注于K12教育的综合性培训机构。我们拥有一支高素质的教师团队，其中80%以上具有硕士及以上学历，教学经验丰富。我们采用个性化的教学方式，为每个学生量身定制学习计划，帮助学生提高学习成绩，培养学习兴趣和良好的学习习惯。多年来，我们已经帮助数万名学生实现了自己的升学梦想，受到了家长和学生的广泛好评。',
-    address: '北京市海淀区中关村大街1号科技大厦A座5层',
-    longitude: 116.397128,
-    latitude: 39.916527,
-    rating: 4.8,
-    coverImage: '/institution-1.jpg',
-    courseCount: 25,
-    minPrice: 800,
-    maxPrice: 8800,
-    isHot: true,
-    isRecommended: true,
-    categories: [
-      { id: 1, name: '小学教育' },
-      { id: 2, name: '初中教育' },
-      { id: 3, name: '高中教育' }
-    ],
-    features: [
-      { id: 1, name: '名师授课' },
-      { id: 2, name: '个性化定制' },
-      { id: 3, name: '小班教学' },
-      { id: 4, name: '免费试听' },
-      { id: 5, name: '课后辅导' }
-    ],
-    teachers: [
-      {
-        id: 1,
-        name: '张老师',
-        title: '数学高级教师',
-        bio: '北京大学数学博士，10年教学经验，曾获全国优秀教师称号，擅长数学思维训练和解题技巧指导。',
-        avatar: '/teacher-1.jpg'
-      },
-      {
-        id: 2,
-        name: '李老师',
-        title: '英语高级教师',
-        bio: '北京外国语大学英语硕士，8年教学经验，专注于英语听力和口语教学，帮助学生快速提高英语应用能力。',
-        avatar: '/teacher-2.jpg'
-      },
-      {
-        id: 3,
-        name: '王老师',
-        title: '语文特级教师',
-        bio: '师范大学中文系毕业，15年教学经验，对语文阅读理解和写作有深入研究，教学方法独特有效。',
-        avatar: '/teacher-3.jpg'
-      }
-    ],
-    advantages: [
-      {
-        id: 1,
-        title: '专业师资',
-        description: '80%以上教师具有硕士及以上学历，教学经验丰富',
-        icon: 'el-icon-user-solid'
-      },
-      {
-        id: 2,
-        title: '个性化教学',
-        description: '为每个学生量身定制学习计划，因材施教',
-        icon: 'el-icon-edit-outline'
-      },
-      {
-        id: 3,
-        title: '完善的教学体系',
-        description: '系统化的课程设置和科学的教学方法',
-        icon: 'el-icon-s-order'
-      },
-      {
-        id: 4,
-        title: '良好的学习环境',
-        description: '现代化的教学设施和舒适的学习环境',
-        icon: 'el-icon-house'
-      }
-    ],
-    courses: [
-      {
-        id: 1,
-        name: '小学数学思维训练',
-        description: '培养学生的数学思维能力和解题技巧，提高数学学习兴趣和成绩。',
-        coverImage: '/course-1.jpg',
-        price: 1200,
-        duration: 20,
-        studentCount: 156,
-        category: { id: 1, name: '数学', value: 'math' },
-        level: 'elementary',
-        nextStartDate: '2023-09-15'
-      },
-      {
-        id: 2,
-        name: '初中英语提升班',
-        description: '系统提升初中英语听说读写能力，重点突破语法和词汇难点。',
-        coverImage: '/course-2.jpg',
-        price: 1800,
-        duration: 24,
-        studentCount: 128,
-        category: { id: 2, name: '英语', value: 'english' },
-        level: 'intermediate',
-        nextStartDate: '2023-09-10'
-      },
-      {
-        id: 3,
-        name: '高中物理冲刺班',
-        description: '针对高中物理重点难点进行系统讲解和练习，帮助学生提高物理成绩。',
-        coverImage: '/course-3.jpg',
-        price: 2500,
-        duration: 30,
-        studentCount: 96,
-        category: { id: 3, name: '物理', value: 'physics' },
-        level: 'advanced',
-        nextStartDate: '2023-09-20'
-      },
-      {
-        id: 4,
-        name: '小学语文阅读写作',
-        description: '提高小学语文阅读理解能力和写作水平，培养文学素养。',
-        coverImage: '/course-4.jpg',
-        price: 1000,
-        duration: 16,
-        studentCount: 145,
-        category: { id: 4, name: '语文', value: 'chinese' },
-        level: 'beginner',
-        nextStartDate: '2023-09-05'
-      }
-    ],
-    environmentImages: [
-      { id: 1, url: '/environment-1.jpg', description: '前台接待区' },
-      { id: 2, url: '/environment-2.jpg', description: '教室环境' },
-      { id: 3, url: '/environment-3.jpg', description: '自习室' },
-      { id: 4, url: '/environment-4.jpg', description: '图书馆' },
-      { id: 5, url: '/environment-5.jpg', description: '活动区' }
-    ],
-    phone: '010-12345678',
-    businessHours: '周一至周五 9:00-21:00，周六至周日 8:00-22:00',
-    reviewCount: 235
-  }
-  
-  return mockInstitution
-}
 
-// 生成模拟评价数据
-const generateMockReviews = (count = 5): Review[] => {
-  const mockData: Review[] = []
-  const mockNames = [
-    '李同学', '王同学', '张同学', '刘同学', '陈同学',
-    '杨同学', '黄同学', '赵同学', '吴同学', '周同学'
-  ]
-  
-  const mockContents = [
-    '老师非常专业，教学方法独特，我的数学成绩提高了很多。',
-    '环境很好，学习氛围浓厚，老师很负责任，推荐给大家！',
-    '课程内容丰富，老师讲解清晰，很有收获。',
-    '在这里学习了三个月，成绩有了明显提升，感谢老师们的耐心教导。',
-    '教学质量很高，老师很有耐心，孩子很喜欢这里的学习环境。',
-    '课程安排合理，学习效果显著，值得推荐！',
-    '老师很有经验，能够针对学生的问题进行针对性指导。',
-    '学习氛围很好，同学们都很努力，老师也很负责。'
-  ]
-  
-  for (let i = 0; i < count; i++) {
-    // 随机生成4-5分的评价
-    const rating = 4 + Math.random()
-    
-    mockData.push({
-      id: i + 1,
-      userId: i + 1,
-      userName: mockNames[i % mockNames.length],
-      userAvatar: `/user-${i % 5 + 1}.jpg`,
-      rating: parseFloat(rating.toFixed(1)),
-      content: mockContents[i % mockContents.length],
-      images: Math.random() > 0.5 ? [`/review-${i % 3 + 1}.jpg`] : [],
-      courseId: Math.floor(Math.random() * 4) + 1,
-      courseName: `课程${Math.floor(Math.random() * 4) + 1}`,
-      createdAt: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString()
-    })
-  }
-  
-  // 按时间排序
-  mockData.sort((a, b) => {
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  })
-  
-  return mockData
-}
+
+
 
 // 生命周期
 onMounted(() => {

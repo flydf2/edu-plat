@@ -18,6 +18,7 @@
                 <el-option label="RTMP推流" value="rtmp" />
                 <el-option label="WebRTC推流" value="webrtc" />
                 <el-option label="FFmpeg推流" value="ffmpeg" />
+                <el-option label="Redis队列推流" value="redis" />
               </el-select>
             </el-form-item>
             <el-form-item label="房间ID">
@@ -139,6 +140,7 @@
               <p><strong>MediaRecorder状态:</strong> {{ mediaRecorderStatus }}</p>
               <p><strong>录制状态:</strong> {{ isRecording ? '正在录制' : '未录制' }}</p>
               <p><strong>推流状态:</strong> {{ isStreaming ? '正在推流' : '未推流' }}</p>
+              <p><strong>暂停状态:</strong> {{ isPaused ? '已暂停' : '未暂停' }}</p>
               <p><strong>数据块间隔:</strong> {{ streamConfig.chunkInterval }}ms</p>
               <p><strong>视频码率:</strong> {{ formatBitrate(streamConfig.videoBitrate) }}</p>
               <p><strong>音频码率:</strong> {{ formatBitrate(streamConfig.audioBitrate) }}</p>
@@ -173,7 +175,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onUnmounted } from 'vue'
+import { ref, reactive, onUnmounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { VideoCamera } from '@element-plus/icons-vue'
 import { ImprovedRealtimeRTMPStreamer as RTMPStreamer } from '@/utils/improvedRealtimeRTMPStreamer'
@@ -228,6 +230,14 @@ const addLog = (message: string, type: 'info' | 'success' | 'error' | 'warn' = '
   console.log(`[${time}] ${message}`)
 }
 
+// 监听推流类型变化
+watch(() => streamConfig.streamType, (newType, oldType) => {
+  if (rtmpStreamerRef.value) {
+    rtmpStreamerRef.value.setStreamType(newType);
+    addLog(`推流类型已从 ${oldType} 更改为 ${newType}`, 'info');
+  }
+});
+
 // 清空日志
 const clearLogs = () => {
   logs.value = []
@@ -257,7 +267,9 @@ const getStatusText = () => {
 const getStreamTypeText = () => {
   const typeMap = {
     rtmp: 'RTMP推流',
-    webrtc: 'WebRTC推流'
+    webrtc: 'WebRTC推流',
+    ffmpeg: 'FFmpeg推流',
+    redis: 'Redis队列推流'
   }
   return typeMap[streamConfig.streamType as keyof typeof typeMap] || '未知类型'
 }
@@ -353,9 +365,27 @@ const reportStreamFormat = async () => {
     
     const resolution = resolutionMap[streamConfig.videoResolution as keyof typeof resolutionMap] || { width: 1280, height: 720 };
     
+    // 获取推流器的消息类型
+    let messageType = 'ffmpeg';
+    if (rtmpStreamerRef.value) {
+      // 通过反射获取私有方法getMessageType的值（这里简化处理）
+      switch (streamConfig.streamType) {
+        case 'webrtc':
+          messageType = 'webrtc';
+          break;
+        case 'redis':
+          messageType = 'redis';
+          break;
+        case 'ffmpeg':
+        case 'rtmp':
+        default:
+          messageType = 'ffmpeg';
+      }
+    }
+    
     // 构建格式上报消息 - 符合WebSocket V2 API规范
     const formatMessage = {
-      type: 'ffmpeg',
+      type: messageType, // 使用与推流器一致的消息类型
       action: 'stream_format',
       stream_key: streamConfig.streamKey,
       video_codec: getVideoCodec(),
@@ -387,13 +417,18 @@ const getVideoCodec = () => {
   // 根据推流类型和浏览器支持情况返回编码格式
   if (streamConfig.streamType === 'webrtc') {
     return 'VP8'; // WebRTC通常使用VP8
+  } else if (streamConfig.streamType === 'redis') {
+    return 'H.264'; // Redis队列推流使用H.264
   } else {
-    return 'H.264'; // RTMP通常使用H.264
+    return 'H.264'; // RTMP和FFmpeg通常使用H.264
   }
 }
 
 // 获取音频编码格式
 const getAudioCodec = () => {
+  if (streamConfig.streamType === 'redis') {
+    return 'AAC'; // Redis队列推流使用AAC
+  }
   return 'Opus'; // 现代浏览器通常使用Opus
 }
 
@@ -401,8 +436,10 @@ const getAudioCodec = () => {
 const getContainerFormat = () => {
   if (streamConfig.streamType === 'webrtc') {
     return 'WebM'; // WebRTC通常使用WebM容器
+  } else if (streamConfig.streamType === 'redis') {
+    return 'MP4'; // Redis队列推流使用MP4容器
   } else {
-    return 'MP4'; // RTMP通常使用MP4容器
+    return 'MP4'; // RTMP和FFmpeg通常使用MP4容器
   }
 }
 
@@ -445,63 +482,114 @@ const startTest = async () => {
       streamConfig.pushUrl,
       streamConfig.streamKey,
       (streaming: boolean) => {
-        isStreaming.value = streaming
-        addLog(streaming ? '推流已开始' : '推流已停止', streaming ? 'success' : 'info')
-      }
-    )
-    
-    // 监听录制状态变化
-    if (rtmpStreamerRef.value) {
-      // 定期检查录制状态
-      const checkRecordingStatus = () => {
+        isStreaming.value = streaming;
+        isRecording.value = rtmpStreamerRef.value?.isCurrentlyRecording() || false;
+        addLog(streaming ? '推流已开始' : '推流已停止', streaming ? 'success' : 'info');
+        
+        // 更新MediaRecorder状态显示
         if (rtmpStreamerRef.value) {
-          isRecording.value = rtmpStreamerRef.value.isCurrentlyRecording()
+          const status = rtmpStreamerRef.value.getStreamStatus();
+          mediaRecorderStatus.value = status.isRecording ? '正在录制' : (status.isPaused ? '已暂停' : '未录制');
         }
-      }
+      },
+      streamConfig.streamType // 传递推流类型
+    );
+    
+    // 设置配置
+    if (rtmpStreamerRef.value) {
+      rtmpStreamerRef.value.setUseWebSocket(streamConfig.useWebSocket);
+      rtmpStreamerRef.value.setChunkInterval(streamConfig.chunkInterval);
+      rtmpStreamerRef.value.setVideoBitrate(streamConfig.videoBitrate);
+      rtmpStreamerRef.value.setAudioBitrate(streamConfig.audioBitrate);
+    }
+    
+    // 监听录制和推流状态变化
+    if (rtmpStreamerRef.value) {
+      // 定期检查所有状态
+      const checkStreamStatus = () => {
+        if (rtmpStreamerRef.value) {
+          const status = rtmpStreamerRef.value.getStreamStatus();
+          isRecording.value = status.isRecording;
+          isStreaming.value = status.isStreaming;
+          isPaused.value = status.isPaused;
+          
+          // 更新MediaRecorder状态显示
+          if (status.isRecording) {
+            mediaRecorderStatus.value = status.isPaused ? '已暂停' : '正在录制';
+          } else {
+            mediaRecorderStatus.value = '未录制';
+          }
+          
+          // 更新WebSocket连接状态
+          if (status.useWebSocket) {
+            const ws = (rtmpStreamerRef.value as any).ws;
+            if (ws) {
+              switch (ws.readyState) {
+                case WebSocket.CONNECTING:
+                  wsStatus.value = '连接中';
+                  break;
+                case WebSocket.OPEN:
+                  wsStatus.value = '已连接';
+                  break;
+                case WebSocket.CLOSING:
+                  wsStatus.value = '关闭中';
+                  break;
+                case WebSocket.CLOSED:
+                  wsStatus.value = '已关闭';
+                  break;
+                default:
+                  wsStatus.value = '未知状态';
+              }
+            } else {
+              wsStatus.value = '未初始化';
+            }
+          } else {
+            wsStatus.value = '未启用';
+          }
+        }
+      };
       
-      // 每秒检查一次录制状态
-      const recordingStatusTimer = setInterval(checkRecordingStatus, 1000)
+      // 每200ms检查一次状态，提高响应性
+      const streamStatusTimer = setInterval(checkStreamStatus, 200);
       
       // 在组件卸载时清理定时器
       onUnmounted(() => {
-        clearInterval(recordingStatusTimer)
-      })
+        clearInterval(streamStatusTimer);
+      });
     }
     
-    // 设置配置
-    rtmpStreamerRef.value.setUseWebSocket(streamConfig.useWebSocket)
-    rtmpStreamerRef.value.setChunkInterval(streamConfig.chunkInterval)
-    rtmpStreamerRef.value.setVideoBitrate(streamConfig.videoBitrate)
-    rtmpStreamerRef.value.setAudioBitrate(streamConfig.audioBitrate)
-    
     // 启动推流
-    const success = await rtmpStreamerRef.value.startStreamingWithStream(stream)
+    const success = await rtmpStreamerRef.value.startStreamingWithStream(stream);
     
     if (success) {
       // 上报推流格式信息
       await reportStreamFormat();
       
-      isPaused.value = false
-      wsStatus.value = streamConfig.useWebSocket ? '已连接' : '未连接'
-      mediaRecorderStatus.value = '正在录制'
-      addLog('改进的实时RTMP推流启动成功', 'success')
-      ElMessage.success('改进的实时RTMP推流启动成功')
+      var msg = getStatusType();
+      addLog(msg, 'info');
+      ElMessage.success(msg);
+      wsStatus.value = '已连接';
+      isStreaming.value = true;
+      isPaused.value = false;
+      mediaRecorderStatus.value = '正在录制';
+      addLog('改进的实时RTMP推流启动成功', 'success');
+      ElMessage.success('改进的实时RTMP推流启动成功');
       
       // 启动心跳检测
       if (streamConfig.useWebSocket) {
-        startHeartbeat()
+        startHeartbeat();
       }
     } else {
-      wsStatus.value = '连接失败'
-      mediaRecorderStatus.value = '启动失败'
-      addLog('改进的实时RTMP推流启动失败', 'error')
-      ElMessage.error('改进的实时RTMP推流启动失败')
+      wsStatus.value = '连接失败';
+      mediaRecorderStatus.value = '启动失败';
+      addLog('改进的实时RTMP推流启动失败', 'error');
+      ElMessage.error('改进的实时RTMP推流启动失败');
     }
   } catch (error: any) {
-    wsStatus.value = '连接失败'
-    mediaRecorderStatus.value = '启动失败'
-    addLog(`启动测试失败: ${error.message}`, 'error')
-    ElMessage.error(`启动测试失败: ${error.message}`)
+    wsStatus.value = '连接失败';
+    mediaRecorderStatus.value = '启动失败';
+    addLog(`启动测试失败: ${error.message}`, 'error');
+    ElMessage.error(`启动测试失败: ${error.message}`);
   }
 }
 
@@ -537,46 +625,47 @@ const stopHeartbeat = () => {
 // 停止测试
 const stopTest = () => {
   try {
-    addLog('停止改进的实时RTMP推流测试')
+    addLog('停止改进的实时RTMP推流测试');
     
     // 停止心跳检测
-    stopHeartbeat()
+    stopHeartbeat();
     
     // 发送离开房间消息
     if (rtmpStreamerRef.value && streamConfig.useWebSocket) {
-      rtmpStreamerRef.value.leaveRoom()
-      addLog('发送离开房间消息', 'info')
+      rtmpStreamerRef.value.leaveRoom();
+      addLog('发送离开房间消息', 'info');
     }
     
     // 停止推流
     if (rtmpStreamerRef.value) {
-      rtmpStreamerRef.value.stopStreaming()
-      rtmpStreamerRef.value = null
+      rtmpStreamerRef.value.stopStreaming();
+      rtmpStreamerRef.value = null;
     }
     
     // 停止媒体流
     if (mediaStreamRef.value) {
-      mediaStreamRef.value.getTracks().forEach(track => track.stop())
-      mediaStreamRef.value = null
+      mediaStreamRef.value.getTracks().forEach(track => track.stop());
+      mediaStreamRef.value = null;
     }
     
     // 清除视频预览
     if (previewVideoRef.value) {
-      previewVideoRef.value.srcObject = null
+      previewVideoRef.value.srcObject = null;
     }
     
-    isStreaming.value = false
-    isPaused.value = false
-    isRecording.value = false
-    wsStatus.value = '未连接'
-    mediaRecorderStatus.value = '未初始化'
-    wsUrl.value = ''
+    // 重置所有状态
+    isStreaming.value = false;
+    isPaused.value = false;
+    isRecording.value = false;
+    wsStatus.value = '未连接';
+    mediaRecorderStatus.value = '未初始化';
+    wsUrl.value = '';
     
-    addLog(`${getStreamTypeText()}测试已停止`, 'info')
-    ElMessage.info(`${getStreamTypeText()}测试已停止`)
+    addLog(`${getStreamTypeText()}测试已停止`, 'info');
+    ElMessage.info(`${getStreamTypeText()}测试已停止`);
   } catch (error: any) {
-    addLog(`停止测试失败: ${error.message}`, 'error')
-    ElMessage.error(`停止测试失败: ${error.message}`)
+    addLog(`停止测试失败: ${error.message}`, 'error');
+    ElMessage.error(`停止测试失败: ${error.message}`);
   }
 }
 

@@ -310,7 +310,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getInstitutions, deleteInstitution, updateInstitutionStatus } from '@/api/institution'
-import type { Institution } from '@/types/institution'
+import type { Institution } from '@/types/api'
 
 const router = useRouter()
 
