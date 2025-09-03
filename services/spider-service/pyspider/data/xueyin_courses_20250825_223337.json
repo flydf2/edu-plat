@@ -1,0 +1,33 @@
+[
+  {
+    "course_id": "250403739",
+    "course_name": "未知课程",
+    "course_type": "学银慕课",
+    "level": "本科",
+    "subject": "公共基础课",
+    "teacher": "未知教师",
+    "school": "未知学校",
+    "students_count": 0,
+    "course_url": "https://www.xueyinonline.com/detail/250403739",
+    "cover_image": "https://p.ananas.chaoxing.com/star3/320_150c/ffafc56e22a459e8409d31228b3a46d7.png",
+    "description": "",
+    "duration": "",
+    "price": "免费",
+    "tags": "[]",
+    "created_at": "2025-08-25 22:31:04",
+    "updated_at": "2025-08-25 22:31:04",
+    "course_introduction": "",
+    "course_chapters": "[]",
+    "course_period": "",
+    "course_hours": "",
+    "course_status": "",
+    "course_start_date": "",
+    "course_end_date": "",
+    "course_team": "",
+    "course_views": 0,
+    "course_enrollments": 0,
+    "course_interactions": 0,
+    "status": "active",
+    "crawl_status": "completed"
+  }
+]

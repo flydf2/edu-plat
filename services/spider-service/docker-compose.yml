@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  # MySQL数据库服务
+  mysql:
+    image: mysql:8.0
+    container_name: spider-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: 12345678
+      MYSQL_DATABASE: spider_service
+      MYSQL_USER: spider_user
+      MYSQL_PASSWORD: spider_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
+    command: --default-authentication-plugin=mysql_native_password
+    networks:
+      - spider-network
+
+  # 爬虫服务
+  spider-service:
+    build: .
+    container_name: spider-service
+    restart: unless-stopped
+    depends_on:
+      - mysql
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_USERNAME=root
+      - DB_PASSWORD=12345678
+      - DB_DATABASE=spider_service
+      - PLATFORM_NAME=eduease
+      - PLATFORM_URL=https://www.eduease.com/jiajiao.php?&nowpage=1
+      - MAX_CONCURRENCY=5
+      - DELAY=1000
+      - MAX_PAGES=10
+    volumes:
+      - ./configs:/app/configs
+      - ./logs:/app/logs
+    networks:
+      - spider-network
+
+  # Redis缓存服务（可选）
+  redis:
+    image: redis:7-alpine
+    container_name: spider-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - spider-network
+
+  # 管理界面（可选）
+  adminer:
+    image: adminer
+    container_name: spider-adminer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+    networks:
+      - spider-network
+
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  spider-network:
+    driver: bridge

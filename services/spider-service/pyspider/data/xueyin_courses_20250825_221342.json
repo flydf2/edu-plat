@@ -1,0 +1,33 @@
+[
+  {
+    "course_id": "249842240",
+    "course_name": "未知课程",
+    "course_type": "学银慕课",
+    "level": "本科",
+    "subject": "公共基础课",
+    "teacher": "未知教师",
+    "school": "未知学校",
+    "students_count": 0,
+    "course_url": "https://www.xueyinonline.com/detail/249842240",
+    "cover_image": "https://p.ananas.chaoxing.com/star3/193_114c/3785e36e4cef918ea410ee1940982554.jpg",
+    "description": "",
+    "duration": "",
+    "price": "免费",
+    "tags": "[]",
+    "created_at": "2025-08-25 22:13:42",
+    "updated_at": "2025-08-25 22:13:42",
+    "course_introduction": "郑重声明：本课程所有案例均为原创，所用的企业名称、企业网址、联系人、联系电话、联系地址等信息均为虚构，无任何广告宣传。",
+    "course_chapters": "[{\"title\": \"（2）学习的过程比较容易，为了检验您的学习成果，我们的课程团队会在课程章节结束后布置测验或作业，希望您尽可能的按时独立完成。如果有没有掌握的知识点，您可以继续回看复习课程。\", \"content\": \"\"}, {\"title\": \"主讲教师：高传勇 高级讲师 /福州机电工程职业技术学校\", \"content\": \"\"}, {\"title\": \"高传勇 高级讲师 / 福州机电工程职业技术学校\", \"content\": \"\"}, {\"title\": \"先后开设市级公开课4次、市级讲座2次。\", \"content\": \"\"}]",
+    "course_period": "",
+    "course_hours": "",
+    "course_status": "",
+    "course_start_date": "",
+    "course_end_date": "",
+    "course_team": "主讲教师：高传勇 高级讲师 /福州机电工程职业技术学校",
+    "course_views": 0,
+    "course_enrollments": 0,
+    "course_interactions": 0,
+    "status": "active",
+    "crawl_status": "completed"
+  }
+]

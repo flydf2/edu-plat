@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>录制视频播放器</title>
+    <script src="https://cdn.jsdelivr.net/npm/flv.js@latest/dist/flv.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .video-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        video {
+            max-width: 100%;
+            height: auto;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 0 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .info {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+        .url-input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 录制视频播放器</h1>
+        
+        <div class="info">
+            <h3>📋 播放信息</h3>
+            <p><strong>流密钥:</strong> 10_1e76d60919da9f2b41421ff38c9d1511</p>
+            <p><strong>文件:</strong> 10_1e76d60919da9f2b41421ff38c9d1511.1756860496305.flv</p>
+            <p><strong>格式:</strong> FLV</p>
+        </div>
+        
+        <div class="video-container">
+            <video id="videoElement" controls width="800" height="600">
+                您的浏览器不支持视频播放
+            </video>
+        </div>
+        
+        <div class="controls">
+            <button id="playBtn" onclick="playVideo()">▶️ 播放</button>
+            <button id="pauseBtn" onclick="pauseVideo()" disabled>⏸️ 暂停</button>
+            <button id="stopBtn" onclick="stopVideo()" disabled>⏹️ 停止</button>
+            <button onclick="loadVideo()">🔄 重新加载</button>
+        </div>
+        
+        <div class="info">
+            <h3>🔗 播放地址</h3>
+            <input type="text" id="videoUrl" class="url-input" 
+                   value="http://localhost:9000/record/live/10_1e76d60919da9f2b41421ff38c9d1511.1756860496305.flv" 
+                   placeholder="输入视频URL">
+            <button onclick="changeVideoUrl()">🔄 切换视频</button>
+        </div>
+        
+        <div id="status" class="status info">
+            📡 准备就绪，点击播放按钮开始播放
+        </div>
+        
+        <div class="info">
+            <h3>📖 使用说明</h3>
+            <ul>
+                <li>确保SRS服务器正在运行 (localhost:9000)</li>
+                <li>确保录制文件存在于SRS服务器中</li>
+                <li>如果播放失败，请检查网络连接和文件路径</li>
+                <li>支持FLV格式的录制视频播放</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let flvPlayer = null;
+        const videoElement = document.getElementById('videoElement');
+        const playBtn = document.getElementById('playBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const statusDiv = document.getElementById('status');
+        const videoUrlInput = document.getElementById('videoUrl');
+
+        function updateStatus(message, type = 'info') {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+
+        function updateButtons(playing, paused) {
+            playBtn.disabled = playing && !paused;
+            pauseBtn.disabled = !playing || paused;
+            stopBtn.disabled = !playing;
+        }
+
+        function createPlayer() {
+            if (flvPlayer) {
+                flvPlayer.destroy();
+            }
+
+            const url = videoUrlInput.value;
+            if (!url) {
+                updateStatus('❌ 请输入视频URL', 'error');
+                return null;
+            }
+
+            try {
+                flvPlayer = flvjs.createPlayer({
+                    type: 'flv',
+                    url: url,
+                    isLive: false, // 录制文件不是直播
+                    hasAudio: true,
+                    hasVideo: true
+                });
+
+                flvPlayer.attachMediaElement(videoElement);
+
+                flvPlayer.on(flvjs.Events.LOADING_COMPLETE, () => {
+                    updateStatus('✅ 视频加载完成', 'success');
+                });
+
+                flvPlayer.on(flvjs.Events.ERROR, (errorType, errorDetail, errorInfo) => {
+                    console.error('播放错误:', errorType, errorDetail, errorInfo);
+                    updateStatus(`❌ 播放错误: ${errorDetail}`, 'error');
+                });
+
+                flvPlayer.on(flvjs.Events.MEDIA_INFO, (mediaInfo) => {
+                    console.log('媒体信息:', mediaInfo);
+                    updateStatus('📡 媒体信息加载完成', 'success');
+                });
+
+                return flvPlayer;
+            } catch (error) {
+                console.error('创建播放器失败:', error);
+                updateStatus(`❌ 创建播放器失败: ${error.message}`, 'error');
+                return null;
+            }
+        }
+
+        function playVideo() {
+            if (!flvPlayer) {
+                flvPlayer = createPlayer();
+                if (!flvPlayer) return;
+            }
+
+            try {
+                flvPlayer.load();
+                flvPlayer.play();
+                updateStatus('▶️ 正在播放...', 'success');
+                updateButtons(true, false);
+            } catch (error) {
+                console.error('播放失败:', error);
+                updateStatus(`❌ 播放失败: ${error.message}`, 'error');
+            }
+        }
+
+        function pauseVideo() {
+            if (flvPlayer) {
+                flvPlayer.pause();
+                updateStatus('⏸️ 已暂停', 'info');
+                updateButtons(true, true);
+            }
+        }
+
+        function stopVideo() {
+            if (flvPlayer) {
+                flvPlayer.pause();
+                flvPlayer.unload();
+                updateStatus('⏹️ 已停止', 'info');
+                updateButtons(false, false);
+            }
+        }
+
+        function loadVideo() {
+            if (flvPlayer) {
+                flvPlayer.destroy();
+                flvPlayer = null;
+            }
+            updateStatus('🔄 重新加载中...', 'info');
+            updateButtons(false, false);
+        }
+
+        function changeVideoUrl() {
+            loadVideo();
+            updateStatus('🔄 已切换视频URL，点击播放开始播放', 'info');
+        }
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStatus('📡 播放器已准备就绪', 'info');
+            updateButtons(false, false);
+        });
+
+        // 检查FLV.js是否加载成功
+        if (typeof flvjs === 'undefined') {
+            updateStatus('❌ FLV.js库加载失败，请检查网络连接', 'error');
+        } else {
+            updateStatus('✅ FLV.js库加载成功', 'success');
+        }
+    </script>
+</body>
+</html>
