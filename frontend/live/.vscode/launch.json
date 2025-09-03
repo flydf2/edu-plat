@@ -1,0 +1,36 @@
+{
+    // 使用 IntelliSense 了解相关属性。 
+    // 悬停以查看现有属性的描述。
+    // 欲了解更多信息，请访问: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "node",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "name": "F-live",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": ["run", "dev"]
+        },
+        {
+            "name": "Vue: 附加到开发服务器",
+            "type": "chrome",
+            "request": "attach",
+            "url": "http://localhost:3000",
+            "webRoot": "${workspaceFolder}",
+            "sourceMaps": true,
+            "sourceMapPathOverrides": {
+                "/@/*": "${workspaceFolder}/*"
+            }
+        },
+        {
+            "name": "Node: 调试单个文件",
+            "type": "node",
+            "request": "launch",
+            "program": "${file}",
+            "skipFiles": [
+                "<node_internals>/**"
+            ]
+        }
+    ]
+}

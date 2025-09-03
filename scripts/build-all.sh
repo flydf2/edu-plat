@@ -18,9 +18,9 @@ build_service() {
         echo "       CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/${service_name}-http ./cmd/http"
         CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/${service_name}-http ./cmd/http
     fi
-    if [ -d ./cmd/grpc ]; then
-        CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/${service_name}-grpc ./cmd/grpc
-    fi
+    # if [ -d ./cmd/grpc ]; then
+    #     CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/${service_name}-grpc ./cmd/grpc
+    # fi
     
     echo "$service_name 构建完成"
     cd - > /dev/null
@@ -42,16 +42,16 @@ build_service() {
 # build_service "relation-service" "services/relation-service"
 # build_service "reminder-service" "services/reminder-service"
 # build_service "like-service" "services/like-service"
+# build_service "trace-service" "services/trace-service"
 # build_service "gateway-service" "services/gateway-service"
-
-# 收集所有二进制文件到统一目录
-mkdir -p bin
-# 使用find命令查找所有服务的二进制文件并复制到统一bin目录
-find services/ -name "*-http" -o -name "*-grpc" | xargs -I {} cp {} bin/
+# # 收集所有二进制文件到统一目录
+# mkdir -p bin
+# # 使用find命令查找所有服务的二进制文件并复制到统一bin目录
+# find services/ -name "*-http" -o -name "*-grpc" | xargs -I {} cp {} bin/
 
 # 记录修改日志
-echo "$(date '+%Y-%m-%d %H:%M:%S') - 修改二进制文件名格式，添加服务名称前缀"
-echo "$(date '+%Y-%m-%d %H:%M:%S') - 修改二进制文件名格式，添加服务名称前缀" >> docs/global_fix_log.md
+# echo "$(date '+%Y-%m-%d %H:%M:%S') - 修改二进制文件名格式，添加服务名称前缀"
+# echo "$(date '+%Y-%m-%d %H:%M:%S') - 修改二进制文件名格式，添加服务名称前缀" >> docs/global_fix_log.md
 
 # 收集配置文件
 mkdir -p configs
@@ -62,6 +62,18 @@ for service in "${services_with_configs[@]}"; do
     mkdir -p configs/$service/configs
 
     if [ -f "services/$service/configs/config.yaml" ]; then
+
+        echo "
+tracing:
+  enabled: false
+  service_name: "comment_service"
+  trace_service: "http://localhost:8097"
+  sampling_rate: 1.0
+  batch_size: 10
+  batch_timeout: "5s"
+  enable_retry: true
+  jwt_token: "your-jwt-token"
+  debug: false" >> configs/$service/configs/config.yaml
 
         cp services/$service/configs/config.yaml configs/$service/configs/config.yaml
         # 修改配置文件mysql数据库配置 database: .* 为database: edu_plat
@@ -84,10 +96,10 @@ for service in "${services_with_configs[@]}"; do
         # echo "       未找到 $service-grpc 二进制文件:bin/$service-grpc"
     fi
     # 复制数据库迁移脚本(如适用)
-    if [ -d "services/$service/migrations" ]; then
-        mkdir -p migrations/$service
-        cp -r services/$service/migrations/* migrations/$service/
-    fi
+    # if [ -d "services/$service/migrations" ]; then
+    #     mkdir -p migrations/$service
+    #     cp -r services/$service/migrations/* migrations/$service/
+    # fi
 
 done
 
@@ -95,3 +107,4 @@ done
 # bash scripts/generate-start-scripts.sh
 
 echo "所有服务构建完成！"
+

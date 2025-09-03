@@ -9,7 +9,10 @@ import (
 func SetupRoutes(router *gin.Engine, authMiddleware *middleware.AuthMiddleware, 
 	healthHandler *HealthHandler, 
 	taskHandler *TaskHandler, 
-	applicationHandler *ApplicationHandler) {
+	applicationHandler *ApplicationHandler, 
+	interviewHandler *InterviewHandler, 
+	locationHandler *LocationHandler, 
+	transactionHandler *TransactionHandler) {
 
 	// 注册健康检查路由
 	healthGroup := router.Group("/")
@@ -29,13 +32,13 @@ func SetupRoutes(router *gin.Engine, authMiddleware *middleware.AuthMiddleware,
 		// 其他路由通过各自的Setup函数单独注册
 
 		// 注册面试路由
-		// SetupInterviewRoutes(api, interviewHandler, authMiddleware)
+		SetupInterviewRoutes(api, interviewHandler, authMiddleware)
 
 		// 注册位置路由
-		// SetupLocationRoutes(api, locationHandler, authMiddleware)
+		SetupLocationRoutes(api, locationHandler, authMiddleware)
 
 		// 注册交易路由
-		// SetupTransactionRoutes(api, transactionHandler, authMiddleware)
+		SetupTransactionRoutes(api, transactionHandler, authMiddleware)
 	}
 }
 
@@ -47,5 +50,5 @@ func SetupTaskRoutes(router *gin.Engine, authMiddleware *middleware.AuthMiddlewa
 	interviewHandler *InterviewHandler,
 	locationHandler *LocationHandler,
 	transactionHandler *TransactionHandler) {
-	SetupRoutes(router, authMiddleware, healthHandler, taskHandler, applicationHandler)
+	SetupRoutes(router, authMiddleware, healthHandler, taskHandler, applicationHandler, interviewHandler, locationHandler, transactionHandler)
 }

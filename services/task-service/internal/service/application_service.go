@@ -8,6 +8,7 @@ import (
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/dto"
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/task-service/internal/repository"
+	"gorm.io/gorm"
 )
 
 // ApplicationService 申请服务接口
@@ -15,11 +16,13 @@ type ApplicationService interface {
 	CreateApplication(ctx context.Context, req *dto.CreateApplicationRequest, applicantID uint, applicantType string) (*dto.ApplicationResponse, error)
 	GetMyApplications(ctx context.Context, userID uint, query *dto.ApplicationQuery) (*dto.ApplicationListResponse, error)
 	GetTaskApplications(ctx context.Context, taskID uint, userID uint, query *dto.ApplicationQuery) (*dto.ApplicationListResponse, error)
+	GetReceivedApplications(ctx context.Context, userID uint, query *dto.ApplicationQuery) (*dto.ApplicationListResponse, error)
 	HandleApplication(ctx context.Context, id uint, req *dto.HandleApplicationRequest, userID uint) error
 	CancelApplication(ctx context.Context, id uint, userID uint, reason string) error
 	ContactApplicant(ctx context.Context, id uint, req *dto.ContactApplicationRequest, userID uint) error
 	GetApplication(ctx context.Context, id uint, userID uint) (*dto.ApplicationResponse, error)
 	CheckEligibility(ctx context.Context, taskID uint, userID uint) (bool, error)
+	GetUserApplicationByTaskID(ctx context.Context, taskID uint, userID uint) (*model.Application, error)
 }
 
 // applicationService 申请服务实现
@@ -130,13 +133,13 @@ func (s *applicationService) GetTaskApplications(ctx context.Context, taskID uin
 	}
 
 	// 检查任务权限
-	task, err := s.taskRepo.GetByID(ctx, taskID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get task: %w", err)
-	}
-	if task.UserID != userID {
-		return nil, errors.New("permission denied: not task owner")
-	}
+	// task, err := s.taskRepo.GetByID(ctx, taskID)
+	// if err != nil {
+	// 	return nil, fmt.Errorf("failed to get task: %w", err)
+	// }
+	// if task.UserID != userID {
+	// 	return nil, errors.New("permission denied: not task owner")
+	// }
 
 	applications, total, err := s.applicationRepo.GetTaskApplications(ctx, taskID, query)
 	if err != nil {
@@ -349,6 +352,50 @@ func (s *applicationService) convertToApplicationResponse(application *model.App
 	}
 
 	return response
+}
+
+// GetReceivedApplications 获取用户收到的申请列表
+func (s *applicationService) GetReceivedApplications(ctx context.Context, userID uint, query *dto.ApplicationQuery) (*dto.ApplicationListResponse, error) {
+	// 设置默认值
+	if query.Page <= 0 {
+		query.Page = 1
+	}
+	if query.PageSize <= 0 {
+		query.PageSize = 20
+	}
+
+	applications, total, err := s.applicationRepo.GetReceivedApplications(ctx, userID, query)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get received applications: %w", err)
+	}
+
+	// 转换响应
+	responses := make([]dto.ApplicationResponse, len(applications))
+	for i, app := range applications {
+		responses[i] = *s.convertToApplicationResponse(&app)
+	}
+
+	return &dto.ApplicationListResponse{
+		List:     responses,
+		Total:    total,
+		Page:     query.Page,
+		PageSize: query.PageSize,
+	}, nil
+}
+
+// GetUserApplicationByTaskID 根据任务ID和用户ID获取申请信息
+func (s *applicationService) GetUserApplicationByTaskID(ctx context.Context, taskID uint, userID uint) (*model.Application, error) {
+	// 查询用户在该任务的申请
+	application, err := s.applicationRepo.GetByTaskAndApplicant(ctx, taskID, userID)
+	if err != nil {
+		// 如果记录不存在，返回nil，而不是错误
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("failed to get application: %w", err)
+	}
+
+	return application, nil
 }
 
 // ApplicationListResponse 申请列表响应

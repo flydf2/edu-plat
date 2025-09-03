@@ -58,15 +58,18 @@ func main() {
 	// 初始化存储层
 	courseRepository := courseRepo.NewCourseRepository(db)
 	categoryRepository := courseRepo.NewCategoryRepository(db)
+	earningsRepository := courseRepo.NewEarningsRepository(db)
 
 	// 初始化服务层
 	courseServiceInstance := courseService.NewCourseService(courseRepository)
 	categoryServiceInstance := courseService.NewCategoryService(categoryRepository)
+	earningsServiceInstance := courseService.NewEarningsService(earningsRepository)
 
 	// 初始化处理器
 	courseHandler := handler.NewCourseHandler(courseServiceInstance)
 	categoryHandler := handler.NewCategoryHandler(categoryServiceInstance)
 	healthHandler := handler.NewHealthHandler()
+	earningsHandler := handler.NewEarningsHandler(earningsServiceInstance)
 
 	// 初始化追踪中间件
 	tracingMiddleware := middleware.NewTracingMiddleware(conf.Tracing)
@@ -95,9 +98,10 @@ func main() {
 	// JWT认证中间件
 	authMiddleware := middleware.NewAuthMiddleware(&conf.JWT)
 	// 注册路由
+	healthHandler.RegisterRoutes(router.Group("/api/v1"))
+	earningsHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
 	courseHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
 	categoryHandler.RegisterRoutes(router.Group("/api/v1"), authMiddleware)
-	healthHandler.RegisterRoutes(router.Group("/api/v1"))
 
 	// 启动服务器
 	srv := &http.Server{

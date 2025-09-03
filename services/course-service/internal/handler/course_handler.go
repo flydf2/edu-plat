@@ -1,11 +1,13 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/request"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/middleware"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
@@ -44,6 +46,15 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		courses.GET("/recommended", h.GetRecommendedCourses)
 		courses.GET("/teachers/:teacher_id/students", h.GetTeacherCourseStudents)
 		courses.GET("/teachers/:teacher_id/revenue", h.GetTeacherRevenue)
+		// 教师统计相关路由
+		courses.GET("/teachers/stats", h.GetTeacherStats)
+		courses.GET("/teachers/:teacher_id/stats", h.GetTeacherDetailStats)
+		courses.GET("/teachers/:teacher_id/similar", h.GetSimilarTeachers)
+
+		// 课程分析相关路由
+		courses.GET("/:id/analytics/progress", h.GetCourseProgressAnalytics)
+		courses.GET("/:id/analytics/earnings", h.GetCourseEarningsAnalytics)
+		courses.GET("/:id/analytics/behavior", h.GetCourseBehaviorAnalytics)
 	}
 
 	// 受保护路由
@@ -51,6 +62,7 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 	protected.Use(authMiddleware.JWTAuth())
 	{
 		protected.POST("/ext", h.CreateCourseExt)
+		protected.POST("", h.CreateCourse)
 		protected.POST("/", h.CreateCourse)
 		protected.PUT("/:id", h.UpdateCourse)
 		protected.DELETE("/:id", h.DeleteCourse)
@@ -68,6 +80,22 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		protected.GET("/students/:student_id/upcoming-classes", h.GetUpcomingClasses)
 		protected.GET("/students/:student_id/course-progress", h.GetCourseProgress)
 
+		// 报名状态管理
+		protected.PUT("/enrollments/:enrollmentId/status", h.UpdateEnrollmentStatus)
+
+		// 学习进度管理
+		protected.PUT("/:id/progress", h.UpdateLearningProgress)
+		protected.GET("/:id/learning-progress", h.GetLearningProgress)
+		protected.POST("/:id/lessons/:lessonId/complete", h.MarkLessonCompleted)
+
+		// 学习笔记管理
+		protected.POST("/:id/lessons/:lessonId/notes", h.SaveLearningNotes)
+		protected.GET("/:id/lessons/:lessonId/notes", h.GetLearningNotes)
+
+		// 测验和学习时长
+		protected.POST("/:id/lessons/:lessonId/quiz", h.SubmitQuizAnswers)
+		protected.POST("/:id/lessons/:lessonId/study-time", h.RecordStudyTime)
+
 		// 章节管理路由
 		protected.POST("/:id/chapter", h.CreateChapter)
 		protected.PUT("/:id/chapter/:chapterId", h.UpdateChapter)
@@ -78,6 +106,9 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		protected.POST("/chapter/:chapterId/lessons", h.CreateLesson)
 		protected.PUT("/chapter/:chapterId/lessons/:lessonId", h.UpdateLesson)
 		protected.DELETE("/chapter/:chapterId/lessons/:lessonId", h.DeleteLesson)
+
+		// 教师分析数据路由
+		protected.GET("/teacher/analytics", h.GetTeacherAnalytics)
 	}
 }
 
@@ -1273,4 +1304,727 @@ func (h *CourseHandler) GetCourseProgress(c *gin.Context) {
 		"page":     page,
 		"pageSize": pageSize,
 	}))
+}
+
+// UpdateEnrollmentStatus 更新报名状态
+func (h *CourseHandler) UpdateEnrollmentStatus(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	enrollmentID, err := strconv.ParseInt(c.Param("enrollmentId"), 10, 64)
+	if err != nil {
+		log.Error("Invalid enrollment ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid enrollment ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	var req struct {
+		Status string `json:"status"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Error("Invalid status update request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	if err := h.service.UpdateEnrollmentStatus(c.Request.Context(), enrollmentID, req.Status); err != nil {
+		log.Error("Failed to update enrollment status", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to update enrollment status",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"message":       "Enrollment status updated successfully",
+		"enrollment_id": enrollmentID,
+		"status":        req.Status,
+	}))
+}
+
+// UpdateLearningProgress 更新学习进度
+func (h *CourseHandler) UpdateLearningProgress(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		log.Error("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "User ID not found in context"},
+		))
+		return
+	}
+
+	var req struct {
+		Progress        int    `json:"progress"`
+		CurrentLessonID *int64 `json:"current_lesson_id"`
+		LastStudyTime   string `json:"last_study_time"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Error("Invalid progress update request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 解析时间字符串
+	var parsedTime *time.Time
+	if req.LastStudyTime != "" {
+		// 尝试解析ISO 8601格式的时间字符串
+		parsed, err := time.Parse(time.RFC3339, req.LastStudyTime)
+		if err != nil {
+			// 如果RFC3339解析失败，尝试其他常见格式
+			parsed, err = time.Parse("2006-01-02T15:04:05.000Z", req.LastStudyTime)
+			if err != nil {
+				// 如果还是失败，尝试不带毫秒的格式
+				parsed, err = time.Parse("2006-01-02T15:04:05Z", req.LastStudyTime)
+				if err != nil {
+					log.Error("Failed to parse last study time", zap.String("lastStudyTime", req.LastStudyTime), zap.Error(err))
+					c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+						http.StatusBadRequest,
+						"Invalid time format",
+						map[string]interface{}{"error": fmt.Sprintf("invalid time format: %s", req.LastStudyTime)},
+					))
+					return
+				}
+			}
+		}
+		parsedTime = &parsed
+	}
+
+	if err := h.service.UpdateLearningProgress(c.Request.Context(), userID, courseID, req.Progress, req.CurrentLessonID, parsedTime); err != nil {
+		log.Error("Failed to update learning progress", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to update learning progress",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"message":   "Learning progress updated successfully",
+		"course_id": courseID,
+		"progress":  req.Progress,
+	}))
+}
+
+// GetLearningProgress 获取学习进度详情
+func (h *CourseHandler) GetLearningProgress(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		log.Error("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "User ID not found in context"},
+		))
+		return
+	}
+
+	progress, err := h.service.GetLearningProgress(c.Request.Context(), userID, courseID)
+	if err != nil {
+		log.Error("Failed to get learning progress", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get learning progress",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(progress))
+}
+
+// MarkLessonCompleted 标记课时完成
+func (h *CourseHandler) MarkLessonCompleted(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	lessonID, err := strconv.ParseInt(c.Param("lessonId"), 10, 64)
+	if err != nil {
+		log.Error("Invalid lesson ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid lesson ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		log.Error("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "User ID not found in context"},
+		))
+		return
+	}
+
+	if err := h.service.MarkLessonCompleted(c.Request.Context(), userID, courseID, lessonID); err != nil {
+		log.Error("Failed to mark lesson completed", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to mark lesson completed",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"message":   "Lesson marked as completed successfully",
+		"course_id": courseID,
+		"lesson_id": lessonID,
+	}))
+}
+
+// SaveLearningNotes 保存学习笔记
+func (h *CourseHandler) SaveLearningNotes(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	lessonID, err := strconv.ParseInt(c.Param("lessonId"), 10, 64)
+	if err != nil {
+		log.Error("Invalid lesson ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid lesson ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		log.Error("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "User ID not found in context"},
+		))
+		return
+	}
+
+	var req struct {
+		Notes string `json:"notes"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Error("Invalid notes request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	if err := h.service.SaveLearningNotes(c.Request.Context(), userID, courseID, lessonID, req.Notes); err != nil {
+		log.Error("Failed to save learning notes", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to save learning notes",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"message":   "Learning notes saved successfully",
+		"course_id": courseID,
+		"lesson_id": lessonID,
+	}))
+}
+
+// GetLearningNotes 获取学习笔记
+func (h *CourseHandler) GetLearningNotes(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	lessonID, err := strconv.ParseInt(c.Param("lessonId"), 10, 64)
+	if err != nil {
+		log.Error("Invalid lesson ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid lesson ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		log.Error("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "User ID not found in context"},
+		))
+		return
+	}
+
+	notes, err := h.service.GetLearningNotes(c.Request.Context(), userID, courseID, lessonID)
+	if err != nil {
+		log.Error("Failed to get learning notes", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get learning notes",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"notes": notes,
+	}))
+}
+
+// SubmitQuizAnswers 提交测验答案
+func (h *CourseHandler) SubmitQuizAnswers(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	lessonID, err := strconv.ParseInt(c.Param("lessonId"), 10, 64)
+	if err != nil {
+		log.Error("Invalid lesson ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid lesson ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		log.Error("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "User ID not found in context"},
+		))
+		return
+	}
+
+	var req struct {
+		Answers []int `json:"answers"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Error("Invalid quiz answers request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	result, err := h.service.SubmitQuizAnswers(c.Request.Context(), userID, courseID, lessonID, req.Answers)
+	if err != nil {
+		log.Error("Failed to submit quiz answers", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to submit quiz answers",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(result))
+}
+
+// RecordStudyTime 记录学习时长
+func (h *CourseHandler) RecordStudyTime(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	lessonID, err := strconv.ParseInt(c.Param("lessonId"), 10, 64)
+	if err != nil {
+		log.Error("Invalid lesson ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid lesson ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		log.Error("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "User ID not found in context"},
+		))
+		return
+	}
+
+	var req struct {
+		Duration int `json:"duration"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Error("Invalid study time request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	if err := h.service.RecordStudyTime(c.Request.Context(), userID, courseID, lessonID, req.Duration); err != nil {
+		log.Error("Failed to record study time", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to record study time",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"message":   "Study time recorded successfully",
+		"course_id": courseID,
+		"lesson_id": lessonID,
+		"duration":  req.Duration,
+	}))
+}
+
+// GetTeacherStats 获取教师统计信息
+func (h *CourseHandler) GetTeacherStats(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取查询参数
+	filters := make(map[string]interface{})
+
+	if subjects := c.QueryArray("subjects"); len(subjects) > 0 {
+		filters["subjects"] = subjects
+	}
+	if grades := c.QueryArray("grades"); len(grades) > 0 {
+		filters["grades"] = grades
+	}
+	if priceMin := c.Query("price_min"); priceMin != "" {
+		if price, err := strconv.ParseFloat(priceMin, 64); err == nil {
+			filters["price_min"] = price
+		}
+	}
+	if priceMax := c.Query("price_max"); priceMax != "" {
+		if price, err := strconv.ParseFloat(priceMax, 64); err == nil {
+			filters["price_max"] = price
+		}
+	}
+	if ratingMin := c.Query("rating_min"); ratingMin != "" {
+		if rating, err := strconv.ParseFloat(ratingMin, 64); err == nil {
+			filters["rating_min"] = rating
+		}
+	}
+	if experienceMin := c.Query("experience_min"); experienceMin != "" {
+		if exp, err := strconv.ParseInt(experienceMin, 10, 64); err == nil {
+			filters["experience_min"] = exp
+		}
+	}
+
+	stats, err := h.service.GetTeacherStats(c.Request.Context(), filters)
+	if err != nil {
+		log.Error("Failed to get teacher stats", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get teacher stats",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(stats))
+}
+
+// GetTeacherDetailStats 获取教师详细统计
+func (h *CourseHandler) GetTeacherDetailStats(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	teacherID, err := strconv.ParseInt(c.Param("teacher_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid teacher ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid teacher ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	stats, err := h.service.GetTeacherDetailStats(c.Request.Context(), teacherID)
+	if err != nil {
+		log.Error("Failed to get teacher detail stats", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get teacher detail stats",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(stats))
+}
+
+// GetSimilarTeachers 获取相似教师推荐
+func (h *CourseHandler) GetSimilarTeachers(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	teacherID, err := strconv.ParseInt(c.Param("teacher_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid teacher ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid teacher ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	limit := 3 // 默认推荐3个相似教师
+	if limitStr := c.Query("limit"); limitStr != "" {
+		if l, err := strconv.ParseInt(limitStr, 10, 64); err == nil && l > 0 {
+			limit = int(l)
+		}
+	}
+
+	teachers, err := h.service.GetSimilarTeachers(c.Request.Context(), teacherID, limit)
+	if err != nil {
+		log.Error("Failed to get similar teachers", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get similar teachers",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(teachers))
+}
+
+// GetCourseProgressAnalytics 获取课程学习进度分析数据
+func (h *CourseHandler) GetCourseProgressAnalytics(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	analytics, err := h.service.GetCourseProgressAnalytics(c.Request.Context(), courseID)
+	if err != nil {
+		log.Error("Failed to get course progress analytics", zap.Error(err), zap.Int64("courseID", courseID))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get course progress analytics",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(analytics))
+}
+
+// GetCourseEarningsAnalytics 获取课程收入分析数据
+func (h *CourseHandler) GetCourseEarningsAnalytics(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	period := c.DefaultQuery("period", "monthly")
+	if period != "monthly" && period != "weekly" && period != "daily" {
+		period = "monthly"
+	}
+
+	analytics, err := h.service.GetCourseEarningsAnalytics(c.Request.Context(), courseID, period)
+	if err != nil {
+		log.Error("Failed to get course earnings analytics", zap.Error(err), zap.Int64("courseID", courseID))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get course earnings analytics",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(analytics))
+}
+
+// GetCourseBehaviorAnalytics 获取课程学习行为分析数据
+func (h *CourseHandler) GetCourseBehaviorAnalytics(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	courseID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid course ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid course ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	analytics, err := h.service.GetCourseBehaviorAnalytics(c.Request.Context(), courseID)
+	if err != nil {
+		log.Error("Failed to get course behavior analytics", zap.Error(err), zap.Int64("courseID", courseID))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get course behavior analytics",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(analytics))
+}
+
+// GetTeacherAnalytics 获取教师分析数据
+func (h *CourseHandler) GetTeacherAnalytics(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 1. 验证请求参数
+	var req request.TeacherAnalyticsRequest
+	if err := req.Validate(c); err != nil {
+		log.Error("Invalid analytics request parameters", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request parameters",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 2. 获取当前用户ID（教师ID）
+	teacherID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		log.Error("Failed to get user ID from context")
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Unauthorized",
+			nil,
+		))
+		return
+	}
+
+	// 3. 调用服务层获取分析数据
+	analyticsData, err := h.service.GetTeacherAnalytics(c.Request.Context(), teacherID, req.TimeRange)
+	if err != nil {
+		log.Error("Failed to get teacher analytics data", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get analytics data",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 4. 返回成功响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(analyticsData))
 }

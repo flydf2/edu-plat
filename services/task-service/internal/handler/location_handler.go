@@ -39,7 +39,7 @@ func (h *LocationHandler) CreateLocation(c *gin.Context) {
 		return
 	}
 
-	userID := c.GetUint("user_id")
+	userID := getUserIDFromContext(c)
 	location, err := h.locationService.CreateLocation(c.Request.Context(), userID, req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, dto.NewAPIResponse(http.StatusInternalServerError, err.Error(), nil))
@@ -64,7 +64,7 @@ func (h *LocationHandler) CreateLocation(c *gin.Context) {
 // @Failure 500 {object} dto.APIResponse
 // @Router /api/v1/locations [get]
 func (h *LocationHandler) GetLocationList(c *gin.Context) {
-	userID := c.GetUint("user_id")
+	userID := getUserIDFromContext(c)
 
 	params := dto.LocationQueryParams{
 		Type:     c.Query("type"),
@@ -108,7 +108,7 @@ func (h *LocationHandler) GetLocationDetail(c *gin.Context) {
 		return
 	}
 
-	userID := c.GetUint("user_id")
+	userID := getUserIDFromContext(c)
 	location, err := h.locationService.GetLocationDetail(c.Request.Context(), userID, uint(locationID))
 	if err != nil {
 		c.JSON(http.StatusNotFound, dto.NewAPIResponse(http.StatusNotFound, "位置不存在", nil))
@@ -146,7 +146,7 @@ func (h *LocationHandler) UpdateLocation(c *gin.Context) {
 		return
 	}
 
-	userID := c.GetUint("user_id")
+	userID := getUserIDFromContext(c)
 	location, err := h.locationService.UpdateLocation(c.Request.Context(), userID, uint(locationID), req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, dto.NewAPIResponse(http.StatusInternalServerError, err.Error(), nil))
@@ -176,7 +176,7 @@ func (h *LocationHandler) DeleteLocation(c *gin.Context) {
 		return
 	}
 
-	userID := c.GetUint("user_id")
+	userID := getUserIDFromContext(c)
 	if err := h.locationService.DeleteLocation(c.Request.Context(), userID, uint(locationID)); err != nil {
 		c.JSON(http.StatusInternalServerError, dto.NewAPIResponse(http.StatusInternalServerError, err.Error(), nil))
 		return

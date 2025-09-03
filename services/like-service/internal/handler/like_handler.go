@@ -39,7 +39,7 @@ func (h *LikeHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *mi
 // Like 点赞
 type LikeRequest struct {
 	TargetID   uint   `json:"target_id" binding:"required"`
-	TargetType string `json:"target_type" binding:"required,oneof=comment article course"`
+	TargetType string `json:"target_type" binding:"required,oneof=comment article course teacher"`
 }
 
 // Like 处理点赞请求

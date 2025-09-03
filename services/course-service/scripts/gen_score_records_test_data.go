@@ -95,20 +95,20 @@ func generateTestData(db *gorm.DB, count int) {
 	scoreTypes := []string{"exam", "assignment", "quiz", "project", "participation"}
 
 	for i := 0; i < count; i++ {
-		studentID := int64(rand.Intn(50) + 1)    // 1-50个学生
-		courseID := int64(rand.Intn(20) + 1)     // 1-20门课程
-		lessonID := int64(rand.Intn(100) + 1)    // 1-100个课时
-		score := float64(rand.Intn(50) + 50)     // 50-100分
-		score = float64(int(score*100)) / 100    // 保留两位小数
+		studentID := int64(rand.Intn(50) + 1) // 1-50个学生
+		courseID := int64(rand.Intn(20) + 1)  // 1-20门课程
+		lessonID := int64(rand.Intn(100) + 1) // 1-100个课时
+		score := float64(rand.Intn(50) + 50)  // 50-100分
+		score = float64(int(score*100)) / 100 // 保留两位小数
 		typeIndex := rand.Intn(len(scoreTypes))
 
 		scoreRecords = append(scoreRecords, model.ScoreRecord{
-		StudentID: studentID,
-		CourseID:  courseID,
-		LessonID:  lessonID,
-		Score:     score,
-		Type:      scoreTypes[typeIndex],
-	})
+			StudentID: studentID,
+			CourseID:  courseID,
+			LessonID:  lessonID,
+			Score:     score,
+			Type:      scoreTypes[typeIndex],
+		})
 	}
 
 	// 批量插入数据

@@ -153,11 +153,13 @@ func (r *taskRepository) GetStats(ctx context.Context, userID uint) (*dto.TaskSt
 	// 收到的申请数
 	if userID == 0 {
 		err = r.db.WithContext(ctx).Model(&model.Application{}).
-			Joins("JOIN tasks ON applications.task_id = tasks.id").
+			Table("task_service_applications as applications").
+			Joins("JOIN task_service_tasks as tasks ON applications.task_id = tasks.id").
 			Count(&stats.ApplicationsReceived).Error
 	} else {
 		err = r.db.WithContext(ctx).Model(&model.Application{}).
-			Joins("JOIN tasks ON applications.task_id = tasks.id").
+			Table("task_service_applications as applications").
+			Joins("JOIN task_service_tasks as tasks ON applications.task_id = tasks.id").
 			Where("tasks.user_id = ?", userID).
 			Count(&stats.ApplicationsReceived).Error
 	}
@@ -202,9 +204,9 @@ func (r *taskRepository) GetTeacherTaskStats(ctx context.Context, userID uint, r
 
 	// 应用筛选条件
 	r.applyTeacherStatsFilters(availableQuery, req)
-	r.applyTeacherStatsFilters(appliedQuery.Joins("JOIN task_service_tasks ON applications.task_id = task_service_tasks.id"), req)
-	r.applyTeacherStatsFilters(inProgressQuery.Joins("JOIN task_service_tasks ON transactions.task_id = task_service_tasks.id"), req)
-	r.applyTeacherStatsFilters(completedQuery.Joins("JOIN task_service_tasks ON transactions.task_id = task_service_tasks.id"), req)
+	r.applyTeacherStatsFilters(appliedQuery, req)
+	r.applyTeacherStatsFilters(inProgressQuery, req)
+	r.applyTeacherStatsFilters(completedQuery, req)
 
 	// 统计数量
 	if err := availableQuery.Count(&stats.AvailableTasks).Error; err != nil {
@@ -395,7 +397,7 @@ func (r *taskRepository) applySorting(db *gorm.DB, query *dto.TaskQuery) *gorm.D
 	sortOrder := query.SortOrder
 
 	if sortBy == "" {
-		sortBy = "created_at"
+		sortBy = "id"
 	}
 	if sortOrder == "" {
 		sortOrder = "desc"

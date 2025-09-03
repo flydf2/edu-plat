@@ -1,1 +1,0 @@
-@/docs 根据现有API接口。制定一个开发前端PC网站的计划。技术使用VUE，风格使用vue-element，相关的计划文档存放在 @/frontend 目录下

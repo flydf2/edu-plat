@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"log"
-
 	"time"
 
 	"github.com/edt-platform/service-edt-plat/services/notice-service/migrations"
@@ -14,7 +13,7 @@ import (
 
 func main() {
 	// 连接数据库
-	dsn := "root:12345678@tcp(localhost:3306)/?charset=utf8mb4&parseTime=True&loc=Local"
+	dsn := "edu_plat:NkKMRtRPdBrCrAii@tcp(localhost:3306)/?charset=utf8mb4&parseTime=True&loc=Local"
 	// 配置GORM日志级别为Info，以便查看迁移过程
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Info),
@@ -33,30 +32,22 @@ func main() {
 	sqlDB.SetMaxIdleConns(10)
 	sqlDB.SetMaxOpenConns(100)
 	sqlDB.SetConnMaxLifetime(time.Hour)
-	if err != nil {
-		log.Fatalf("Failed to connect to database: %v", err)
-	}
 
 	// 创建数据库
-	if err := db.Exec("CREATE DATABASE IF NOT EXISTS notice_service").Error; err != nil {
+	if err := db.Exec("CREATE DATABASE IF NOT EXISTS edu_plat").Error; err != nil {
 		log.Fatalf("Failed to create database: %v", err)
 	}
 
-	// 切换到notice_service数据库
-	if err := db.Exec("USE notice_service").Error; err != nil {
+	// 切换到edu_plat数据库
+	if err := db.Exec("USE edu_plat").Error; err != nil {
 		log.Fatalf("Failed to select database: %v", err)
 	}
 
-	log.Println("Successfully connected to notice_service database")
+	log.Println("Successfully connected to edu_plat database")
 
-	// 运行文件表迁移
+	// 运行迁移
 	if err := migrations.Up(db); err != nil {
-		log.Fatalf("File table migration failed: %v", err)
-	}
-
-	// 运行消息服务迁移
-	if err := migrations.RunnoticeMigrations(db); err != nil {
-		log.Fatalf("notice migration failed: %v", err)
+		log.Fatalf("Migration failed: %v", err)
 	}
 
 	fmt.Println("Migration completed successfully")

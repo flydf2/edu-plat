@@ -24,7 +24,9 @@ type Interview struct {
 	Platform      string     `gorm:"type:varchar(20)" json:"platform"`
 	Notes         string     `gorm:"type:text" json:"notes"`
 	Rating        int        `gorm:"default:0" json:"rating"`
+	CompletedAt   time.Time  `gorm:"index" json:"completed_at"`
 	Feedback      string     `gorm:"type:text" json:"feedback"`
+	FeedbackAt    time.Time  `gorm:"index" json:"feedback_at"`
 	CreatedAt     time.Time  `gorm:"autoCreateTime" json:"created_at"`
 	UpdatedAt     time.Time  `gorm:"autoUpdateTime" json:"updated_at"`
 	DeletedAt     *time.Time `gorm:"index" json:"deleted_at,omitempty"`

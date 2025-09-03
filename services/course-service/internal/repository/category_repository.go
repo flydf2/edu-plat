@@ -3,8 +3,8 @@ package repository
 import (
 	"context"
 
-	"gorm.io/gorm"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
+	"gorm.io/gorm"
 )
 
 // CategoryRepository 课程分类仓库接口

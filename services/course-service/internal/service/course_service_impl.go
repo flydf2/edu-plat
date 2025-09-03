@@ -3,7 +3,9 @@ package service
 import (
 	"context"
 	"fmt"
+	"time"
 
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
 	"go.uber.org/zap"
@@ -401,4 +403,283 @@ func (s *courseService) GetTeacherCourseStudents(ctx context.Context, teacherID 
 
 	log.Info("Get teacher course students successfully", zap.Int64("teacherID", teacherID), zap.Int("page", page), zap.Int("pageSize", pageSize), zap.Int64("total", total))
 	return enrollments, total, nil
+}
+
+// UpdateEnrollmentStatus 更新报名状态
+func (s *courseService) UpdateEnrollmentStatus(ctx context.Context, enrollmentID int64, status string) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 验证状态值
+	validStatus := map[string]bool{
+		"active":    true,
+		"completed": true,
+		"cancelled": true,
+		"expired":   true,
+	}
+
+	if !validStatus[status] {
+		log.Error("Invalid enrollment status", zap.String("status", status))
+		return fmt.Errorf("invalid enrollment status: %s", status)
+	}
+
+	if err := s.repo.UpdateEnrollmentStatus(ctx, enrollmentID, status); err != nil {
+		log.Error("Failed to update enrollment status", zap.Error(err), zap.Int64("enrollmentID", enrollmentID))
+		return err
+	}
+
+	log.Info("Enrollment status updated successfully", zap.Int64("enrollmentID", enrollmentID), zap.String("status", status))
+	return nil
+}
+
+// UpdateLearningProgress 更新学习进度
+func (s *courseService) UpdateLearningProgress(ctx context.Context, userID, courseID int64, progress int, currentLessonID *int64, lastStudyTime *time.Time) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.UpdateLearningProgress(ctx, userID, courseID, progress, currentLessonID, lastStudyTime); err != nil {
+		log.Error("Failed to update learning progress", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID))
+		return err
+	}
+
+	log.Info("Learning progress updated successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int("progress", progress))
+	return nil
+}
+
+// GetLearningProgress 获取学习进度详情
+func (s *courseService) GetLearningProgress(ctx context.Context, userID, courseID int64) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	progress, err := s.repo.GetLearningProgress(ctx, userID, courseID)
+	if err != nil {
+		log.Error("Failed to get learning progress", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID))
+		return nil, err
+	}
+
+	log.Info("Get learning progress successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID))
+	return progress, nil
+}
+
+// MarkLessonCompleted 标记课时完成
+func (s *courseService) MarkLessonCompleted(ctx context.Context, userID, courseID, lessonID int64) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.MarkLessonCompleted(ctx, userID, courseID, lessonID); err != nil {
+		log.Error("Failed to mark lesson completed", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+		return err
+	}
+
+	log.Info("Lesson marked as completed successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+	return nil
+}
+
+// SaveLearningNotes 保存学习笔记
+func (s *courseService) SaveLearningNotes(ctx context.Context, userID, courseID, lessonID int64, notes string) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.SaveLearningNotes(ctx, userID, courseID, lessonID, notes); err != nil {
+		log.Error("Failed to save learning notes", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+		return err
+	}
+
+	log.Info("Learning notes saved successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+	return nil
+}
+
+// GetLearningNotes 获取学习笔记
+func (s *courseService) GetLearningNotes(ctx context.Context, userID, courseID, lessonID int64) (string, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	notes, err := s.repo.GetLearningNotes(ctx, userID, courseID, lessonID)
+	if err != nil {
+		log.Error("Failed to get learning notes", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+		return "", err
+	}
+
+	log.Info("Get learning notes successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+	return notes, nil
+}
+
+// SubmitQuizAnswers 提交测验答案
+func (s *courseService) SubmitQuizAnswers(ctx context.Context, userID, courseID, lessonID int64, answers []int) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	result, err := s.repo.SubmitQuizAnswers(ctx, userID, courseID, lessonID, answers)
+	if err != nil {
+		log.Error("Failed to submit quiz answers", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+		return nil, err
+	}
+
+	log.Info("Quiz answers submitted successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+	return result, nil
+}
+
+// RecordStudyTime 记录学习时长
+func (s *courseService) RecordStudyTime(ctx context.Context, userID, courseID, lessonID int64, duration int) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	if err := s.repo.RecordStudyTime(ctx, userID, courseID, lessonID, duration); err != nil {
+		log.Error("Failed to record study time", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+		return err
+	}
+
+	log.Info("Study time recorded successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID), zap.Int("duration", duration))
+	return nil
+}
+
+// GetTeacherStats 获取教师统计信息
+func (s *courseService) GetTeacherStats(ctx context.Context, filters map[string]interface{}) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	stats, err := s.repo.GetTeacherStats(ctx, filters)
+	if err != nil {
+		log.Error("Failed to get teacher stats", zap.Error(err))
+		return nil, err
+	}
+
+	log.Info("Get teacher stats successfully")
+	return stats, nil
+}
+
+// GetTeacherDetailStats 获取教师详细统计
+func (s *courseService) GetTeacherDetailStats(ctx context.Context, teacherID int64) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	stats, err := s.repo.GetTeacherDetailStats(ctx, teacherID)
+	if err != nil {
+		log.Error("Failed to get teacher detail stats", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, err
+	}
+
+	log.Info("Get teacher detail stats successfully", zap.Int64("teacherID", teacherID))
+	return stats, nil
+}
+
+// GetSimilarTeachers 获取相似教师推荐
+func (s *courseService) GetSimilarTeachers(ctx context.Context, teacherID int64, limit int) ([]map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	teachers, err := s.repo.GetSimilarTeachers(ctx, teacherID, limit)
+	if err != nil {
+		log.Error("Failed to get similar teachers", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, err
+	}
+
+	log.Info("Get similar teachers successfully", zap.Int64("teacherID", teacherID), zap.Int("limit", limit))
+	return teachers, nil
+}
+
+// GetCourseProgressAnalytics 获取课程学习进度分析数据
+func (s *courseService) GetCourseProgressAnalytics(ctx context.Context, courseID int64) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 模拟数据，实际应该从数据库查询
+	analytics := map[string]interface{}{
+		"total_students":       150,
+		"completed_students":   45,
+		"in_progress_students": 80,
+		"not_started_students": 25,
+		"average_progress":     67.5,
+		"progress_distribution": []map[string]interface{}{
+			{"range": "0-20%", "count": 25, "percentage": 16.7},
+			{"range": "21-40%", "count": 30, "percentage": 20.0},
+			{"range": "41-60%", "count": 35, "percentage": 23.3},
+			{"range": "61-80%", "count": 40, "percentage": 26.7},
+			{"range": "81-100%", "count": 20, "percentage": 13.3},
+		},
+	}
+
+	log.Info("Get course progress analytics successfully", zap.Int64("courseID", courseID))
+	return analytics, nil
+}
+
+// GetCourseEarningsAnalytics 获取课程收入分析数据
+func (s *courseService) GetCourseEarningsAnalytics(ctx context.Context, courseID int64, period string) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 模拟数据，实际应该从数据库查询
+	analytics := map[string]interface{}{
+		"total_earnings":      12500.00,
+		"total_orders":        125,
+		"average_order_value": 100.00,
+		"earnings_trend": []map[string]interface{}{
+			{"period": "2024-01", "earnings": 1200.00, "orders": 12, "date": "2024-01-31"},
+			{"period": "2024-02", "earnings": 1350.00, "orders": 13, "date": "2024-02-29"},
+			{"period": "2024-03", "earnings": 1100.00, "orders": 11, "date": "2024-03-31"},
+			{"period": "2024-04", "earnings": 1400.00, "orders": 14, "date": "2024-04-30"},
+			{"period": "2024-05", "earnings": 1300.00, "orders": 13, "date": "2024-05-31"},
+		},
+	}
+
+	log.Info("Get course earnings analytics successfully", zap.Int64("courseID", courseID), zap.String("period", period))
+	return analytics, nil
+}
+
+// GetCourseBehaviorAnalytics 获取课程学习行为分析数据
+func (s *courseService) GetCourseBehaviorAnalytics(ctx context.Context, courseID int64) (map[string]interface{}, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 模拟数据，实际应该从数据库查询
+	analytics := map[string]interface{}{
+		"total_views":              1250,
+		"unique_visitors":          180,
+		"average_session_duration": 45.5,
+		"completion_rate":          78.5,
+		"popular_chapters": []map[string]interface{}{
+			{"chapter_id": 1, "title": "课程介绍", "view_count": 180, "completion_rate": 95.0},
+			{"chapter_id": 2, "title": "基础知识", "view_count": 165, "completion_rate": 88.0},
+			{"chapter_id": 3, "title": "进阶内容", "view_count": 142, "completion_rate": 75.0},
+			{"chapter_id": 4, "title": "实战练习", "view_count": 128, "completion_rate": 68.0},
+		},
+		"learning_patterns": []map[string]interface{}{
+			{"time_slot": "09:00-12:00", "active_students": 45, "average_progress": 72.0},
+			{"time_slot": "14:00-17:00", "active_students": 38, "average_progress": 68.0},
+			{"time_slot": "19:00-22:00", "active_students": 52, "average_progress": 75.0},
+			{"time_slot": "22:00-01:00", "active_students": 25, "average_progress": 65.0},
+		},
+	}
+
+	log.Info("Get course behavior analytics successfully", zap.Int64("courseID", courseID))
+	return analytics, nil
+}
+
+// GetTeacherAnalytics 获取教师分析数据
+func (s *courseService) GetTeacherAnalytics(ctx context.Context, teacherID int64, timeRange string) (*response.TeacherAnalyticsResponse, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 1. 获取统计数据
+	stats, err := s.repo.GetTeacherAnalyticsStats(ctx, teacherID, timeRange)
+	if err != nil {
+		log.Error("Failed to get teacher stats", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, fmt.Errorf("failed to get teacher stats: %w", err)
+	}
+
+	// 2. 获取进度趋势数据
+	progressData, err := s.repo.GetTeacherProgressTrend(ctx, teacherID, timeRange)
+	if err != nil {
+		log.Error("Failed to get progress trend", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, fmt.Errorf("failed to get progress trend: %w", err)
+	}
+
+	// 3. 获取评分分布数据
+	ratingData, err := s.repo.GetTeacherRatingDistribution(ctx, teacherID)
+	if err != nil {
+		log.Error("Failed to get rating distribution", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, fmt.Errorf("failed to get rating distribution: %w", err)
+	}
+
+	// 4. 获取学生活跃度排行
+	studentActivity, err := s.repo.GetTeacherStudentActivityRank(ctx, teacherID)
+	if err != nil {
+		log.Error("Failed to get student activity rank", zap.Error(err), zap.Int64("teacherID", teacherID))
+		return nil, fmt.Errorf("failed to get student activity rank: %w", err)
+	}
+
+	response := &response.TeacherAnalyticsResponse{
+		Stats:           *stats,
+		ProgressData:    progressData,
+		RatingData:      ratingData,
+		StudentActivity: studentActivity,
+	}
+
+	log.Info("Get teacher analytics successfully", zap.Int64("teacherID", teacherID), zap.String("timeRange", timeRange))
+	return response, nil
 }

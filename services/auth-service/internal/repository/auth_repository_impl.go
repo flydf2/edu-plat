@@ -41,6 +41,7 @@ func (r *authRepository) FindAccessTokenByUserID(ctx context.Context, userId str
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 	// 从数据库查找详细信息
 	token := &AuthToken{}
+
 	result := r.db.WithContext(ctx).Where("user_id = ? AND expires_at > ?", userId, time.Now()).Order("id desc").First(token)
 	if result.Error != nil {
 		log.Error("Failed to find token in database", zap.Error(result.Error))

@@ -1,0 +1,103 @@
+server:
+  mode: debug
+  http_port: 8098
+  port: 8098
+  domain: http://localhost:8098
+
+database:
+  mysql:
+    host: localhost
+    port: 3306
+    username: root
+    password: 12345678
+    database: live_service
+    charset: utf8mb4
+    max_idle_conns: 10
+    max_open_conns: 100
+
+redis:
+  host: "localhost"
+  port: 6379
+  password: ""
+  db: 0
+  pool_size: 10
+  stream:
+    key_prefix: "goredis:stream"
+    max_len: 1000
+    group_name: "goredis_consumers"
+    consumer_name: "consumer_1"
+    batch_size: 10
+    block_time: 100
+
+jwt:
+  secret: your-secret-key
+  expires_in: 24h
+  skip_paths:
+    - /health
+
+log:
+  level: info
+  format: json
+  output: stdout
+
+# 直播存储配置
+live_storage:
+  directory: /data/live
+  max_file_size: 104857600  # 100MB
+  allowed_formats: ["mp4", "flv", "m3u8"]
+
+# 直播推流配置
+live_stream:
+  rtmp_port: 1935
+  hls_path: /data/hls
+  record_path: /data/records
+  max_duration: 14400  # 4小时
+  segment_duration: 10  # HLS片段时长（秒）
+  max_viewers: 10000   # 单直播间最大观看人数
+  # HLS服务器配置
+  hls_server_url: http://localhost:7080
+  # 流媒体服务器配置
+  rtmp_server_url: rtmp://localhost:1935/live
+  flv_server_url: http://localhost:7080
+
+# CORS配置
+cors:
+  enabled: true
+  allow_origins: ["*"]
+  allow_methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+  allow_headers: ["*"]
+
+# 健康检查配置
+health_check:
+  interval: 30s
+  timeout: 5s
+  unhealthy_threshold: 3
+  healthy_threshold: 2
+
+# 监控配置
+monitoring:
+  enabled: true
+  metrics_path: /metrics
+  tracing_enabled: true
+
+# 追踪配置
+tracing:
+  enabled: true
+  service_name: "live_service"
+  trace_service: "http://localhost:8097"
+  sampling_rate: 1.0
+  batch_size: 10
+  batch_timeout: "5s"
+  enable_retry: true
+  jwt_token: "your-jwt-token"
+  debug: false
+
+# 直播业务配置
+live_config:
+  max_live_rooms: 1000      # 最大直播间数量
+  max_room_name_length: 100 # 直播间名称最大长度
+  max_room_desc_length: 500 # 直播间描述最大长度
+  auto_close_duration: 300  # 无观众自动关闭时间（秒）
+  enable_recording: true    # 是否启用录制
+  enable_chat: true         # 是否启用聊天
+  enable_gifts: true        # 是否启用礼物

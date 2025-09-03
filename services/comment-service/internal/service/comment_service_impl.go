@@ -23,8 +23,9 @@ func NewCommentService(commentRepo repository.CommentRepository) CommentService 
 // CreateComment 创建评论
 func (s *CommentServiceImpl) CreateComment(ctx context.Context, comment *model.Comment) error {
 	// 设置主评论深度为0
-	comment.Depth = 0
-	comment.ParentID = 0
+	if comment.ParentID == 0 {
+		comment.Depth = 0
+	}
 
 	// 1. 创建评论
 	if err := s.commentRepo.Create(ctx, comment); err != nil {
@@ -32,7 +33,18 @@ func (s *CommentServiceImpl) CreateComment(ctx context.Context, comment *model.C
 	}
 
 	// 2. 更新评分汇总
-	return s.updateRatingSummary(ctx, comment.CourseID, comment.Rating)
+	// 如果是主评论且有评分，则更新评分汇总
+	if comment.ParentID == 0 && comment.Rating > 0 {
+		if comment.ObjectType != "" && comment.ObjectID > 0 {
+			// 使用新的通用对象评分更新方法
+			return s.updateObjectRatingSummary(ctx, comment.ObjectType, comment.ObjectID, comment.Rating)
+		} else if comment.CourseID > 0 {
+			// 向后兼容：使用原有的课程评分更新方法
+			return s.updateRatingSummary(ctx, comment.CourseID, comment.Rating)
+		}
+	}
+
+	return nil
 }
 
 // GetCommentByID 根据ID获取评论
@@ -65,8 +77,15 @@ func (s *CommentServiceImpl) UpdateComment(ctx context.Context, comment *model.C
 
 	// 3. 如果评分发生变化，更新评分汇总
 	if oldComment.Rating != comment.Rating {
-		if err := s.updateRatingSummaryAfterUpdate(ctx, comment.CourseID, oldComment.Rating, comment.Rating); err != nil {
-			return err
+		// 如果是主评论且有评分变化
+		if comment.ParentID == 0 {
+			if comment.ObjectType != "" && comment.ObjectID > 0 {
+				// 使用新的通用对象评分更新方法
+				return s.updateObjectRatingSummaryAfterUpdate(ctx, comment.ObjectType, comment.ObjectID, oldComment.Rating, comment.Rating)
+			} else if comment.CourseID > 0 {
+				// 向后兼容：使用原有的课程评分更新方法
+				return s.updateRatingSummaryAfterUpdate(ctx, comment.CourseID, oldComment.Rating, comment.Rating)
+			}
 		}
 	}
 
@@ -88,7 +107,13 @@ func (s *CommentServiceImpl) DeleteComment(ctx context.Context, id int64) error 
 
 	// 3. 如果是主评论（parent_id=0），更新评分汇总
 	if comment.ParentID == 0 {
-		return s.updateRatingSummaryAfterDelete(ctx, comment.CourseID, comment.Rating)
+		if comment.ObjectType != "" && comment.ObjectID > 0 {
+			// 使用新的通用对象评分更新方法
+			return s.updateObjectRatingSummaryAfterDelete(ctx, comment.ObjectType, comment.ObjectID, comment.Rating)
+		} else if comment.CourseID > 0 {
+			// 向后兼容：使用原有的课程评分更新方法
+			return s.updateRatingSummaryAfterDelete(ctx, comment.CourseID, comment.Rating)
+		}
 	}
 
 	return nil
@@ -126,8 +151,13 @@ func (s *CommentServiceImpl) CreateReply(ctx context.Context, reply *model.Comme
 		return errors.New("comment depth exceeds maximum limit of 2")
 	}
 
-	// 3. 设置回复的课程ID与父评论相同
-	reply.CourseID = parentComment.CourseID
+	// 3. 设置回复的对象信息与父评论相同
+	reply.ObjectType = parentComment.ObjectType
+	reply.ObjectID = parentComment.ObjectID
+	// 向后兼容：设置课程ID
+	if parentComment.CourseID > 0 {
+		reply.CourseID = parentComment.CourseID
+	}
 	// 回复不需要评分
 	reply.Rating = 0
 	// 设置回复的深度为父评论深度+1
@@ -241,4 +271,113 @@ func (s *CommentServiceImpl) setStarCount(summary *model.RatingSummary, rating f
 	case 1:
 		summary.OneStar += delta
 	}
+}
+
+// 新增通用对象评论方法实现
+
+// GetCommentsByObject 根据对象类型和ID获取评论列表
+func (s *CommentServiceImpl) GetCommentsByObject(ctx context.Context, objectType string, objectID int64, page, pageSize int) ([]*model.Comment, int64, error) {
+	return s.commentRepo.GetListByObject(ctx, objectType, objectID, page, pageSize)
+}
+
+// GetCommentsWithRepliesByObject 根据对象类型和ID获取带回复的评论列表（仅一级回复）
+func (s *CommentServiceImpl) GetCommentsWithRepliesByObject(ctx context.Context, objectType string, objectID int64, page, pageSize int) ([]*model.Comment, int64, error) {
+	return s.commentRepo.GetCommentsWithRepliesByObject(ctx, objectType, objectID, page, pageSize)
+}
+
+// GetCommentsWithAllRepliesByObject 根据对象类型和ID获取带所有层级回复的评论列表
+func (s *CommentServiceImpl) GetCommentsWithAllRepliesByObject(ctx context.Context, objectType string, objectID int64, page, pageSize int) ([]*model.Comment, int64, error) {
+	comments, total, err := s.commentRepo.GetCommentsWithAllRepliesByObject(ctx, objectType, objectID, page, pageSize)
+	if err != nil {
+		return nil, 0, errors.New("failed to get comments with all replies: " + err.Error())
+	}
+	return comments, total, nil
+}
+
+// GetObjectRating 获取对象评分
+func (s *CommentServiceImpl) GetObjectRating(ctx context.Context, objectType string, objectID int64) (*model.RatingSummary, error) {
+	return s.commentRepo.GetRatingSummaryByObject(ctx, objectType, objectID)
+}
+
+// updateObjectRatingSummary 更新对象评分汇总（创建新评论时）
+func (s *CommentServiceImpl) updateObjectRatingSummary(ctx context.Context, objectType string, objectID int64, rating float64) error {
+	// 1. 尝试获取现有评分汇总
+	summary, err := s.commentRepo.GetRatingSummaryByObject(ctx, objectType, objectID)
+	if err != nil {
+		// 如果不存在，则创建新的评分汇总
+		summary = &model.RatingSummary{
+			ObjectType: objectType,
+			ObjectID:   objectID,
+			Average:    rating,
+			Count:      1,
+			UpdatedAt:  time.Now(),
+		}
+
+		// 根据评分设置对应的星级计数
+		s.setStarCount(summary, rating, 1)
+
+		return s.commentRepo.CreateRatingSummary(ctx, summary)
+	}
+
+	// 2. 更新评分汇总
+	summary.Count++
+	// 计算新的平均分（保留两位小数）
+	summary.Average = math.Round((summary.Average*float64(summary.Count-1)+rating)*100) / 100 / float64(summary.Count)
+	// 根据评分更新对应的星级计数
+	s.setStarCount(summary, rating, 1)
+	summary.UpdatedAt = time.Now()
+
+	return s.commentRepo.UpdateRatingSummary(ctx, summary)
+}
+
+// updateObjectRatingSummaryAfterUpdate 更新对象评分汇总（更新评论时）
+func (s *CommentServiceImpl) updateObjectRatingSummaryAfterUpdate(ctx context.Context, objectType string, objectID int64, oldRating, newRating float64) error {
+	summary, err := s.commentRepo.GetRatingSummaryByObject(ctx, objectType, objectID)
+	if err != nil {
+		return err
+	}
+
+	// 减去旧评分对应的星级计数
+	s.setStarCount(summary, oldRating, -1)
+	// 加上新评分对应的星级计数
+	s.setStarCount(summary, newRating, 1)
+
+	// 重新计算平均分
+	var total float64
+	if summary.Count > 0 {
+		total = summary.Average * float64(summary.Count)
+		total = total - oldRating + newRating
+		summary.Average = math.Round(total*100/float64(summary.Count)) / 100
+	}
+
+	summary.UpdatedAt = time.Now()
+	return s.commentRepo.UpdateRatingSummary(ctx, summary)
+}
+
+// updateObjectRatingSummaryAfterDelete 更新对象评分汇总（删除评论时）
+func (s *CommentServiceImpl) updateObjectRatingSummaryAfterDelete(ctx context.Context, objectType string, objectID int64, rating float64) error {
+	summary, err := s.commentRepo.GetRatingSummaryByObject(ctx, objectType, objectID)
+	if err != nil {
+		return err
+	}
+
+	// 如果只有一条评论，删除评分汇总
+	if summary.Count == 1 {
+		return s.commentRepo.DeleteRatingSummary(ctx, summary.ID)
+	}
+
+	// 减去评分对应的星级计数
+	s.setStarCount(summary, rating, -1)
+	summary.Count--
+
+	// 重新计算平均分
+	var total float64
+	if summary.Count > 0 {
+		total = summary.Average * float64(summary.Count+1)
+		total -= rating
+		summary.Average = math.Round(total*100/float64(summary.Count)) / 100
+	}
+
+	summary.UpdatedAt = time.Now()
+	return s.commentRepo.UpdateRatingSummary(ctx, summary)
 }

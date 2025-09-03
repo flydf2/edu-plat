@@ -14,6 +14,7 @@ type ApplicationRepository interface {
 	GetByID(ctx context.Context, id uint) (*model.Application, error)
 	GetMyApplications(ctx context.Context, userID uint, query *dto.ApplicationQuery) ([]model.Application, int64, error)
 	GetTaskApplications(ctx context.Context, taskID uint, query *dto.ApplicationQuery) ([]model.Application, int64, error)
+	GetReceivedApplications(ctx context.Context, userID uint, query *dto.ApplicationQuery) ([]model.Application, int64, error)
 	Update(ctx context.Context, application *model.Application) error
 	UpdateStatus(ctx context.Context, id uint, status string) error
 	GetByTaskAndApplicant(ctx context.Context, taskID, applicantID uint) (*model.Application, error)
@@ -146,13 +147,47 @@ func (r *applicationRepository) BatchUpdateStatus(ctx context.Context, applicati
 	return r.db.WithContext(ctx).Model(&model.Application{}).Where("id IN ?", applicationIDs).Update("status", status).Error
 }
 
+// GetReceivedApplications 获取用户收到的申请列表
+func (r *applicationRepository) GetReceivedApplications(ctx context.Context, userID uint, query *dto.ApplicationQuery) ([]model.Application, int64, error) {
+	var applications []model.Application
+	var total int64
+
+	// 查询用户发布的任务的所有申请
+	db := r.db.WithContext(ctx).Model(&model.Application{}).
+		Table("task_service_applications as applications").
+		Joins("JOIN task_service_tasks as tasks ON applications.task_id = tasks.id").
+		Where("tasks.user_id = ?", userID)
+
+	// 应用查询条件
+	db = r.applyFilters(db, query)
+
+	// 计算总数
+	db.Count(&total)
+
+	// 应用分页和排序
+	offset := (query.Page - 1) * query.PageSize
+	db = db.Order("applications.created_at DESC")
+
+	// 获取数据
+	err := db.
+		Preload("Task").
+		Limit(query.PageSize).
+		Offset(offset).
+		Find(&applications).Error
+
+	return applications, total, err
+}
+
 // applyFilters 应用查询过滤器
 func (r *applicationRepository) applyFilters(db *gorm.DB, query *dto.ApplicationQuery) *gorm.DB {
+	if query.TaskID != 0 {
+		db = db.Where("task_id = ?", query.TaskID)
+	}
 	if query.Status != "" {
 		db = db.Where("status = ?", query.Status)
 	}
 	if query.TaskType != "" {
-		db = db.Joins("JOIN tasks ON applications.task_id = tasks.id").Where("tasks.task_type = ?", query.TaskType)
+		db = db.Where("task_type = ?", query.TaskType)
 	}
 	return db
 }

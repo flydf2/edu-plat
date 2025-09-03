@@ -27,12 +27,14 @@ func NewCollectHandler(collectService service.CollectService) *CollectHandler {
 func (h *CollectHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *middleware.AuthMiddleware) {
 	collectRoutes := router.Group("/collects")
 	{
+		collectRoutes.GET("/count/:content_type/:content_id", h.GetCollectCountByContentTypeAndContentID)
 		collectRoutes.Use(authMiddleware.JWTAuth())
 		collectRoutes.POST("", h.CreateCollect)
 		collectRoutes.DELETE("/:content_type/:content_id", h.CancelCollect)
 		collectRoutes.GET("/status/:content_type/:content_id", h.CheckCollectStatus)
 		collectRoutes.GET("", h.GetCollectList)
 		collectRoutes.GET("/count", h.GetCollectCount)
+
 	}
 }
 
@@ -196,6 +198,34 @@ func (h *CollectHandler) GetCollectCount(c *gin.Context) {
 	contentType := c.Query("content_type")
 
 	count, err := h.collectService.GetCollectCount(c.Request.Context(), uint(userID), contentType)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"获取收藏数量失败",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"count": count,
+	}))
+}
+
+// GetCollectCountByContentTypeAndContentID 获取指定内容对象的收藏数量
+func (h *CollectHandler) GetCollectCountByContentTypeAndContentID(c *gin.Context) {
+	contentType := c.Param("content_type")
+	contentID, err := strconv.ParseUint(c.Param("content_id"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"无效的内容ID",
+			map[string]interface{}{"error": "内容ID格式不正确"},
+		))
+		return
+	}
+
+	count, err := h.collectService.GetCollectCountByContentTypeAndContentID(c.Request.Context(), contentType, uint(contentID))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,

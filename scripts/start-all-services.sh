@@ -20,8 +20,8 @@ if ! init_dynamic_config; then
     SERVICE_PORTS=(8082 8083 8084 8085 8086 8080 8087 8088 8089 8090 8091 8092 8093 8094 8095 8096)
 fi
 
-SERVICE_NAMES=("auth-service" "user-service" "course-service" "order-service" "payment-service" "gateway-service" "notice-service" "collect-service" "comment-service" "file-service" "like-service" "message-service" "relation-service" "reminder-service" "task-service" "news-service")
-SERVICE_PORTS=(8082 8083 8084 8085 8086 8080 8087 8088 8089 8090 8091 8092 8093 8094 8095 8096)
+SERVICE_NAMES=("auth-service" "user-service" "course-service" "order-service" "payment-service" "gateway-service" "notice-service" "collect-service" "comment-service" "file-service" "like-service" "message-service" "relation-service" "reminder-service" "task-service" "news-service" "trace-service")
+SERVICE_PORTS=(8082 8083 8084 8085 8086 8080 8087 8088 8089 8090 8091 8092 8093 8094 8095 8096 8097 8098)
 
 
 #打印所有服务端口

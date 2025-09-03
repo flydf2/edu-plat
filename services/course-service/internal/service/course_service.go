@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"time"
 
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/repository"
 )
@@ -71,6 +73,35 @@ type CourseService interface {
 	GetCourseProgress(ctx context.Context, studentID int64, page, pageSize int) ([]*model.CourseProgress, int64, error)
 	// 获取教师收入
 	GetTeacherRevenue(ctx context.Context, teacherID int64) (map[string]interface{}, error)
+
+	// 报名状态管理
+	UpdateEnrollmentStatus(ctx context.Context, enrollmentID int64, status string) error
+
+	// 学习进度管理
+	UpdateLearningProgress(ctx context.Context, userID, courseID int64, progress int, currentLessonID *int64, lastStudyTime *time.Time) error
+	GetLearningProgress(ctx context.Context, userID, courseID int64) (map[string]interface{}, error)
+	MarkLessonCompleted(ctx context.Context, userID, courseID, lessonID int64) error
+
+	// 学习笔记管理
+	SaveLearningNotes(ctx context.Context, userID, courseID, lessonID int64, notes string) error
+	GetLearningNotes(ctx context.Context, userID, courseID, lessonID int64) (string, error)
+
+	// 测验和学习时长
+	SubmitQuizAnswers(ctx context.Context, userID, courseID, lessonID int64, answers []int) (map[string]interface{}, error)
+	RecordStudyTime(ctx context.Context, userID, courseID, lessonID int64, duration int) error
+
+	// 教师统计相关接口
+	GetTeacherStats(ctx context.Context, filters map[string]interface{}) (map[string]interface{}, error)
+	GetTeacherDetailStats(ctx context.Context, teacherID int64) (map[string]interface{}, error)
+	GetSimilarTeachers(ctx context.Context, teacherID int64, limit int) ([]map[string]interface{}, error)
+
+	// 课程分析相关接口
+	GetCourseProgressAnalytics(ctx context.Context, courseID int64) (map[string]interface{}, error)
+	GetCourseEarningsAnalytics(ctx context.Context, courseID int64, period string) (map[string]interface{}, error)
+	GetCourseBehaviorAnalytics(ctx context.Context, courseID int64) (map[string]interface{}, error)
+
+	// 教师分析相关接口
+	GetTeacherAnalytics(ctx context.Context, teacherID int64, timeRange string) (*response.TeacherAnalyticsResponse, error)
 }
 
 // courseService 课程服务实现

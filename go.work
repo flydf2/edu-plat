@@ -5,9 +5,11 @@ use (
 	./services/collect-service
 	./services/comment-service
 	./services/course-service
+	./services/etinstitu-service
 	./services/file-service
 	./services/gateway-service
 	./services/like-service
+	./services/live-service
 	./services/message-service
 	./services/news-service
 	./services/notice-service
@@ -15,6 +17,7 @@ use (
 	./services/payment-service
 	./services/relation-service
 	./services/reminder-service
+	./services/spider-service
 	./services/task-service
 	./services/user-service
 	./services/trace-service
