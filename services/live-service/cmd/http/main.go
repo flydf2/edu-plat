@@ -108,6 +108,12 @@ func main() {
 		// WebSocket v2路由
 		liveDI.WebSocketV2Handler.RegisterRoutes(apiV2)
 	}
+	apiSRS := router.Group("/api/v1/live/srs")
+	{
+		// SRS推流回调路由
+		liveDI.SRSCallbackHandler.RegisterRoutes(apiSRS)
+	}
+
 	// 启动HTTP服务器
 	srv := &http.Server{
 		Addr:    ":" + conf.Server.Port,
