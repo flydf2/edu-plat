@@ -15,10 +15,10 @@
           <el-form :model="streamConfig" label-width="120px">
             <el-form-item label="推流类型">
               <el-select v-model="streamConfig.streamType" placeholder="选择推流类型">
+                <el-option label="Redis队列推流" value="redis" />
                 <el-option label="RTMP推流" value="rtmp" />
                 <el-option label="WebRTC推流" value="webrtc" />
                 <el-option label="FFmpeg推流" value="ffmpeg" />
-                <el-option label="Redis队列推流" value="redis" />
               </el-select>
             </el-form-item>
             <el-form-item label="房间ID">

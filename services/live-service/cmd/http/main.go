@@ -114,6 +114,13 @@ func main() {
 		liveDI.SRSCallbackHandler.RegisterRoutes(apiSRS)
 	}
 
+	// 播放相关路由
+	apiPlayback := router.Group("/api/v1/live")
+	{
+		// 视频播放路由
+		liveDI.PlaybackHandler.RegisterRoutes(apiPlayback)
+	}
+
 	// 启动HTTP服务器
 	srv := &http.Server{
 		Addr:    ":" + conf.Server.Port,

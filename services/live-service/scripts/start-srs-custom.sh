@@ -38,10 +38,10 @@ docker run -d \
     -p 8000:8000/udp \
     -p 3478:3478/udp \
     -v ~/custom_srs.conf:/usr/local/srs/conf/srs.conf \
-    -v ~/service-edt-plat/services/live-service/data/srs/html:/usr/local/srs/objs/nginx/html \
-    -v ~/service-edt-plat/services/live-service/data/srs/logs:/usr/local/srs/objs/logs \
     ossrs/srs:4 ./objs/srs -c /usr/local/srs/conf/srs.conf
 
+    # -v ~/service-edt-plat/services/live-service/data/srs/html:/usr/local/srs/objs/nginx/html \
+    # -v ~/service-edt-plat/services/live-service/data/srs/logs:/usr/local/srs/objs/logs \
     # ossrs/srs:4 ./objs/srs -c /usr/local/srs/conf/srs.conf
 
 # 检查启动状态

@@ -23,6 +23,7 @@ type LiveDI struct {
 	WebSocketHandler   *handler.WebSocketHandler
 	WebSocketV2Handler *handler.WebSocketV2Handler
 	SRSCallbackHandler *handler.SRSCallbackHandler
+	PlaybackHandler    *handler.PlaybackHandler
 
 	// Services
 	liveRoomService   service.LiveRoomService
@@ -75,6 +76,7 @@ func NewLiveDI(db *gorm.DB, cfg *config.Config) *LiveDI {
 	webSocketHandler := handler.NewWebSocketHandler(liveRoomService, streamService, cfg, underlyingLogger)
 	webSocketV2Handler := handler.NewWebSocketV2Handler(liveRoomService, streamService, liveRoomStreamRepo, cfg, underlyingLogger)
 	srsCallbackHandler := handler.NewSRSCallbackHandler(liveRoomService, streamService, liveRoomStreamRepo, underlyingLogger)
+	playbackHandler := handler.NewPlaybackHandler(underlyingLogger)
 
 	return &LiveDI{
 		// Handlers
@@ -88,6 +90,7 @@ func NewLiveDI(db *gorm.DB, cfg *config.Config) *LiveDI {
 		WebSocketHandler:   webSocketHandler,
 		WebSocketV2Handler: webSocketV2Handler,
 		SRSCallbackHandler: srsCallbackHandler,
+		PlaybackHandler:    playbackHandler,
 
 		// Services
 		liveRoomService:   liveRoomService,
