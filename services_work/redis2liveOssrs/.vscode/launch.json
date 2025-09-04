@@ -1,0 +1,35 @@
+{
+    // 使用 IntelliSense 了解相关属性。 
+    // 悬停以查看现有属性的描述。
+    // 欲了解更多信息，请访问: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    
+    "configurations": [
+        
+        {
+            "request": "launch",
+            "name": "redis2liveOssrs",
+            "type": "go",
+            "mode": "debug",
+            // 切换到项目目录
+            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/cmd/main.go",
+            "env": {
+                "ENV_MODE": "development-dxf",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GONOPROXY": "none;",
+                "GOMODULE": "on",
+                "CGO_ENABLED": "0",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+                "FORUM_AUTO_MIGRATE_SQL_STATUS": "enable"
+            },
+            "buildFlags": [
+                "-tags",
+                "debug"
+            ]
+            // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
+        }
+    ]
+}

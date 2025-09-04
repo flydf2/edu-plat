@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  redis2liveOssrs:
+    build: .
+    container_name: redis2liveOssrs
+    ports:
+      - "8080:8080"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - OSSRS_RTMP_URL=rtmp://ossrs:1935/live
+    depends_on:
+      - redis
+      - ossrs
+    volumes:
+      - ./logs:/app/logs
+      - ./configs:/app/configs
+    restart: unless-stopped
+    networks:
+      - redis2liveOssrs-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis2liveOssrs-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    networks:
+      - redis2liveOssrs-network
+
+  ossrs:
+    image: ossrs/srs:5
+    container_name: redis2liveOssrs-ossrs
+    ports:
+      - "1935:1935"  # RTMP
+      - "8080:8080"  # HTTP API
+      - "1985:1985"  # HTTP API
+    volumes:
+      - ./srs.conf:/usr/local/srs/conf/srs.conf
+    restart: unless-stopped
+    networks:
+      - redis2liveOssrs-network
+
+volumes:
+  redis_data:
+
+networks:
+  redis2liveOssrs-network:
+    driver: bridge

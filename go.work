@@ -21,4 +21,5 @@ use (
 	./services/task-service
 	./services/user-service
 	./services/trace-service
+	./services_work/redis2liveOssrs
 )
