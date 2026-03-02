@@ -25,19 +25,11 @@
         <nav class="nav">
           <div 
             class="nav-item" 
-            :class="{ active: currentRoute === '/student/dashboard' }"
-            @click="navigate('/student/dashboard')"
-          >
-            <div class="nav-icon">🏠</div>
-            <div class="nav-text">学生中心</div>
-          </div>
-          <div 
-            class="nav-item" 
             :class="{ active: currentRoute === '/student/courses' }"
             @click="navigate('/student/courses')"
           >
             <div class="nav-icon">📚</div>
-            <div class="nav-text">我的课程</div>
+            <div class="nav-text">线上课程</div>
           </div>
           <div 
             class="nav-item" 
@@ -45,7 +37,24 @@
             @click="navigate('/student/tasks')"
           >
             <div class="nav-icon">✏️</div>
-            <div class="nav-text">我的任务</div>
+            <div class="nav-text">家教需求</div>
+          </div>
+          <div 
+            class="nav-item" 
+            :class="{ active: currentRoute === '/student/dashboard' }"
+            @click="navigate('/student/dashboard')"
+          >
+            <div class="nav-icon">🏠</div>
+            <div class="nav-text">学生中心</div>
+          </div>
+          <div class="nav-divider"></div>
+          <div 
+            class="nav-item" 
+            :class="{ active: currentRoute === '/student/learn-courses' }"
+            @click="navigate('/student/learn-courses')"
+          >
+            <div class="nav-icon">📖</div>
+            <div class="nav-text">学习课程</div>
           </div>
           <div 
             class="nav-item" 
@@ -54,6 +63,14 @@
           >
             <div class="nav-icon">📋</div>
             <div class="nav-text">我的订单</div>
+          </div>
+          <div 
+            class="nav-item" 
+            :class="{ active: currentRoute === '/student/collects' }"
+            @click="navigate('/student/collects')"
+          >
+            <div class="nav-icon">❤️</div>
+            <div class="nav-text">我的收藏</div>
           </div>
           <div 
             class="nav-item" 
@@ -66,19 +83,19 @@
           </div>
           <div 
             class="nav-item" 
-            :class="{ active: currentRoute === '/student/collects' }"
-            @click="navigate('/student/collects')"
+            :class="{ active: currentRoute === '/student/mytasks' }"
+            @click="navigate('/student/mytasks')"
           >
-            <div class="nav-icon">❤️</div>
-            <div class="nav-text">我的收藏</div>
+            <div class="nav-icon">👨‍🎓</div>
+            <div class="nav-text">我的家教</div>
           </div>
           <div 
             class="nav-item" 
-            :class="{ active: currentRoute === '/student/learn-courses' }"
-            @click="navigate('/student/learn-courses')"
+            :class="{ active: currentRoute === '/student/applications' }"
+            @click="navigate('/student/applications')"
           >
-            <div class="nav-icon">📖</div>
-            <div class="nav-text">学习课程</div>
+            <div class="nav-icon">📄</div>
+            <div class="nav-text">家教申请</div>
           </div>
         </nav>
       </aside>
@@ -138,7 +155,7 @@ const logout = () => {
 const fetchUnreadMessages = async () => {
   try {
     const response = await messageApi.getTotalUnreadCount()
-    unreadMessageCount.value = response.data?.total || 0
+    unreadMessageCount.value = response.total_unread_count || 0
   } catch (error) {
     console.error('获取未读消息失败:', error)
   }
@@ -269,6 +286,14 @@ onMounted(() => {
   background-color: #ecf5ff;
   color: #409eff;
   border-right: 3px solid #409eff;
+}
+
+.nav-divider {
+  height: 1px;
+  background-color: #ebeef5;
+  margin: 10px 0;
+  width: 80%;
+  align-self: center;
 }
 
 .nav-icon {

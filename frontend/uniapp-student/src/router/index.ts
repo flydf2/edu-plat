@@ -44,13 +44,19 @@ const routes: RouteRecordRaw[] = [
         path: 'courses',
         name: 'StudentCourses',
         component: () => import('../views/student/CourseList.vue'),
-        meta: { title: '我的课程' }
+        meta: { title: '线上课程' }
       },
       {
         path: 'tasks',
         name: 'StudentTasks',
         component: () => import('../views/student/TaskList.vue'),
-        meta: { title: '我的任务' }
+        meta: { title: '家教需求' }
+      },
+      {
+        path: 'mytasks',
+        name: 'StudentMyTasks',
+        component: () => import('../views/student/MyTaskList.vue'),
+        meta: { title: '我的家教' }
       },
       {
         path: 'orders',
@@ -81,6 +87,12 @@ const routes: RouteRecordRaw[] = [
         name: 'StudentLearnCourses',
         component: () => import('../views/student/LearnCourseList.vue'),
         meta: { title: '学习课程（热更新测试）' }
+      },
+      {
+        path: 'applications',
+        name: 'StudentApplications',
+        component: () => import('../views/student/ApplicationList.vue'),
+        meta: { title: '家教申请' }
       }
     ]
   },

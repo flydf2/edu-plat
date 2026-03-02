@@ -48,6 +48,16 @@ export const PriceUnit = {
 
 export type PriceUnit = typeof PriceUnit[keyof typeof PriceUnit];
 
+// 申请状态常量
+export const ApplicationStatus = {
+  PENDING: 'pending',
+  ACCEPTED: 'accepted',
+  REJECTED: 'rejected',
+  CANCELLED: 'cancelled'
+} as const;
+
+export type ApplicationStatus = typeof ApplicationStatus[keyof typeof ApplicationStatus];
+
 // 地理位置接口
 export interface Location {
   address: string
@@ -79,6 +89,19 @@ export interface UserInfo {
   nickname?: string
   avatar_url?: string
   role: string
+}
+
+// 申请接口
+export interface Application {
+  id: number
+  task_id: number
+  user_id: number
+  content: string
+  status: ApplicationStatus
+  created_at: string
+  updated_at: string
+  user: UserInfo
+  task: Task
 }
 
 // 任务接口
@@ -200,5 +223,40 @@ export const taskApi = {
   // 获取任务统计
   getTaskStats: () => {
     return request.get<any>('/api/v1/tasks/stats')
+  },
+  
+  // 申请任务
+  applyTask: (taskId: number, data: {
+    content: string
+  }) => {
+    return request.post<Application>(`/api/v1/tasks/${taskId}/apply`, data)
+  },
+  
+  // 获取任务的申请列表
+  getTaskApplications: (taskId: number, params: {
+    page: number
+    pageSize: number
+    status?: ApplicationStatus
+  }) => {
+    return request.get<{ list: Application[]; total: number }>(`/api/v1/tasks/${taskId}/applications`, { params })
+  },
+  
+  // 获取家教申请列表
+  getMyApplications: (params: {
+    page: number
+    pageSize: number
+    status?: ApplicationStatus
+  }) => {
+    return request.get<{ list: Application[]; total: number }>('/api/v1/applications/my', { params })
+  },
+  
+  // 获取申请详情
+  getApplicationDetail: (id: number) => {
+    return request.get<Application>(`/api/v1/applications/${id}`)
+  },
+  
+  // 取消申请
+  cancelApplication: (id: number) => {
+    return request.post<Application>(`/api/v1/applications/${id}/cancel`)
   }
 }
