@@ -179,7 +179,7 @@ func (r *courseRepository) CheckEnrollment(ctx context.Context, userID, courseID
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 
 	var count int64
-	if err := r.db.WithContext(ctx).Model(&model.Enrollment{}).Where("user_id = ? AND course_id = ? AND status = ?", userID, courseID, "active").Count(&count).Error; err != nil {
+	if err := r.db.WithContext(ctx).Model(&model.Enrollment{}).Where("user_id = ? AND course_id = ?", userID, courseID).Count(&count).Error; err != nil {
 		log.Error("Failed to check enrollment", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID))
 		return false, err
 	}

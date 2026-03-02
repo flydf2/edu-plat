@@ -90,8 +90,6 @@ type Enrollment struct {
 	Progress        int       `gorm:"default:0" json:"progress"`                            // 学习进度(0-100)
 	CurrentLessonID *int64    `gorm:"index:idx_current_lesson_id" json:"current_lesson_id"` // 当前学习的课时ID
 	LastStudyTime   time.Time `gorm:"index:idx_last_study_time" json:"last_study_time"`     // 最后学习时间
-
-	Course Course `gorm:"foreignKey:CourseID;references:ID" json:"course"`
 }
 
 // TableName 设置表名
@@ -111,38 +109,30 @@ func (t *Course) BeforeSave(tx *gorm.DB) (err error) {
 		t.EndDate = time.Date(1990, 1, 1, 0, 0, 0, 0, time.Local)
 	}
 
-	// JSON数组转换为字符串
-	if len(t.CourseHighlights) > 0 {
-		courseHighlightsJSON, err := json.Marshal(t.CourseHighlights)
-		if err != nil {
-			return err
-		}
-		t.CourseHighlightsStr = string(courseHighlightsJSON)
+	// JSON数组转换为字符串（无论数组是否为空）
+	courseHighlightsJSON, err := json.Marshal(t.CourseHighlights)
+	if err != nil {
+		return err
 	}
+	t.CourseHighlightsStr = string(courseHighlightsJSON)
 
-	if len(t.TeachingMethods) > 0 {
-		teachingMethodsJSON, err := json.Marshal(t.TeachingMethods)
-		if err != nil {
-			return err
-		}
-		t.TeachingMethodsStr = string(teachingMethodsJSON)
+	teachingMethodsJSON, err := json.Marshal(t.TeachingMethods)
+	if err != nil {
+		return err
 	}
+	t.TeachingMethodsStr = string(teachingMethodsJSON)
 
-	if len(t.SupportServices) > 0 {
-		supportServicesJSON, err := json.Marshal(t.SupportServices)
-		if err != nil {
-			return err
-		}
-		t.SupportServicesStr = string(supportServicesJSON)
+	supportServicesJSON, err := json.Marshal(t.SupportServices)
+	if err != nil {
+		return err
 	}
+	t.SupportServicesStr = string(supportServicesJSON)
 
-	if len(t.CareerProspects) > 0 {
-		careerProspectsJSON, err := json.Marshal(t.CareerProspects)
-		if err != nil {
-			return err
-		}
-		t.CareerProspectsStr = string(careerProspectsJSON)
+	careerProspectsJSON, err := json.Marshal(t.CareerProspects)
+	if err != nil {
+		return err
 	}
+	t.CareerProspectsStr = string(careerProspectsJSON)
 
 	return
 }
@@ -212,4 +202,20 @@ func (Lesson) TableName() string {
 // TableName 设置表名
 func (Enrollment) TableName() string {
 	return "course_service_enrollments"
+}
+
+// BeforeCreate 创建前处理
+func (e *Enrollment) BeforeCreate(tx *gorm.DB) (err error) {
+	return e.BeforeSave(tx)
+}
+
+// BeforeSave 保存前处理
+func (e *Enrollment) BeforeSave(tx *gorm.DB) (err error) {
+	if e.LastStudyTime.IsZero() {
+		e.LastStudyTime = time.Now()
+	}
+	if e.Status == "" {
+		e.Status = "active"
+	}
+	return
 }
