@@ -27,6 +27,7 @@ type TaskService interface {
 	BatchUpdateTaskStatus(ctx context.Context, req *dto.BatchTaskActionRequest, userID uint) error
 	CheckEligibility(ctx context.Context, taskID uint, userID uint) (*dto.EligibilityResult, error)
 	GetTeacherTaskStats(ctx context.Context, userID uint, req *dto.TeacherTaskStatsRequest) (*dto.TeacherTaskStats, error)
+	GetTeacherStudentTasks(ctx context.Context, teacherID, studentID uint, page, pageSize int, status string) ([]model.TaskTransaction, int64, error)
 }
 
 // taskService 任务服务实现
@@ -540,4 +541,18 @@ func (s *taskService) CheckEligibility(ctx context.Context, taskID uint, userID 
 			MissingInfo: map[string]string{},
 		},
 		nil
+}
+
+// GetTeacherStudentTasks 获取指定老师和学生的所有任务
+func (s *taskService) GetTeacherStudentTasks(ctx context.Context, teacherID, studentID uint, page, pageSize int, status string) ([]model.TaskTransaction, int64, error) {
+	// 设置默认值
+	if page <= 0 {
+		page = 1
+	}
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+
+	// 调用仓库层的方法获取数据
+	return s.taskRepo.GetTeacherStudentTasks(ctx, teacherID, studentID, page, pageSize, status)
 }

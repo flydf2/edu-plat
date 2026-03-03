@@ -27,6 +27,7 @@ type TaskRepository interface {
 	IncrementApplicationsCount(ctx context.Context, taskID uint) error
 	DecrementApplicationsCount(ctx context.Context, taskID uint) error
 	GetTeacherTaskStats(ctx context.Context, userID uint, req *dto.TeacherTaskStatsRequest) (*dto.TeacherTaskStats, error)
+	GetTeacherStudentTasks(ctx context.Context, teacherID, studentID uint, page, pageSize int, status string) ([]model.TaskTransaction, int64, error)
 }
 
 // taskRepository 任务仓储实现
@@ -350,6 +351,39 @@ func (r *taskRepository) IncrementApplicationsCount(ctx context.Context, taskID 
 func (r *taskRepository) DecrementApplicationsCount(ctx context.Context, taskID uint) error {
 	return r.db.WithContext(ctx).Model(&model.Task{}).Where("id = ?", taskID).
 		UpdateColumn("applications_count", gorm.Expr("applications_count - 1")).Error
+}
+
+// GetTeacherStudentTasks 获取指定老师和学生的所有任务
+func (r *taskRepository) GetTeacherStudentTasks(ctx context.Context, teacherID, studentID uint, page, pageSize int, status string) ([]model.TaskTransaction, int64, error) {
+	var transactions []model.TaskTransaction
+	var total int64
+
+	// 构建查询
+	db := r.db.WithContext(ctx).Model(&model.TaskTransaction{})
+
+	// 应用过滤条件
+	db = db.Where("teacher_id = ? AND student_id = ?", teacherID, studentID)
+	if status != "" {
+		db = db.Where("status = ?", status)
+	}
+
+	// 计算总数
+	db.Count(&total)
+
+	// 应用分页
+	offset := (page - 1) * pageSize
+	db = db.Offset(offset).Limit(pageSize)
+
+	// 预加载任务信息
+	db = db.Preload("Task")
+
+	// 执行查询
+	err := db.Find(&transactions).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return transactions, total, nil
 }
 
 // applyFilters 应用查询过滤器
