@@ -1021,6 +1021,84 @@ watch(() => route.params.id, async (newId) => {
   overflow-y: auto;
 }
 
+/* Markdown 颜色类 */
+.markdown-content .text-red {
+  color: #f56c6c;
+}
+
+.markdown-content .text-orange {
+  color: #e6a23c;
+}
+
+.markdown-content .text-yellow {
+  color: #fadb14;
+}
+
+.markdown-content .text-green {
+  color: #67c23a;
+}
+
+.markdown-content .text-cyan {
+  color: #409eff;
+}
+
+.markdown-content .text-blue {
+  color: #1890ff;
+}
+
+.markdown-content .text-purple {
+  color: #909399;
+}
+
+.markdown-content .bg-red {
+  background-color: #fef0f0;
+  color: #f56c6c;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.markdown-content .bg-orange {
+  background-color: #fdf6ec;
+  color: #e6a23c;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.markdown-content .bg-yellow {
+  background-color: #fdfaec;
+  color: #fadb14;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.markdown-content .bg-green {
+  background-color: #f0f9eb;
+  color: #67c23a;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.markdown-content .bg-cyan {
+  background-color: #ecf5ff;
+  color: #409eff;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.markdown-content .bg-blue {
+  background-color: #e6f7ff;
+  color: #1890ff;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.markdown-content .bg-purple {
+  background-color: #f5f7fa;
+  color: #909399;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
 /* Mermaid 样式 */
 .mermaid-container {
   margin: 1.5em 0;
