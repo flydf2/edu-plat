@@ -70,9 +70,9 @@ type Lesson struct {
 	IsFree      bool   `gorm:"default:false" json:"is_free"`
 
 	// 新增字段
-	Type        string `gorm:"type:enum('video','document','quiz');default:'video'" json:"type"` // 课时类型：video,document,quiz
-	DocumentURL string `gorm:"size:255" json:"document_url"`                                     // 文档URL
-	Content     string `gorm:"type:text" json:"content"`                                         // 测试内容
+	Type        string `gorm:"type:enum('video','document','quiz','text','markdown');default:'video'" json:"type"` // 课时类型：video,document,quiz,text,markdown
+	DocumentURL string `gorm:"size:255" json:"document_url"`                                                       // 文档URL
+	Content     string `gorm:"type:text" json:"content"`                                                           // 文本内容（markdown格式）
 }
 
 // Enrollment 学员报名模型
@@ -90,6 +90,8 @@ type Enrollment struct {
 	Progress        int       `gorm:"default:0" json:"progress"`                            // 学习进度(0-100)
 	CurrentLessonID *int64    `gorm:"index:idx_current_lesson_id" json:"current_lesson_id"` // 当前学习的课时ID
 	LastStudyTime   time.Time `gorm:"index:idx_last_study_time" json:"last_study_time"`     // 最后学习时间
+
+	Course Course `gorm:"foreignKey:CourseID" json:"course,omitempty"`
 }
 
 // TableName 设置表名
