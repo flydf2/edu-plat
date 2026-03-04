@@ -6,6 +6,9 @@ import (
 
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/grpc"
+	"github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
+	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
+	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/database"
 )
 
 func main() {
@@ -15,8 +18,21 @@ func main() {
 		log.Fatalf("Failed to load config: %v", err)
 	}
 
+	// 初始化数据库连接
+	db, err := database.InitMySQL(cfg.Database.MySQL)
+	if err != nil {
+		log.Fatalf("Failed to initialize database: %v", err)
+	}
+
+	// 创建仓库实例
+	studentRepo := repository.NewStudentRepository(db)
+	userRepo := repository.NewUserRepository(db)
+
+	// 创建服务实例
+	studentService := service.NewStudentService(studentRepo, userRepo)
+
 	// 创建gRPC服务器
-	server := grpc.NewServer()
+	server := grpc.NewServer(studentService)
 
 	// 启动服务器
 	grpcAddr := fmt.Sprintf(":%d", cfg.Server.GRPCPort)

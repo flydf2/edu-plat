@@ -354,3 +354,82 @@ func (h *TeacherHandler) GetPendingTeacherCertifications(c *gin.Context) {
 		"size":  pageSize,
 	}))
 }
+
+// AddStudent 添加学生到老师
+func (h *TeacherHandler) AddStudent(c *gin.Context) {
+	teacherID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "无效的老师ID", nil))
+		return
+	}
+
+	var req struct {
+		StudentUserID int64 `json:"student_user_id" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "参数错误", err))
+		return
+	}
+
+	err = h.teacherService.AddStudent(c.Request.Context(), teacherID, req.StudentUserID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "添加失败", err))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(nil))
+}
+
+// RemoveStudent 从老师移除学生
+func (h *TeacherHandler) RemoveStudent(c *gin.Context) {
+	teacherID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "无效的老师ID", nil))
+		return
+	}
+
+	studentID, err := strconv.ParseInt(c.Param("studentId"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "无效的学生ID", nil))
+		return
+	}
+
+	err = h.teacherService.RemoveStudent(c.Request.Context(), teacherID, studentID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "移除失败", err))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(nil))
+}
+
+// UpdateStudentRelationStatus 更新关联状态
+func (h *TeacherHandler) UpdateStudentRelationStatus(c *gin.Context) {
+	teacherID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "无效的老师ID", nil))
+		return
+	}
+
+	studentID, err := strconv.ParseInt(c.Param("studentId"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "无效的学生ID", nil))
+		return
+	}
+
+	var req struct {
+		Status string `json:"status" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "参数错误", err))
+		return
+	}
+
+	err = h.teacherService.UpdateStudentRelationStatus(c.Request.Context(), teacherID, studentID, req.Status)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "更新失败", err))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(nil))
+}

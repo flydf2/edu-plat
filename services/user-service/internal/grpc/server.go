@@ -5,6 +5,7 @@ import (
 	"log"
 	"net"
 
+	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )
@@ -12,7 +13,14 @@ import (
 // UserServiceServerImpl 实现了生成的UserServiceServer接口
 type UserServiceServerImpl struct {
 	UnimplementedUserServiceServer
-	// 这里可以添加服务依赖
+	studentService service.StudentService
+}
+
+// NewUserServiceServerImpl 创建UserServiceServerImpl实例
+func NewUserServiceServerImpl(studentService service.StudentService) *UserServiceServerImpl {
+	return &UserServiceServerImpl{
+		studentService: studentService,
+	}
 }
 
 // GetUser 实现GetUser接口方法
@@ -78,13 +86,70 @@ func (s *UserServiceServerImpl) ListUsers(ctx context.Context, req *ListUsersReq
 	}, nil
 }
 
+// ListStudentsByTeacher 实现ListStudentsByTeacher接口方法
+func (s *UserServiceServerImpl) ListStudentsByTeacher(ctx context.Context, req *ListStudentsByTeacherRequest) (*ListStudentsByTeacherResponse, error) {
+	// 实现根据老师ID获取学生列表逻辑
+	log.Printf("Received ListStudentsByTeacher request: %v", req)
+
+	if s.studentService == nil {
+		return &ListStudentsByTeacherResponse{
+			Code:    500,
+			Message: "Student service not initialized",
+			Data:    []*Student{},
+			Total:   0,
+		}, nil
+	}
+
+	// 调用学生服务获取学生列表
+	students, total, err := s.studentService.ListStudentsByTeacherID(
+		ctx,
+		req.TeacherUserId,
+		int(req.Page),
+		int(req.PageSize),
+	)
+
+	if err != nil {
+		return &ListStudentsByTeacherResponse{
+			Code:    500,
+			Message: "Failed to get students: " + err.Error(),
+			Data:    []*Student{},
+			Total:   0,
+		}, nil
+	}
+
+	// 转换为gRPC响应格式
+	studentList := make([]*Student, len(students))
+	for i, student := range students {
+		studentList[i] = &Student{
+			Id:                student.ID,
+			UserId:            student.UserID,
+			Grade:             student.Grade,
+			School:            student.School,
+			LearningSubjects:  student.LearningSubjects,
+			LearningGoals:     student.LearningGoals,
+			PreferredSchedule: student.PreferredSchedule,
+			Location:          student.Location,
+			ParentContact:     student.ParentContact,
+			CreatedAt:         student.CreatedAt.Unix(),
+			UpdatedAt:         student.UpdatedAt.Unix(),
+		}
+	}
+
+	return &ListStudentsByTeacherResponse{
+		Code:    200,
+		Message: "Success",
+		Data:    studentList,
+		Total:   total,
+	}, nil
+}
+
 // NewServer 创建一个新的gRPC服务器实例
-func NewServer() *grpc.Server {
+func NewServer(studentService service.StudentService) *grpc.Server {
 	// 创建gRPC服务器
 	s := grpc.NewServer()
 
 	// 注册用户服务
-	RegisterUserServiceServer(s, &UserServiceServerImpl{})
+	RegisterUserServiceServer(s, NewUserServiceServerImpl(studentService))
 
 	// 注册反射服务，以便可以使用grpcurl等工具进行测试
 	reflection.Register(s)

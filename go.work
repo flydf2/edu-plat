@@ -1,6 +1,8 @@
 go 1.23.0
 
 use (
+	"./services/aiagent-talent-spotter\u200c"
+	./services/aiagnt-service
 	./services/auth-service
 	./services/collect-service
 	./services/comment-service
@@ -19,7 +21,7 @@ use (
 	./services/reminder-service
 	./services/spider-service
 	./services/task-service
-	./services/user-service
 	./services/trace-service
+	./services/user-service
 	./services_work/redis2liveOssrs
 )

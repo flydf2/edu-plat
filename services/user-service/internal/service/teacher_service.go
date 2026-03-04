@@ -25,6 +25,12 @@ type TeacherService interface {
 	UpdateTeacherVerificationStatus(ctx context.Context, userID int64, status string) error
 	// 获取待审核教师认证申请列表
 	GetPendingTeacherCertifications(ctx context.Context, page, pageSize int, query string) ([]*model.TeacherProfile, int64, error)
+	// 添加学生到老师
+	AddStudent(ctx context.Context, teacherUserID, studentUserID int64) error
+	// 从老师移除学生
+	RemoveStudent(ctx context.Context, teacherUserID, studentUserID int64) error
+	// 更新关联状态
+	UpdateStudentRelationStatus(ctx context.Context, teacherUserID, studentUserID int64, status string) error
 }
 
 // teacherService 实现TeacherService接口
@@ -342,4 +348,71 @@ func (s *teacherService) GetPendingTeacherCertifications(ctx context.Context, pa
 
 	// 调用仓库方法获取待审核列表
 	return s.teacherRepo.ListPendingCertifications(ctx, page, pageSize, query)
+}
+
+// AddStudent 添加学生到老师
+func (s *teacherService) AddStudent(ctx context.Context, teacherUserID, studentUserID int64) error {
+	// 检查老师是否存在
+	teacher, err := s.userRepo.GetByID(ctx, teacherUserID)
+	if err != nil {
+		return errors.New("老师用户不存在")
+	}
+
+	// 检查老师角色
+	if teacher.Role != "teacher" {
+		return errors.New("只有老师角色可以添加学生")
+	}
+
+	// 检查学生是否存在
+	student, err := s.userRepo.GetByID(ctx, studentUserID)
+	if err != nil {
+		return errors.New("学生用户不存在")
+	}
+
+	// 检查学生角色
+	if student.Role != "student" {
+		return errors.New("只有学生角色可以被添加")
+	}
+
+	// 调用仓库方法添加学生
+	return s.teacherRepo.AddStudent(ctx, teacherUserID, studentUserID)
+}
+
+// RemoveStudent 从老师移除学生
+func (s *teacherService) RemoveStudent(ctx context.Context, teacherUserID, studentUserID int64) error {
+	// 检查老师是否存在
+	teacher, err := s.userRepo.GetByID(ctx, teacherUserID)
+	if err != nil {
+		return errors.New("老师用户不存在")
+	}
+
+	// 检查老师角色
+	if teacher.Role != "teacher" {
+		return errors.New("只有老师角色可以移除学生")
+	}
+
+	// 调用仓库方法移除学生
+	return s.teacherRepo.RemoveStudent(ctx, teacherUserID, studentUserID)
+}
+
+// UpdateStudentRelationStatus 更新关联状态
+func (s *teacherService) UpdateStudentRelationStatus(ctx context.Context, teacherUserID, studentUserID int64, status string) error {
+	// 检查老师是否存在
+	teacher, err := s.userRepo.GetByID(ctx, teacherUserID)
+	if err != nil {
+		return errors.New("老师用户不存在")
+	}
+
+	// 检查老师角色
+	if teacher.Role != "teacher" {
+		return errors.New("只有老师角色可以更新关联状态")
+	}
+
+	// 验证状态值
+	if status != "active" && status != "inactive" {
+		return errors.New("无效的状态值，只能是active或inactive")
+	}
+
+	// 调用仓库方法更新状态
+	return s.teacherRepo.UpdateStudentRelationStatus(ctx, teacherUserID, studentUserID, status)
 }

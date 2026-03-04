@@ -108,3 +108,41 @@ func (h *StudentHandler) ListStudents(c *gin.Context) {
 		"size":  pageSize,
 	}))
 }
+
+// ListStudentsByTeacherID 根据老师ID获取学生列表
+func (h *StudentHandler) ListStudentsByTeacherID(c *gin.Context) {
+	teacherID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "无效的老师ID", nil))
+		return
+	}
+
+	page, _ := strconv.Atoi(c.Query("page"))
+	pageSize, _ := strconv.Atoi(c.Query("pageSize"))
+
+	// 默认值
+	if page <= 0 {
+		page = 1
+	}
+	if pageSize <= 0 {
+		pageSize = 10
+	}
+
+	students, total, err := h.studentService.ListStudentsByTeacherID(
+		c.Request.Context(),
+		teacherID,
+		page,
+		pageSize,
+	)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "获取失败", err))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewSuccessResponse(map[string]interface{}{
+		"list":  students,
+		"total": total,
+		"page":  page,
+		"size":  pageSize,
+	}))
+}

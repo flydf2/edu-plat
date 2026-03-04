@@ -123,6 +123,9 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 
 		// 教师分析数据路由
 		protected.GET("/teacher/analytics", h.GetTeacherAnalytics)
+
+		// 获取指定老师的指定学生的所有课程
+		protected.GET("/teachers/:teacher_id/students/:student_id/courses", h.GetTeacherStudentCourses)
 	}
 }
 
@@ -1285,6 +1288,7 @@ func (h *CourseHandler) GetStudentEnrollments(c *gin.Context) {
 	// 获取过滤参数
 	status := c.Query("status")
 	courseID := c.Query("course_id")
+	teacherID := c.Query("teacher_id")
 	filters := make(map[string]interface{})
 	if status != "" {
 		filters["status"] = status
@@ -1292,6 +1296,11 @@ func (h *CourseHandler) GetStudentEnrollments(c *gin.Context) {
 	if courseID != "" {
 		if id, err := strconv.ParseInt(courseID, 10, 64); err == nil {
 			filters["course_id"] = id
+		}
+	}
+	if teacherID != "" {
+		if id, err := strconv.ParseInt(teacherID, 10, 64); err == nil {
+			filters["teacher_id"] = id
 		}
 	}
 
@@ -2185,4 +2194,70 @@ func (h *CourseHandler) GetTeacherAnalytics(c *gin.Context) {
 
 	// 4. 返回成功响应
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(analyticsData))
+}
+
+// GetTeacherStudentCourses 获取指定老师的指定学生的所有课程
+func (h *CourseHandler) GetTeacherStudentCourses(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取教师ID
+	teacherID, err := strconv.ParseInt(c.Param("teacher_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid teacher ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid teacher ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取学生ID
+	studentID, err := strconv.ParseInt(c.Param("student_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid student ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid student ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	// 获取过滤参数
+	status := c.Query("status")
+	courseID := c.Query("course_id")
+	filters := make(map[string]interface{})
+	if status != "" {
+		filters["status"] = status
+	}
+	if courseID != "" {
+		if id, err := strconv.ParseInt(courseID, 10, 64); err == nil {
+			filters["course_id"] = id
+		}
+	}
+
+	// 调用service层获取课程信息
+	enrollments, total, err := h.service.GetTeacherStudentCourses(c.Request.Context(), teacherID, studentID, page, pageSize, filters)
+	if err != nil {
+		log.Error("Failed to get teacher student courses", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get teacher student courses",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 返回响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":     enrollments,
+		"total":    total,
+		"page":     page,
+		"pageSize": pageSize,
+	}))
 }

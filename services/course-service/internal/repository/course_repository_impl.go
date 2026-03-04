@@ -1078,6 +1078,10 @@ func (r *courseRepository) GetStudentEnrollments(ctx context.Context, studentID 
 	if courseID, ok := filters["course_id"]; ok {
 		query = query.Where("course_id = ?", courseID)
 	}
+	if teacherID, ok := filters["teacher_id"]; ok {
+		// 通过 JOIN 课程表来过滤教师 ID
+		query = query.Joins("JOIN course_service_courses ON course_service_enrollments.course_id = course_service_courses.id").Where("course_service_courses.teacher_id = ?", teacherID)
+	}
 
 	// 预加载相关信息
 	query = query.Preload("Course")

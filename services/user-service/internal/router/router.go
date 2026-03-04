@@ -72,11 +72,17 @@ func InitRouter(cfg *config.Config, userService service.UserService, teacherServ
 		auth.PUT("/teachers/:id/profile", teacherHandler.UpdateTeacherProfile)
 		auth.PUT("/teachers/:id/verification", teacherHandler.UpdateTeacherVerificationStatus)
 		auth.GET("/teachers/certifications/pending", teacherHandler.GetPendingTeacherCertifications)
+		// 老师和学生关联管理
+		auth.POST("/teachers/:id/students", teacherHandler.AddStudent)
+		auth.DELETE("/teachers/:id/students/:studentId", teacherHandler.RemoveStudent)
+		auth.PUT("/teachers/:id/students/:studentId/status", teacherHandler.UpdateStudentRelationStatus)
 
 		// 学生相关路由
 		auth.GET("/students/:id/profile", studentHandler.GetStudentProfile)
 		auth.PUT("/students/:id/profile", studentHandler.UpdateStudentProfile)
 		auth.GET("/students", studentHandler.ListStudents)
+		// 根据老师ID获取学生列表
+		auth.GET("/teachers/:id/students", studentHandler.ListStudentsByTeacherID)
 	}
 
 	return r

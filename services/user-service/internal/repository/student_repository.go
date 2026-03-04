@@ -16,6 +16,8 @@ type StudentRepository interface {
 	Update(ctx context.Context, profile *model.StudentProfile) error
 	// 学生列表
 	List(ctx context.Context, page, pageSize int, grade, location string) ([]*model.StudentProfile, int64, error)
+	// 根据老师ID获取学生列表
+	ListByTeacherID(ctx context.Context, teacherUserID int64, page, pageSize int) ([]*model.StudentProfile, int64, error)
 }
 
 // studentRepository 实现StudentRepository接口
@@ -63,6 +65,27 @@ func (r *studentRepository) List(ctx context.Context, page, pageSize int, grade,
 
 	var total int64
 	err := query.Model(&model.StudentProfile{}).Count(&total).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	err = query.Offset((page - 1) * pageSize).Limit(pageSize).Find(&profiles).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return profiles, total, nil
+}
+
+// ListByTeacherID 根据老师ID获取学生列表
+func (r *studentRepository) ListByTeacherID(ctx context.Context, teacherUserID int64, page, pageSize int) ([]*model.StudentProfile, int64, error) {
+	var profiles []*model.StudentProfile
+	query := r.db.WithContext(ctx).Table("user_service_student_profiles").Joins(
+		"JOIN user_service_teacher_student_relations ON user_service_student_profiles.user_id = user_service_teacher_student_relations.student_user_id",
+	).Where("user_service_teacher_student_relations.teacher_user_id = ? AND user_service_teacher_student_relations.status = 'active'", teacherUserID)
+
+	var total int64
+	err := query.Count(&total).Error
 	if err != nil {
 		return nil, 0, err
 	}

@@ -37,6 +37,11 @@ type FFmpegStreamer struct {
 	// 缓冲区
 	frameBuffer chan *models.VideoFrame
 	bufferSize  int
+
+	// 重连管理
+	reconnectCount int
+	maxReconnects  int
+	lastReconnect  time.Time
 }
 
 // NewFFmpegStreamer 创建新的FFmpeg推流器
@@ -60,8 +65,11 @@ func NewFFmpegStreamer(cfg *config.Config, logger *zap.Logger, roomID string) *F
 			StartTime:  time.Now(),
 			LastUpdate: time.Now(),
 		},
-		frameBuffer: make(chan *models.VideoFrame, cfg.Video.BufferSize/1024), // 缓冲区大小
-		bufferSize:  cfg.Video.BufferSize,
+		frameBuffer:    make(chan *models.VideoFrame, cfg.Video.BufferSize/1024), // 缓冲区大小
+		bufferSize:     cfg.Video.BufferSize,
+		reconnectCount: 0,
+		maxReconnects:  3, // 最多重连3次
+		lastReconnect:  time.Time{},
 	}
 }
 
@@ -86,6 +94,9 @@ func (s *FFmpegStreamer) Start() error {
 	}
 
 	s.updateStatus("connected", "")
+
+	// 重置重连计数器（正常启动时）
+	s.reconnectCount = 0
 
 	// 启动推流协程
 	go s.streamingLoop()
@@ -181,17 +192,16 @@ func (s *FFmpegStreamer) Close() error {
 // startFFmpegProcess 启动FFmpeg进程
 func (s *FFmpegStreamer) startFFmpegProcess() error {
 	// 构建FFmpeg命令
-	// 根据视频流格式信息调整参数：H.264 + MP4容器
+	// 根据视频流格式信息调整参数：H.264 + FLV容器
 	args := []string{
-		"-f", "h264", // 输入格式：H.264
+		// "-f", "h264", // 输入格式：H.264
 		"-i", "pipe:0", // 从stdin读取
 		"-c:v", "copy", // 视频编码器（直接复制，不重新编码）
-		"-c:a", "aac", // 音频编码器（AAC）
 		"-f", "flv", // 输出格式：FLV
 		"-fflags", "+genpts", // 生成PTS时间戳
 		"-avoid_negative_ts", "make_zero", // 避免负时间戳
-		"-r", "30", // 帧率：30fps
-		"-y",      // 覆盖输出文件
+		"-r", "25", // 帧率：25fps（与测试数据一致）
+		// "-y",      // 覆盖输出文件
 		s.rtmpURL, // 输出URL
 	}
 
@@ -321,11 +331,19 @@ func (s *FFmpegStreamer) processH264Data(data []byte) ([]byte, error) {
 	// 检查数据是否已经包含NAL单元起始码
 	if s.hasNALStartCode(data) {
 		// 数据已经是Annex B格式，直接返回
+		s.logger.Debug("Data already contains NAL start code, using as-is",
+			zap.Int("data_length", len(data)))
 		return data, nil
 	}
 
-	// 数据可能是AVCC格式，需要转换为Annex B格式
-	return s.convertAVCCToAnnexB(data)
+	// 根据数据大小和特征选择处理方式
+	if len(data) > 4096 {
+		// 大数据块，可能包含多个NAL单元
+		return s.processMultipleNALUnits(data)
+	} else {
+		// 小数据块，使用标准转换
+		return s.convertAVCCToAnnexB(data)
+	}
 }
 
 // hasNALStartCode 检查数据是否包含NAL单元起始码
@@ -350,7 +368,17 @@ func (s *FFmpegStreamer) hasNALStartCode(data []byte) bool {
 // convertAVCCToAnnexB 将AVCC格式转换为Annex B格式
 func (s *FFmpegStreamer) convertAVCCToAnnexB(data []byte) ([]byte, error) {
 	if len(data) < 4 {
-		return data, nil
+		// 数据太短，直接添加起始码
+		startCode := []byte{0x00, 0x00, 0x00, 0x01}
+		result := make([]byte, 0, len(startCode)+len(data))
+		result = append(result, startCode...)
+		result = append(result, data...)
+
+		s.logger.Debug("Added NAL start code to short data",
+			zap.Int("original_length", len(data)),
+			zap.Int("result_length", len(result)))
+
+		return result, nil
 	}
 
 	// 检查是否是AVCC格式（长度前缀格式）
@@ -358,7 +386,7 @@ func (s *FFmpegStreamer) convertAVCCToAnnexB(data []byte) ([]byte, error) {
 	length := int(data[0])<<24 | int(data[1])<<16 | int(data[2])<<8 | int(data[3])
 
 	// 验证长度是否合理
-	if length > 0 && length <= len(data)-4 {
+	if length > 0 && length <= len(data)-4 && length < 1024*1024 { // 限制最大长度为1MB
 		// 这是AVCC格式，转换为Annex B格式
 		nalUnit := data[4 : 4+length]
 
@@ -376,8 +404,7 @@ func (s *FFmpegStreamer) convertAVCCToAnnexB(data []byte) ([]byte, error) {
 		return result, nil
 	}
 
-	// 如果不是AVCC格式，尝试其他转换方法
-	// 直接添加起始码
+	// 如果不是AVCC格式，直接添加起始码
 	startCode := []byte{0x00, 0x00, 0x00, 0x01}
 	result := make([]byte, 0, len(startCode)+len(data))
 	result = append(result, startCode...)
@@ -390,21 +417,102 @@ func (s *FFmpegStreamer) convertAVCCToAnnexB(data []byte) ([]byte, error) {
 	return result, nil
 }
 
+// processMultipleNALUnits 处理包含多个NAL单元的数据
+func (s *FFmpegStreamer) processMultipleNALUnits(data []byte) ([]byte, error) {
+	// 如果数据已经包含起始码，直接返回
+	if s.hasNALStartCode(data) {
+		return data, nil
+	}
+
+	// 尝试解析AVCC格式的多个NAL单元
+	var result []byte
+	offset := 0
+
+	for offset < len(data) {
+		if offset+4 > len(data) {
+			// 剩余数据不足4字节，直接添加起始码
+			startCode := []byte{0x00, 0x00, 0x00, 0x01}
+			result = append(result, startCode...)
+			result = append(result, data[offset:]...)
+			break
+		}
+
+		// 读取长度
+		length := int(data[offset])<<24 | int(data[offset+1])<<16 | int(data[offset+2])<<8 | int(data[offset+3])
+
+		if length > 0 && offset+4+length <= len(data) && length < 1024*1024 {
+			// 有效的NAL单元
+			startCode := []byte{0x00, 0x00, 0x00, 0x01}
+			result = append(result, startCode...)
+			result = append(result, data[offset+4:offset+4+length]...)
+			offset += 4 + length
+		} else {
+			// 不是有效的AVCC格式，直接添加起始码
+			startCode := []byte{0x00, 0x00, 0x00, 0x01}
+			result = append(result, startCode...)
+			result = append(result, data[offset:]...)
+			break
+		}
+	}
+
+	s.logger.Debug("Processed multiple NAL units",
+		zap.Int("original_length", len(data)),
+		zap.Int("result_length", len(result)))
+
+	return result, nil
+}
+
 // reconnect 重连
 func (s *FFmpegStreamer) reconnect() error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
+	// 检查重连次数限制
+	if s.reconnectCount >= s.maxReconnects {
+		s.logger.Error("Maximum reconnection attempts reached, giving up",
+			zap.String("room_id", s.roomID),
+			zap.Int("reconnect_count", s.reconnectCount),
+			zap.Int("max_reconnects", s.maxReconnects))
+		s.updateStatus("failed", "重连次数超限")
+		return fmt.Errorf("maximum reconnection attempts reached")
+	}
+
+	// 检查重连冷却时间（避免频繁重连）
+	if !s.lastReconnect.IsZero() && time.Since(s.lastReconnect) < 5*time.Second {
+		s.logger.Warn("Reconnection cooldown period, skipping",
+			zap.String("room_id", s.roomID),
+			zap.Duration("time_since_last", time.Since(s.lastReconnect)))
+		return fmt.Errorf("reconnection cooldown period")
+	}
+
+	// 检查是否已经在重连过程中，避免重复重连
+	if s.status == "reconnecting" {
+		s.logger.Warn("Reconnection already in progress, skipping",
+			zap.String("room_id", s.roomID))
+		return nil
+	}
+
+	s.reconnectCount++
+	s.lastReconnect = time.Now()
+
 	s.logger.Info("Attempting to reconnect",
 		zap.String("room_id", s.roomID),
 		zap.String("rtmp_url", s.rtmpURL),
-	)
+		zap.Int("reconnect_count", s.reconnectCount),
+		zap.Int("max_reconnects", s.maxReconnects))
+
+	// 设置重连状态
+	s.updateStatus("reconnecting", fmt.Sprintf("正在重连 (%d/%d)", s.reconnectCount, s.maxReconnects))
 
 	// 清理当前连接
 	s.cleanup()
 
-	// 等待一小段时间再重连
-	time.Sleep(1 * time.Second)
+	// 等待一小段时间再重连（重连次数越多，等待时间越长）
+	waitTime := time.Duration(s.reconnectCount) * 2 * time.Second
+	s.logger.Info("Waiting before reconnection",
+		zap.String("room_id", s.roomID),
+		zap.Duration("wait_time", waitTime))
+	time.Sleep(waitTime)
 
 	// 重新启动FFmpeg进程
 	if err := s.startFFmpegProcess(); err != nil {
@@ -412,9 +520,13 @@ func (s *FFmpegStreamer) reconnect() error {
 		return fmt.Errorf("failed to restart FFmpeg process: %w", err)
 	}
 
+	// 重连成功，重置计数器
+	s.reconnectCount = 0
 	s.updateStatus("connected", "")
 
-	s.logger.Info("Reconnected successfully")
+	s.logger.Info("Reconnected successfully",
+		zap.String("room_id", s.roomID),
+		zap.Int("reconnect_count", s.reconnectCount))
 	return nil
 }
 

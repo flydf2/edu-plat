@@ -102,6 +102,8 @@ type CourseService interface {
 
 	// 教师分析相关接口
 	GetTeacherAnalytics(ctx context.Context, teacherID int64, timeRange string) (*response.TeacherAnalyticsResponse, error)
+	// 获取指定老师的指定学生的所有课程
+	GetTeacherStudentCourses(ctx context.Context, teacherID, studentID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error)
 }
 
 // courseService 课程服务实现
@@ -144,4 +146,15 @@ func (s *courseService) GetCourseProgress(ctx context.Context, studentID int64, 
 // GetTeacherRevenue 获取教师收入
 func (s *courseService) GetTeacherRevenue(ctx context.Context, teacherID int64) (map[string]interface{}, error) {
 	return s.repo.GetTeacherRevenue(ctx, teacherID)
+}
+
+// GetTeacherStudentCourses 获取指定老师的指定学生的所有课程
+func (s *courseService) GetTeacherStudentCourses(ctx context.Context, teacherID, studentID int64, page, pageSize int, filters map[string]interface{}) ([]*model.Enrollment, int64, error) {
+	// 添加教师ID到过滤参数
+	if filters == nil {
+		filters = make(map[string]interface{})
+	}
+	filters["teacher_id"] = teacherID
+	// 调用现有的GetStudentEnrollments方法，传入包含教师ID的过滤参数
+	return s.GetStudentEnrollments(ctx, studentID, page, pageSize, filters)
 }

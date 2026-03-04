@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
 )
@@ -15,6 +16,8 @@ type StudentService interface {
 	UpdateStudentProfile(ctx context.Context, userID int64, name string, age int, grade, school string, subjects []string, avatarURL, bio string) (*model.StudentProfile, error)
 	// 学生列表
 	ListStudents(ctx context.Context, page, pageSize int, name string, age int, grade, subject string) ([]*model.StudentProfile, int64, error)
+	// 根据老师ID获取学生列表
+	ListStudentsByTeacherID(ctx context.Context, teacherUserID int64, page, pageSize int) ([]*model.StudentProfile, int64, error)
 }
 
 // studentService 实现StudentService接口
@@ -114,4 +117,21 @@ func (s *studentService) UpdateStudentProfile(ctx context.Context, userID int64,
 func (s *studentService) ListStudents(ctx context.Context, page, pageSize int, name string, age int, grade, subject string) ([]*model.StudentProfile, int64, error) {
 	// 调用仓库层方法获取学生列表
 	return s.studentRepo.List(ctx, page, pageSize, grade, subject)
+}
+
+// ListStudentsByTeacherID 根据老师ID获取学生列表
+func (s *studentService) ListStudentsByTeacherID(ctx context.Context, teacherUserID int64, page, pageSize int) ([]*model.StudentProfile, int64, error) {
+	// 检查用户是否存在
+	user, err := s.userRepo.GetByID(ctx, teacherUserID)
+	if err != nil {
+		return nil, 0, errors.New("老师用户不存在")
+	}
+
+	// 检查用户是否是老师角色
+	if user.Role != "teacher" {
+		return nil, 0, errors.New("只有老师角色可以查看关联学生")
+	}
+
+	// 调用仓库层方法获取学生列表
+	return s.studentRepo.ListByTeacherID(ctx, teacherUserID, page, pageSize)
 }
