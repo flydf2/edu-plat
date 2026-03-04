@@ -12,6 +12,8 @@ type SessionStore interface {
 	Create(session *entity.Session) error
 	Get(sessionID string) (*entity.Session, error)
 	Delete(sessionID string) error
+	GetAll() ([]*entity.Session, error)
+	GetAllWithPagination(page, pageSize int) ([]*entity.Session, int64, error)
 }
 
 // MessageStore 消息存储接口
@@ -83,6 +85,90 @@ func (s *sessionStore) Delete(sessionID string) error {
 	defer s.mutex.Unlock()
 	delete(s.sessions, sessionID)
 	return nil
+}
+
+// GetAll 获取所有会话
+func (s *sessionStore) GetAll() ([]*entity.Session, error) {
+	if s.db != nil {
+		var sessions []*entity.Session
+		err := s.db.Order("updated_at desc").Find(&sessions).Error
+		if err != nil {
+			return nil, err
+		}
+		return sessions, nil
+	}
+	// 使用内存存储
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+	var sessions []*entity.Session
+	for _, session := range s.sessions {
+		sessions = append(sessions, session)
+	}
+	// 按 updated_at 降序排序
+	for i := 0; i < len(sessions); i++ {
+		for j := i + 1; j < len(sessions); j++ {
+			if sessions[i].UpdatedAt.Before(sessions[j].UpdatedAt) {
+				sessions[i], sessions[j] = sessions[j], sessions[i]
+			}
+		}
+	}
+	return sessions, nil
+}
+
+// GetAllWithPagination 分页获取所有会话
+func (s *sessionStore) GetAllWithPagination(page, pageSize int) ([]*entity.Session, int64, error) {
+	if s.db != nil {
+		var sessions []*entity.Session
+		var total int64
+
+		// 计算总数
+		if err := s.db.Model(&entity.Session{}).Count(&total).Error; err != nil {
+			return nil, 0, err
+		}
+
+		// 分页查询
+		offset := (page - 1) * pageSize
+		err := s.db.Order("updated_at desc").Offset(offset).Limit(pageSize).Find(&sessions).Error
+		if err != nil {
+			return nil, 0, err
+		}
+
+		return sessions, total, nil
+	}
+
+	// 使用内存存储
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+
+	// 转换为切片并排序
+	var sessions []*entity.Session
+	for _, session := range s.sessions {
+		sessions = append(sessions, session)
+	}
+
+	// 按 updated_at 降序排序
+	for i := 0; i < len(sessions); i++ {
+		for j := i + 1; j < len(sessions); j++ {
+			if sessions[i].UpdatedAt.Before(sessions[j].UpdatedAt) {
+				sessions[i], sessions[j] = sessions[j], sessions[i]
+			}
+		}
+	}
+
+	// 计算总数和分页
+	total := int64(len(sessions))
+	offset := (page - 1) * pageSize
+	end := offset + pageSize
+
+	if offset >= len(sessions) {
+		return []*entity.Session{}, total, nil
+	}
+
+	if end > len(sessions) {
+		end = len(sessions)
+	}
+
+	return sessions[offset:end], total, nil
 }
 
 // messageStore 消息存储实现

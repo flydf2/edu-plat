@@ -1,36 +1,39 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import aiService from '@/api/ai/ai';
-import type { Message } from '@/api/ai/ai';
-import webSocketService from '@/api/ai/websocket';
-import type { WebSocketMessage } from '@/api/ai/websocket';
+import type { Message, SessionListItem } from '@/api/ai/ai';
 
 export const useAIAssistantStore = defineStore('aiAssistant', () => {
   // 状态
   const messages = ref<Message[]>([]);
   const userType = ref<'student' | 'teacher'>('student');
-  const connectionStatus = ref<'connected' | 'disconnected' | 'connecting'>('disconnected');
   const sessionId = ref<string>('');
+  const sessions = ref<SessionListItem[]>([]);
   const isLoading = ref<boolean>(false);
 
   // Getters
   const messageCount = computed(() => messages.value.length);
   const lastMessage = computed(() => messages.value[messages.value.length - 1]);
-  const isConnected = computed(() => connectionStatus.value === 'connected');
 
   // Actions
   async function createSession() {
+    console.log('createSession: Setting isLoading = true');
     try {
       isLoading.value = true;
       const response = await aiService.createSession({
-        userType: userType.value
+        name: userType.value === 'student' ? '学生会话' : '教师会话',
+        model: 'llama3'
       });
-      sessionId.value = response.sessionId;
-      return response.sessionId;
+      sessionId.value = response.data.session_id;
+      console.log('createSession: Session created:', response.data.session_id);
+      // 创建会话后更新会话列表
+      await getSessions();
+      return response.data.session_id;
     } catch (error) {
       console.error('创建会话失败:', error);
       throw error;
     } finally {
+      console.log('createSession: Setting isLoading = false');
       isLoading.value = false;
     }
   }
@@ -40,8 +43,26 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
 
     try {
       isLoading.value = true;
+      console.log('getSessionHistory: Fetching history for session:', sessionId.value);
       const response = await aiService.getSessionHistory(sessionId.value);
-      messages.value = response.messages;
+      console.log('getSessionHistory: Response:', response.data);
+      
+      const messagesData = response.data.messages;
+      if (!messagesData || !Array.isArray(messagesData)) {
+        console.log('getSessionHistory: No messages found, clearing messages');
+        messages.value = [];
+        return;
+      }
+      
+      console.log('getSessionHistory: Found', messagesData.length, 'messages');
+      messages.value = messagesData.map((msg: any) => ({
+        id: `${msg.role}_${Date.parse(msg.timestamp)}`,
+        content: msg.content,
+        sender: msg.role === 'user' ? 'user' : 'ai',
+        timestamp: Date.parse(msg.timestamp),
+        userType: userType.value,
+        status: 'sent'
+      }));
     } catch (error) {
       console.error('获取会话历史失败:', error);
       throw error;
@@ -51,49 +72,59 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
   }
 
   async function sendMessage(content: string) {
+    console.log('Store sendMessage called with content:', content);
     if (!sessionId.value) {
+      console.log('No session, creating one...');
       await createSession();
     }
 
     try {
-      // 添加用户消息到本地
+      console.log('Adding user message to local state...');
       const userMessage: Message = {
         id: `user_${Date.now()}`,
         content,
         sender: 'user',
         timestamp: Date.now(),
-        userType: userType.value
+        userType: userType.value,
+        status: 'sending'
       };
       messages.value.push(userMessage);
 
-      // 通过WebSocket发送消息
-      await webSocketService.send({
-        type: 'chat',
-        data: {
-          sessionId: sessionId.value,
-          message: content
-        }
+      console.log('Sending message via API...');
+      const response = await aiService.sendMessage({
+        session_id: sessionId.value,
+        message: content
       });
+      console.log('API response received:', response);
+
+      console.log('Updating user message status to sent...');
+      const sentMessage = messages.value.find(msg => msg.id === userMessage.id);
+      if (sentMessage) {
+        sentMessage.status = 'sent';
+      }
+
+      console.log('Adding AI message to local state...');
+      const aiMessage: Message = {
+        id: `ai_${Date.now()}`,
+        content: response.data.response,
+        sender: 'ai',
+        timestamp: Date.parse(response.data.timestamp),
+        userType: userType.value
+      };
+      messages.value.push(aiMessage);
+
+      // 发送消息后更新会话列表
+      await getSessions();
 
       return userMessage;
     } catch (error) {
       console.error('发送消息失败:', error);
-      // 移除失败的消息
-      messages.value = messages.value.filter((msg: Message) => msg.sender !== 'user' || msg.content !== content);
+      const failedMessage = messages.value.find(msg => msg.sender === 'user' && msg.content === content && msg.status === 'sending');
+      if (failedMessage) {
+        failedMessage.status = 'failed';
+      }
       throw error;
     }
-  }
-
-  function receiveMessage(content: string) {
-    const aiMessage: Message = {
-      id: `ai_${Date.now()}`,
-      content,
-      sender: 'ai',
-      timestamp: Date.now(),
-      userType: userType.value
-    };
-    messages.value.push(aiMessage);
-    return aiMessage;
   }
 
   function setUserType(type: 'student' | 'teacher') {
@@ -102,70 +133,79 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
     createSession();
   }
 
-  function initWebSocket() {
-    connectionStatus.value = 'connecting';
-    
-    webSocketService.onOpen(() => {
-      connectionStatus.value = 'connected';
-    });
-
-    webSocketService.onClose(() => {
-      connectionStatus.value = 'disconnected';
-    });
-
-    webSocketService.onError((error: Event) => {
-      console.error('WebSocket错误:', error);
-      connectionStatus.value = 'disconnected';
-    });
-
-    webSocketService.onMessage((message: WebSocketMessage) => {
-      switch (message.type) {
-        case 'chat':
-          receiveMessage(message.data.message);
-          break;
-        case 'session':
-          sessionId.value = message.data.sessionId;
-          break;
-        case 'error':
-          console.error('WebSocket错误消息:', message.data.message);
-          break;
-      }
-    });
-
-    webSocketService.connect().catch((error: any) => {
-      console.error('WebSocket连接失败:', error);
-      connectionStatus.value = 'disconnected';
-    });
-  }
-
-  function closeWebSocket() {
-    webSocketService.close();
-    connectionStatus.value = 'disconnected';
-  }
-
   function clearMessages() {
     messages.value = [];
+  }
+
+  async function retryMessage(messageId: string) {
+    const message = messages.value.find(msg => msg.id === messageId);
+    if (!message || message.sender !== 'user' || message.status !== 'failed') return;
+
+    try {
+      // 更新消息状态为发送中
+      message.status = 'sending';
+
+      // 通过API发送消息
+      const response = await aiService.sendMessage({
+        session_id: sessionId.value,
+        message: message.content
+      });
+
+      // 更新消息状态为已发送
+      message.status = 'sent';
+
+      // 添加AI回复消息
+      const aiMessage: Message = {
+        id: `ai_${Date.now()}`,
+        content: response.data.response,
+        sender: 'ai',
+        timestamp: Date.parse(response.data.timestamp),
+        userType: userType.value
+      };
+      messages.value.push(aiMessage);
+
+      // 重发消息后更新会话列表
+      await getSessions();
+    } catch (error) {
+      console.error('重发消息失败:', error);
+      // 更新消息状态为发送失败
+      message.status = 'failed';
+      throw error;
+    }
+  }
+
+  async function getSessions(page: number = 1, size: number = 10) {
+    console.log('getSessions: Fetching sessions...');
+    try {
+      isLoading.value = true;
+      const response = await aiService.getSessions(page, size);
+      console.log('getSessions: Response:', response.data);
+      sessions.value = response.data.list;
+    } catch (error) {
+      console.error('获取会话列表失败:', error);
+      throw error;
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   return {
     // 状态
     messages,
     userType,
-    connectionStatus,
     sessionId,
+    sessions,
     isLoading,
     // Getters
     messageCount,
     lastMessage,
-    isConnected,
     // Actions
     createSession,
     getSessionHistory,
     sendMessage,
-    receiveMessage,
     setUserType,
-    initWebSocket,
-    closeWebSocket,
-    clearMessages
+    clearMessages,
+    retryMessage,
+    getSessions
   };
 });

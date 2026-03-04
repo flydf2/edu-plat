@@ -1,8 +1,8 @@
 <template>
   <div class="user-type-selector">
     <el-radio-group v-model="currentType" @change="handleTypeChange">
-      <el-radio-button label="student">学生</el-radio-button>
-      <el-radio-button label="teacher">教师</el-radio-button>
+      <el-radio-button value="student">学生</el-radio-button>
+      <el-radio-button value="teacher">教师</el-radio-button>
     </el-radio-group>
   </div>
 </template>

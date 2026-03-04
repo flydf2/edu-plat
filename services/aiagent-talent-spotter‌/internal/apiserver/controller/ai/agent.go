@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"github.com/cloudwego/hertz/pkg/app"
@@ -46,6 +47,54 @@ func (c *AgentController) CreateSession(ctx context.Context, req *app.RequestCon
 	}
 
 	req.JSON(consts.StatusOK, response)
+}
+
+// GetAllSessions 获取所有会话列表
+// @Summary 获取所有会话列表
+// @Description 获取所有会话的基本信息列表，支持分页
+// @Tags AI Agent
+// @Accept json
+// @Produce json
+// @Param page query int false "页码，默认为1"
+// @Param page_size query int false "每页条数，默认为10"
+// @Success 200 {object} map[string]interface{} "会话列表响应"
+// @Failure 500 {object} map[string]string "内部服务错误"
+// @Router /ai/sessions [get]
+func (c *AgentController) GetAllSessions(ctx context.Context, req *app.RequestContext) {
+	// 获取分页参数
+	page := 1
+	pageSize := 10
+
+	// 尝试解析分页参数
+	if pageStr := req.Query("page"); pageStr != "" {
+		if p, err := strconv.Atoi(pageStr); err == nil && p > 0 {
+			page = p
+		}
+	}
+
+	if pageSizeStr := req.Query("page_size"); pageSizeStr != "" {
+		if ps, err := strconv.Atoi(pageSizeStr); err == nil && ps > 0 {
+			pageSize = ps
+		}
+	}
+
+	response, total, err := c.agentService.GetAllSessions(page, pageSize)
+	if err != nil {
+		req.JSON(consts.StatusInternalServerError, map[string]string{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	// 构建分页响应
+	paginationResponse := map[string]interface{}{
+		"list":  response,
+		"total": total,
+		"page":  page,
+		"size":  pageSize,
+	}
+
+	req.JSON(consts.StatusOK, paginationResponse)
 }
 
 // Chat 处理 AI 对话请求

@@ -11,7 +11,6 @@ import (
 	"fmt"
 
 	"github.com/gjing1st/hertz-admin/internal/apiserver"
-	"github.com/gjing1st/hertz-admin/internal/apiserver/store"
 	"github.com/gjing1st/hertz-admin/internal/pkg/config"
 	"github.com/gjing1st/hertz-admin/version"
 )
@@ -37,13 +36,13 @@ func main() {
 
 	//加载配置文件
 	config.Init()
-	// 初始化数据库
-	store.DB = store.GetDB()
-	if store.DB != nil {
-		db, _ := store.DB.DB()
-		// 程序结束前关闭数据库链接
-		defer db.Close()
-	}
+	// 跳过数据库初始化，直接启动 HTTP 服务
+	// store.DB = store.GetDB()
+	// if store.DB != nil {
+	// 	db, _ := store.DB.DB()
+	// 	// 程序结束前关闭数据库链接
+	// 	defer db.Close()
+	// }
 	//开启http服务
 	apiserver.HttpStart()
 

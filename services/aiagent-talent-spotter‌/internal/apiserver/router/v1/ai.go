@@ -16,6 +16,8 @@ func initAiRouter(r *route.RouterGroup) {
 		aiGroup.POST("session", agentController.CreateSession)
 		// 获取会话历史接口
 		aiGroup.GET("session/:session_id", agentController.GetSessionHistory)
+		// 获取所有会话列表接口
+		aiGroup.GET("sessions", agentController.GetAllSessions)
 		// AI 对话接口
 		aiGroup.POST("chat", agentController.Chat)
 		// WebSocket 接口

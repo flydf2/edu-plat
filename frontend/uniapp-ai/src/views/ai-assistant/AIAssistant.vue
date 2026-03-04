@@ -6,79 +6,94 @@
       @type-changed="handleUserTypeChange"
     />
 
-    <!-- 连接状态 -->
-    <div class="connection-status" :class="connectionStatus">
-      <el-icon :size="16">{{ connectionIcon }}</el-icon>
-      <span>{{ connectionText }}</span>
-    </div>
+    <!-- 主内容区 -->
+    <div class="main-content">
+      <!-- 会话列表 -->
+      <div class="sessions-sidebar" v-show="showSessions">
+        <div class="sidebar-header">
+          <h3>会话列表</h3>
+          <el-button type="primary" size="small" @click="createNewSession">
+            <el-icon><Plus /></el-icon> 新会话
+          </el-button>
+        </div>
+        <div class="sessions-list">
+          <div
+            v-for="session in sessions"
+            :key="session.session_id"
+            class="session-item"
+            :class="{ active: session.session_id === sessionId }"
+            @click="switchSession(session.session_id)"
+          >
+            <div class="session-info">
+              <div class="session-title">
+                {{ session.latest_message || '新会话' }}
+              </div>
+              <div class="session-meta">
+                <span class="message-count">{{ session.message_count }} 条消息</span>
+                <span class="timestamp">{{ formatTime(session.updated_at) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-    <!-- 消息列表 -->
-    <div class="message-list" ref="messageListRef">
-      <ChatMessage
-        v-for="message in messages"
-        :key="message.id"
-        :message="message"
-        :is-user="message.sender === 'user'"
-      />
-      <div v-if="isLoading" class="loading-message">
-        <el-icon class="is-loading"><Loading /></el-icon>
-        <span>AI正在思考...</span>
+      <!-- 消息区域 -->
+      <div class="chat-area">
+        <!-- 会话操作栏 -->
+        <div class="chat-header">
+          <el-button type="text" @click="toggleSessions">
+            <el-icon><Menu /></el-icon> 会话
+          </el-button>
+          <h3>AI助手</h3>
+        </div>
+
+        <!-- 消息列表 -->
+        <div class="message-list" ref="messageListRef">
+          <ChatMessage
+            v-for="message in messages"
+            :key="message.id"
+            :message="message"
+            :is-user="message.sender === 'user'"
+            @retry="handleRetryMessage"
+          />
+          <div v-if="isLoading" class="loading-message">
+            <el-icon class="is-loading"><Loading /></el-icon>
+            <span>AI正在思考...</span>
+          </div>
+        </div>
+
+        <!-- 消息输入 -->
+        <MessageInput
+          :placeholder="inputPlaceholder"
+          :is-loading="isLoading"
+          @message-send="handleSendMessage"
+        />
       </div>
     </div>
-
-    <!-- 消息输入 -->
-    <MessageInput
-      :placeholder="inputPlaceholder"
-      :is-loading="isLoading"
-      @message-send="handleSendMessage"
-    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useAIAssistantStore } from '@/store/modules/aiAssistant';
 import ChatMessage from '@/components/ai-assistant/ChatMessage.vue';
 import MessageInput from '@/components/ai-assistant/MessageInput.vue';
 import UserTypeSelector from '@/components/ai-assistant/UserTypeSelector.vue';
-import { Connection, Loading } from '@element-plus/icons-vue';
+import { Loading, Menu, Plus } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
 
 const aiAssistantStore = useAIAssistantStore();
 const messageListRef = ref<HTMLElement | null>(null);
+const showSessions = ref<boolean>(false);
 
 // 状态
 const messages = computed(() => aiAssistantStore.messages);
 const userType = computed(() => aiAssistantStore.userType);
-const connectionStatus = computed(() => aiAssistantStore.connectionStatus);
+const sessionId = computed(() => aiAssistantStore.sessionId);
+const sessions = computed(() => aiAssistantStore.sessions);
 const isLoading = computed(() => aiAssistantStore.isLoading);
 
 // 计算属性
-const connectionIcon = computed(() => {
-  switch (connectionStatus.value) {
-    case 'connected':
-      return Connection;
-    case 'connecting':
-      return Loading;
-    case 'disconnected':
-      return Connection;
-    default:
-      return Connection;
-  }
-});
-
-const connectionText = computed(() => {
-  switch (connectionStatus.value) {
-    case 'connected':
-      return '已连接';
-    case 'connecting':
-      return '连接中...';
-    case 'disconnected':
-      return '未连接';
-    default:
-      return '未知状态';
-  }
-});
-
 const inputPlaceholder = computed(() => {
   return userType.value === 'student' 
     ? '请输入您的学习需求，例如："我需要数学家教"' 
@@ -91,13 +106,61 @@ function handleUserTypeChange(type: 'student' | 'teacher') {
 }
 
 async function handleSendMessage(message: string) {
+  console.log('AIAssistant handleSendMessage called:', message);
   try {
+    console.log('Calling aiAssistantStore.sendMessage...');
     await aiAssistantStore.sendMessage(message);
+    console.log('Message sent successfully');
     scrollToBottom();
   } catch (error) {
     console.error('发送消息失败:', error);
-    // 可以添加错误提示
+    ElMessage.error('发送消息失败，请稍后重试');
   }
+}
+
+async function handleRetryMessage(messageId: string) {
+  try {
+    await aiAssistantStore.retryMessage(messageId);
+    ElMessage.success('消息已重新发送');
+  } catch (error) {
+    console.error('重发消息失败:', error);
+    ElMessage.error('重发消息失败，请稍后重试');
+  }
+}
+
+async function createNewSession() {
+  try {
+    await aiAssistantStore.createSession();
+    ElMessage.success('新会话创建成功');
+  } catch (error) {
+    console.error('创建会话失败:', error);
+    ElMessage.error('创建会话失败，请稍后重试');
+  }
+}
+
+async function switchSession(newSessionId: string) {
+  try {
+    aiAssistantStore.sessionId = newSessionId;
+    await aiAssistantStore.getSessionHistory();
+    scrollToBottom();
+  } catch (error) {
+    console.error('切换会话失败:', error);
+    ElMessage.error('切换会话失败，请稍后重试');
+  }
+}
+
+function toggleSessions() {
+  showSessions.value = !showSessions.value;
+}
+
+function formatTime(timestamp: string) {
+  const date = new Date(timestamp);
+  return date.toLocaleString('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 }
 
 function scrollToBottom() {
@@ -110,22 +173,35 @@ function scrollToBottom() {
 
 // 生命周期
 onMounted(async () => {
-  // 初始化WebSocket连接
-  aiAssistantStore.initWebSocket();
+  console.log('AIAssistant onMounted');
   
-  // 创建会话
-  await aiAssistantStore.createSession();
+  // 获取会话列表
+  await aiAssistantStore.getSessions();
+  console.log('Sessions loaded, session count:', aiAssistantStore.sessions.length);
   
-  // 获取会话历史
-  await aiAssistantStore.getSessionHistory();
+  if (aiAssistantStore.sessions.length > 0) {
+    // 使用第一个会话
+    const firstSession = aiAssistantStore.sessions[0];
+    if (firstSession) {
+      aiAssistantStore.sessionId = firstSession.session_id;
+      console.log('Using first session:', firstSession.session_id);
+      
+      // 获取会话历史
+      await aiAssistantStore.getSessionHistory();
+      console.log('Session history loaded, message count:', aiAssistantStore.messages.length);
+    }
+  } else {
+    // 如果没有会话，创建一个新会话
+    await aiAssistantStore.createSession();
+    console.log('No sessions found, created new session:', aiAssistantStore.sessionId);
+    
+    // 获取会话历史
+    await aiAssistantStore.getSessionHistory();
+    console.log('Session history loaded, message count:', aiAssistantStore.messages.length);
+  }
   
   // 滚动到底部
   scrollToBottom();
-});
-
-onUnmounted(() => {
-  // 关闭WebSocket连接
-  aiAssistantStore.closeWebSocket();
 });
 
 // 监听消息变化，自动滚动到底部
@@ -142,26 +218,98 @@ watch(messages, () => {
   background-color: #fff;
 }
 
-.connection-status {
-  padding: 8px 16px;
-  font-size: 12px;
-  text-align: center;
+.main-content {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* 会话列表侧边栏 */
+.sessions-sidebar {
+  width: 300px;
+  background-color: #f5f7fa;
+  border-right: 1px solid #e8e8e8;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-header {
+  padding: 16px;
   border-bottom: 1px solid #e8e8e8;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-.connection-status.connected {
-  background-color: #f6ffed;
-  color: #52c41a;
+.sidebar-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
 }
 
-.connection-status.connecting {
-  background-color: #fffbe6;
-  color: #faad14;
+.sessions-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
 }
 
-.connection-status.disconnected {
-  background-color: #fff1f0;
-  color: #f5222d;
+.session-item {
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.session-item:hover {
+  background-color: #e6f7ff;
+}
+
+.session-item.active {
+  background-color: #1890ff;
+  color: #fff;
+}
+
+.session-title {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-meta {
+  font-size: 12px;
+  opacity: 0.7;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* 聊天区域 */
+.chat-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chat-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #e8e8e8;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background-color: #fff;
+}
+
+.chat-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
 }
 
 .message-list {
@@ -182,21 +330,32 @@ watch(messages, () => {
 }
 
 /* 滚动条样式 */
-.message-list::-webkit-scrollbar {
+.message-list::-webkit-scrollbar,
+.sessions-list::-webkit-scrollbar {
   width: 6px;
 }
 
-.message-list::-webkit-scrollbar-track {
+.message-list::-webkit-scrollbar-track,
+.sessions-list::-webkit-scrollbar-track {
   background: #f1f1f1;
   border-radius: 3px;
 }
 
-.message-list::-webkit-scrollbar-thumb {
+.message-list::-webkit-scrollbar-thumb,
+.sessions-list::-webkit-scrollbar-thumb {
   background: #c1c1c1;
   border-radius: 3px;
 }
 
-.message-list::-webkit-scrollbar-thumb:hover {
+.message-list::-webkit-scrollbar-thumb:hover,
+.sessions-list::-webkit-scrollbar-thumb:hover {
   background: #a8a8a8;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .sessions-sidebar {
+    width: 260px;
+  }
 }
 </style>

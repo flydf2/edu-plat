@@ -35,6 +35,11 @@ type PageResult struct {
 	PageSize int         `json:"page_size"`
 }
 
+// UserLogin 用户登录响应结构
+type UserLogin struct {
+	RetryCount int `json:"retry_count"`
+}
+
 func Result(code error, data interface{}, c *app.RequestContext) {
 	c.JSON(http.StatusOK, Response{
 		code,

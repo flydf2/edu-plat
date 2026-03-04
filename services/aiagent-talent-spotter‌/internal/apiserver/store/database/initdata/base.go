@@ -30,7 +30,6 @@ func registerTables(db *gorm.DB) {
 	err := db.Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci").AutoMigrate(
 		//系统模块表
 		entity.Config{},
-		entity.User{},
 		entity.SysLog{},
 		//会话模块表
 		entity.Session{},
@@ -83,7 +82,6 @@ func initTableData(db *gorm.DB) (err error) {
 	initTables = append(initTables,
 		//此处添加需要初始化的实现表
 		InitConfig{},
-		InitUser{},
 	)
 
 	for _, init := range initTables {

@@ -14,9 +14,10 @@ export default defineConfig({
     port: 5175,
     proxy: {
       '/ha/v1': {
-        target: 'http://localhost:9681',
+        target: 'http://localhost:9680',
         changeOrigin: true,
-        secure: false
+        secure: false,
+        ws: true
       }
     },
     // 确保热更新正常工作

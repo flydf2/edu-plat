@@ -41,7 +41,9 @@ const inputMessage = ref('');
 
 function sendMessage() {
   const message = inputMessage.value.trim();
+  console.log('MessageInput sendMessage called:', message, 'isLoading:', props.isLoading);
   if (message && !props.isLoading) {
+    console.log('Emitting message-send event:', message);
     emit('message-send', message);
     inputMessage.value = '';
   }

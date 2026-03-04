@@ -80,22 +80,31 @@ func (s *AgentService) Chat(req *ai.AgentRequest) (*ai.AgentResponse, error) {
 
 	// 使用可用的模型
 	model := req.Model
-	if model == "" || model == "llama2" {
-		model = "translategemma:latest"
-	}
+	// if model == "" || model == "llama2" {
+	model = s.chatModel.GetRandomModel()
+	// }
+	// 记录开始时间
+	startTime := time.Now()
 
 	// 使用 ChatModel 组件生成响应
-	aiResponse, err := s.chatModel.Generate(model, prompt)
+	aiResponse, usedServer, err := s.chatModel.Generate(model, prompt)
 	if err != nil {
 		return nil, fmt.Errorf("generate AI response failed: %w", err)
 	}
+
+	// 计算响应时间（毫秒）
+	responseTime := int(time.Since(startTime).Milliseconds())
+
+	// 获取当前时间
+	now := time.Now()
 
 	// 存储用户消息
 	userMessage := &entity.Message{
 		SessionID: req.SessionID,
 		Role:      "user",
 		Content:   req.Message,
-		CreatedAt: time.Now(),
+		Model:     model,
+		CreatedAt: now,
 	}
 	if err := s.messageStore.Create(userMessage); err != nil {
 		return nil, fmt.Errorf("store user message failed: %w", err)
@@ -103,14 +112,27 @@ func (s *AgentService) Chat(req *ai.AgentRequest) (*ai.AgentResponse, error) {
 
 	// 存储AI响应
 	aiMessage := &entity.Message{
-		SessionID: req.SessionID,
-		Role:      "assistant",
-		Content:   aiResponse,
-		Prompt:    prompt,
-		CreatedAt: time.Now(),
+		SessionID:     req.SessionID,
+		Role:          "assistant",
+		Content:       aiResponse,
+		Prompt:        prompt,
+		Model:         model,
+		ServerAddress: usedServer,
+		ResponseTime:  responseTime,
+		CreatedAt:     now,
 	}
 	if err := s.messageStore.Create(aiMessage); err != nil {
 		return nil, fmt.Errorf("store AI message failed: %w", err)
+	}
+
+	// 更新会话的 updated_at 字段
+	session, err := s.sessionStore.Get(req.SessionID)
+	if err == nil {
+		session.UpdatedAt = now
+		// 这里我们直接更新数据库，因为会话存储的 Create 方法会覆盖整个会话
+		if db := store.GetDB(); db != nil {
+			db.Model(&entity.Session{}).Where("id = ?", req.SessionID).Update("updated_at", now)
+		}
 	}
 
 	// 提取并存储重要信息到记忆系统
@@ -120,6 +142,7 @@ func (s *AgentService) Chat(req *ai.AgentRequest) (*ai.AgentResponse, error) {
 	response := &ai.AgentResponse{
 		Message:   aiResponse,
 		Model:     model,
+		Server:    usedServer,
 		Time:      time.Now().Format(time.RFC3339),
 		SessionID: req.SessionID,
 	}
@@ -212,10 +235,13 @@ func (s *AgentService) GetSessionHistory(sessionID string) (*ai.SessionHistoryRe
 	var messageResponses []*ai.MessageResponse
 	for _, msg := range messages {
 		messageResponses = append(messageResponses, &ai.MessageResponse{
-			Role:      msg.Role,
-			Content:   msg.Content,
-			Prompt:    msg.Prompt,
-			CreatedAt: msg.CreatedAt.Format(time.RFC3339),
+			Role:          msg.Role,
+			Content:       msg.Content,
+			Prompt:        msg.Prompt,
+			Model:         msg.Model,
+			ServerAddress: msg.ServerAddress,
+			ResponseTime:  msg.ResponseTime,
+			CreatedAt:     msg.CreatedAt.Format(time.RFC3339),
 		})
 	}
 
@@ -226,4 +252,68 @@ func (s *AgentService) GetSessionHistory(sessionID string) (*ai.SessionHistoryRe
 	}
 
 	return response, nil
+}
+
+// GetAllSessions 获取所有会话列表
+func (s *AgentService) GetAllSessions(page, pageSize int) ([]*ai.SessionInfoResponse, int64, error) {
+	// 默认为第1页，每页10条
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 {
+		pageSize = 10
+	}
+
+	// 分页获取会话
+	sessions, total, err := s.sessionStore.GetAllWithPagination(page, pageSize)
+	if err != nil {
+		return nil, 0, fmt.Errorf("get all sessions failed: %w", err)
+	}
+
+	// 构建响应
+	var sessionResponses []*ai.SessionInfoResponse
+	for _, session := range sessions {
+		// 获取每个会话的消息
+		messages, err := s.messageStore.GetBySessionID(session.ID)
+		if err != nil {
+			// 消息获取失败不影响会话列表，记录日志即可
+			fmt.Printf("Warning: failed to get messages for session %s: %v\n", session.ID, err)
+			continue
+		}
+
+		// 获取最新消息内容
+		latestMessage := ""
+		if len(messages) > 0 {
+			latestMessage = messages[len(messages)-1].Content
+			// 限制消息长度，避免响应过大
+			if len(latestMessage) > 100 {
+				latestMessage = latestMessage[:100] + "..."
+			}
+		}
+
+		// 提取会话标题（用户第一条消息的前10个字）
+		title := "新会话"
+		for _, msg := range messages {
+			if msg.Role == "user" {
+				// 提取前10个字作为标题
+				if len(msg.Content) > 10 {
+					title = msg.Content[:10]
+				} else {
+					title = msg.Content
+				}
+				break
+			}
+		}
+
+		sessionResponses = append(sessionResponses, &ai.SessionInfoResponse{
+			SessionID:     session.ID,
+			CreatedAt:     session.CreatedAt.Format(time.RFC3339),
+			UpdatedAt:     session.UpdatedAt.Format(time.RFC3339),
+			Title:         title,
+			LatestMessage: latestMessage,
+			MessageCount:  len(messages),
+		})
+	}
+
+	return sessionResponses, total, nil
 }
