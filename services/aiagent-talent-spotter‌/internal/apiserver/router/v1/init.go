@@ -29,6 +29,7 @@ func InitApi(h *server.Hertz) {
 		//无需登录即可访问
 		initWithoutConfigRouter(apiV1)
 		initAiRouter(apiV1)
+		initAiV2Router(apiV1)
 	}
 
 }
