@@ -1,0 +1,604 @@
+<template>
+  <div class="create-task-container">
+    <h1>{{ isEdit ? '编辑任务' : '创建任务' }}</h1>
+    
+    <el-card class="task-form-card">
+      <el-form :model="taskForm" :rules="taskRules" ref="taskFormRef" label-width="120px">
+        <el-form-item label="任务名称" prop="title">
+          <el-input v-model="taskForm.title" placeholder="请输入任务名称" />
+        </el-form-item>
+        
+        <el-form-item label="任务类型" prop="task_type">
+          <el-select v-model="taskForm.task_type" placeholder="请选择任务类型">
+            <el-option label="家教请求" value="tutoring_request" />
+            <el-option label="教学提供" value="teaching_offer" />
+          </el-select>
+        </el-form-item>
+        
+        <el-form-item label="教学方式" prop="teach_type">
+          <el-select v-model="taskForm.teach_type" placeholder="请选择教学方式">
+            <el-option label="一对一" value="one_on_one" />
+            <el-option label="小班" value="small_group" />
+            <el-option label="大班" value="large_lecture" />
+          </el-select>
+        </el-form-item>
+        
+        <el-form-item label="课程类型" prop="course_type">
+          <el-select v-model="taskForm.course_type" placeholder="请选择课程类型">
+            <el-option label="学科辅导" value="subject_coaching" />
+            <el-option label="考试准备" value="exam_preparation" />
+            <el-option label="兴趣发展" value="interest_development" />
+            <el-option label="语言学习" value="language_learning" />
+            <el-option label="技能培训" value="skill_training" />
+            <el-option label="其他" value="other" />
+          </el-select>
+        </el-form-item>
+        
+        <el-form-item label="学科" prop="subject">
+          <el-input v-model="taskForm.subject" placeholder="请输入学科" />
+        </el-form-item>
+        
+        <el-form-item label="年级" prop="grade">
+          <el-input v-model="taskForm.grade" placeholder="请输入年级" />
+        </el-form-item>
+        
+        <el-form-item label="难度" prop="level">
+          <el-select v-model="taskForm.level" placeholder="请选择难度">
+            <el-option label="简单" value="easy" />
+            <el-option label="中等" value="medium" />
+            <el-option label="困难" value="high" />
+          </el-select>
+        </el-form-item>
+        
+        <el-form-item label="学生人数" prop="student_count">
+          <el-input v-model="taskForm.student_count" placeholder="请输入学生人数" type="number" />
+        </el-form-item>
+        
+        <el-form-item label="奖励金额" prop="price_amount">
+          <el-input v-model="taskForm.price_amount" placeholder="请输入奖励金额" type="number" />
+        </el-form-item>
+        
+        <el-form-item label="价格单位" prop="price_unit">
+          <el-select v-model="taskForm.price_unit" placeholder="请选择价格单位">
+            <el-option label="每小时" value="per_hour" />
+            <el-option label="每次" value="per_session" />
+            <el-option label="总计" value="total" />
+          </el-select>
+        </el-form-item>
+        
+        <el-form-item label="开始日期" prop="start_date">
+          <el-date-picker
+            v-model="taskForm.start_date"
+            type="date"
+            placeholder="选择开始日期"
+            style="width: 100%"
+          />
+        </el-form-item>
+        
+        <el-form-item label="截止日期" prop="end_date">
+          <el-date-picker
+            v-model="taskForm.end_date"
+            type="date"
+            placeholder="选择截止日期"
+            style="width: 100%"
+          />
+        </el-form-item>
+        
+        <el-form-item label="课时时长" prop="duration">
+          <el-input v-model="taskForm.duration" placeholder="请输入课时时长（分钟）" type="number" />
+        </el-form-item>
+        
+        <el-form-item label="上课频率" prop="frequency">
+          <el-select v-model="taskForm.frequency" placeholder="请选择上课频率">
+            <el-option label="每周" value="weekly" />
+            <el-option label="每两周" value="biweekly" />
+            <el-option label="每月" value="monthly" />
+            <el-option label="一次性" value="once" />
+          </el-select>
+        </el-form-item>
+        
+        <el-form-item label="上课时间" prop="preferred_times">
+          <div class="preferred-times-list">
+            <div v-for="(timeSlot, index) in preferredTimes" :key="index" class="time-slot-item">
+              <el-select v-model="timeSlot.day" placeholder="选择日期" style="width: 120px; margin-right: 10px;">
+                <el-option label="周一" value="周一" />
+                <el-option label="周二" value="周二" />
+                <el-option label="周三" value="周三" />
+                <el-option label="周四" value="周四" />
+                <el-option label="周五" value="周五" />
+                <el-option label="周六" value="周六" />
+                <el-option label="周日" value="周日" />
+              </el-select>
+              <el-time-picker
+                v-model="timeSlot.time"
+                is-range
+                range-separator="至"
+                start-placeholder="开始时间"
+                end-placeholder="结束时间"
+                format="HH:mm"
+                value-format="HH:mm"
+                style="width: 200px; margin-right: 10px;"
+              />
+              <el-button 
+                type="danger" 
+                size="small" 
+                @click="removeTimeSlot(index)"
+                :disabled="preferredTimes.length <= 1"
+              >
+                删除
+              </el-button>
+            </div>
+          </div>
+          <div class="add-time-slot">
+            <el-button type="primary" size="small" @click="addTimeSlot">
+              添加时间安排
+            </el-button>
+          </div>
+        </el-form-item>
+        
+        <el-form-item label="上课地址" prop="address">
+          <el-input v-model="taskForm.address" placeholder="请输入上课地址" />
+        </el-form-item>
+        
+        <el-form-item label="任务描述" prop="description">
+          <el-input
+            v-model="taskForm.description"
+            type="textarea"
+            rows="4"
+            placeholder="请输入任务描述"
+          />
+        </el-form-item>
+        
+        <el-form-item label="任务要求" prop="requirements">
+          <el-input
+            v-model="taskForm.requirements"
+            type="textarea"
+            rows="4"
+            placeholder="请输入任务要求"
+          />
+        </el-form-item>
+        
+        <el-form-item label="支付方式" prop="payment_methods">
+          <el-checkbox-group v-model="taskForm.payment_methods">
+            <el-checkbox label="微信支付" />
+            <el-checkbox label="支付宝" />
+            <el-checkbox label="银行卡" />
+          </el-checkbox-group>
+        </el-form-item>
+        
+        <el-form-item label="教学目标" prop="objectives">
+          <el-input
+            v-model="taskForm.objectives"
+            type="textarea"
+            rows="3"
+            placeholder="请描述您希望达成的教学目标"
+          />
+        </el-form-item>
+        
+        <el-form-item label="教学方法" prop="teaching_methods">
+          <el-input
+            v-model="taskForm.teaching_methods"
+            type="textarea"
+            rows="3"
+            placeholder="请描述您将采用的教学方法"
+          />
+        </el-form-item>
+        
+        <el-form-item label="教学承诺" prop="commitments">
+          <el-input
+            v-model="taskForm.commitments"
+            type="textarea"
+            rows="3"
+            placeholder="请描述您的教学承诺"
+          />
+        </el-form-item>
+        
+        <el-form-item>
+          <el-button type="primary" @click="handleSubmit" :loading="loading">
+            {{ isEdit ? '更新任务' : '创建任务' }}
+          </el-button>
+          <el-button @click="handleCancel">取消</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, onMounted, computed } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { taskAPI } from '../../../api/task'
+
+const router = useRouter()
+const route = useRoute()
+const taskFormRef = ref()
+const loading = ref(false)
+
+// 检查是否是编辑模式
+const isEdit = computed(() => !!route.query.id)
+
+// 任务表单
+const taskForm = reactive({
+  title: '',
+  task_type: 'teaching_offer',
+  teach_type: 'one_on_one',
+  course_type: 'skill_training',
+  subject: '',
+  grade: '',
+  level: 'medium',
+  student_count: 1,
+  price_amount: 0,
+  price_unit: 'per_hour',
+  start_date: '',
+  end_date: '',
+  duration: 60,
+  frequency: 'weekly',
+  address: '',
+  description: '',
+  requirements: '',
+  payment_methods: [] as string[],
+  objectives: '',
+  teaching_methods: '',
+  commitments: ''
+})
+
+// 上课时间数组
+const preferredTimes = ref([{ day: '周六', time: ['14:00', '17:00'] }])
+
+// 添加时间槽
+const addTimeSlot = () => {
+  preferredTimes.value.push({ day: '周六', time: ['14:00', '17:00'] })
+}
+
+// 删除时间槽
+const removeTimeSlot = (index: number) => {
+  if (preferredTimes.value.length > 1) {
+    preferredTimes.value.splice(index, 1)
+  }
+}
+
+// 表单验证规则
+const taskRules = {
+  title: [
+    { required: true, message: '请输入任务名称', trigger: 'blur' },
+    { min: 2, max: 100, message: '任务名称长度在2-100之间', trigger: 'blur' }
+  ],
+  task_type: [
+    { required: true, message: '请选择任务类型', trigger: 'change' }
+  ],
+  teach_type: [
+    { required: true, message: '请选择教学方式', trigger: 'change' }
+  ],
+  course_type: [
+    { required: true, message: '请选择课程类型', trigger: 'change' }
+  ],
+  subject: [
+    { required: true, message: '请输入学科', trigger: 'blur' }
+  ],
+  grade: [
+    { required: true, message: '请输入年级', trigger: 'blur' }
+  ],
+  level: [
+    { required: true, message: '请选择难度', trigger: 'change' }
+  ],
+  student_count: [
+    { required: true, message: '请输入学生人数', trigger: 'blur' },
+    { type: 'number', min: 1, message: '学生人数必须大于0', trigger: 'blur' }
+  ],
+  price_amount: [
+    { required: true, message: '请输入奖励金额', trigger: 'blur' },
+    { type: 'number', min: 1, message: '奖励金额必须大于0', trigger: 'blur' }
+  ],
+  price_unit: [
+    { required: true, message: '请选择价格单位', trigger: 'change' }
+  ],
+  start_date: [
+    { required: true, message: '请选择开始日期', trigger: 'change' }
+  ],
+  end_date: [
+    { required: true, message: '请选择截止日期', trigger: 'change' }
+  ],
+  duration: [
+    { required: true, message: '请输入课时时长', trigger: 'blur' },
+    { type: 'number', min: 1, message: '课时时长必须大于0', trigger: 'blur' }
+  ],
+  frequency: [
+    { required: true, message: '请选择上课频率', trigger: 'change' }
+  ],
+  address: [
+    { required: true, message: '请输入上课地址', trigger: 'blur' }
+  ],
+  description: [
+    { required: true, message: '请输入任务描述', trigger: 'blur' },
+    { min: 10, message: '任务描述至少10个字符', trigger: 'blur' }
+  ],
+  requirements: [
+    { required: true, message: '请输入任务要求', trigger: 'blur' },
+    { min: 5, message: '任务要求至少5个字符', trigger: 'blur' }
+  ],
+  payment_methods: [
+    { required: true, message: '请选择支付方式', trigger: 'change' }
+  ],
+  objectives: [
+    { required: true, message: '请描述教学目标', trigger: 'blur' }
+  ],
+  teaching_methods: [
+    { required: true, message: '请描述教学方法', trigger: 'blur' }
+  ],
+  commitments: [
+    { required: true, message: '请描述教学承诺', trigger: 'blur' }
+  ]
+}
+
+// 提交表单
+const handleSubmit = async () => {
+  if (!taskFormRef.value) return
+  await taskFormRef.value.validate(async (valid: boolean) => {
+    if (valid) {
+      loading.value = true
+      try {
+        // 构建任务数据
+        const taskData = {
+          title: taskForm.title,
+          task_type: taskForm.task_type,
+          teach_type: taskForm.teach_type,
+          course_type: taskForm.course_type,
+          subject: taskForm.subject,
+          grade: taskForm.grade,
+          level: taskForm.level,
+          description: taskForm.description,
+          requirements: taskForm.requirements,
+          payment_methods: taskForm.payment_methods,
+          objectives: taskForm.objectives,
+          teaching_methods: taskForm.teaching_methods,
+          commitments: taskForm.commitments,
+          location: {
+            address: taskForm.address,
+            latitude: 39.9042, // 默认北京坐标
+            longitude: 116.4074 // 默认北京坐标
+          },
+          schedule: {
+            start_date: taskForm.start_date,
+            end_date: taskForm.end_date,
+            duration: taskForm.duration,
+            frequency: taskForm.frequency,
+            preferred_times: preferredTimes.value
+          },
+          price: {
+            amount: taskForm.price_amount,
+            unit: taskForm.price_unit
+          },
+          student_count: taskForm.student_count
+        }
+
+        if (isEdit.value) {
+          // 编辑任务
+          await taskAPI.updateTask(route.query.id as string, taskData)
+          ElMessage.success('任务更新成功')
+        } else {
+          // 创建任务
+          await taskAPI.createTask(taskData)
+          ElMessage.success('任务创建成功')
+        }
+        router.push('/teacher/tasks')
+      } catch (error: any) {
+        ElMessage.error(error.message || (isEdit.value ? '任务更新失败' : '任务创建失败'))
+        console.error('任务操作失败:', error)
+      } finally {
+        loading.value = false
+      }
+    }
+  })
+}
+
+// 取消
+const handleCancel = () => {
+  router.push('/teacher/tasks')
+}
+
+// 组件挂载时，如果是编辑模式，获取任务详情
+onMounted(async () => {
+  if (isEdit.value) {
+    try {
+      const taskId = route.query.id as string
+      const taskData = await taskAPI.getTaskDetail(taskId)
+      
+      // 填充表单数据
+      taskForm.title = taskData.title
+      taskForm.task_type = taskData.task_type
+      taskForm.teach_type = taskData.teach_type
+      taskForm.course_type = taskData.course_type
+      taskForm.subject = taskData.subject
+      taskForm.grade = taskData.grade
+      taskForm.level = taskData.level
+      taskForm.student_count = taskData.student_count
+      taskForm.price_amount = taskData.price?.amount || 0
+      taskForm.price_unit = taskData.price?.unit || 'per_hour'
+      taskForm.start_date = taskData.schedule?.start_date || ''
+      taskForm.end_date = taskData.schedule?.end_date || ''
+      taskForm.duration = taskData.schedule?.duration || 60
+      taskForm.frequency = taskData.schedule?.frequency || 'weekly'
+      taskForm.address = taskData.location?.address || ''
+      taskForm.description = taskData.description
+      taskForm.requirements = taskData.requirements
+      taskForm.payment_methods = taskData.payment_methods || []
+      taskForm.objectives = taskData.objectives || ''
+      taskForm.teaching_methods = taskData.teaching_methods || ''
+      taskForm.commitments = taskData.commitments || ''
+      
+      // 处理preferred_times
+      if (taskData.schedule?.preferred_times) {
+        if (Array.isArray(taskData.schedule.preferred_times)) {
+          if (typeof taskData.schedule.preferred_times[0] === 'string') {
+            // 如果是旧格式的字符串数组，转换为新格式
+            preferredTimes.value = taskData.schedule.preferred_times.map((time: string) => ({
+              day: time.split(' ')[0] || '周六',
+              time: time.includes('-') ? time.split(' ')[1]?.split('-') || ['14:00', '17:00'] : ['14:00', '17:00']
+            }))
+          } else {
+            // 如果已经是新格式，直接使用
+            preferredTimes.value = taskData.schedule.preferred_times
+          }
+        } else {
+          preferredTimes.value = [{ day: '周六', time: ['14:00', '17:00'] }]
+        }
+      }
+    } catch (error: any) {
+      ElMessage.error(error.message || '获取任务详情失败')
+      console.error('获取任务详情失败:', error)
+    }
+  } else {
+    // 设置默认日期
+    const today = new Date()
+    const nextMonth = new Date()
+    nextMonth.setMonth(nextMonth.getMonth() + 1)
+    
+    taskForm.start_date = today.toISOString().split('T')[0]
+    taskForm.end_date = nextMonth.toISOString().split('T')[0]
+  }
+})
+</script>
+
+<style scoped>
+.create-task-container {
+  padding: 20px;
+  background-color: #f5f7fa;
+  min-height: 100vh;
+}
+
+.create-task-container h1 {
+  margin-bottom: 30px;
+  color: #303133;
+}
+
+.task-form-card {
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+}
+
+/* 时间槽样式 */
+.time-slot-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.add-time-slot {
+  margin-top: 10px;
+}
+
+/* 支付方式样式 */
+.el-checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* 响应式设计 */
+@media screen and (max-width: 768px) {
+  .create-task-container {
+    padding: 10px;
+  }
+  
+  .create-task-container h1 {
+    font-size: 20px;
+    margin-bottom: 20px;
+  }
+  
+  .el-form {
+    label-width: 80px !important;
+  }
+  
+  .el-form-item {
+    margin-bottom: 15px;
+  }
+  
+  .el-input, .el-select, .el-date-picker, .el-time-picker {
+    width: 100% !important;
+  }
+  
+  /* 时间槽响应式调整 */
+  .time-slot-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  
+  .time-slot-item .el-select,
+  .time-slot-item .el-time-picker {
+    width: 100% !important;
+    margin-right: 0 !important;
+  }
+  
+  .time-slot-item .el-button {
+    align-self: flex-start;
+  }
+  
+  /* 支付方式响应式调整 */
+  .el-checkbox-group {
+    flex-direction: column;
+    gap: 5px;
+  }
+  
+  /* 文本域响应式调整 */
+  .el-textarea {
+    width: 100% !important;
+  }
+  
+  /* 按钮响应式调整 */
+  .el-form-item:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .el-form-item:last-child .el-button {
+    width: 100%;
+  }
+}
+
+/* 小屏幕设备（小于 480px） */
+@media screen and (max-width: 480px) {
+  .create-task-container {
+    padding: 5px;
+  }
+  
+  .create-task-container h1 {
+    font-size: 18px;
+    margin-bottom: 15px;
+  }
+  
+  .el-form {
+    label-width: 70px !important;
+  }
+  
+  .el-form-item__label {
+    font-size: 12px;
+  }
+  
+  .el-input__inner,
+  .el-select__input {
+    font-size: 12px;
+  }
+  
+  .el-textarea__inner {
+    font-size: 12px;
+    min-height: 80px !important;
+  }
+  
+  .time-slot-item .el-button {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  
+  .add-time-slot .el-button {
+    font-size: 12px;
+  }
+  
+  .el-form-item:last-child .el-button {
+    font-size: 14px;
+    padding: 8px 16px;
+  }
+}
+</style>
