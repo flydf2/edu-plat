@@ -1,0 +1,18 @@
+{
+    "id": 1,
+    "room_id": "10_1e76d60919da9f2b41421ff38c9d1511",
+    "stream_key": "10_1e76d60919da9f2b41421ff38c9d1511",
+    "video_codec": "H.264",
+    "audio_codec": "AAC",
+    "video_bitrate": 3000,
+    "audio_bitrate": 128,
+    "video_width": 1280,
+    "video_height": 720,
+    "frame_rate": 30,
+    "sample_rate": 44100,
+    "channels": 2,
+    "container": "MP4",
+    "reported_at": 1756957398,
+    "created_at": "2025-09-03T00:18:39.619+08:00",
+    "updated_at": "2025-09-04T11:43:18.561+08:00"
+  }
