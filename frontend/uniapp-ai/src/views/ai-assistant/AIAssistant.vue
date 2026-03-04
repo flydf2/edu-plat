@@ -26,7 +26,7 @@
           >
             <div class="session-info">
               <div class="session-title">
-                {{ session.latest_message || '新会话' }}
+                {{ session.title || session.latest_message || '新会话' }}
               </div>
               <div class="session-meta">
                 <span class="message-count">{{ session.message_count }} 条消息</span>
@@ -34,6 +34,17 @@
               </div>
             </div>
           </div>
+        </div>
+        <div class="sessions-pagination" v-if="total > 0">
+          <el-pagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :page-sizes="[10, 20, 50]"
+            layout="total, sizes, prev, pager, next, jumper"
+            :total="total"
+            @size-change="handleSizeChange"
+            @current-change="handleCurrentChange"
+          />
         </div>
       </div>
 
@@ -92,6 +103,15 @@ const userType = computed(() => aiAssistantStore.userType);
 const sessionId = computed(() => aiAssistantStore.sessionId);
 const sessions = computed(() => aiAssistantStore.sessions);
 const isLoading = computed(() => aiAssistantStore.isLoading);
+const currentPage = computed({
+  get: () => aiAssistantStore.currentPage,
+  set: (value) => {}
+});
+const pageSize = computed({
+  get: () => aiAssistantStore.pageSize,
+  set: (value) => {}
+});
+const total = computed(() => aiAssistantStore.total);
 
 // 计算属性
 const inputPlaceholder = computed(() => {
@@ -161,6 +181,14 @@ function formatTime(timestamp: string) {
     hour: '2-digit',
     minute: '2-digit'
   });
+}
+
+async function handleSizeChange(size: number) {
+  await aiAssistantStore.getSessions(1, size);
+}
+
+async function handleCurrentChange(page: number) {
+  await aiAssistantStore.getSessions(page, aiAssistantStore.pageSize);
 }
 
 function scrollToBottom() {
@@ -352,10 +380,63 @@ watch(messages, () => {
   background: #a8a8a8;
 }
 
+.sessions-pagination {
+  padding: 12px;
+  border-top: 1px solid #e8e8e8;
+  background-color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow-x: auto;
+}
+
+/* 调整分页控件的大小 */
+.sessions-pagination :deep(.el-pagination) {
+  font-size: 12px;
+}
+
+.sessions-pagination :deep(.el-pagination__sizes) {
+  margin-right: 8px;
+}
+
+.sessions-pagination :deep(.el-select .el-input__inner) {
+  width: 80px;
+  font-size: 12px;
+  padding: 0 20px 0 10px;
+}
+
+.sessions-pagination :deep(.el-pagination__jump) {
+  margin-left: 8px;
+}
+
+.sessions-pagination :deep(.el-pagination__jump input) {
+  width: 40px;
+  font-size: 12px;
+  padding: 0 10px;
+}
+
 /* 响应式设计 */
 @media (max-width: 768px) {
   .sessions-sidebar {
     width: 260px;
+  }
+  
+  .sessions-pagination {
+    padding: 8px;
+  }
+  
+  .sessions-pagination :deep(.el-pagination) {
+    font-size: 11px;
+  }
+  
+  .sessions-pagination :deep(.el-select .el-input__inner) {
+    width: 70px;
+    font-size: 11px;
+  }
+  
+  .sessions-pagination :deep(.el-pagination__jump input) {
+    width: 35px;
+    font-size: 11px;
   }
 }
 </style>

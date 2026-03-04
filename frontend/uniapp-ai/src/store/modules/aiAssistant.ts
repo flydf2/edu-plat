@@ -10,6 +10,10 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
   const sessionId = ref<string>('');
   const sessions = ref<SessionListItem[]>([]);
   const isLoading = ref<boolean>(false);
+  const currentPage = ref<number>(1);
+  const pageSize = ref<number>(10);
+  const total = ref<number>(0);
+  const totalPages = computed(() => Math.ceil(total.value / pageSize.value));
 
   // Getters
   const messageCount = computed(() => messages.value.length);
@@ -181,6 +185,9 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
       const response = await aiService.getSessions(page, size);
       console.log('getSessions: Response:', response.data);
       sessions.value = response.data.list;
+      total.value = response.data.total;
+      currentPage.value = page;
+      pageSize.value = size;
     } catch (error) {
       console.error('获取会话列表失败:', error);
       throw error;
@@ -196,6 +203,10 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
     sessionId,
     sessions,
     isLoading,
+    currentPage,
+    pageSize,
+    total,
+    totalPages,
     // Getters
     messageCount,
     lastMessage,

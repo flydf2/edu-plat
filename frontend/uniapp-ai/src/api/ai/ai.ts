@@ -122,6 +122,15 @@ apiClient.interceptors.response.use(
             }
           }
         };
+      } else if ('list' in data && 'page' in data && 'size' in data && 'total' in data) {
+        return {
+          ...response,
+          data: {
+            code: 200,
+            message: 'success',
+            data: data
+          }
+        };
       } else if (Array.isArray(data)) {
         return {
           ...response,
