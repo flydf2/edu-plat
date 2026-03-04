@@ -11,7 +11,7 @@ export default defineConfig({
   plugins: [
     vue(),
     AutoImport({
-      resolvers: [ElementPlusResolver()],
+      resolvers: [ElementPlusResolver({ importStyle: false })],
       imports: [
         'vue',
         'vue-router',
@@ -20,7 +20,7 @@ export default defineConfig({
       dts: true
     }),
     Components({
-      resolvers: [ElementPlusResolver()],
+      resolvers: [ElementPlusResolver({ importStyle: false })],
       dts: true
     })
   ],
@@ -38,7 +38,7 @@ export default defineConfig({
       'element-plus/es/components/loading/style/css': 'element-plus/es/components/loading/style/css.mjs',
       'element-plus/es/components/loading/style/index': 'element-plus/es/components/loading/style/index.mjs',
       'element-plus/es/components/loading/style/index/css': 'element-plus/es/components/loading/style/index.mjs',
-      // Base组件样式
+      // 修复base组件样式导入路径问题
       'element-plus/es/components/base/style/css': 'element-plus/theme-chalk/base.css',
     }
   },

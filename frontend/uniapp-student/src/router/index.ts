@@ -24,6 +24,7 @@ const routes: RouteRecordRaw[] = [
       }
     ]
   },
+
   {
     path: '/student',
     component: StudentLayout,
@@ -93,7 +94,8 @@ const routes: RouteRecordRaw[] = [
         name: 'StudentApplications',
         component: () => import('../views/student/ApplicationList.vue'),
         meta: { title: '家教申请' }
-      }
+      },
+
     ]
   },
   {

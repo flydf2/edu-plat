@@ -15,7 +15,7 @@
       </div>
       <div class="sort-bar">
         <label>排序：</label>
-        <select v-model="sortBy" @change="fetchCourses" class="sort-select" :disabled="loading">
+        <select v-model="sortBy" @change="handleSortChange" class="sort-select" :disabled="loading">
           <option value="enroll_date">报名时间</option>
           <option value="progress">学习进度</option>
           <option value="course_title">课程名称</option>
@@ -74,9 +74,9 @@
         <button class="btn-primary" @click="goToCourseList">浏览课程</button>
       </div>
     </div>
-
+    
     <!-- 分页 -->
-    <div class="pagination" v-if="total > pageSize">
+    <div v-if="!loading && !error && total > 0" class="pagination">
       <button 
         class="page-btn" 
         :disabled="currentPage === 1" 
@@ -84,9 +84,20 @@
       >
         上一页
       </button>
-      <span class="page-info">
-        第 {{ currentPage }} 页，共 {{ totalPages }} 页
-      </span>
+      
+      <!-- 页码列表 -->
+      <div class="page-numbers">
+        <button 
+          v-for="page in pageNumbers" 
+          :key="page"
+          class="page-number-btn"
+          :class="{ active: page === currentPage }"
+          @click="changePage(page)"
+        >
+          {{ page }}
+        </button>
+      </div>
+      
       <button 
         class="page-btn" 
         :disabled="currentPage === totalPages" 
@@ -99,7 +110,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { enrollmentApi } from '../../api/enrollment'
 
@@ -127,6 +138,28 @@ const totalPages = computed(() => {
   return Math.ceil(total.value / pageSize.value)
 })
 
+// 生成页码列表（显示5个页码，当前页前后各2个）
+const pageNumbers = computed(() => {
+  const pages = []
+  const total = totalPages.value
+  const current = currentPage.value
+  
+  // 计算起始和结束页码
+  let start = Math.max(1, current - 2)
+  let end = Math.min(total, start + 4)
+  
+  // 调整起始页码，确保显示5个页码
+  if (end - start < 4) {
+    start = Math.max(1, end - 4)
+  }
+  
+  for (let i = start; i <= end; i++) {
+    pages.push(i)
+  }
+  
+  return pages
+})
+
 const formatDate = (dateString: string) => {
   const date = new Date(dateString)
   return date.toLocaleDateString('zh-CN', {
@@ -147,7 +180,7 @@ const fetchCourses = async () => {
   error.value = ''
   try {
     // 调用获取已报名课程的接口
-    console.log('开始获取已报名课程...')
+    console.log('开始获取已报名课程...', '页码:', currentPage.value, '每页大小:', pageSize.value)
     const response = await enrollmentApi.fetchUserEnrollments({
       page: currentPage.value,
       pageSize: pageSize.value
@@ -155,10 +188,14 @@ const fetchCourses = async () => {
     
     console.log('接口返回数据:', response)
     
-    // 处理不同的响应格式
+    // 处理API返回数据
     if (response) {
-      const data = response.data || response
-      let coursesList = data.list || []
+      // 检查 response 结构，可能是直接返回数据或包含 data 字段
+      const responseData = response.data || response
+      let coursesList = responseData.list || []
+      
+      console.log('原始课程列表:', coursesList)
+      console.log('原始课程总数:', coursesList.length)
       
       // 搜索功能
       if (searchKeyword.value) {
@@ -167,6 +204,7 @@ const fetchCourses = async () => {
           return course.course?.title?.toLowerCase().includes(keyword) ||
                  course.course?.teacher_name?.toLowerCase().includes(keyword)
         })
+        console.log('搜索后课程列表:', coursesList)
       }
       
       // 排序功能
@@ -183,17 +221,22 @@ const fetchCourses = async () => {
         }
       })
       
-      console.log('课程列表:', coursesList)
-      console.log('课程总数:', coursesList.length)
+      console.log('排序后课程列表:', coursesList)
+      console.log('排序后课程总数:', coursesList.length)
+      
+      // 替换课程列表
       courses.value = coursesList
-      total.value = data.total || coursesList.length
-      console.log('courses.value:', courses.value)
-      console.log('courses.length:', courses.value.length)
+      console.log('数据已更新，总数:', courses.value.length)
+      
+      total.value = responseData.total || coursesList.length
+      console.log('总课程数:', total.value)
     }
   } catch (err: any) {
     console.error('获取已报名课程失败:', err)
     error.value = err.message || '获取已报名课程失败'
+    
     // 使用备用数据
+    console.log('使用备用数据')
     courses.value = [
       {
         id: 1,
@@ -218,11 +261,49 @@ const fetchCourses = async () => {
           cover: 'https://via.placeholder.com/200x120',
           teacher_name: '李老师'
         }
+      },
+      {
+        id: 3,
+        course_id: 3,
+        enroll_date: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
+        progress: 10,
+        course: {
+          id: 3,
+          title: '物理实验',
+          cover: 'https://via.placeholder.com/200x120',
+          teacher_name: '王老师'
+        }
+      },
+      {
+        id: 4,
+        course_id: 4,
+        enroll_date: new Date(Date.now() - 21 * 24 * 60 * 60 * 1000).toISOString(),
+        progress: 80,
+        course: {
+          id: 4,
+          title: '计算机基础',
+          cover: 'https://via.placeholder.com/200x120',
+          teacher_name: '刘老师'
+        }
+      },
+      {
+        id: 5,
+        course_id: 5,
+        enroll_date: new Date(Date.now() - 28 * 24 * 60 * 60 * 1000).toISOString(),
+        progress: 45,
+        course: {
+          id: 5,
+          title: '化学原理',
+          cover: 'https://via.placeholder.com/200x120',
+          teacher_name: '赵老师'
+        }
       }
     ]
     total.value = courses.value.length
+    console.log('备用数据已加载，总数:', courses.value.length)
   } finally {
     loading.value = false
+    console.log('加载完成')
   }
 }
 
@@ -230,6 +311,13 @@ const resetSearch = () => {
   if (!loading.value) {
     searchKeyword.value = ''
     sortBy.value = 'enroll_date'
+    currentPage.value = 1
+    fetchCourses()
+  }
+}
+
+const handleSortChange = () => {
+  if (!loading.value) {
     currentPage.value = 1
     fetchCourses()
   }
@@ -256,15 +344,18 @@ const goToCourseList = () => {
 
 onMounted(() => {
   fetchCourses()
+  console.log('分页功能已初始化')
+})
+
+onUnmounted(() => {
+  console.log('分页功能已销毁')
 })
 </script>
 
 <style scoped>
 .learn-course-list {
   padding: 20px;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  background-color: #f5f7fa;
 }
 
 .search-sort-bar {
@@ -584,9 +675,36 @@ onMounted(() => {
   cursor: not-allowed;
 }
 
-.page-info {
-  font-size: 14px;
+.page-numbers {
+  display: flex;
+  gap: 8px;
+}
+
+.page-number-btn {
+  padding: 6px 12px;
+  background-color: #fff;
   color: #606266;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.page-number-btn:hover {
+  border-color: #409eff;
+  color: #409eff;
+}
+
+.page-number-btn.active {
+  background-color: #409eff;
+  color: #fff;
+  border-color: #409eff;
+}
+
+.page-number-btn.active:hover {
+  background-color: #66b1ff;
+  border-color: #66b1ff;
 }
 
 @media (max-width: 768px) {
@@ -634,6 +752,16 @@ onMounted(() => {
   .page-btn {
     width: 100%;
     max-width: 200px;
+  }
+  
+  .page-numbers {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  
+  .page-number-btn {
+    flex: 1;
+    min-width: 30px;
   }
   
   .empty-actions {

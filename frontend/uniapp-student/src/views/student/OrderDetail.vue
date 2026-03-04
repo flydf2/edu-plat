@@ -51,6 +51,12 @@
               <span class="item-title">课程ID：</span>
               <span class="item-value">{{ order.courseId }}</span>
             </div>
+            <div v-if="order.courseId" class="order-item">
+              <span class="item-title">报名状态：</span>
+              <span :class="['item-value', isEnrolled ? 'enrolled' : 'not-enrolled']">
+                {{ isEnrolled ? '已报名' : '未报名' }}
+              </span>
+            </div>
             <div v-if="order.taskId" class="order-item">
               <span class="item-title">任务ID：</span>
               <span class="item-value">{{ order.taskId }}</span>
@@ -64,6 +70,12 @@
           </button>
           <button v-if="order.status === 'pending'" class="btn btn-default" @click="cancelOrder" :disabled="cancelLoading">
             {{ cancelLoading ? '取消中...' : '取消订单' }}
+          </button>
+          <button v-if="order.status === 'paid' && order.type === 'course' && order.courseId && !isEnrolled" class="btn btn-default" @click="manualEnroll" :disabled="enrollLoading">
+            {{ enrollLoading ? '报名中...' : '确认报名' }}
+          </button>
+          <button v-if="order.status === 'paid' && order.type === 'course' && order.courseId && isEnrolled" class="btn btn-default" disabled>
+            已报名
           </button>
         </div>
       </div>
@@ -85,6 +97,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { orderApi, OrderStatus } from '../../api/order'
+import { enrollmentApi } from '../../api/enrollment'
 import PaymentDialog from '../../components/PaymentDialog.vue'
 
 // 数据类型定义
@@ -119,8 +132,11 @@ const loading = ref(false)
 const error = ref('')
 const payLoading = ref(false)
 const cancelLoading = ref(false)
+const enrollLoading = ref(false)
 const order = ref<Order | null>(null)
 const paymentDialogVisible = ref(false)
+const isEnrolled = ref(false) // 报名状态
+const checkEnrollLoading = ref(false) // 检查报名状态加载中
 
 const getStatusText = (status: string) => {
   const statusMap: Record<string, string> = {
@@ -222,7 +238,35 @@ const closePaymentDialog = () => {
 const handlePaymentSuccess = async () => {
   // 支付成功，刷新订单详情
   await fetchOrderDetail()
-  alert('支付成功')
+  
+  // 检查是否为课程订单，如果是，则自动报名
+  if (order.value && order.value.type === 'course' && order.value.courseId) {
+    try {
+      // 自动报名课程
+      const response = await enrollmentApi.enrollCourse(order.value.courseId, order.value.id)
+      
+      // 检查报名结果
+      if (response && response.data) {
+        const enrollData = response.data
+        // 处理返回数据结构，可能是直接返回对象或包含在list中
+        const actualData = enrollData.enrollment || enrollData
+        // 检查返回数据中的 id 和 status
+        if (actualData.id > 0 && actualData.status === 'active') {
+          alert('支付成功，已自动为您报名课程')
+        } else {
+          throw new Error('自动报名失败：返回数据不符合预期')
+        }
+      } else {
+        throw new Error('自动报名失败：返回数据为空')
+      }
+    } catch (error) {
+      console.error('自动报名失败:', error)
+      // 报名失败不影响支付结果，仍然显示支付成功
+      alert('支付成功，请手动报名课程')
+    }
+  } else {
+    alert('支付成功')
+  }
 }
 
 const handlePaymentError = (errorMessage: string) => {
@@ -259,8 +303,62 @@ const cancelOrder = async () => {
   }
 }
 
-onMounted(() => {
-  fetchOrderDetail()
+const checkEnrollmentStatus = async () => {
+  if (!order.value || !order.value.courseId) return
+  checkEnrollLoading.value = true
+  try {
+    // 检查课程报名状态
+    const response = await enrollmentApi.checkEnrollment(order.value.courseId)
+    if (response && response.data) {
+      isEnrolled.value = response.data.enrolled
+    }
+  } catch (error) {
+    console.error('检查报名状态失败:', error)
+  } finally {
+    checkEnrollLoading.value = false
+  }
+}
+
+const manualEnroll = async () => {
+  if (!order.value || !order.value.courseId) return
+  enrollLoading.value = true
+  try {
+    // 手动报名课程
+    const response = await enrollmentApi.enrollCourse(order.value.courseId, order.value.id)
+    
+    // 检查报名结果
+    if (response && response.data) {
+      const enrollData = response.data
+      // 处理返回数据结构，可能是直接返回对象或包含在list中
+      const actualData = enrollData.list || enrollData
+      // 检查返回数据中的 id 和 status
+      if (actualData.id > 0 && actualData.status === 'active') {
+        alert('报名成功')
+        // 刷新订单详情，更新报名状态
+        await fetchOrderDetail()
+        await checkEnrollmentStatus()
+      } else {
+        throw new Error('报名失败：返回数据不符合预期')
+      }
+    } else {
+      throw new Error('报名失败：返回数据为空')
+    }
+  } catch (err: any) {
+    console.error('手动报名失败:', err)
+    // 显示友好的错误信息
+    if (err.response && err.response.data) {
+      alert(`报名失败: ${err.response.data.message || '未知错误'}`)
+    } else {
+      alert('报名失败，请稍后重试')
+    }
+  } finally {
+    enrollLoading.value = false
+  }
+}
+
+onMounted(async () => {
+  await fetchOrderDetail()
+  await checkEnrollmentStatus()
 })
 </script>
 
@@ -389,6 +487,16 @@ onMounted(() => {
   color: #f56c6c;
   font-weight: 500;
   font-size: 16px;
+}
+
+.item-value.enrolled {
+  color: #67c23a;
+  font-weight: 500;
+}
+
+.item-value.not-enrolled {
+  color: #e6a23c;
+  font-weight: 500;
 }
 
 .order-actions {

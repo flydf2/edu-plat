@@ -72,6 +72,43 @@
           </div>
           <div v-if="activeTab === 'reviews'" class="reviews">
             <h2>学员评价</h2>
+            
+            <!-- 评论表单 -->
+            <div class="comment-form">
+              <h3>发表评论</h3>
+              <form @submit.prevent="submitComment">
+                <div class="form-item">
+                  <label class="form-label">评分</label>
+                  <div class="rating-stars">
+                    <span 
+                      v-for="star in 5" 
+                      :key="star"
+                      class="star" 
+                      :class="{ active: star <= commentForm.rating }"
+                      @click="commentForm.rating = star"
+                    >★</span>
+                  </div>
+                </div>
+                <div class="form-item">
+                  <label for="comment-content" class="form-label">评论内容</label>
+                  <textarea 
+                    id="comment-content" 
+                    v-model="commentForm.content" 
+                    class="form-textarea" 
+                    placeholder="请输入评论内容"
+                    rows="4"
+                    required
+                  ></textarea>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary" :disabled="commentSubmitting">
+                    {{ commentSubmitting ? '提交中...' : '提交评论' }}
+                  </button>
+                </div>
+              </form>
+            </div>
+            
+            <!-- 评论列表 -->
             <div v-if="loadingReviews" class="loading-state">
               <p>加载评价中...</p>
             </div>
@@ -83,10 +120,10 @@
               <div v-for="review in reviews" :key="review.id" class="review">
                 <div class="review-header">
                   <div class="user-avatar">
-                    <img :src="review.user?.avatar_url || 'https://via.placeholder.com/32'" alt="用户头像">
+                    <img :src="review.user_avatar || 'https://via.placeholder.com/32'" alt="用户头像">
                   </div>
                   <div class="review-info">
-                    <span class="user-name">{{ review.user?.username || '匿名用户' }}</span>
+                    <span class="user-name">{{ review.user_name || '匿名用户' }}</span>
                     <span class="review-rating">{{ '⭐'.repeat(review.rating || 0) }}</span>
                     <span class="review-time">{{ review.created_at || '' }}</span>
                   </div>
@@ -111,6 +148,9 @@ import { courseApi } from '../../api/course'
 import type { Course, Chapter } from '../../api/course'
 import { collectApi } from '../../api/collect'
 import { orderApi } from '../../api/order'
+import { enrollmentApi } from '../../api/enrollment'
+import { commentAPI } from '../../api/comment'
+import type { Comment } from '../../api/comment'
 
 const route = useRoute()
 const router = useRouter()
@@ -155,9 +195,16 @@ const loadingChapters = ref(false)
 const errorChapters = ref('')
 
 // 评价数据
-const reviews = ref<any[]>([])
+const reviews = ref<Comment[]>([])
 const loadingReviews = ref(false)
 const errorReviews = ref('')
+
+// 评论表单数据
+const commentForm = ref({
+  content: '',
+  rating: 5
+})
+const commentSubmitting = ref(false)
 
 // 收藏数据
 const isCollected = ref(false)
@@ -340,9 +387,12 @@ const fetchCourseReviews = async () => {
     if (!courseId) {
       throw new Error('课程ID无效')
     }
-    const response = await courseApi.getCourseReviews(courseId)
+    const response = await commentAPI.getCourseCommentsWithReplies(courseId, {
+      page: 1,
+      pageSize: 10
+    })
     if (response && response.data) {
-      reviews.value = response.data
+      reviews.value = response.data.list
     }
   } catch (err) {
     console.error('获取课程评价失败:', err)
@@ -351,29 +401,58 @@ const fetchCourseReviews = async () => {
     reviews.value = [
       {
         id: 1,
-        user: {
-          id: 1,
-          username: '学生A',
-          avatar_url: 'https://via.placeholder.com/32'
-        },
-        rating: 5,
+        course_id: 1,
+        user_id: 1,
         content: '课程内容非常丰富，老师讲解清晰，收获很大！',
-        created_at: '2024-11-01'
+        rating: 5,
+        created_at: '2024-11-01',
+        updated_at: '2024-11-01',
+        user_name: '学生A',
+        user_avatar: 'https://via.placeholder.com/32',
+        parent_id: 0
       },
       {
         id: 2,
-        user: {
-          id: 2,
-          username: '学生B',
-          avatar_url: 'https://via.placeholder.com/32'
-        },
-        rating: 4,
+        course_id: 1,
+        user_id: 2,
         content: '课程质量不错，希望能有更多的实战案例。',
-        created_at: '2024-10-15'
+        rating: 4,
+        created_at: '2024-10-15',
+        updated_at: '2024-10-15',
+        user_name: '学生B',
+        user_avatar: 'https://via.placeholder.com/32',
+        parent_id: 0
       }
     ]
   } finally {
     loadingReviews.value = false
+  }
+}
+
+// 提交评论
+const submitComment = async () => {
+  try {
+    commentSubmitting.value = true
+    const courseId = Number(route.params.id)
+    if (!courseId) {
+      throw new Error('课程ID无效')
+    }
+    await commentAPI.createUniversalComment({
+      object_type: 'course',
+      object_id: courseId,
+      course_id: courseId,
+      content: commentForm.value.content,
+      rating: commentForm.value.rating
+    })
+    // 清空表单
+    commentForm.value.content = ''
+    commentForm.value.rating = 5
+    // 重新获取评论
+    fetchCourseReviews()
+  } catch (error) {
+    console.error('提交评论失败:', error)
+  } finally {
+    commentSubmitting.value = false
   }
 }
 
@@ -435,7 +514,18 @@ const checkEnrollStatus = async () => {
       return
     }
     
-    // 获取用户的订单列表，检查是否有该课程的订单
+    // 方法1：直接调用报名状态检查接口
+    try {
+      const enrollResponse = await enrollmentApi.checkEnrollment(courseId)
+      if (enrollResponse && enrollResponse.data) {
+        isEnrolled.value = enrollResponse.data.enrolled
+        return
+      }
+    } catch (enrollError) {
+      console.error('直接检查报名状态失败，使用备用方法:', enrollError)
+    }
+    
+    // 方法2：获取用户的订单列表，检查是否有该课程的订单（备用方法）
     const response = await orderApi.getOrderList({
       page: 1,
       pageSize: 100,
@@ -783,6 +873,70 @@ onMounted(() => {
   font-size: 14px;
   color: #606266;
   line-height: 1.5;
+}
+
+/* 评论表单样式 */
+.comment-form {
+  background-color: #f5f7fa;
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.comment-form h3 {
+  font-size: 16px;
+  font-weight: 500;
+  color: #303133;
+  margin: 0 0 16px 0;
+}
+
+.form-item {
+  margin-bottom: 16px;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+  color: #606266;
+  font-size: 14px;
+}
+
+.rating-stars {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.star {
+  font-size: 24px;
+  color: #dcdfe6;
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+
+.star.active {
+  color: #e6a23c;
+}
+
+.form-textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  font-size: 14px;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.form-textarea:focus {
+  outline: none;
+  border-color: #409eff;
+  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+}
+
+.form-actions {
+  margin-top: 20px;
 }
 
 @media (max-width: 768px) {

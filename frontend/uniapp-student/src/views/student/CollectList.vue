@@ -136,9 +136,20 @@
       >
         上一页
       </button>
-      <span class="page-info">
-        第 {{ currentPage }} 页，共 {{ totalPages }} 页
-      </span>
+      
+      <!-- 页码列表 -->
+      <div class="page-numbers">
+        <button 
+          v-for="page in pageNumbers" 
+          :key="page"
+          class="page-number-btn"
+          :class="{ active: page === currentPage }"
+          @click="changePage(page)"
+        >
+          {{ page }}
+        </button>
+      </div>
+      
       <button 
         class="page-btn" 
         :disabled="currentPage === totalPages" 
@@ -183,6 +194,28 @@ const contentTypes = [
 
 const totalPages = computed(() => {
   return Math.ceil(total.value / pageSize.value)
+})
+
+// 生成页码列表（显示5个页码，当前页前后各2个）
+const pageNumbers = computed(() => {
+  const pages = []
+  const total = totalPages.value
+  const current = currentPage.value
+  
+  // 计算起始和结束页码
+  let start = Math.max(1, current - 2)
+  let end = Math.min(total, start + 4)
+  
+  // 调整起始页码，确保显示5个页码
+  if (end - start < 4) {
+    start = Math.max(1, end - 4)
+  }
+  
+  for (let i = start; i <= end; i++) {
+    pages.push(i)
+  }
+  
+  return pages
 })
 
 // 日期格式化
@@ -693,9 +726,36 @@ onMounted(() => {
   cursor: not-allowed;
 }
 
-.page-info {
-  font-size: 14px;
+.page-numbers {
+  display: flex;
+  gap: 8px;
+}
+
+.page-number-btn {
+  padding: 6px 12px;
+  background-color: #fff;
   color: #606266;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.page-number-btn:hover {
+  border-color: #409eff;
+  color: #409eff;
+}
+
+.page-number-btn.active {
+  background-color: #409eff;
+  color: #fff;
+  border-color: #409eff;
+}
+
+.page-number-btn.active:hover {
+  background-color: #66b1ff;
+  border-color: #66b1ff;
 }
 
 @media (max-width: 768px) {
@@ -731,6 +791,16 @@ onMounted(() => {
   .page-btn {
     width: 100%;
     max-width: 200px;
+  }
+  
+  .page-numbers {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  
+  .page-number-btn {
+    flex: 1;
+    min-width: 30px;
   }
   
   .empty-state {

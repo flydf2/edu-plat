@@ -110,6 +110,112 @@
             </div>
           </form>
         </div>
+        <div class="task-applications">
+          <h2>申请记录</h2>
+          <div v-if="applicationsLoading" class="loading-state">
+            <p>加载申请记录中...</p>
+          </div>
+          <div v-else-if="applicationsError" class="error-state">
+            <p>{{ applicationsError }}</p>
+            <button class="btn btn-primary" @click="fetchTaskApplications">重新加载</button>
+          </div>
+          <div v-else-if="applications.length === 0" class="empty-state">
+            <p>暂无申请记录</p>
+          </div>
+          <div v-else class="applications-list">
+            <div v-for="item in applications" :key="item.id" class="application-item">
+              <div class="application-header">
+                <div class="application-user">
+                  <img :src="item.user?.avatar_url || 'https://via.placeholder.com/40'" alt="用户头像" class="user-avatar">
+                  <span class="user-name">{{ item.user?.username || '未知用户' }}</span>
+                </div>
+                <span class="application-status" :class="item.status">{{ getApplicationStatusText(item.status) }}</span>
+              </div>
+              <div class="application-content">
+                <p>{{ item.content }}</p>
+              </div>
+              <div class="application-meta">
+                <span class="application-time">{{ item.created_at }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 评论部分 -->
+        <div class="task-comments">
+          <h2>评论</h2>
+          
+          <!-- 评论表单 -->
+          <div class="comment-form">
+            <h3>发表评论</h3>
+            <form @submit.prevent="submitComment">
+              <div class="form-item">
+                <label class="form-label">评分</label>
+                <div class="rating-stars">
+                  <span 
+                    v-for="star in 5" 
+                    :key="star"
+                    class="star" 
+                    :class="{ active: star <= commentForm.rating }"
+                    @click="commentForm.rating = star"
+                  >★</span>
+                </div>
+              </div>
+              <div class="form-item">
+                <label for="comment-content" class="form-label">评论内容</label>
+                <textarea 
+                  id="comment-content" 
+                  v-model="commentForm.content" 
+                  class="form-textarea" 
+                  placeholder="请输入评论内容"
+                  rows="4"
+                  required
+                ></textarea>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" :disabled="commentSubmitting">
+                  {{ commentSubmitting ? '提交中...' : '提交评论' }}
+                </button>
+              </div>
+            </form>
+          </div>
+          
+          <!-- 评论列表 -->
+          <div v-if="commentsLoading" class="loading-state">
+            <p>加载评论中...</p>
+          </div>
+          <div v-else-if="commentsError" class="error-state">
+            <p>{{ commentsError }}</p>
+            <button class="btn btn-primary" @click="fetchTaskComments">重新加载</button>
+          </div>
+          <div v-else-if="comments.length === 0" class="empty-state">
+            <p>暂无评论</p>
+          </div>
+          <div v-else class="comments-list">
+            <div v-for="comment in comments" :key="comment.id" class="comment-item">
+              <div class="comment-header">
+                <div class="comment-user">
+                  <img :src="comment.user_avatar || 'https://via.placeholder.com/40'" alt="用户头像" class="user-avatar">
+                  <span class="user-name">{{ comment.user_name || '未知用户' }}</span>
+                </div>
+                <div class="comment-rating">
+                  <span 
+                    v-for="star in 5" 
+                    :key="star"
+                    class="star" 
+                    :class="{ active: star <= comment.rating }"
+                  >★</span>
+                </div>
+              </div>
+              <div class="comment-content">
+                <p>{{ comment.content }}</p>
+              </div>
+              <div class="comment-meta">
+                <span class="comment-time">{{ comment.created_at }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="task-actions">
         <button v-if="task.status === 'active'" class="btn btn-primary" @click="applyTask">申请任务</button>
@@ -121,8 +227,10 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { taskApi, TaskStatus, TaskType, TeachType, CourseType, PriceUnit } from '../../api/task'
-import type { Task } from '../../api/task'
+import { taskApi, TaskStatus, TaskType, TeachType, CourseType, PriceUnit, ApplicationStatus } from '../../api/task'
+import { commentAPI } from '../../api/comment'
+import type { Task, Application } from '../../api/task'
+import type { Comment, CommentResponse } from '../../api/comment'
 
 const route = useRoute()
 const loading = ref(false)
@@ -130,6 +238,19 @@ const error = ref('')
 const application = ref({
   content: ''
 })
+const applications = ref<Application[]>([])
+const applicationsLoading = ref(false)
+const applicationsError = ref('')
+
+// 评论相关状态
+const comments = ref<Comment[]>([])
+const commentsLoading = ref(false)
+const commentsError = ref('')
+const commentForm = ref({
+  content: '',
+  rating: 5
+})
+const commentSubmitting = ref(false)
 
 // 任务数据
 const task = ref<Task>({
@@ -228,6 +349,17 @@ const getPriceUnitText = (priceUnit: PriceUnit) => {
   return priceUnitMap[priceUnit] || priceUnit
 }
 
+// 获取申请状态文本
+const getApplicationStatusText = (status: ApplicationStatus) => {
+  const statusMap: Record<ApplicationStatus, string> = {
+    [ApplicationStatus.PENDING]: '待处理',
+    [ApplicationStatus.ACCEPTED]: '已接受',
+    [ApplicationStatus.REJECTED]: '已拒绝',
+    [ApplicationStatus.CANCELLED]: '已取消'
+  }
+  return statusMap[status] || status
+}
+
 // 获取任务详情
 const fetchTaskDetail = async () => {
   loading.value = true
@@ -297,9 +429,14 @@ const applyTask = async () => {
   try {
     loading.value = true
     // 实际项目中这里会调用 API 申请任务
-    console.log('申请任务:', task.value.id, application.value)
+    const response = await taskApi.applyTask(task.value.id, {
+      content: application.value.content
+    })
+    console.log('申请任务成功:', response.data)
     // 模拟申请成功
     task.value.status = 'paused'
+    // 重新获取申请记录
+    fetchTaskApplications()
   } catch (error) {
     console.error('申请任务失败:', error)
   } finally {
@@ -307,8 +444,114 @@ const applyTask = async () => {
   }
 }
 
+// 获取任务的申请记录
+const fetchTaskApplications = async () => {
+  try {
+    applicationsLoading.value = true
+    const taskId = Number(route.params.id)
+    if (!taskId) {
+      throw new Error('任务ID无效')
+    }
+    const response = await taskApi.getTaskApplications(taskId, {
+      page: 1,
+      pageSize: 10
+    })
+    if (response && response.data) {
+      applications.value = response.data.list
+    }
+  } catch (err) {
+    console.error('获取申请记录失败:', err)
+    applicationsError.value = '获取申请记录失败'
+    // 使用备用数据
+    applications.value = [
+      {
+        id: 1,
+        task_id: task.value.id,
+        user_id: 2,
+        content: '我有丰富的教学经验，能够帮助学生提高成绩',
+        status: 'pending',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        user: {
+          id: 2,
+          username: 'teacher_456',
+          role: 'teacher'
+        },
+        task: task.value
+      }
+    ]
+  } finally {
+    applicationsLoading.value = false
+  }
+}
+
+// 获取任务评论
+const fetchTaskComments = async () => {
+  try {
+    commentsLoading.value = true
+    const taskId = Number(route.params.id)
+    if (!taskId) {
+      throw new Error('任务ID无效')
+    }
+    const response = await commentAPI.getTaskCommentsWithReplies(taskId, {
+      page: 1,
+      pageSize: 10
+    })
+    if (response && response.data) {
+      comments.value = response.data.list
+    }
+  } catch (err) {
+    console.error('获取评论失败:', err)
+    commentsError.value = '获取评论失败'
+    // 使用备用数据
+    comments.value = [
+      {
+        id: 1,
+        task_id: task.value.id,
+        user_id: 2,
+        content: '这个任务很有意义，我很感兴趣',
+        rating: 5,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        user_name: 'teacher_456',
+        user_avatar: 'https://via.placeholder.com/40',
+        parent_id: 0,
+        course_id: 0
+      }
+    ]
+  } finally {
+    commentsLoading.value = false
+  }
+}
+
+// 提交评论
+const submitComment = async () => {
+  try {
+    commentSubmitting.value = true
+    const taskId = Number(route.params.id)
+    if (!taskId) {
+      throw new Error('任务ID无效')
+    }
+    await commentAPI.createTaskComment(taskId, {
+      content: commentForm.value.content,
+      rating: commentForm.value.rating
+    })
+    // 清空表单
+    commentForm.value.content = ''
+    commentForm.value.rating = 5
+    // 重新获取评论
+    fetchTaskComments()
+  } catch (error) {
+    console.error('提交评论失败:', error)
+  } finally {
+    commentSubmitting.value = false
+  }
+}
+
 onMounted(() => {
   fetchTaskDetail()
+  fetchTaskApplications()
+  fetchTaskComments()
 })
 </script>
 
@@ -583,6 +826,186 @@ onMounted(() => {
 
 .btn-default:hover {
   background-color: #e4e7ed;
+}
+
+/* 申请记录样式 */
+.task-applications {
+  margin-bottom: 24px;
+}
+
+.applications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.application-item {
+  padding: 16px;
+  background-color: #f5f7fa;
+  border-radius: 8px;
+  border-left: 4px solid #409eff;
+}
+
+.application-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.application-user {
+  display: flex;
+  align-items: center;
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.user-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #303133;
+}
+
+.application-status {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.application-status.pending {
+  background-color: #fdf6ec;
+  color: #e6a23c;
+}
+
+.application-status.accepted {
+  background-color: #f0f9eb;
+  color: #67c23a;
+}
+
+.application-status.rejected {
+  background-color: #fef0f0;
+  color: #f56c6c;
+}
+
+.application-status.cancelled {
+  background-color: #f5f7fa;
+  color: #909399;
+}
+
+.application-content {
+  margin-bottom: 12px;
+}
+
+.application-content p {
+  font-size: 14px;
+  color: #606266;
+  line-height: 1.5;
+}
+
+.application-meta {
+  font-size: 12px;
+  color: #909399;
+}
+
+.empty-state {
+  padding: 40px 20px;
+  text-align: center;
+  color: #909399;
+  font-size: 14px;
+  background-color: #f5f7fa;
+  border-radius: 8px;
+}
+
+/* 评论样式 */
+.task-comments {
+  margin-bottom: 24px;
+}
+
+.comment-form {
+  background-color: #f5f7fa;
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.comment-form h3 {
+  font-size: 16px;
+  font-weight: 500;
+  color: #303133;
+  margin: 0 0 16px 0;
+}
+
+.rating-stars {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.star {
+  font-size: 24px;
+  color: #dcdfe6;
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+
+.star.active {
+  color: #e6a23c;
+}
+
+.comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.comment-item {
+  padding: 16px;
+  background-color: #f5f7fa;
+  border-radius: 8px;
+  border-left: 4px solid #409eff;
+}
+
+.comment-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.comment-user {
+  display: flex;
+  align-items: center;
+}
+
+.comment-rating {
+  display: flex;
+  gap: 4px;
+}
+
+.comment-rating .star {
+  font-size: 16px;
+  cursor: default;
+}
+
+.comment-content {
+  margin-bottom: 12px;
+}
+
+.comment-content p {
+  font-size: 14px;
+  color: #606266;
+  line-height: 1.5;
+}
+
+.comment-meta {
+  font-size: 12px;
+  color: #909399;
 }
 
 @media (max-width: 768px) {

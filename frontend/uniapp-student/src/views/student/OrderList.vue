@@ -48,7 +48,42 @@
       </div>
     </div>
     <div v-if="filteredOrders.length === 0" class="empty-state">
-      <p>暂无订单</p>
+      <div class="empty-icon">📋</div>
+      <h3>暂无订单</h3>
+      <p>未找到符合条件的订单</p>
+      <button class="btn btn-primary" @click="resetSearch">重置搜索</button>
+    </div>
+    
+    <!-- 分页 -->
+    <div v-if="!loading && !error && total > pageSize" class="pagination">
+      <button 
+        class="page-btn" 
+        :disabled="currentPage === 1" 
+        @click="changePage(currentPage - 1)"
+      >
+        上一页
+      </button>
+      
+      <!-- 页码列表 -->
+      <div class="page-numbers">
+        <button 
+          v-for="page in pageNumbers" 
+          :key="page"
+          class="page-number-btn"
+          :class="{ active: page === currentPage }"
+          @click="changePage(page)"
+        >
+          {{ page }}
+        </button>
+      </div>
+      
+      <button 
+        class="page-btn" 
+        :disabled="currentPage === totalPages" 
+        @click="changePage(currentPage + 1)"
+      >
+        下一页
+      </button>
     </div>
     
     <!-- 支付弹窗 -->
@@ -107,6 +142,32 @@ const pageSize = ref(10)
 const paymentDialogVisible = ref(false)
 const selectedOrder = ref<Order | null>(null)
 
+const totalPages = computed(() => {
+  return Math.ceil(total.value / pageSize.value)
+})
+
+// 生成页码列表（显示5个页码，当前页前后各2个）
+const pageNumbers = computed(() => {
+  const pages = []
+  const total = totalPages.value
+  const current = currentPage.value
+  
+  // 计算起始和结束页码
+  let start = Math.max(1, current - 2)
+  let end = Math.min(total, start + 4)
+  
+  // 调整起始页码，确保显示5个页码
+  if (end - start < 4) {
+    start = Math.max(1, end - 4)
+  }
+  
+  for (let i = start; i <= end; i++) {
+    pages.push(i)
+  }
+  
+  return pages
+})
+
 const filteredOrders = computed(() => {
   return orders.value.filter(order => {
     const statusMatch = !statusFilter.value || order.status === statusFilter.value
@@ -163,6 +224,19 @@ const payOrder = async (orderId: number) => {
   if (order) {
     openPaymentDialog(order)
   }
+}
+
+const resetSearch = () => {
+  statusFilter.value = ''
+  typeFilter.value = ''
+  searchKeyword.value = ''
+  currentPage.value = 1
+  fetchOrders()
+}
+
+const changePage = (page: number) => {
+  currentPage.value = page
+  fetchOrders()
 }
 
 const cancelOrder = async (orderId: number) => {
@@ -493,6 +567,86 @@ onMounted(() => {
   font-size: 14px;
 }
 
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+.empty-state h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #303133;
+  margin: 0 0 8px 0;
+}
+
+.empty-state p {
+  margin: 0 0 16px 0;
+}
+
+/* 分页 */
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid #ebeef5;
+}
+
+.page-btn {
+  padding: 6px 12px;
+  background-color: #fff;
+  color: #606266;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.page-btn:hover:not(:disabled) {
+  border-color: #409eff;
+  color: #409eff;
+}
+
+.page-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.page-numbers {
+  display: flex;
+  gap: 8px;
+}
+
+.page-number-btn {
+  padding: 6px 12px;
+  background-color: #fff;
+  color: #606266;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.page-number-btn:hover {
+  border-color: #409eff;
+  color: #409eff;
+}
+
+.page-number-btn.active {
+  background-color: #409eff;
+  color: #fff;
+  border-color: #409eff;
+}
+
+.page-number-btn.active:hover {
+  background-color: #66b1ff;
+  border-color: #66b1ff;
+}
+
 @media (max-width: 768px) {
   .filter-bar {
     flex-direction: column;
@@ -519,6 +673,24 @@ onMounted(() => {
   
   .order-status {
     align-self: flex-end;
+  }
+  
+  .pagination {
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .page-btn {
+    width: 100%;
+    max-width: 200px;
+  }
+  
+  .empty-state {
+    padding: 40px 12px;
+  }
+  
+  .empty-state button {
+    width: 100%;
   }
 }
 </style>

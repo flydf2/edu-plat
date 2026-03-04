@@ -21,14 +21,14 @@
         <div class="stat-icon">📚</div>
         <div class="stat-info">
           <div class="stat-value">{{ courseCount }}</div>
-          <div class="stat-label">我的课程</div>
+          <div class="stat-label">线上课程</div>
         </div>
       </div>
       <div class="stat-card card">
         <div class="stat-icon">✏️</div>
         <div class="stat-info">
           <div class="stat-value">{{ taskCount }}</div>
-          <div class="stat-label">我的任务</div>
+          <div class="stat-label">家教需求</div>
         </div>
       </div>
       <div class="stat-card card">

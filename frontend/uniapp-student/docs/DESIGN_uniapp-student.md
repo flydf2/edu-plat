@@ -1,216 +1,383 @@
-# DESIGN: uniapp 学生端项目
+# 项目设计文档 - Uniapp-Student 消息功能
 
-## 整体架构图
+## 1. 整体架构图
 
 ```mermaid
 flowchart TD
-    A[用户界面] --> B[路由层]
-    B --> C[页面组件]
-    C --> D[业务逻辑层]
-    D --> E[API 层]
-    E --> F[后端服务]
-    C --> G[状态管理]
-    G --> E
-    D --> G
+    subgraph 前端层
+        A[Messages.vue] --> B[消息中心组件]
+        B --> C1[平台通知模块]
+        B --> C2[聊天消息模块]
+        C1 --> D1[通知列表]
+        C1 --> D2[通知筛选]
+        C1 --> D3[通知操作]
+        C2 --> E1[聊天列表]
+        C2 --> E2[消息区域]
+        C2 --> E3[消息输入]
+        E3 --> F1[文本消息]
+        E3 --> F2[图片上传]
+        E3 --> F3[文件上传]
+    end
+
+    subgraph API 层
+        G[messageApi] --> H1[通知相关 API]
+        G --> H2[聊天相关 API]
+        G --> H3[上传相关 API]
+    end
+
+    subgraph 工具层
+        I1[request 工具] --> I2[错误处理]
+        I1 --> I3[轮询机制]
+    end
+
+    B --> G
+    G --> I1
 ```
 
-## 分层设计和核心组件
+## 2. 分层设计和核心组件
 
-### 1. 用户界面层
-- **布局组件**：StudentLayout.vue（学生端布局）
-- **页面组件**：
-  - 认证模块：Login.vue、Register.vue
-  - 学生中心：Dashboard.vue、Profile.vue
-  - 课程模块：CourseList.vue、CourseDetail.vue、CourseLearn.vue
-  - 任务模块：TaskList.vue、TaskDetail.vue
-  - 订单模块：OrderList.vue、OrderDetail.vue
-  - 消息模块：Messages.vue
-- **通用组件**：按钮、表单、卡片等
+### 2.1 前端层
 
-### 2. 路由层
-- **路由配置**：router/index.ts
-- **路由守卫**：登录状态检查、权限验证
-- **路由跳转**：页面导航、参数传递
+#### 2.1.1 消息中心组件 (Messages.vue)
+- **功能**: 消息中心主页面，包含平台通知和聊天消息标签页
+- **核心逻辑**:
+  - 标签页切换
+  - 状态管理
+  - 组件协调
 
-### 3. 业务逻辑层
-- **状态管理**：
-  - auth store：用户认证状态管理
-  - user store：用户信息管理
-- **业务逻辑**：
-  - 认证逻辑：登录、注册、登出
-  - 课程逻辑：课程列表、课程详情、课程学习
-  - 任务逻辑：任务列表、任务详情、任务申请/提交
-  - 订单逻辑：订单列表、订单详情、订单创建/支付
-  - 消息逻辑：消息列表、消息详情、标记已读
+#### 2.1.2 平台通知模块
+- **通知列表**:
+  - 显示通知列表
+  - 支持分页加载
+  - 显示未读状态
 
-### 4. API 层
-- **API 封装**：
-  - auth.ts：认证相关 API
-  - course.ts：课程相关 API
-  - task.ts：任务相关 API
-  - order.ts：订单相关 API
-  - message.ts：消息相关 API
-- **请求拦截器**：添加 token、处理请求错误
-- **响应拦截器**：处理响应数据、统一错误处理
+- **通知筛选**:
+  - 按类型筛选
+  - 按阅读状态筛选
 
-### 5. 工具层
-- **请求工具**：request.ts（Axios 封装）
-- **日期工具**：dayjs
-- **工具函数**：通用工具方法
+- **通知操作**:
+  - 标记已读
+  - 删除消息
+  - 批量操作
 
-## 模块依赖关系图
+#### 2.1.3 聊天消息模块
+- **聊天列表**:
+  - 显示聊天会话列表
+  - 显示未读消息计数
+  - 支持搜索聊天
+
+- **消息区域**:
+  - 显示消息历史
+  - 支持不同类型消息的展示
+  - 滚动到底部
+
+- **消息输入**:
+  - 文本消息输入
+  - 图片上传
+  - 文件上传
+
+### 2.2 API 层
+
+#### 2.2.1 通知相关 API
+- **getMessageList**: 获取通知列表
+- **getMessageDetail**: 获取通知详情
+- **markAsRead**: 标记通知为已读
+- **markAllAsRead**: 标记所有通知为已读
+- **deleteMessage**: 删除通知
+- **batchDeleteMessages**: 批量删除通知
+- **getTotalUnreadCount**: 获取未读通知数量
+
+#### 2.2.2 聊天相关 API
+- **getUserChats**: 获取聊天列表
+- **getChatMessages**: 获取聊天消息
+- **sendMessage**: 发送消息
+- **createPrivateChat**: 创建私聊
+- **deleteChatSession**: 删除聊天会话
+
+#### 2.2.3 上传相关 API
+- **uploadImage**: 上传图片
+- **uploadFile**: 上传文件
+
+### 2.3 工具层
+
+#### 2.3.1 request 工具
+- **功能**: 封装 Axios 请求，处理通用逻辑
+- **核心逻辑**:
+  - 请求拦截器
+  - 响应拦截器
+  - 错误处理
+
+#### 2.3.2 错误处理
+- **功能**: 统一处理错误，显示错误提示
+- **核心逻辑**:
+  - 网络错误处理
+  - 服务器错误处理
+  - 业务错误处理
+
+#### 2.3.3 轮询机制
+- **功能**: 定期获取最新消息
+- **核心逻辑**:
+  - 定时器管理
+  - 轮询频率控制
+  - 性能优化
+
+## 3. 模块依赖关系图
 
 ```mermaid
-graph TD
-    A[Login.vue] --> B[authApi]
-    C[Register.vue] --> B
-    D[Dashboard.vue] --> E[courseApi]
-    D --> F[taskApi]
-    D --> G[orderApi]
-    D --> H[messageApi]
-    I[StudentLayout.vue] --> J[useAuthStore]
-    I --> K[useUserStore]
-    L[CourseList.vue] --> E
-    M[TaskList.vue] --> F
-    N[OrderList.vue] --> G
-    O[Messages.vue] --> H
-    B --> P[request.ts]
-    E --> P
-    F --> P
-    G --> P
-    H --> P
+graph LR
+    A[Messages.vue] --> B[messageApi]
+    A --> C[ElMessage]
+    B --> D[request]
+    A --> E[轮询工具]
+    A --> F[上传工具]
+    E --> B
+    F --> B
 ```
 
-## 接口契约定义
+## 4. 接口契约定义
 
-### 1. 认证接口
-- **登录**：POST /auth/login
-  - 请求参数：{ username: string, password: string }
-  - 响应数据：{ token: string, user: UserInfo }
-- **注册**：POST /auth/register
-  - 请求参数：{ username: string, password: string, email: string, name: string, studentId: string, phone: string }
-  - 响应数据：{ code: number, message: string }
-- **登出**：POST /auth/logout
-  - 响应数据：{ code: number, message: string }
-- **获取当前用户信息**：GET /auth/me
-  - 响应数据：{ user: UserInfo }
+### 4.1 通知相关接口
 
-### 2. 课程接口
-- **获取课程列表**：GET /courses
-  - 请求参数：{ page: number, pageSize: number, category?: string, keyword?: string }
-  - 响应数据：{ list: Course[], total: number }
-- **获取课程详情**：GET /courses/{id}
-  - 响应数据：Course
-- **获取我的课程**：GET /student/courses
-  - 请求参数：{ page: number, pageSize: number }
-  - 响应数据：{ list: Course[], total: number }
-- **课程报名**：POST /courses/{id}/enroll
-  - 响应数据：{ code: number, message: string }
+#### 4.1.1 获取通知列表
+- **接口**: `/api/v1/notifications`
+- **方法**: GET
+- **参数**:
+  - `page`: 页码
+  - `pageSize`: 每页数量
+  - `type`: 通知类型
+  - `is_read`: 是否已读
+- **响应**:
+  ```typescript
+  interface ListResponse<T> {
+    list: T[]
+    total: number
+    page: number
+    page_size: number
+  }
+  ```
 
-### 3. 任务接口
-- **获取任务列表**：GET /tasks
-  - 请求参数：{ page: number, pageSize: number, status?: string, keyword?: string }
-  - 响应数据：{ list: Task[], total: number }
-- **获取任务详情**：GET /tasks/{id}
-  - 响应数据：Task
-- **获取我的任务**：GET /student/tasks
-  - 请求参数：{ page: number, pageSize: number, status?: string }
-  - 响应数据：{ list: Task[], total: number }
-- **申请任务**：POST /tasks/{id}/apply
-  - 响应数据：{ code: number, message: string }
-- **提交任务**：POST /tasks/{id}/submit
-  - 请求参数：{ content: string, files?: string[] }
-  - 响应数据：{ code: number, message: string }
+#### 4.1.2 标记通知为已读
+- **接口**: `/api/v1/notifications/{id}/read`
+- **方法**: POST
+- **响应**:
+  ```typescript
+  interface ApiResponse<T> {
+    code: number
+    message?: string
+    data: T
+  }
+  ```
 
-### 4. 订单接口
-- **获取订单列表**：GET /student/orders
-  - 请求参数：{ page: number, pageSize: number, status?: string, type?: string }
-  - 响应数据：{ list: Order[], total: number }
-- **获取订单详情**：GET /orders/{id}
-  - 响应数据：Order
-- **创建订单**：POST /orders
-  - 请求参数：{ type: string, courseId?: number, taskId?: number }
-  - 响应数据：{ order: Order }
-- **支付订单**：POST /orders/{id}/pay
-  - 请求参数：{ paymentMethod: string }
-  - 响应数据：{ code: number, message: string }
+### 4.2 聊天相关接口
 
-### 5. 消息接口
-- **获取消息列表**：GET /student/messages
-  - 请求参数：{ page: number, pageSize: number, type?: string, read?: boolean }
-  - 响应数据：{ list: Message[], total: number }
-- **获取消息详情**：GET /messages/{id}
-  - 响应数据：Message
-- **标记消息为已读**：PUT /messages/{id}/read
-  - 响应数据：{ code: number, message: string }
-- **标记所有消息为已读**：PUT /messages/read-all
-  - 响应数据：{ code: number, message: string }
+#### 4.2.1 获取聊天列表
+- **接口**: `/api/v1/chats`
+- **方法**: GET
+- **响应**:
+  ```typescript
+  interface ChatListResponse {
+    chats: Chat[]
+    page: number
+    pageSize: number
+    total: number
+  }
+  ```
 
-## 数据流向图
+#### 4.2.2 发送消息
+- **接口**: `/api/v1/chats/{chat_id}/messages`
+- **方法**: POST
+- **参数**:
+  - `content`: 消息内容
+  - `type`: 消息类型
+- **响应**:
+  ```typescript
+  interface ApiResponse<T> {
+    code: number
+    message?: string
+    data: T
+  }
+  ```
+
+### 4.3 上传相关接口
+
+#### 4.3.1 上传图片
+- **接口**: `/api/v1/upload/image`
+- **方法**: POST
+- **参数**: `file` (FormData)
+- **响应**:
+  ```typescript
+  interface UploadResponse {
+    url: string
+    filename: string
+  }
+  ```
+
+#### 4.3.2 上传文件
+- **接口**: `/api/v1/upload/file`
+- **方法**: POST
+- **参数**: `file` (FormData)
+- **响应**:
+  ```typescript
+  interface UploadResponse {
+    url: string
+    filename: string
+    size: number
+  }
+  ```
+
+## 5. 数据流向图
+
+### 5.1 平台通知数据流
 
 ```mermaid
 sequenceDiagram
     participant User as 用户
-    participant UI as 用户界面
-    participant Store as 状态管理
-    participant API as API 层
-    participant Server as 后端服务
+    participant Messages as 消息中心
+    participant API as messageApi
+    participant Server as 服务器
 
-    User->>UI: 输入登录信息
-    UI->>API: 调用登录接口
-    API->>Server: 发送登录请求
-    Server-->>API: 返回登录结果
-    API-->>UI: 返回登录数据
-    UI->>Store: 更新认证状态
-    Store-->>UI: 状态更新
-    UI-->>User: 显示登录结果
+    User->>Messages: 访问消息中心
+    Messages->>API: getMessageList()
+    API->>Server: GET /api/v1/notifications
+    Server-->>API: 返回通知列表
+    API-->>Messages: 响应数据
+    Messages->>Messages: 渲染通知列表
+
+    User->>Messages: 标记通知为已读
+    Messages->>API: markAsRead(messageId)
+    API->>Server: POST /api/v1/notifications/{id}/read
+    Server-->>API: 返回成功
+    API-->>Messages: 响应数据
+    Messages->>Messages: 更新通知状态
 ```
 
-## 异常处理策略
+### 5.2 聊天消息数据流
 
-1. **网络异常**：
-   - 显示网络错误提示
-   - 提供重试机制
-   - 缓存关键数据
+```mermaid
+sequenceDiagram
+    participant User as 用户
+    participant Messages as 消息中心
+    participant API as messageApi
+    participant Server as 服务器
 
-2. **认证异常**：
-   - 401 错误：清除 token，跳转登录页面
-   - 403 错误：显示权限不足提示
+    User->>Messages: 访问聊天标签页
+    Messages->>API: getUserChats()
+    API->>Server: GET /api/v1/chats
+    Server-->>API: 返回聊天列表
+    API-->>Messages: 响应数据
+    Messages->>Messages: 渲染聊天列表
 
-3. **业务异常**：
-   - 显示具体错误信息
-   - 提供用户可操作的错误处理
+    User->>Messages: 选择聊天
+    Messages->>API: getChatMessages(chatId)
+    API->>Server: GET /api/v1/chats/{chat_id}/messages
+    Server-->>API: 返回消息列表
+    API-->>Messages: 响应数据
+    Messages->>Messages: 渲染消息列表
 
-4. **前端异常**：
-   - 使用 try-catch 捕获异常
-   - 记录错误日志
-   - 显示友好的错误提示
+    User->>Messages: 发送文本消息
+    Messages->>API: sendMessage(data)
+    API->>Server: POST /api/v1/chats/{chat_id}/messages
+    Server-->>API: 返回成功
+    API-->>Messages: 响应数据
+    Messages->>Messages: 更新消息列表
 
-5. **性能异常**：
-   - 优化请求频率
-   - 实现请求缓存
-   - 懒加载非关键资源
+    User->>Messages: 上传图片
+    Messages->>API: uploadImage(file)
+    API->>Server: POST /api/v1/upload/image
+    Server-->>API: 返回图片 URL
+    API-->>Messages: 响应数据
+    Messages->>API: sendMessage({ content: imageUrl, type: 'image' })
+    API->>Server: POST /api/v1/chats/{chat_id}/messages
+    Server-->>API: 返回成功
+    API-->>Messages: 响应数据
+    Messages->>Messages: 更新消息列表
+```
 
-## 设计原则
+### 5.3 消息轮询数据流
 
-1. **模块化**：将功能划分为独立的模块，便于维护和扩展
-2. **组件化**：将 UI 拆分为可复用的组件
-3. **类型安全**：使用 TypeScript 确保类型安全
-4. **响应式**：适配不同屏幕尺寸
-5. **性能优化**：减少不必要的渲染和请求
-6. **代码规范**：遵循 Vue 3 最佳实践和 TypeScript 类型规范
-7. **可测试性**：设计可测试的代码结构
-8. **可维护性**：代码结构清晰，文档完整
+```mermaid
+sequenceDiagram
+    participant Messages as 消息中心
+    participant API as messageApi
+    participant Server as 服务器
 
-## 技术实现要点
+    Messages->>Messages: 启动轮询定时器
+    loop 每 30 秒
+        Messages->>API: getChatMessages(chatId)
+        API->>Server: GET /api/v1/chats/{chat_id}/messages
+        Server-->>API: 返回消息列表
+        API-->>Messages: 响应数据
+        Messages->>Messages: 对比消息列表
+        Messages->>Messages: 更新新增消息
+        Messages->>Messages: 更新未读计数
+    end
+```
 
-1. **Vue 3 Composition API**：使用组合式 API 组织代码
-2. **TypeScript**：确保类型安全，减少运行时错误
-3. **Pinia**：轻量级状态管理，替代 Vuex
-4. **Vue Router**：客户端路由管理
-5. **Axios**：HTTP 请求封装
-6. **Uniapp**：跨平台开发框架
-7. **响应式设计**：适配不同屏幕尺寸
-8. **模块化开发**：按功能模块组织代码
-9. **数据模拟**：提供模拟数据，便于开发和测试
-10. **错误处理**：统一的错误处理机制
+## 6. 异常处理策略
+
+### 6.1 网络错误
+- **表现**: 网络连接失败，无法发送请求
+- **处理策略**:
+  - 显示网络错误提示
+  - 提供重试按钮
+  - 记录错误日志
+
+### 6.2 服务器错误
+- **表现**: 服务器返回 500 错误
+- **处理策略**:
+  - 显示服务器错误提示
+  - 建议用户稍后重试
+  - 记录错误日志
+
+### 6.3 业务错误
+- **表现**: 服务器返回 400 错误，包含具体错误信息
+- **处理策略**:
+  - 显示具体的业务错误提示
+  - 提供相应的解决方案
+  - 记录错误日志
+
+### 6.4 上传错误
+- **表现**: 文件上传失败
+- **处理策略**:
+  - 显示上传失败提示
+  - 提供重试按钮
+  - 限制文件大小和类型
+  - 记录错误日志
+
+### 6.5 轮询错误
+- **表现**: 轮询请求失败
+- **处理策略**:
+  - 静默处理错误，不影响用户体验
+  - 记录错误日志
+  - 继续轮询，不中断
+
+## 7. 设计原则
+
+### 7.1 组件化设计
+- **原则**: 将功能拆分为独立的组件，提高代码复用性和可维护性
+- **应用**: 将消息中心拆分为平台通知和聊天消息两个主要模块，每个模块又拆分为更小的功能组件
+
+### 7.2 响应式设计
+- **原则**: 确保在不同设备上都能正常显示和操作
+- **应用**: 使用 CSS 媒体查询和弹性布局，适配不同屏幕尺寸
+
+### 7.3 性能优化
+- **原则**: 优化代码性能，提高用户体验
+- **应用**:
+  - 实现智能轮询，仅在需要时进行轮询
+  - 分页加载数据，避免一次性加载过多数据
+  - 图片懒加载，提高页面加载速度
+
+### 7.4 安全性
+- **原则**: 确保系统安全，防止恶意攻击
+- **应用**:
+  - 限制上传文件的类型和大小
+  - 对上传文件进行前端验证
+  - 遵循安全的 API 调用方式
+
+### 7.5 可维护性
+- **原则**: 编写清晰、易理解的代码，便于维护和扩展
+- **应用**:
+  - 使用 TypeScript 类型定义，提高代码可读性
+  - 模块化设计，分离关注点
+  - 完善的注释和文档

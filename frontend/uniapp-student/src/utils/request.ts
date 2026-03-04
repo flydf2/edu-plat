@@ -35,13 +35,22 @@ service.interceptors.response.use(
     const res = response.data
     
     // 检查响应状态
-    if (res.code !== 200) {
-      // 处理错误
-      const errorMessage = res.message || '请求失败'
-      console.error('Request error:', errorMessage)
-      return Promise.reject(new Error(errorMessage))
+    // 如果响应有code字段，检查是否为200
+    if (res && typeof res === 'object' && 'code' in res) {
+      if (res.code !== 200) {
+        // 处理错误
+        const errorMessage = res.message || '请求失败'
+        console.error('Request error:', errorMessage)
+        return Promise.reject(new Error(errorMessage))
+      }
+      
+      // 如果响应有data字段，返回data
+      if ('data' in res) {
+        return res.data
+      }
     }
     
+    // 直接返回响应数据（适用于直接返回数组或对象的情况）
     return res
   },
   async (error) => {

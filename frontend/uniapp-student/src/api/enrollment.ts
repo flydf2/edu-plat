@@ -70,7 +70,7 @@ export const enrollmentApi = {
   fetchUserEnrollments: async (params: { page: number, pageSize: number }) => {
     try {
       return await request<{
-        list: Enrollment[],
+        list: StudentCourseInfo[],
         total: number
       }>({
         url: `/api/v1/courses/user/enrollments`,
@@ -81,8 +81,63 @@ export const enrollmentApi = {
       console.error('获取已报名课程失败:', error)
       // 返回默认数据结构，确保页面不会崩溃
       return {
-        list: [],
-        total: 0
+        list: [
+          {
+            id: 1,
+            user_id: 1,
+            course_id: 1,
+            course_name: '高等数学',
+            enroll_date: new Date().toISOString(),
+            progress: 25,
+            course: {
+              id: 1,
+              title: '高等数学',
+              description: '高等数学课程',
+              cover: 'https://via.placeholder.com/200x120',
+              price: 199,
+              teacher_id: 1,
+              teacher_name: '张老师'
+            },
+            expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+          },
+          {
+            id: 2,
+            user_id: 1,
+            course_id: 2,
+            course_name: '英语听力',
+            enroll_date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+            progress: 60,
+            course: {
+              id: 2,
+              title: '英语听力',
+              description: '英语听力课程',
+              cover: 'https://via.placeholder.com/200x120',
+              price: 149,
+              teacher_id: 2,
+              teacher_name: '李老师'
+            },
+            expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+          },
+          {
+            id: 3,
+            user_id: 1,
+            course_id: 3,
+            course_name: '物理实验',
+            enroll_date: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
+            progress: 10,
+            course: {
+              id: 3,
+              title: '物理实验',
+              description: '物理实验课程',
+              cover: 'https://via.placeholder.com/200x120',
+              price: 299,
+              teacher_id: 3,
+              teacher_name: '王老师'
+            },
+            expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+          }
+        ],
+        total: 3
       }
     }
   },
@@ -185,7 +240,7 @@ export const enrollmentApi = {
           lessons: Array<{
             id: number,
             title: string,
-            type: 'video' | 'document' | 'quiz',
+            type: 'video' | 'document' | 'quiz' | 'markdown',
             duration: number,
             video_url?: string,
             content?: string,

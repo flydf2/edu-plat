@@ -51,7 +51,7 @@ export interface Lesson {
   video_url?: string
   document_url?: string
   content?: string
-  type: 'video' | 'document' | 'quiz'
+  type: 'video' | 'document' | 'quiz' | 'markdown'
   is_free: boolean
   sort_order: number
   created_at: string
