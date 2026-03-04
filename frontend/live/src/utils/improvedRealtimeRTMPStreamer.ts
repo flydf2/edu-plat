@@ -3,6 +3,7 @@
  * 实现浏览器端到RTMP服务器的实时视频流推送，支持WebSocket V2协议
  * 注意：此版本不处理媒体数据块，仅用于状态管理和连接控制
  */
+import { addNalStartCodes, hasNalStartCodes } from './nalUnitHelper';
 
 export class ImprovedRealtimeRTMPStreamer {
   private wsTypeConfig: string = '';
@@ -466,8 +467,16 @@ export class ImprovedRealtimeRTMPStreamer {
       const reader = new FileReader();
       reader.onload = () => {
         if (reader.result instanceof ArrayBuffer) {
+          let arrayBuffer = reader.result;
+          
+          // 检查是否需要添加NAL单元起始码
+          // 对于H.264编码的视频数据，需要确保每个NAL单元都有起始码
+          if (this.needsNalStartCodes(videoData.type)) {
+            arrayBuffer = addNalStartCodes(arrayBuffer);
+          }
+          
           // 发送二进制音视频数据
-          this.ws!.send(reader.result);
+          this.ws!.send(arrayBuffer);
           console.log('音视频数据已发送到服务器:', {
             size: videoData.size,
             type: videoData.type,
@@ -485,6 +494,71 @@ export class ImprovedRealtimeRTMPStreamer {
     } catch (error) {
       console.error('发送音视频数据失败:', error);
     }
+  }
+  
+  /**
+   * 检查是否需要添加NAL单元起始码
+   * @param mimeType - 数据的MIME类型
+   * @returns 是否需要添加NAL单元起始码
+   */
+  private needsNalStartCodes(mimeType: string): boolean {
+    // 对于H.264编码的视频数据需要添加NAL单元起始码
+    return mimeType.includes('h264') || mimeType.includes('H264') || 
+           mimeType.includes('avc') || mimeType.includes('AVC') ||
+           mimeType.includes('x-h264');
+  }
+  
+  /**
+   * 为H.264视频数据添加NAL单元起始码
+   * @param data - 原始视频数据
+   * @returns 添加了起始码的视频数据
+   */
+  private addNalStartCodes(data: ArrayBuffer): ArrayBuffer {
+    try {
+      const uint8Data = new Uint8Array(data);
+      
+      // 检查是否已经包含NAL起始码
+      if (this.hasNalStartCodes(uint8Data)) {
+        console.log('数据已包含NAL起始码，无需添加');
+        return data;
+      }
+      
+      // 如果没有NAL起始码，添加基本的起始码
+      const startCode = new Uint8Array([0x00, 0x00, 0x00, 0x01]);
+      const newData = new Uint8Array(startCode.length + uint8Data.length);
+      
+      // 添加起始码
+      newData.set(startCode, 0);
+      // 添加原始数据
+      newData.set(uint8Data, startCode.length);
+      
+      console.log('已为H.264数据添加NAL起始码');
+      return newData.buffer;
+    } catch (error) {
+      console.error('添加NAL单元起始码失败:', error);
+      // 如果处理失败，返回原始数据
+      return data;
+    }
+  }
+  
+  /**
+   * 检查数据是否已包含NAL起始码
+   * @param data - 要检查的数据
+   * @returns 是否包含NAL起始码
+   */
+  private hasNalStartCodes(data: Uint8Array): boolean {
+    // 查找0x00000001或0x000001模式
+    for (let i = 0; i < data.length - 4; i++) {
+      // 检查4字节起始码 0x00000001
+      if (data[i] === 0x00 && data[i+1] === 0x00 && data[i+2] === 0x00 && data[i+3] === 0x01) {
+        return true;
+      }
+      // 检查3字节起始码 0x000001
+      if (data[i] === 0x00 && data[i+1] === 0x00 && data[i+2] === 0x01) {
+        return true;
+      }
+    }
+    return false;
   }
 
   sendFormatMessage(formatMessage: string): void {
