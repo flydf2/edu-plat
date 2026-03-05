@@ -1,0 +1,221 @@
+package ai
+
+import (
+	"context"
+	"fmt"
+	"math/rand"
+	"time"
+
+	"github.com/cloudwego/eino-ext/components/model/ollama"
+	"github.com/cloudwego/eino/components/model"
+	"github.com/cloudwego/eino/schema"
+)
+
+// ChatModel Eino ChatModel 组件
+type ChatModel struct {
+	chatModels   []*ollama.ChatModel
+	baseURLs     []string
+	requestCount int // 请求计数，用于每10次随机使用一次 minimax-m2.5:cloud
+}
+
+// NewChatModel 创建 ChatModel 实例
+func NewChatModel() *ChatModel {
+	// 初始化随机种子
+	rand.Seed(time.Now().UnixNano())
+
+	// 创建多个 Ollama 模型实例（主服务和备用服务）
+	var chatModels []*ollama.ChatModel
+	baseURLs := []string{
+		"http://192.168.1.11:11434", // 主服务
+		"http://127.0.0.1:11434",    // 备用服务
+	}
+
+	ctx := context.Background()
+	for _, baseURL := range baseURLs {
+		chatModel, err := ollama.NewChatModel(ctx, &ollama.ChatModelConfig{
+			BaseURL: baseURL,
+		})
+		if err != nil {
+			fmt.Printf("Warning: failed to create Ollama chat model for %s: %v\n", baseURL, err)
+			continue
+		}
+		chatModels = append(chatModels, chatModel)
+	}
+
+	return &ChatModel{
+		chatModels:   chatModels,
+		baseURLs:     baseURLs,
+		requestCount: 0,
+	}
+}
+
+// GetRandomModel 获取随机模型
+func (c *ChatModel) GetRandomModel() string {
+	c.requestCount++
+
+	// 每10次请求随机使用一次 minimax-m2.5:cloud
+	if c.requestCount%10 == 0 {
+		return "minimax-m2.5:cloud"
+	}
+
+	// 随机选择其他模型
+	models := []string{
+		"qwen3.5:2b",
+		// "lfm2.5-thinking:latest"
+		// "Hituzip/gemma3-tools:4b",
+		// "gemma3:latest",
+		// "llama3.2:latest",
+	}
+
+	return models[rand.Intn(len(models))]
+}
+
+// Generate 使用 AI 模型生成响应
+func (c *ChatModel) Generate(modelName string, prompt string) (string, string, error) {
+	// 如果没有指定模型，使用随机模型
+	if modelName == "" || modelName == "llama2" {
+		modelName = c.GetRandomModel()
+	}
+
+	// 尝试使用所有可用的 ChatModel 实例
+	var lastErr error
+	var usedServer string
+
+	// 检查chatModels是否为空
+	if len(c.chatModels) == 0 {
+		fmt.Printf("Warning: no chat models available, chatModels length: %d\n", len(c.chatModels))
+		return "", "", fmt.Errorf("no chat models initialized")
+	}
+
+	ctx := context.Background()
+	for i, chatModel := range c.chatModels {
+		// 打印当前尝试的服务器和模型
+		fmt.Printf("Trying Ollama server %s with model %s\n", c.baseURLs[i], modelName)
+
+		// 生成响应
+		resp, err := chatModel.Generate(ctx, []*schema.Message{
+			{
+				Role:    schema.User,
+				Content: prompt,
+			},
+		}, model.WithModel(modelName))
+
+		// 打印响应和错误信息
+		if err != nil {
+			fmt.Printf("Error from server %s: %v\n", c.baseURLs[i], err)
+		} else if resp == nil {
+			fmt.Printf("Server %s returned nil response\n", c.baseURLs[i])
+		} else if resp.Content == "" {
+			fmt.Printf("Server %s returned empty content\n", c.baseURLs[i])
+		} else {
+			// 记录使用的服务器地址
+			usedServer = c.baseURLs[i]
+			fmt.Printf("Successfully got response from server %s\n", c.baseURLs[i])
+			return resp.Content, usedServer, nil
+		}
+
+		lastErr = err
+		// 打印切换日志
+		fmt.Printf("Ollama server %s failed: %v, switching to next server\n", c.baseURLs[i], err)
+	}
+
+	if lastErr != nil {
+		return "", "", fmt.Errorf("all ollama servers failed: %w", lastErr)
+	}
+
+	return "", "", fmt.Errorf("no ollama servers available")
+}
+
+// Stream 使用 AI 模型生成流式响应
+func (c *ChatModel) Stream(modelName string, prompt string, callback func(msgType string, content string)) (string, error) {
+	// 如果没有指定模型，使用随机模型
+	if modelName == "" || modelName == "llama2" {
+		modelName = c.GetRandomModel()
+	}
+
+	// 尝试使用所有可用的 ChatModel 实例
+	var lastErr error
+	var usedServer string
+
+	ctx := context.Background()
+	for i, chatModel := range c.chatModels {
+		// 生成流式响应
+		stream, err := chatModel.Stream(ctx, []*schema.Message{
+			{
+				Role:    schema.User,
+				Content: prompt,
+			},
+		}, model.WithModel(modelName))
+
+		if err != nil {
+			lastErr = err
+			// 打印切换日志
+			fmt.Printf("Ollama server %s failed: %v, switching to next server\n", c.baseURLs[i], err)
+			continue
+		}
+
+		// 读取流式响应
+		var fullResponse string
+		var reasoningBuffer string
+		var contentBuffer string
+		const bufferLimit = 180
+
+		for {
+			msg, err := stream.Recv()
+			if err != nil {
+				fmt.Printf("ChatModel: Stream.Recv error: %v\n", err)
+				break
+			}
+			fmt.Printf("ChatModel: Received message: %+v\n", msg)
+			if msg != nil {
+
+				// 1. 提取思考过程 (Reasoning)
+				// 很多新模型（如 DeepSeek）会将思考内容放在这个独立字段
+				if msg.ReasoningContent != "" {
+					fmt.Printf("正在思考: %s\n", msg.ReasoningContent)
+					reasoningBuffer += msg.ReasoningContent
+					// 当缓冲区超过 80 个字符时输出
+					if len(reasoningBuffer) >= bufferLimit {
+						// 如果是前端展示，可以加上特殊的 UI 样式
+						callback("REASONING", reasoningBuffer)
+						reasoningBuffer = ""
+					}
+				}
+
+				// 2. 提取正式回答 (Content)
+				if msg.Content != "" {
+					// 确保最后一次内容的输出（不足 80 个字符）
+					if reasoningBuffer != "" {
+						callback("REASONING", reasoningBuffer)
+					}
+
+					fmt.Printf("生成内容: %s\n", msg.Content)
+					contentBuffer += msg.Content
+					fullResponse += msg.Content
+					// 当缓冲区超过 80 个字符时输出
+					if len(contentBuffer) >= bufferLimit {
+						callback("CONTENT", contentBuffer)
+						contentBuffer = ""
+					}
+				}
+			}
+		}
+
+		if contentBuffer != "" {
+			callback("CONTENT", contentBuffer)
+		}
+
+		fmt.Printf("ChatModel: Full response length: %d, content: %s\n", len(fullResponse), fullResponse)
+		if fullResponse != "" {
+			// 记录使用的服务器地址
+			usedServer = c.baseURLs[i]
+			return usedServer, nil
+		}
+	}
+
+	if lastErr != nil {
+		return "", fmt.Errorf("all ollama servers failed: %w", lastErr)
+	}
+
+	return "", fmt.Errorf("no ollama servers available")
+}
