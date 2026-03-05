@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+
 	"github.com/joho/godotenv"
 )
 
@@ -21,8 +22,9 @@ type AIConfig struct {
 }
 
 type ServicesConfig struct {
-	CourseServiceURL string
-	TaskServiceURL  string
+	CourseServiceURL        string
+	TaskServiceURL          string
+	TalentSpotterServiceURL string
 }
 
 func Load() (*Config, error) {
@@ -33,13 +35,10 @@ func Load() (*Config, error) {
 		Server: ServerConfig{
 			Port: getEnv("PORT", "8085"),
 		},
-		AI: AIConfig{
-			APIKey:  getEnv("AI_API_KEY", ""),
-			BaseURL: getEnv("AI_BASE_URL", "https://api.openai.com/v1"),
-		},
 		Services: ServicesConfig{
-			CourseServiceURL: getEnv("COURSE_SERVICE_URL", "http://localhost:8081/api/v1"),
-			TaskServiceURL:  getEnv("TASK_SERVICE_URL", "http://localhost:8080/api/v1"),
+			CourseServiceURL:        getEnv("COURSE_SERVICE_URL", "http://localhost:8081/api/v1"),
+			TaskServiceURL:          getEnv("TASK_SERVICE_URL", "http://localhost:8080/api/v1"),
+			TalentSpotterServiceURL: getEnv("TALENT_SPOTTER_SERVICE_URL", "http://localhost:9680"),
 		},
 	}, nil
 }

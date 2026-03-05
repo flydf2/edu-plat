@@ -13,7 +13,7 @@ AI Agent Tools 是一个基于AI的工具集，提供自然语言处理和智能
 
 - **语言**：Go 1.24.7
 - **Web框架**：标准库 `net/http`
-- **AI服务**：OpenAI API
+- **AI服务**：aiagent-talent-spotter
 - **配置管理**：godotenv
 - **依赖管理**：Go Modules
 
@@ -265,20 +265,17 @@ services/aiagent-tools/
 # Server Configuration
 PORT=8085
 
-# AI Service Configuration
-AI_API_KEY=your_openai_api_key_here
-AI_BASE_URL=https://api.openai.com/v1
-
 # Service URLs
 COURSE_SERVICE_URL=http://localhost:8081/api/v1
 TASK_SERVICE_URL=http://localhost:8080/api/v1
+TALENT_SPOTTER_SERVICE_URL=http://localhost:9680
 ```
 
 ## 部署与运行
 
 ### 1. 配置环境变量
 
-在 `.env` 文件中配置 OpenAI API 密钥和服务地址。
+在 `.env` 文件中配置服务地址，包括aiagent-talent-spotter服务的地址。
 
 ### 2. 构建项目
 
@@ -298,7 +295,7 @@ go build -o aiagent-tools ./cmd/http
 
 ### 1. AI服务
 
-AI服务负责与OpenAI API交互，将自然语言转换为结构化数据：
+AI服务负责与aiagent-talent-spotter服务交互，将自然语言转换为结构化数据：
 
 - 使用 `gpt-3.5-turbo` 模型
 - 支持指定预期的JSON schema
@@ -343,17 +340,16 @@ AI服务负责与OpenAI API交互，将自然语言转换为结构化数据：
 
 ### 维护建议
 
-- 定期更新 OpenAI API 密钥
+- 确保 aiagent-talent-spotter 服务正常运行
 - 监控服务调用频率和响应时间
 - 根据实际需求调整AI提示词和参数
 - 扩展错误处理和日志记录
 
 ## 注意事项
 
-1. **API密钥安全**：不要将 OpenAI API 密钥提交到版本控制系统
-2. **服务依赖**：确保 course-service 和 task-service 服务正常运行
-3. **API调用限制**：注意 OpenAI API 的调用频率限制
-4. **性能优化**：对于大量请求，考虑添加缓存机制
+1. **服务依赖**：确保 aiagent-talent-spotter、course-service 和 task-service 服务正常运行
+2. **API调用限制**：注意 aiagent-talent-spotter 服务的调用频率限制
+3. **性能优化**：对于大量请求，考虑添加缓存机制
 
 ## 示例调用
 

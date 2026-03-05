@@ -529,6 +529,27 @@
             // Failed to continue: "Cannot find Delve debugger. Install from https://github.com/go-delve/delve & ensure it is in your Go tools path, "GOPATH/bin" or "PATH"."
         },
         {
+            "name": "aiagent-talent-spotter",
+            "type": "go",
+            "request": "launch",
+            "mode": "auto",
+            "program": "${workspaceFolder}/services/aiagent-talent-spotter/cmd/ha/main.go",
+            "env": {
+                "GO111MODULE": "on",
+                "GOPROXY": "https://goproxy.cn,direct",
+                "GOWORK": "off",
+                "DB_HOST": "127.0.0.1",
+                "DB_USER": "root",
+                "DB_PASSWORD": "12345678",
+                "DB_NAME": "ha",
+                "DB_PORT": "3306",
+                "GOOS": "darwin", // 指定操作系统 linux,windows,darwin
+                "GOARCH": "amd64", // 指定架构
+                "GOARM": "7", // 指定ARM架构
+            },
+            "args": []
+        },
+        {
             "request": "launch",
             "name": "gateway-service",
             "type": "go",
