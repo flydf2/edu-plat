@@ -2,6 +2,7 @@ go 1.24.7
 
 use (
 	"./services/aiagent-talent-spotter"
+	./services/aiagent-tools
 	./services/aiagnt-service
 	./services/auth-service
 	./services/collect-service

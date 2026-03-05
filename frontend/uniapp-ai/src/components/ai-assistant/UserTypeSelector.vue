@@ -1,15 +1,14 @@
 <template>
   <div class="user-type-selector">
-    <semi-radio-group v-model="currentType" @change="handleTypeChange">
-      <semi-radio value="student">学生</semi-radio>
-      <semi-radio value="teacher">教师</semi-radio>
-    </semi-radio-group>
+    <el-radio-group v-model="currentType" @change="handleTypeChange">
+      <el-radio-button value="student">学生</el-radio-button>
+      <el-radio-button value="teacher">教师</el-radio-button>
+    </el-radio-group>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { RadioGroup, Radio } from '@douyinfe/semi-ui';
 
 interface Props {
   currentType: 'student' | 'teacher';
@@ -40,8 +39,13 @@ function handleTypeChange(value: 'student' | 'teacher') {
   justify-content: center;
 }
 
-:deep(.semi-radio-group) {
+:deep(.el-radio-group) {
   display: flex;
-  gap: 16px;
+  gap: 8px;
+}
+
+:deep(.el-radio-button__inner) {
+  padding: 6px 16px;
+  border-radius: 16px;
 }
 </style>

@@ -1,4 +1,41 @@
 import request from '../utils/request'
+import axios from 'axios'
+
+// 创建 AI 服务的 axios 实例
+const aiService = axios.create({
+  baseURL: import.meta.env.VITE_AI_API_BASE_URL || 'http://localhost:8085',
+  timeout: 30000,
+  headers: {
+    'Content-Type': 'application/json;charset=UTF-8'
+  }
+})
+
+// AI 任务数据接口
+export interface AITaskData {
+  任务名称: string
+  任务类型: string
+  教学方式: string
+  课程类型: string
+  学科: string
+  年级: string
+  难度: string
+  学生人数: number
+  奖励金额: number
+  价格单位: string
+  开始日期: string
+  截止日期: string
+  课时时长: number
+  上课频率: string
+  上课时间: string
+  上课地址: string
+  任务描述: string
+  任务要求: string
+  支付方式: string
+  教学目标: string
+  教学方法: string
+  教学承诺: string
+  [key: string]: any
+}
 
 // 任务状态枚举
 export const TaskStatus = {
@@ -245,5 +282,18 @@ export const taskAPI = {
       action: 'reject',
       message: '不符合要求'
     })
+  },
+
+  // AI 任务转 JSON
+  taskToJson: async (naturalLanguage: string) => {
+    try {
+      const response = await aiService.post<{ code: number; message: string; data: AITaskData }>('/api/v1/tools/task-to-json', {
+        natural_language: naturalLanguage
+      })
+      return response.data
+    } catch (error: any) {
+      console.error('AI 接口调用失败:', error)
+      throw new Error(error.response?.data?.message || error.message || 'AI 解析失败，请稍后重试')
+    }
   }
 }

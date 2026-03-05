@@ -12,10 +12,9 @@
       <div class="sessions-sidebar" v-show="showSessions">
         <div class="sidebar-header">
           <h3>会话列表</h3>
-          <semi-button type="primary" size="small" @click="createNewSession">
-            <semi-icon :icon="Plus" />
-            新会话
-          </semi-button>
+          <el-button type="primary" size="small" @click="createNewSession">
+            <el-icon><Plus /></el-icon> 新会话
+          </el-button>
         </div>
         <div class="sessions-list">
           <div
@@ -37,13 +36,14 @@
           </div>
         </div>
         <div class="sessions-pagination" v-if="total > 0">
-          <semi-pagination
-            v-model:current="currentPage"
-            v-model:pageSize="pageSize"
-            :pageSizeOptions="[10, 20, 50]"
+          <el-pagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :page-sizes="[10, 20, 50]"
+            layout="total, sizes, prev, pager, next, jumper"
             :total="total"
-            @pageSizeChange="handleSizeChange"
-            @pageChange="handleCurrentChange"
+            @size-change="handleSizeChange"
+            @current-change="handleCurrentChange"
           />
         </div>
       </div>
@@ -52,21 +52,22 @@
       <div class="chat-area">
         <!-- 会话操作栏 -->
         <div class="chat-header">
-          <semi-button theme="borderless" @click="toggleSessions">
-            <semi-icon :icon="Menu" />
-            会话
-          </semi-button>
+          <el-button type="text" @click="toggleSessions">
+            <el-icon><Menu /></el-icon> 会话
+          </el-button>
           <h3>AI助手</h3>
           <div class="chat-header-controls">
-            <semi-switch
+            <el-switch
               v-model="useWebSocket"
-              :label="useWebSocket ? 'WebSocket' : 'HTTP'"
+              active-text="WebSocket"
+              inactive-text="HTTP"
               @change="handleWebSocketToggle"
             />
-            <semi-switch
+            <el-switch
               v-if="useWebSocket"
               v-model="useWebSocketStream"
-              :label="useWebSocketStream ? '流式' : '非流式'"
+              active-text="流式"
+              inactive-text="非流式"
               @change="handleWebSocketStreamToggle"
             />
           </div>
@@ -74,25 +75,43 @@
 
         <!-- 消息列表 -->
         <div class="message-list" ref="messageListRef">
-          <semi-ai-chat-dialogue
-            :chats="semiMessages"
-            align="leftRight"
-            mode="bubble"
-          />
+          <div v-for="(message, index) in messages" :key="message.id" class="message-wrapper">
+            <ChatMessage
+              v-if="message.sender === 'user'"
+              :message="message"
+              :is-user="true"
+              @retry="handleRetryMessage"
+            />
+            <div v-else-if="message.messageType === 'REASONING'" class="reasoning-container">
+              <ChatMessage
+                :message="message"
+                :is-user="false"
+              />
+            </div>
+            <div v-else-if="message.messageType === 'CONTENT'" class="content-container">
+              <ChatMessage
+                :message="message"
+                :is-user="false"
+              />
+            </div>
+            <ChatMessage
+              v-else
+              :message="message"
+              :is-user="false"
+            />
+          </div>
           <div v-if="isLoading" class="loading-message">
-            <semi-icon :icon="Loading" class="is-loading" />
+            <el-icon class="is-loading"><Loading /></el-icon>
             <span>AI正在思考...</span>
           </div>
         </div>
 
         <!-- 消息输入 -->
-        <div class="message-input-container">
-          <semi-ai-chat-input
-            :placeholder="inputPlaceholder"
-            :disabled="isLoading"
-            @send="handleSendMessage"
-          />
-        </div>
+        <MessageInput
+          :placeholder="inputPlaceholder"
+          :is-loading="isLoading"
+          @message-send="handleSendMessage"
+        />
       </div>
     </div>
   </div>
@@ -101,10 +120,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useAIAssistantStore } from '@/store/modules/aiAssistant';
+import ChatMessage from '@/components/ai-assistant/ChatMessage.vue';
+import MessageInput from '@/components/ai-assistant/MessageInput.vue';
 import UserTypeSelector from '@/components/ai-assistant/UserTypeSelector.vue';
-import { Loading, Menu, Plus } from '@douyinfe/semi-icons';
-import { showToast } from '@douyinfe/semi-ui';
-import { AIChatDialogue, AIChatInput } from '@douyinfe/semi-ui';
+import { Loading, Menu, Plus } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
 
 const aiAssistantStore = useAIAssistantStore();
 const messageListRef = ref<HTMLElement | null>(null);
@@ -135,34 +155,6 @@ const useWebSocketStream = computed({
   set: (value) => {}
 });
 
-// 转换消息格式为 Semi Design 所需格式
-const semiMessages = computed(() => {
-  return messages.value.map(message => {
-    const content = message.content;
-    const contentItems = [];
-    
-    if (message.messageType === 'REASONING') {
-      contentItems.push({
-        type: 'reasoning',
-        content: content
-      });
-    } else {
-      contentItems.push({
-        type: 'text',
-        content: content
-      });
-    }
-    
-    return {
-      id: message.id,
-      role: message.sender === 'user' ? 'user' : 'assistant',
-      content: contentItems,
-      createdAt: new Date(message.timestamp),
-      status: message.status || 'success'
-    };
-  });
-});
-
 // 计算属性
 const inputPlaceholder = computed(() => {
   return userType.value === 'student' 
@@ -178,18 +170,18 @@ function handleUserTypeChange(type: 'student' | 'teacher') {
 function handleWebSocketToggle(value: boolean) {
   aiAssistantStore.toggleWebSocket();
   if (value) {
-    showToast('已切换到 WebSocket 模式', { type: 'success' });
+    ElMessage.success('已切换到 WebSocket 模式');
   } else {
-    showToast('已切换到 HTTP 模式', { type: 'success' });
+    ElMessage.success('已切换到 HTTP 模式');
   }
 }
 
 function handleWebSocketStreamToggle(value: boolean) {
   aiAssistantStore.useWebSocketStream = value;
   if (value) {
-    showToast('已启用 WebSocket 流式消息', { type: 'success' });
+    ElMessage.success('已启用 WebSocket 流式消息');
   } else {
-    showToast('已禁用 WebSocket 流式消息', { type: 'success' });
+    ElMessage.success('已禁用 WebSocket 流式消息');
   }
 }
 
@@ -206,27 +198,27 @@ async function handleSendMessage(message: string) {
     scrollToBottom();
   } catch (error) {
     console.error('发送消息失败:', error);
-    showToast('发送消息失败，请稍后重试', { type: 'error' });
+    ElMessage.error('发送消息失败，请稍后重试');
   }
 }
 
 async function handleRetryMessage(messageId: string) {
   try {
     await aiAssistantStore.retryMessage(messageId);
-    showToast('消息已重新发送', { type: 'success' });
+    ElMessage.success('消息已重新发送');
   } catch (error) {
     console.error('重发消息失败:', error);
-    showToast('重发消息失败，请稍后重试', { type: 'error' });
+    ElMessage.error('重发消息失败，请稍后重试');
   }
 }
 
 async function createNewSession() {
   try {
     await aiAssistantStore.createSession();
-    showToast('新会话创建成功', { type: 'success' });
+    ElMessage.success('新会话创建成功');
   } catch (error) {
     console.error('创建会话失败:', error);
-    showToast('创建会话失败，请稍后重试', { type: 'error' });
+    ElMessage.error('创建会话失败，请稍后重试');
   }
 }
 
@@ -240,7 +232,7 @@ async function switchSession(newSessionId: string) {
     scrollToBottom();
   } catch (error) {
     console.error('切换会话失败:', error);
-    showToast('切换会话失败，请稍后重试', { type: 'error' });
+    ElMessage.error('切换会话失败，请稍后重试');
   }
 }
 
@@ -438,12 +430,6 @@ watch(messages, () => {
   gap: 8px;
 }
 
-.message-input-container {
-  border-top: 1px solid #e8e8e8;
-  padding: 16px;
-  background-color: #fff;
-}
-
 /* 滚动条样式 */
 .message-list::-webkit-scrollbar,
 .sessions-list::-webkit-scrollbar {
@@ -477,6 +463,31 @@ watch(messages, () => {
   overflow-x: auto;
 }
 
+/* 调整分页控件的大小 */
+.sessions-pagination :deep(.el-pagination) {
+  font-size: 12px;
+}
+
+.sessions-pagination :deep(.el-pagination__sizes) {
+  margin-right: 8px;
+}
+
+.sessions-pagination :deep(.el-select .el-input__inner) {
+  width: 80px;
+  font-size: 12px;
+  padding: 0 20px 0 10px;
+}
+
+.sessions-pagination :deep(.el-pagination__jump) {
+  margin-left: 8px;
+}
+
+.sessions-pagination :deep(.el-pagination__jump input) {
+  width: 40px;
+  font-size: 12px;
+  padding: 0 10px;
+}
+
 /* 响应式设计 */
 @media (max-width: 768px) {
   .sessions-sidebar {
@@ -485,6 +496,20 @@ watch(messages, () => {
   
   .sessions-pagination {
     padding: 8px;
+  }
+  
+  .sessions-pagination :deep(.el-pagination) {
+    font-size: 11px;
+  }
+  
+  .sessions-pagination :deep(.el-select .el-input__inner) {
+    width: 70px;
+    font-size: 11px;
+  }
+  
+  .sessions-pagination :deep(.el-pagination__jump input) {
+    width: 35px;
+    font-size: 11px;
   }
 }
 </style>

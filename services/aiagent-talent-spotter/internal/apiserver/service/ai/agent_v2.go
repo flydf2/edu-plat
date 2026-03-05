@@ -552,7 +552,6 @@ func (s *AgentV2Service) Stream(req *ai.AgentV2Request, callback func(msgType st
 	}
 
 	// 收集完整的 AI 响应
-	var fullResponse string
 	var aiResponse string
 
 	// 包装回调函数，收集完整的响应

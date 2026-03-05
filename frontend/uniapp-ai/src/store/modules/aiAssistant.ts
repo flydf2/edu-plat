@@ -230,35 +230,87 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
         console.log('WebSocket message received:', data);
 
         if (data.type === 'chat') {
-          if (data.stream) {
-            // 处理流式输出
-            const lastMessage = messages.value[messages.value.length - 1];
-            if (lastMessage && lastMessage.sender === 'ai' && lastMessage.isStreaming && lastMessage.messageType === data.message_type) {
-              // 追加内容到现有消息
-              lastMessage.content += data.message;
-            } else {
-              // 创建新的 AI 消息
-              messages.value.push({
-                id: `ai_${Date.now()}`,
-                content: data.message,
-                sender: 'ai',
-                timestamp: Date.now(),
-                userType: userType.value,
-                isStreaming: true,
-                isFinished: false,
-                messageType: data.message_type as 'REASONING' | 'CONTENT'
-              });
+          // 查找同类型的未完成消息
+          let targetMessage = null;
+          for (let i = messages.value.length - 1; i >= 0; i--) {
+            const msg = messages.value[i];
+            if (msg.sender === 'ai' && !msg.isFinished && msg.messageType === data.message_type) {
+              targetMessage = msg;
+              break;
             }
+          }
+
+          if (targetMessage) {
+            // 追加内容到现有消息
+            targetMessage.content += data.message;
           } else {
-            // 处理非流式输出
-            messages.value.push({
+            // 查找最后一条用户消息的位置
+            let lastUserMessageIndex = -1;
+            for (let i = messages.value.length - 1; i >= 0; i--) {
+              if (messages.value[i].sender === 'user') {
+                lastUserMessageIndex = i;
+                break;
+              }
+            }
+
+            // 创建新的 AI 消息
+            const newMessage = {
               id: `ai_${Date.now()}`,
               content: data.message,
               sender: 'ai',
               timestamp: Date.now(),
               userType: userType.value,
+              isStreaming: data.stream === true,
+              isFinished: data.is_finished === true,
               messageType: data.message_type as 'REASONING' | 'CONTENT'
-            });
+            };
+
+            // 查找插入位置，确保 REASONING 类型在 CONTENT 类型之前
+            let insertIndex = lastUserMessageIndex + 1;
+            for (let i = lastUserMessageIndex + 1; i < messages.value.length; i++) {
+              const msg = messages.value[i];
+              if (msg.sender === 'ai') {
+                // 如果当前消息是 CONTENT 类型，而新消息是 REASONING 类型，插入到当前位置
+                if (msg.messageType === 'CONTENT' && data.message_type === 'REASONING') {
+                  insertIndex = i;
+                  break;
+                }
+                // 如果当前消息是 REASONING 类型，而新消息也是 REASONING 类型，插入到当前位置之后
+                if (msg.messageType === 'REASONING' && data.message_type === 'REASONING') {
+                  insertIndex = i + 1;
+                }
+                // 如果当前消息是 REASONING 类型，而新消息是 CONTENT 类型，继续向后查找
+                if (msg.messageType === 'REASONING' && data.message_type === 'CONTENT') {
+                  continue;
+                }
+              }
+            }
+
+            // 插入新消息
+            messages.value.splice(insertIndex, 0, newMessage);
+          }
+
+          // 检查是否为流式输出结束
+          if (data.stream === true && data.is_finished === true) {
+            // 处理完成消息
+            if (targetMessage) {
+              targetMessage.isStreaming = false;
+              targetMessage.isFinished = true;
+            } else {
+              // 查找最后一条同类型的消息
+              let lastSameTypeMessage = null;
+              for (let i = messages.value.length - 1; i >= 0; i--) {
+                const msg = messages.value[i];
+                if (msg.sender === 'ai' && msg.messageType === data.message_type) {
+                  lastSameTypeMessage = msg;
+                  break;
+                }
+              }
+              if (lastSameTypeMessage && lastSameTypeMessage.isStreaming) {
+                lastSameTypeMessage.isStreaming = false;
+                lastSameTypeMessage.isFinished = true;
+              }
+            }
           }
         } else if (data.type === 'message') {
           if (data.is_streaming && !data.is_finished) {
@@ -286,16 +338,6 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
               lastMessage.isStreaming = false;
               lastMessage.isFinished = true;
             }
-          }
-        }
-        
-        // 检查是否为流式输出结束
-        if (data.stream === true && data.is_finished === true) {
-          // 处理完成消息
-          const lastMessage = messages.value[messages.value.length - 1];
-          if (lastMessage && lastMessage.sender === 'ai' && lastMessage.isStreaming) {
-            lastMessage.isStreaming = false;
-            lastMessage.isFinished = true;
           }
         }
       } catch (error) {

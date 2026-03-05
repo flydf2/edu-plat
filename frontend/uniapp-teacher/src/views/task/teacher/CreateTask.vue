@@ -2,6 +2,37 @@
   <div class="create-task-container">
     <h1>{{ isEdit ? '编辑任务' : '创建任务' }}</h1>
     
+    <el-card class="ai-input-card">
+      <template #header>
+        <div class="card-header">
+          <span>AI 智能生成</span>
+          <el-tooltip content="使用 AI 自动填充表单，提升创建效率" placement="top">
+            <el-icon><QuestionFilled /></el-icon>
+          </el-tooltip>
+        </div>
+      </template>
+      <el-input
+        v-model="aiInput"
+        type="textarea"
+        :rows="4"
+        placeholder="请用自然语言描述您的任务需求，例如：招聘高中数学家教，每周三次，每次2小时，价格200元每小时，地点在北京市海淀区，要求有3年以上教学经验"
+        maxlength="500"
+        show-word-limit
+      />
+      <div class="ai-actions">
+        <el-button
+          type="primary"
+          @click="handleAIGenerate"
+          :loading="aiLoading"
+          :disabled="!aiInput.trim()"
+        >
+          <el-icon><MagicStick /></el-icon>
+          AI 生成
+        </el-button>
+        <el-button @click="handleClearAI">清空</el-button>
+      </div>
+    </el-card>
+    
     <el-card class="task-form-card">
       <el-form :model="taskForm" :rules="taskRules" ref="taskFormRef" label-width="120px">
         <el-form-item label="任务名称" prop="title">
@@ -208,18 +239,48 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { taskAPI } from '../../../api/task'
+import { QuestionFilled, MagicStick } from '@element-plus/icons-vue'
+import { taskAPI, type AITaskData } from '../../../api/task'
 
 const router = useRouter()
 const route = useRoute()
 const taskFormRef = ref()
 const loading = ref(false)
 
+// AI 相关状态
+const aiInput = ref('')
+const aiLoading = ref(false)
+
 // 检查是否是编辑模式
 const isEdit = computed(() => !!route.query.id)
 
+// 任务表单类型定义
+interface TaskFormData {
+  title: string
+  task_type: string
+  teach_type: string
+  course_type: string
+  subject: string
+  grade: string
+  level: string
+  student_count: number
+  price_amount: number
+  price_unit: string
+  start_date: string
+  end_date: string
+  duration: number
+  frequency: string
+  address: string
+  description: string
+  requirements: string
+  payment_methods: string[]
+  objectives: string
+  teaching_methods: string
+  commitments: string
+}
+
 // 任务表单
-const taskForm = reactive({
+const taskForm = reactive<TaskFormData>({
   title: '',
   task_type: 'teaching_offer',
   teach_type: 'one_on_one',
@@ -331,6 +392,138 @@ const taskRules = {
   ]
 }
 
+// AI 数据映射函数
+const mapAIToForm = (aiData: AITaskData) => {
+  const fieldMapping: Record<string, string> = {
+    '任务名称': 'title',
+    '任务类型': 'task_type',
+    '教学方式': 'teach_type',
+    '课程类型': 'course_type',
+    '学科': 'subject',
+    '年级': 'grade',
+    '难度': 'level',
+    '学生人数': 'student_count',
+    '奖励金额': 'price_amount',
+    '价格单位': 'price_unit',
+    '开始日期': 'start_date',
+    '截止日期': 'end_date',
+    '课时时长': 'duration',
+    '上课频率': 'frequency',
+    '上课地址': 'address',
+    '任务描述': 'description',
+    '任务要求': 'requirements',
+    '支付方式': 'payment_methods',
+    '教学目标': 'objectives',
+    '教学方法': 'teaching_methods',
+    '教学承诺': 'commitments'
+  }
+
+  const mappedData: any = {}
+
+  Object.keys(aiData).forEach(key => {
+    const formField = fieldMapping[key]
+    if (formField && aiData[key]) {
+      let value = aiData[key]
+
+      if (formField === 'task_type') {
+        if (value.includes('家教') || value.includes('辅导')) {
+          value = 'teaching_offer'
+        } else {
+          value = 'tutoring_request'
+        }
+      } else if (formField === 'teach_type') {
+        if (value.includes('一对一')) {
+          value = 'one_on_one'
+        } else if (value.includes('小班')) {
+          value = 'small_group'
+        } else {
+          value = 'large_lecture'
+        }
+      } else if (formField === 'course_type') {
+        const courseTypeMap: Record<string, string> = {
+          '学科辅导': 'subject_coaching',
+          '考试准备': 'exam_preparation',
+          '兴趣发展': 'interest_development',
+          '语言学习': 'language_learning',
+          '技能培训': 'skill_training'
+        }
+        value = courseTypeMap[value] || 'other'
+      } else if (formField === 'level') {
+        const levelMap: Record<string, string> = {
+          '简单': 'easy',
+          '中等': 'medium',
+          '困难': 'high'
+        }
+        value = levelMap[value] || 'medium'
+      } else if (formField === 'price_unit') {
+        if (value.includes('小时') || value.includes('时')) {
+          value = 'per_hour'
+        } else if (value.includes('次')) {
+          value = 'per_session'
+        } else {
+          value = 'total'
+        }
+      } else if (formField === 'frequency') {
+        if (value.includes('每周')) {
+          value = 'weekly'
+        } else if (value.includes('每两周') || value.includes('双周')) {
+          value = 'biweekly'
+        } else if (value.includes('每月')) {
+          value = 'monthly'
+        } else {
+          value = 'once'
+        }
+      } else if (formField === 'payment_methods') {
+        value = value.split(/[，,]/).map((item: string) => item.trim()).filter((item: string) => item)
+      } else if (formField === 'student_count' || formField === 'price_amount' || formField === 'duration') {
+        value = Number(value) || 0
+      }
+
+      mappedData[formField] = value
+    }
+  })
+
+  return mappedData
+}
+
+// AI 生成处理函数
+const handleAIGenerate = async () => {
+  if (!aiInput.value.trim()) {
+    ElMessage.warning('请输入任务描述')
+    return
+  }
+
+  aiLoading.value = true
+  try {
+    const response = await taskAPI.taskToJson(aiInput.value)
+    
+    if (response.code === 200 && response.data) {
+      const mappedData = mapAIToForm(response.data)
+      
+      Object.keys(mappedData).forEach(key => {
+        if (mappedData[key] !== undefined && mappedData[key] !== null && mappedData[key] !== '') {
+          (taskForm as any)[key] = mappedData[key]
+        }
+      })
+
+      ElMessage.success('AI 生成成功，请检查并完善表单信息')
+      aiInput.value = ''
+    } else {
+      ElMessage.error(response.message || 'AI 解析失败')
+    }
+  } catch (error: any) {
+    ElMessage.error(error.message || 'AI 解析失败，请稍后重试')
+    console.error('AI 生成失败:', error)
+  } finally {
+    aiLoading.value = false
+  }
+}
+
+// 清空 AI 输入
+const handleClearAI = () => {
+  aiInput.value = ''
+}
+
 // 提交表单
 const handleSubmit = async () => {
   if (!taskFormRef.value) return
@@ -339,7 +532,7 @@ const handleSubmit = async () => {
       loading.value = true
       try {
         // 构建任务数据
-        const taskData = {
+        const taskData: any = {
           title: taskForm.title,
           task_type: taskForm.task_type,
           teach_type: taskForm.teach_type,
@@ -402,17 +595,17 @@ onMounted(async () => {
   if (isEdit.value) {
     try {
       const taskId = route.query.id as string
-      const taskData = await taskAPI.getTaskDetail(taskId)
+      const taskData: any = await taskAPI.getTaskDetail(taskId)
       
       // 填充表单数据
-      taskForm.title = taskData.title
-      taskForm.task_type = taskData.task_type
-      taskForm.teach_type = taskData.teach_type
-      taskForm.course_type = taskData.course_type
-      taskForm.subject = taskData.subject
-      taskForm.grade = taskData.grade
-      taskForm.level = taskData.level
-      taskForm.student_count = taskData.student_count
+      taskForm.title = taskData.title || ''
+      taskForm.task_type = taskData.task_type || 'teaching_offer'
+      taskForm.teach_type = taskData.teach_type || 'one_on_one'
+      taskForm.course_type = taskData.course_type || 'skill_training'
+      taskForm.subject = taskData.subject || ''
+      taskForm.grade = taskData.grade || ''
+      taskForm.level = taskData.level || 'medium'
+      taskForm.student_count = taskData.student_count || 1
       taskForm.price_amount = taskData.price?.amount || 0
       taskForm.price_unit = taskData.price?.unit || 'per_hour'
       taskForm.start_date = taskData.schedule?.start_date || ''
@@ -420,8 +613,8 @@ onMounted(async () => {
       taskForm.duration = taskData.schedule?.duration || 60
       taskForm.frequency = taskData.schedule?.frequency || 'weekly'
       taskForm.address = taskData.location?.address || ''
-      taskForm.description = taskData.description
-      taskForm.requirements = taskData.requirements
+      taskForm.description = taskData.description || ''
+      taskForm.requirements = taskData.requirements || ''
       taskForm.payment_methods = taskData.payment_methods || []
       taskForm.objectives = taskData.objectives || ''
       taskForm.teaching_methods = taskData.teaching_methods || ''
@@ -454,8 +647,8 @@ onMounted(async () => {
     const nextMonth = new Date()
     nextMonth.setMonth(nextMonth.getMonth() + 1)
     
-    taskForm.start_date = today.toISOString().split('T')[0]
-    taskForm.end_date = nextMonth.toISOString().split('T')[0]
+    taskForm.start_date = today.toISOString().split('T')[0] || ''
+    taskForm.end_date = nextMonth.toISOString().split('T')[0] || ''
   }
 })
 </script>
@@ -475,6 +668,34 @@ onMounted(async () => {
 .task-form-card {
   border-radius: 8px;
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+}
+
+/* AI 输入区域样式 */
+.ai-input-card {
+  margin-bottom: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  border: 1px solid #e4e7ed;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.ai-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+}
+
+.ai-actions .el-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* 时间槽样式 */
@@ -516,6 +737,25 @@ onMounted(async () => {
   
   .el-input, .el-select, .el-date-picker, .el-time-picker {
     width: 100% !important;
+  }
+  
+  /* AI 输入区域响应式调整 */
+  .ai-input-card {
+    margin-bottom: 15px;
+  }
+  
+  .card-header {
+    font-size: 14px;
+  }
+  
+  .ai-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .ai-actions .el-button {
+    width: 100%;
+    justify-content: center;
   }
   
   /* 时间槽响应式调整 */

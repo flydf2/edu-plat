@@ -180,11 +180,11 @@ func (c *ChatModel) Stream(modelName string, prompt string, callback func(msgTyp
 				// 1. 提取思考过程 (Reasoning)
 				// 很多新模型（如 DeepSeek）会将思考内容放在这个独立字段
 				if msg.ReasoningContent != "" {
-					fmt.Printf("正在思考: %s\n", msg.ReasoningContent)
 					reasoningBuffer += msg.ReasoningContent
 					// 当缓冲区超过 80 个字符时输出
 					if len(reasoningBuffer) >= bufferLimit {
 						// 如果是前端展示，可以加上特殊的 UI 样式
+						fmt.Printf("正在思考: %s\n", reasoningBuffer)
 						callback("REASONING", reasoningBuffer)
 						reasoningBuffer = ""
 					}
@@ -194,14 +194,15 @@ func (c *ChatModel) Stream(modelName string, prompt string, callback func(msgTyp
 				if msg.Content != "" {
 					// 确保最后一次内容的输出（不足 80 个字符）
 					if reasoningBuffer != "" {
+						fmt.Printf("正在思考: %s\n", reasoningBuffer)
 						callback("REASONING", reasoningBuffer)
 					}
 
-					fmt.Printf("生成内容: %s\n", msg.Content)
 					contentBuffer += msg.Content
 					fullResponse += msg.Content
 					// 当缓冲区超过 80 个字符时输出
 					if len(contentBuffer) >= bufferLimit {
+						fmt.Printf("生成内容: %s\n", contentBuffer)
 						callback("CONTENT", contentBuffer)
 						contentBuffer = ""
 					}
@@ -210,6 +211,7 @@ func (c *ChatModel) Stream(modelName string, prompt string, callback func(msgTyp
 		}
 
 		if contentBuffer != "" {
+			fmt.Printf("生成内容: %s\n", contentBuffer)
 			callback("CONTENT", contentBuffer)
 		}
 
