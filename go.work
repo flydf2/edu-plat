@@ -1,7 +1,7 @@
-go 1.23.0
+go 1.24.7
 
 use (
-	"./services/aiagent-talent-spotter\u200c"
+	"./services/aiagent-talent-spotter"
 	./services/aiagnt-service
 	./services/auth-service
 	./services/collect-service
