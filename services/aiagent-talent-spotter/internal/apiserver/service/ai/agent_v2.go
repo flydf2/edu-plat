@@ -479,10 +479,46 @@ func (s *AgentV2Service) Stream(req *ai.AgentV2Request, callback func(msgType st
 		return "", fmt.Errorf("store user message failed: %w", err)
 	}
 
+	// 收集完整的 AI 响应
+	var fullResponse string
+	var aiResponse string
+
+	// 包装回调函数，收集完整的响应
+	wrappedCallback := func(msgType string, content string) {
+		// 只收集 CONTENT 类型的消息作为正式响应
+		if msgType == "CONTENT" {
+			aiResponse += content
+		}
+		// 调用原始回调函数
+		callback(msgType, content)
+	}
+
+	// 记录开始时间
+	startTime := time.Now()
+
 	// 使用 ChatModel 组件生成流式响应
-	usedServer, err := s.chatModel.Stream(model, prompt, callback)
+	usedServer, err := s.chatModel.Stream(model, prompt, wrappedCallback)
 	if err != nil {
 		return "", fmt.Errorf("generate AI response failed: %w", err)
+	}
+
+	// 计算响应时间（毫秒）
+	responseTime := int(time.Since(startTime).Milliseconds())
+
+	// 存储 AI 响应
+	aiMessage := &entity.Message{
+		SessionID:     req.SessionID,
+		Role:          "assistant",
+		Content:       aiResponse,
+		Prompt:        prompt,
+		Model:         model,
+		ServerAddress: usedServer,
+		ResponseTime:  responseTime,
+		CreatedAt:     now,
+	}
+	if err := s.messageStore.Create(aiMessage); err != nil {
+		// 存储失败不影响流式输出，记录日志即可
+		fmt.Printf("Warning: store AI message failed: %v\n", err)
 	}
 
 	// 更新会话的 updated_at 字段
@@ -494,6 +530,9 @@ func (s *AgentV2Service) Stream(req *ai.AgentV2Request, callback func(msgType st
 			db.Model(&entity.Session{}).Where("id = ?", req.SessionID).Update("updated_at", now)
 		}
 	}
+
+	// 提取并存储重要信息到记忆系统
+	go s.extractAndStoreMemories(req.SessionID, req.Message, aiResponse)
 
 	return usedServer, nil
 }
