@@ -306,3 +306,34 @@ func (c *AgentV2Controller) GetStats(ctx context.Context, req *app.RequestContex
 
 	req.JSON(consts.StatusOK, stats)
 }
+
+// ChatWithoutSession 处理不需要会话ID的AI对话请求
+// @Summary 不需要会话ID的AI对话
+// @Description 直接调用AI大数据的接口，不需要会话ID，不需要记忆功能
+// @Tags AI Agent V2
+// @Accept json
+// @Produce json
+// @Param request body aiModel.AgentV2Request true "对话请求"
+// @Success 200 {object} aiModel.AgentV2Response "对话响应"
+// @Failure 400 {object} map[string]string "请求参数错误"
+// @Failure 500 {object} map[string]string "内部服务错误"
+// @Router /ai/v2/chat-without-session [post]
+func (c *AgentV2Controller) ChatWithoutSession(ctx context.Context, req *app.RequestContext) {
+	var agentReq aiModel.AgentV2Request
+	if err := req.Bind(&agentReq); err != nil {
+		req.JSON(consts.StatusBadRequest, map[string]string{
+			"error": "Invalid request parameters",
+		})
+		return
+	}
+
+	response, err := c.agentService.ChatWithoutSession(&agentReq)
+	if err != nil {
+		req.JSON(consts.StatusInternalServerError, map[string]string{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	req.JSON(consts.StatusOK, response)
+}

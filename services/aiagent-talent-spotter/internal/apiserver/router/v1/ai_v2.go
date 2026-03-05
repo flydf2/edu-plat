@@ -20,6 +20,8 @@ func initAiV2Router(r *route.RouterGroup) {
 		aiV2Group.GET("sessions", agentV2Controller.GetAllSessions)
 		// AI 对话接口
 		aiV2Group.POST("chat", agentV2Controller.Chat)
+		// 不需要会话ID的AI对话接口
+		aiV2Group.POST("chat-without-session", agentV2Controller.ChatWithoutSession)
 		// WebSocket 连接（支持流式输出）
 		aiV2Group.GET("ws", websocketV2Controller.WebSocketV2)
 		// 更新会话信息接口

@@ -404,6 +404,78 @@ func (s *AgentV2Service) GetStats() (map[string]interface{}, error) {
 	return stats, nil
 }
 
+// ChatWithoutSession 不需要会话ID的AI对话接口
+func (s *AgentV2Service) ChatWithoutSession(req *ai.AgentV2Request) (*ai.AgentV2Response, error) {
+	// 生成临时会话ID
+	tempSessionID := uuid.New().String()
+
+	// 使用可用的模型
+	model := req.Model
+	if model == "" || model == "llama2" {
+		model = s.chatModel.GetRandomModel()
+	}
+
+	// 记录开始时间
+	startTime := time.Now()
+
+	// 直接使用用户消息作为提示词，不包含历史记录
+	prompt := req.Message
+
+	// 使用 ChatModel 组件生成响应
+	aiResponse, usedServer, err := s.chatModel.Generate(model, prompt)
+	if err != nil {
+		return nil, fmt.Errorf("generate AI response failed: %w", err)
+	}
+
+	// 计算响应时间（毫秒）
+	responseTime := int(time.Since(startTime).Milliseconds())
+
+	// 获取当前时间
+	now := time.Now()
+
+	// 存储用户消息
+	userMessage := &entity.Message{
+		SessionID: tempSessionID,
+		Role:      "user",
+		Content:   req.Message,
+		Model:     model,
+		CreatedAt: now,
+	}
+	if err := s.messageStore.Create(userMessage); err != nil {
+		// 存储失败不影响响应，记录日志即可
+		fmt.Printf("Warning: store user message failed: %v\n", err)
+	}
+
+	// 存储AI响应
+	aiMessage := &entity.Message{
+		SessionID:     tempSessionID,
+		Role:          "assistant",
+		Content:       aiResponse,
+		Prompt:        prompt,
+		Model:         model,
+		ServerAddress: usedServer,
+		ResponseTime:  responseTime,
+		CreatedAt:     now,
+	}
+	if err := s.messageStore.Create(aiMessage); err != nil {
+		// 存储失败不影响响应，记录日志即可
+		fmt.Printf("Warning: store AI message failed: %v\n", err)
+	}
+
+	// 构建响应
+	response := &ai.AgentV2Response{
+		Message:        aiResponse,
+		Model:          model,
+		Server:         usedServer,
+		ResponseTime:   responseTime,
+		Time:           now.Format(time.RFC3339),
+		SessionID:      tempSessionID,
+		ConversationID: req.ConversationID,
+	}
+
+	return response, nil
+}
+
 // extractAndStoreMemories 提取并存储重要信息到记忆系统
 func (s *AgentV2Service) extractAndStoreMemories(sessionID, userMessage, aiResponse string) {
 	// 简单的记忆提取策略：基于关键词和长度判断重要性
