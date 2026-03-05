@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math/rand"
+	"net"
 	"time"
 
 	"github.com/cloudwego/eino-ext/components/model/ollama"
@@ -27,11 +28,18 @@ func NewChatModel() *ChatModel {
 	var chatModels []*ollama.ChatModel
 	baseURLs := []string{
 		"http://192.168.1.11:11434", // 主服务
+		"http://192.168.1.94:11434", // 主服务
 		"http://127.0.0.1:11434",    // 备用服务
 	}
 
 	ctx := context.Background()
 	for _, baseURL := range baseURLs {
+		// 先检查IP端口是否可用
+		if !checkPortAvailable(baseURL) {
+			fmt.Printf("Warning: Ollama server %s is not available, skipping\n", baseURL)
+			continue
+		}
+
 		chatModel, err := ollama.NewChatModel(ctx, &ollama.ChatModelConfig{
 			BaseURL: baseURL,
 		})
@@ -60,7 +68,8 @@ func (c *ChatModel) GetRandomModel() string {
 
 	// 随机选择其他模型
 	models := []string{
-		"qwen3.5:2b",
+		"qwen3.5:0.8b",
+		// "qwen3.5:2b",
 		// "lfm2.5-thinking:latest"
 		// "Hituzip/gemma3-tools:4b",
 		// "gemma3:latest",
@@ -68,6 +77,60 @@ func (c *ChatModel) GetRandomModel() string {
 	}
 
 	return models[rand.Intn(len(models))]
+}
+
+// checkPortAvailable 检查IP端口是否可用
+func checkPortAvailable(baseURL string) bool {
+	// 从baseURL中提取主机和端口
+	host := ""
+	port := ""
+
+	// 简单的解析，假设格式为 http://host:port 或 https://host:port
+	if len(baseURL) > 7 {
+		// 去掉协议部分
+		urlWithoutProtocol := baseURL
+		if baseURL[:7] == "http://" {
+			urlWithoutProtocol = baseURL[7:]
+		} else if baseURL[:8] == "https://" {
+			urlWithoutProtocol = baseURL[8:]
+		}
+
+		// 提取主机和端口
+		for i, char := range urlWithoutProtocol {
+			if char == '/' {
+				host = urlWithoutProtocol[:i]
+				break
+			}
+		}
+		if host == "" {
+			host = urlWithoutProtocol
+		}
+
+		// 分离主机和端口
+		for i, char := range host {
+			if char == ':' {
+				port = host[i+1:]
+				host = host[:i]
+				break
+			}
+		}
+	}
+
+	// 如果没有找到端口，使用默认端口11434
+	if port == "" {
+		port = "11434"
+	}
+
+	// 检查端口是否可用
+	address := fmt.Sprintf("%s:%s", host, port)
+	conn, err := net.DialTimeout("tcp", address, 2*time.Second)
+	if err != nil {
+		fmt.Printf("Port check failed for %s: %v\n", address, err)
+		return false
+	}
+	conn.Close()
+	fmt.Printf("Port check passed for %s\n", address)
+	return true
 }
 
 // Generate 使用 AI 模型生成响应
