@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@douyinfe/semi-icons": "^2.92.2",
+    "@douyinfe/semi-ui": "^2.92.2",
     "@types/dompurify": "^3.0.5",
     "axios": "^1.13.6",
     "dompurify": "^3.3.1",

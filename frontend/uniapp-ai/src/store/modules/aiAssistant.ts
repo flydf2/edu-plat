@@ -14,6 +14,9 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
   const pageSize = ref<number>(10);
   const total = ref<number>(0);
   const totalPages = computed(() => Math.ceil(total.value / pageSize.value));
+  const useWebSocket = ref<boolean>(false);
+  const useWebSocketStream = ref<boolean>(true);
+  const wsConnection = ref<WebSocket | null>(null);
 
   // Getters
   const messageCount = computed(() => messages.value.length);
@@ -24,15 +27,18 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
     console.log('createSession: Setting isLoading = true');
     try {
       isLoading.value = true;
-      const response = await aiService.createSession({
-        name: userType.value === 'student' ? '学生会话' : '教师会话',
-        model: 'llama3'
-      });
-      sessionId.value = response.data.session_id;
-      console.log('createSession: Session created:', response.data.session_id);
+      const response = await aiService.createSession();
+      sessionId.value = response.session_id;
+      console.log('createSession: Session created:', response.session_id);
+      // 清空消息列表
+      messages.value = [];
       // 创建会话后更新会话列表
       await getSessions();
-      return response.data.session_id;
+      // 如果使用 WebSocket 模式，则连接 WebSocket
+      if (useWebSocket.value) {
+        connectWebSocket();
+      }
+      return response.session_id;
     } catch (error) {
       console.error('创建会话失败:', error);
       throw error;
@@ -49,9 +55,9 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
       isLoading.value = true;
       console.log('getSessionHistory: Fetching history for session:', sessionId.value);
       const response = await aiService.getSessionHistory(sessionId.value);
-      console.log('getSessionHistory: Response:', response.data);
+      console.log('getSessionHistory: Response:', response);
       
-      const messagesData = response.data.messages;
+      const messagesData = response.messages;
       if (!messagesData || !Array.isArray(messagesData)) {
         console.log('getSessionHistory: No messages found, clearing messages');
         messages.value = [];
@@ -59,7 +65,7 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
       }
       
       console.log('getSessionHistory: Found', messagesData.length, 'messages');
-      messages.value = messagesData.map((msg: any) => ({
+      messages.value = messagesData.map((msg: { role: string; content: string; timestamp: string }) => ({
         id: `${msg.role}_${Date.parse(msg.timestamp)}`,
         content: msg.content,
         sender: msg.role === 'user' ? 'user' : 'ai',
@@ -102,7 +108,7 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
       console.log('API response received:', response);
 
       console.log('Updating user message status to sent...');
-      const sentMessage = messages.value.find(msg => msg.id === userMessage.id);
+      const sentMessage = messages.value.find((msg: Message) => msg.id === userMessage.id);
       if (sentMessage) {
         sentMessage.status = 'sent';
       }
@@ -110,9 +116,9 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
       console.log('Adding AI message to local state...');
       const aiMessage: Message = {
         id: `ai_${Date.now()}`,
-        content: response.data.response,
+        content: response.message,
         sender: 'ai',
-        timestamp: Date.parse(response.data.timestamp),
+        timestamp: Date.parse(response.time),
         userType: userType.value
       };
       messages.value.push(aiMessage);
@@ -123,7 +129,7 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
       return userMessage;
     } catch (error) {
       console.error('发送消息失败:', error);
-      const failedMessage = messages.value.find(msg => msg.sender === 'user' && msg.content === content && msg.status === 'sending');
+      const failedMessage = messages.value.find((msg: Message) => msg.sender === 'user' && msg.content === content && msg.status === 'sending');
       if (failedMessage) {
         failedMessage.status = 'failed';
       }
@@ -142,7 +148,7 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
   }
 
   async function retryMessage(messageId: string) {
-    const message = messages.value.find(msg => msg.id === messageId);
+    const message = messages.value.find((msg: Message) => msg.id === messageId);
     if (!message || message.sender !== 'user' || message.status !== 'failed') return;
 
     try {
@@ -161,9 +167,9 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
       // 添加AI回复消息
       const aiMessage: Message = {
         id: `ai_${Date.now()}`,
-        content: response.data.response,
+        content: response.message,
         sender: 'ai',
-        timestamp: Date.parse(response.data.timestamp),
+        timestamp: Date.parse(response.time),
         userType: userType.value
       };
       messages.value.push(aiMessage);
@@ -183,9 +189,9 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
     try {
       isLoading.value = true;
       const response = await aiService.getSessions(page, size);
-      console.log('getSessions: Response:', response.data);
-      sessions.value = response.data.list;
-      total.value = response.data.total;
+      console.log('getSessions: Response:', response);
+      sessions.value = response.list;
+      total.value = response.total;
       currentPage.value = page;
       pageSize.value = size;
     } catch (error) {
@@ -193,6 +199,158 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
       throw error;
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  function toggleWebSocket() {
+    useWebSocket.value = !useWebSocket.value;
+    // 如果切换到 WebSocket 模式且当前有会话，则建立连接
+    if (useWebSocket.value && sessionId.value) {
+      connectWebSocket();
+    } else {
+      // 如果切换到 HTTP 模式，关闭 WebSocket 连接
+      disconnectWebSocket();
+    }
+  }
+
+  function connectWebSocket() {
+    if (!sessionId.value) {
+      console.warn('No session ID, cannot connect WebSocket');
+      return;
+    }
+
+    disconnectWebSocket();
+
+    const ws = aiService.connectWebSocket(sessionId.value);
+    wsConnection.value = ws;
+
+    ws.onmessage = (event: MessageEvent) => {
+      try {
+        const data = JSON.parse(event.data);
+        console.log('WebSocket message received:', data);
+
+        if (data.type === 'chat') {
+          if (data.stream) {
+            // 处理流式输出
+            const lastMessage = messages.value[messages.value.length - 1];
+            if (lastMessage && lastMessage.sender === 'ai' && lastMessage.isStreaming && lastMessage.messageType === data.message_type) {
+              // 追加内容到现有消息
+              lastMessage.content += data.message;
+            } else {
+              // 创建新的 AI 消息
+              messages.value.push({
+                id: `ai_${Date.now()}`,
+                content: data.message,
+                sender: 'ai',
+                timestamp: Date.now(),
+                userType: userType.value,
+                isStreaming: true,
+                isFinished: false,
+                messageType: data.message_type as 'REASONING' | 'CONTENT'
+              });
+            }
+          } else {
+            // 处理非流式输出
+            messages.value.push({
+              id: `ai_${Date.now()}`,
+              content: data.message,
+              sender: 'ai',
+              timestamp: Date.now(),
+              userType: userType.value,
+              messageType: data.message_type as 'REASONING' | 'CONTENT'
+            });
+          }
+        } else if (data.type === 'message') {
+          if (data.is_streaming && !data.is_finished) {
+            // 处理流式输出
+            const lastMessage = messages.value[messages.value.length - 1];
+            if (lastMessage && lastMessage.sender === 'ai' && lastMessage.isStreaming) {
+              // 追加内容到现有消息
+              lastMessage.content += data.message;
+            } else {
+              // 创建新的 AI 消息
+              messages.value.push({
+                id: `ai_${Date.now()}`,
+                content: data.message,
+                sender: 'ai',
+                timestamp: Date.now(),
+                userType: userType.value,
+                isStreaming: true,
+                isFinished: false
+              });
+            }
+          } else if (data.is_finished) {
+            // 处理完成消息
+            const lastMessage = messages.value[messages.value.length - 1];
+            if (lastMessage && lastMessage.sender === 'ai' && lastMessage.isStreaming) {
+              lastMessage.isStreaming = false;
+              lastMessage.isFinished = true;
+            }
+          }
+        }
+        
+        // 检查是否为流式输出结束
+        if (data.stream === true && data.is_finished === true) {
+          // 处理完成消息
+          const lastMessage = messages.value[messages.value.length - 1];
+          if (lastMessage && lastMessage.sender === 'ai' && lastMessage.isStreaming) {
+            lastMessage.isStreaming = false;
+            lastMessage.isFinished = true;
+          }
+        }
+      } catch (error) {
+        console.error('Failed to parse WebSocket message:', error);
+      }
+    };
+
+    ws.onclose = () => {
+      console.log('WebSocket disconnected');
+      wsConnection.value = null;
+    };
+
+    ws.onerror = (error: Event) => {
+      console.error('WebSocket error:', error);
+      wsConnection.value = null;
+    };
+  }
+
+  function disconnectWebSocket() {
+    if (wsConnection.value) {
+      wsConnection.value.close();
+      wsConnection.value = null;
+    }
+  }
+
+  async function sendMessageViaWebSocket(content: string) {
+    if (!sessionId.value) {
+      console.log('No session, creating one...');
+      await createSession();
+    }
+
+    if (!wsConnection.value || wsConnection.value.readyState !== WebSocket.OPEN) {
+      console.error('WebSocket is not connected');
+      throw new Error('WebSocket is not connected');
+    }
+
+    try {
+      console.log('Adding user message to local state...');
+      const userMessage: Message = {
+        id: `user_${Date.now()}`,
+        content,
+        sender: 'user',
+        timestamp: Date.now(),
+        userType: userType.value,
+        status: 'sent'
+      };
+      messages.value.push(userMessage);
+
+      console.log('Sending message via WebSocket...');
+      aiService.sendWebSocketMessage(wsConnection.value, sessionId.value, content, useWebSocketStream.value);
+
+      return userMessage;
+    } catch (error) {
+      console.error('发送消息失败:', error);
+      throw error;
     }
   }
 
@@ -207,6 +365,9 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
     pageSize,
     total,
     totalPages,
+    useWebSocket,
+    useWebSocketStream,
+    wsConnection,
     // Getters
     messageCount,
     lastMessage,
@@ -217,6 +378,10 @@ export const useAIAssistantStore = defineStore('aiAssistant', () => {
     setUserType,
     clearMessages,
     retryMessage,
-    getSessions
+    getSessions,
+    toggleWebSocket,
+    connectWebSocket,
+    disconnectWebSocket,
+    sendMessageViaWebSocket
   };
 });

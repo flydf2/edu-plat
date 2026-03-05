@@ -56,6 +56,21 @@
             <el-icon><Menu /></el-icon> 会话
           </el-button>
           <h3>AI助手</h3>
+          <div class="chat-header-controls">
+            <el-switch
+              v-model="useWebSocket"
+              active-text="WebSocket"
+              inactive-text="HTTP"
+              @change="handleWebSocketToggle"
+            />
+            <el-switch
+              v-if="useWebSocket"
+              v-model="useWebSocketStream"
+              active-text="流式"
+              inactive-text="非流式"
+              @change="handleWebSocketStreamToggle"
+            />
+          </div>
         </div>
 
         <!-- 消息列表 -->
@@ -112,6 +127,15 @@ const pageSize = computed({
   set: (value) => {}
 });
 const total = computed(() => aiAssistantStore.total);
+const useWebSocket = computed({
+  get: () => aiAssistantStore.useWebSocket,
+  set: (value) => {}
+});
+
+const useWebSocketStream = computed({
+  get: () => aiAssistantStore.useWebSocketStream,
+  set: (value) => {}
+});
 
 // 计算属性
 const inputPlaceholder = computed(() => {
@@ -125,11 +149,33 @@ function handleUserTypeChange(type: 'student' | 'teacher') {
   aiAssistantStore.setUserType(type);
 }
 
+function handleWebSocketToggle(value: boolean) {
+  aiAssistantStore.toggleWebSocket();
+  if (value) {
+    ElMessage.success('已切换到 WebSocket 模式');
+  } else {
+    ElMessage.success('已切换到 HTTP 模式');
+  }
+}
+
+function handleWebSocketStreamToggle(value: boolean) {
+  aiAssistantStore.useWebSocketStream = value;
+  if (value) {
+    ElMessage.success('已启用 WebSocket 流式消息');
+  } else {
+    ElMessage.success('已禁用 WebSocket 流式消息');
+  }
+}
+
 async function handleSendMessage(message: string) {
   console.log('AIAssistant handleSendMessage called:', message);
   try {
     console.log('Calling aiAssistantStore.sendMessage...');
-    await aiAssistantStore.sendMessage(message);
+    if (useWebSocket.value) {
+      await aiAssistantStore.sendMessageViaWebSocket(message);
+    } else {
+      await aiAssistantStore.sendMessage(message);
+    }
     console.log('Message sent successfully');
     scrollToBottom();
   } catch (error) {
@@ -162,6 +208,9 @@ async function switchSession(newSessionId: string) {
   try {
     aiAssistantStore.sessionId = newSessionId;
     await aiAssistantStore.getSessionHistory();
+    if (useWebSocket.value) {
+      aiAssistantStore.connectWebSocket();
+    }
     scrollToBottom();
   } catch (error) {
     console.error('切换会话失败:', error);
@@ -329,8 +378,14 @@ watch(messages, () => {
   border-bottom: 1px solid #e8e8e8;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
   background-color: #fff;
+}
+
+.chat-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 .chat-header h3 {

@@ -1,9 +1,9 @@
 <template>
-  <div class="chat-message" :class="{ 'user-message': isUser, 'ai-message': !isUser }">
+  <div class="chat-message" :class="{ 'user-message': isUser, 'ai-message': !isUser, 'reasoning-message': !isUser && message.messageType === 'REASONING' }">
     <div class="message-avatar">
       <el-avatar :size="40" :src="avatarUrl" />
     </div>
-    <div class="message-content">
+    <div class="message-content" ref="messageContentRef">
       <div class="message-header">
         <span class="message-sender">{{ senderName }}</span>
         <div class="message-time-status">
@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch, onMounted, nextTick } from 'vue';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import type { Message } from '@/api/ai/ai';
@@ -42,6 +42,31 @@ const props = defineProps<Props>();
 const emit = defineEmits<{
   (e: 'retry', messageId: string): void;
 }>();
+
+const messageContentRef = ref<HTMLElement | null>(null);
+
+// 滚动到底部
+function scrollToBottom() {
+  nextTick(() => {
+    if (messageContentRef.value) {
+      messageContentRef.value.scrollTop = messageContentRef.value.scrollHeight;
+    }
+  });
+}
+
+// 监听消息内容变化，自动滚动到底部
+watch(() => props.message.content, () => {
+  if (!props.isUser && props.message.messageType === 'REASONING') {
+    scrollToBottom();
+  }
+}, { deep: true });
+
+// 组件挂载后滚动到底部
+onMounted(() => {
+  if (!props.isUser && props.message.messageType === 'REASONING') {
+    scrollToBottom();
+  }
+});
 
 const senderName = computed(() => {
   return props.isUser ? '您' : 'AI助手';
@@ -114,6 +139,42 @@ function formatTime(timestamp: number): string {
 .ai-message .message-content {
   background-color: #f0f0f0;
   border-bottom-left-radius: 2px;
+}
+
+.reasoning-message .message-content {
+  background-color: #f5f7fa;
+  border-left: 3px solid #1890ff;
+  font-style: italic;
+  opacity: 0.8;
+  max-height: 200px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.reasoning-message .message-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* 滚动条样式 */
+.reasoning-message .message-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.reasoning-message .message-content::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.reasoning-message .message-content::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.reasoning-message .message-content::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
 }
 
 .message-header {
