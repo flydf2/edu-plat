@@ -95,6 +95,10 @@ func (c *ChatModel) Generate(modelName string, prompt string) (string, string, e
 		// 生成响应
 		resp, err := chatModel.Generate(ctx, []*schema.Message{
 			{
+				Role:    schema.System,
+				Content: "你是一个简练的助手。请直接给出结论，不要进行复杂的推理或长篇大论的思考。",
+			},
+			{
 				Role:    schema.User,
 				Content: prompt,
 			},
@@ -141,6 +145,10 @@ func (c *ChatModel) Stream(modelName string, prompt string, callback func(msgTyp
 	for i, chatModel := range c.chatModels {
 		// 生成流式响应
 		stream, err := chatModel.Stream(ctx, []*schema.Message{
+			{
+				Role:    schema.System,
+				Content: "你是一个简练的助手。请直接给出结论，不要进行复杂的推理或长篇大论的思考。",
+			},
 			{
 				Role:    schema.User,
 				Content: prompt,
