@@ -459,6 +459,7 @@ func taskToJSONHandler(w http.ResponseWriter, r *http.Request) {
 	prompt += req.NaturalLanguage
 	prompt += "\n\nExpected schema:\n"
 	prompt += expectedSchema
+	prompt += "\n\nImportant: Please return only the JSON data without any additional text or explanations. The response must be valid JSON that matches the specified schema."
 
 	// 使用AI服务解析自然语言
 	result, err := aiService.NaturalLanguageToJSON(prompt, expectedSchema, req.Model)
