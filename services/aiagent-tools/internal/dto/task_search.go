@@ -2,6 +2,7 @@ package dto
 
 type StudentTaskSearchRequest struct {
 	NaturalLanguage string `json:"natural_language"`
+	Model           string `json:"model,omitempty"`
 }
 
 type StudentTaskSearchResponse struct {
@@ -12,6 +13,7 @@ type StudentTaskSearchResponse struct {
 
 type TeacherTaskSearchRequest struct {
 	NaturalLanguage string `json:"natural_language"`
+	Model           string `json:"model,omitempty"`
 }
 
 type TeacherTaskSearchResponse struct {

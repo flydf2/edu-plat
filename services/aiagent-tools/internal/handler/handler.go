@@ -64,7 +64,7 @@ func naturalLanguageToJSONHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := aiService.NaturalLanguageToJSON(req.NaturalLanguage, req.ExpectedSchema)
+	result, err := aiService.NaturalLanguageToJSON(req.NaturalLanguage, req.ExpectedSchema, req.Model)
 	if err != nil {
 		logger.Error("Failed to convert natural language to JSON: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
@@ -118,7 +118,7 @@ func studentCourseSearchHandler(w http.ResponseWriter, r *http.Request) {
 	prompt += expectedSchema
 
 	// 使用AI服务解析自然语言
-	result, err := aiService.NaturalLanguageToJSON(prompt, expectedSchema)
+	result, err := aiService.NaturalLanguageToJSON(prompt, expectedSchema, req.Model)
 	if err != nil {
 		logger.Error("Failed to parse natural language: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
@@ -227,7 +227,7 @@ func studentTaskSearchHandler(w http.ResponseWriter, r *http.Request) {
 	prompt += expectedSchema
 
 	// 使用AI服务解析自然语言
-	result, err := aiService.NaturalLanguageToJSON(prompt, expectedSchema)
+	result, err := aiService.NaturalLanguageToJSON(prompt, expectedSchema, req.Model)
 	if err != nil {
 		logger.Error("Failed to parse natural language: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
@@ -339,7 +339,7 @@ func teacherTaskSearchHandler(w http.ResponseWriter, r *http.Request) {
 	prompt += expectedSchema
 
 	// 使用AI服务解析自然语言
-	result, err := aiService.NaturalLanguageToJSON(prompt, expectedSchema)
+	result, err := aiService.NaturalLanguageToJSON(prompt, expectedSchema, req.Model)
 	if err != nil {
 		logger.Error("Failed to parse natural language: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)
@@ -461,7 +461,7 @@ func taskToJSONHandler(w http.ResponseWriter, r *http.Request) {
 	prompt += expectedSchema
 
 	// 使用AI服务解析自然语言
-	result, err := aiService.NaturalLanguageToJSON(prompt, expectedSchema)
+	result, err := aiService.NaturalLanguageToJSON(prompt, expectedSchema, req.Model)
 	if err != nil {
 		logger.Error("Failed to parse natural language: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)

@@ -33,7 +33,7 @@ func NewAIService(cfg *config.Config) *AIService {
 	return &AIService{config: cfg}
 }
 
-func (s *AIService) NaturalLanguageToJSON(naturalLanguage, expectedSchema string) (interface{}, error) {
+func (s *AIService) NaturalLanguageToJSON(naturalLanguage, expectedSchema, model string) (interface{}, error) {
 	// 构建提示词
 	prompt := "Convert the following natural language to JSON format:\n\n"
 	prompt += naturalLanguage
@@ -44,8 +44,12 @@ func (s *AIService) NaturalLanguageToJSON(naturalLanguage, expectedSchema string
 	}
 
 	// 构建请求
+	// 如果没有指定模型，使用默认模型
+	if model == "" {
+		model = "qwen3.5:0.8b"
+	}
 	req := TalentSpotterRequest{
-		Model:   "qwen3.5:0.8b",
+		Model:   model,
 		Message: prompt,
 	}
 
