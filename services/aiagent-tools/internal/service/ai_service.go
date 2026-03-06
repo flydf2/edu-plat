@@ -15,8 +15,9 @@ type AIService struct {
 }
 
 type TalentSpotterRequest struct {
-	Model   string `json:"model"`
-	Message string `json:"message"`
+	Model          string `json:"model"`
+	Message        string `json:"message"`
+	ConversationID string `json:"conversation_id,omitempty"`
 }
 
 type Message struct {
