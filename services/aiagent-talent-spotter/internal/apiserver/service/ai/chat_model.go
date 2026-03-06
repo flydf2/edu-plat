@@ -159,6 +159,13 @@ func (c *ChatModel) Generate(modelName string, prompt string) (string, string, e
 		timeoutCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
 
+		// 打印请求内容
+		fmt.Printf("=== AI Request ===\n")
+		fmt.Printf("Model: %s\n", modelName)
+		fmt.Printf("System Prompt: 你是一个简练的助手。请直接给出结论，不要进行复杂的推理或长篇大论的思考。\n")
+		fmt.Printf("User Prompt: %s\n", prompt)
+		fmt.Printf("==================\n")
+
 		// 生成响应
 		resp, err := chatModel.Generate(timeoutCtx, []*schema.Message{
 			{
@@ -213,6 +220,13 @@ func (c *ChatModel) Stream(modelName string, prompt string, callback func(msgTyp
 		// 设置超时时间为10分钟
 		timeoutCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
+
+		// 打印请求内容
+		fmt.Printf("=== AI Stream Request ===\n")
+		fmt.Printf("Model: %s\n", modelName)
+		fmt.Printf("System Prompt: 你是一个简练的助手。请直接给出结论，不要进行复杂的推理或长篇大论的思考。\n")
+		fmt.Printf("User Prompt: %s\n", prompt)
+		fmt.Printf("=========================\n")
 
 		// 生成流式响应
 		stream, err := chatModel.Stream(timeoutCtx, []*schema.Message{
