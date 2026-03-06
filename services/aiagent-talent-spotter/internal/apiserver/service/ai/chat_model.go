@@ -123,7 +123,7 @@ func checkPortAvailable(baseURL string) bool {
 
 	// 检查端口是否可用
 	address := fmt.Sprintf("%s:%s", host, port)
-	conn, err := net.DialTimeout("tcp", address, 2*time.Second)
+	conn, err := net.DialTimeout("tcp", address, 5*time.Second)
 	if err != nil {
 		fmt.Printf("Port check failed for %s: %v\n", address, err)
 		return false
@@ -155,8 +155,12 @@ func (c *ChatModel) Generate(modelName string, prompt string) (string, string, e
 		// 打印当前尝试的服务器和模型
 		fmt.Printf("Trying Ollama server %s with model %s\n", c.baseURLs[i], modelName)
 
+		// 设置超时时间为60秒
+		timeoutCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+		defer cancel()
+
 		// 生成响应
-		resp, err := chatModel.Generate(ctx, []*schema.Message{
+		resp, err := chatModel.Generate(timeoutCtx, []*schema.Message{
 			{
 				Role:    schema.System,
 				Content: "你是一个简练的助手。请直接给出结论，不要进行复杂的推理或长篇大论的思考。",
@@ -206,8 +210,12 @@ func (c *ChatModel) Stream(modelName string, prompt string, callback func(msgTyp
 
 	ctx := context.Background()
 	for i, chatModel := range c.chatModels {
+		// 设置超时时间为60秒
+		timeoutCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+		defer cancel()
+
 		// 生成流式响应
-		stream, err := chatModel.Stream(ctx, []*schema.Message{
+		stream, err := chatModel.Stream(timeoutCtx, []*schema.Message{
 			{
 				Role:    schema.System,
 				Content: "你是一个简练的助手。请直接给出结论，不要进行复杂的推理或长篇大论的思考。",
