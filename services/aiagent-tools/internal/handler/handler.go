@@ -431,29 +431,29 @@ func taskToJSONHandler(w http.ResponseWriter, r *http.Request) {
 
 	// 构建AI提示词，将自然语言转换为任务映射JSON
 	expectedSchema := `{
-		"taskName": "",
-		"taskType": "",
-		"teachingMethod": "",
-		"courseType": "",
-		"subject": "",
-		"grade": "",
-		"difficulty": "",
-		"studentCount": 0,
-		"rewardAmount": 0,
-		"priceUnit": "",
-		"startDate": "",
-		"endDate": "",
-		"classDuration": 0,
-		"classFrequency": "",
-		"classTime": "",
-		"classAddress": "",
-		"taskDescription": "",
-		"taskRequirements": "",
-		"paymentMethod": "",
-		"teachingGoal": "",
-		"teachingApproach": "",
-		"teachingPromise": ""
-	}`
+  "taskName": "高中数学家教",
+  "taskType": "家教",
+  "teachingMethod": "一对一",
+  "courseType": "学科辅导",
+  "subject": "数学",
+  "grade": "高中",
+  "difficulty": "中等",
+  "studentCount": 1,
+  "rewardAmount": 200,
+  "priceUnit": "每小时",
+  "startDate": "2026-03-10",
+  "endDate": "2026-06-30",
+  "classDuration": 120,
+  "classFrequency": "每周",
+  "classTime": "周六 14:00-16:00",
+  "classAddress": "北京市海淀区",
+  "taskDescription": "招聘高中数学家教，辅导高三学生高考复习",
+  "taskRequirements": "有3年以上教学经验，熟悉高考数学考点",
+  "paymentMethod": "微信支付,支付宝",
+  "teachingGoal": "提高学生数学成绩，帮助学生在高考中取得好成绩",
+  "teachingApproach": "针对性辅导，重点难点讲解，模拟试题练习",
+  "teachingPromise": "保证教学质量，定期反馈学习情况"
+}`
 
 	prompt := "Convert the following natural language task description to JSON format with the specified fields:\n\n"
 	prompt += req.NaturalLanguage
