@@ -220,6 +220,44 @@
 }
 ```
 
+### 9. 无需会话ID的AI对话
+
+**接口**：`POST /ha/v1/ai/v2/chat-without-session`
+
+**功能**：直接调用AI大数据的接口，不需要会话ID，不需要记忆功能，但会存储AI响应
+
+**请求参数**：
+
+```json
+{
+  "message": "用户输入消息",
+  "model": "模型名称（可选）",
+  "conversation_id": "对话ID（可选）"
+}
+```
+
+**支持的模型**：
+- "qwen3.5:0.8b"
+- "qwen3.5:2b"
+- "lfm2.5-thinking:latest"
+- "Hituzip/gemma3-tools:4b"
+- "gemma3:latest"
+- "llama3.2:latest"
+
+**响应**：
+
+```json
+{
+  "message": "模型响应消息",
+  "model": "使用的模型名称",
+  "server": "使用的服务器地址",
+  "response_time": 1500,
+  "time": "2023-10-01T12:00:01Z",
+  "session_id": "临时会话ID",
+  "conversation_id": "对话ID"
+}
+```
+
 ## WebSocket 接口
 
 **接口**：`GET /ha/v1/ai/v2/ws`
@@ -238,6 +276,7 @@
   "type": "chat",
   "session_id": "会话ID",
   "message": "用户输入消息",
+  "model": "模型名称（可选）",
   "stream": true
 }
 ```
@@ -286,6 +325,7 @@
 4. **管理会话**：可以更新会话标题（`PUT /ai/v2/session/:session_id`）或删除会话（`DELETE /ai/v2/session/:session_id`）
 5. **获取模型**：调用 `GET /ai/v2/models` 获取可用的AI模型列表
 6. **获取统计**：调用 `GET /ai/v2/stats` 获取系统会话统计信息
+7. **直接对话**：不需要会话ID时，调用 `POST /ai/v2/chat-without-session` 直接与AI对话
 
 ### 前端调用示例
 
@@ -513,12 +553,42 @@ function sendWebSocketMessage(ws, sessionId, message, stream = true) {
 }
 ```
 
+#### 直接对话（无需会话ID）
+
+```javascript
+async function chatWithoutSession(message, model = '') {
+  try {
+    const response = await fetch('/ha/v1/ai/v2/chat-without-session', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        message: message,
+        model: model
+      })
+    });
+    
+    if (!response.ok) {
+      throw new Error('Failed to send message');
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error sending message:', error);
+    throw error;
+  }
+}
+```
+
 ## 最佳实践
 
 1. **会话管理**：
    - 首次访问时创建新会话
    - 保存会话ID到本地存储，以便后续使用
    - 提供会话列表页面，展示用户的所有会话
+   - 对于一次性查询，使用 `chat-without-session` 接口，无需管理会话ID
 
 2. **消息处理**：
    - 使用WebSocket接口获取实时响应，提升用户体验

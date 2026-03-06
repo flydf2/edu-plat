@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"math/rand"
 	"net"
+	"strings"
 	"time"
+
+	"encoding/json"
 
 	"github.com/cloudwego/eino-ext/components/model/ollama"
 	"github.com/cloudwego/eino/components/model"
@@ -69,17 +72,52 @@ func (c *ChatModel) GetRandomModel() string {
 	// 随机选择其他模型
 	models := []string{
 		"qwen3.5:0.8b",
-		// "qwen3.5:2b",
-		// "lfm2.5-thinking:latest"
-		// "Hituzip/gemma3-tools:4b",
-		// "gemma3:latest",
-		// "llama3.2:latest",
+		"qwen3.5:2b",
+		"lfm2.5-thinking:latest",
+		"Hituzip/gemma3-tools:4b",
+		"gemma3:latest",
+		"llama3.2:latest",
 	}
 
 	return models[rand.Intn(len(models))]
 }
 
-// checkPortAvailable 检查IP端口是否可用
+// escapeJSON 对 JSON 字符串进行转义处理
+func escapeJSON(s string) string {
+	replacer := strings.NewReplacer(
+		"\\", "\\\\",
+		"\"", "\\\"",
+		"\n", "\\n",
+		"\r", "\\r",
+		"\t", "\\t",
+		"\b", "\\b",
+		"\f", "\\f",
+	)
+	return replacer.Replace(s)
+}
+
+// processResponse 处理 AI 响应内容，删除收尾的 ``` 字符串并增加纠错能力
+func processResponse(content string) string {
+	// 去除首尾空白字符
+	content = strings.TrimSpace(content)
+
+	// 删除开头的 ``` 字符串
+	if strings.HasPrefix(content, "```") {
+		content = strings.TrimPrefix(content, "```")
+		// 处理可能的语言标识，如 ```json
+		content = strings.TrimSpace(content)
+	}
+
+	// 删除结尾的 ``` 字符串
+	if strings.HasSuffix(content, "```") {
+		content = strings.TrimSuffix(content, "```")
+		content = strings.TrimSpace(content)
+	}
+
+	return content
+}
+
+// r/ checkPortAvailable 检查IP端口是否可用
 func checkPortAvailable(baseURL string) bool {
 	// 从baseURL中提取主机和端口
 	host := ""
@@ -159,15 +197,8 @@ func (c *ChatModel) Generate(modelName string, prompt string) (string, string, e
 		timeoutCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
 
-		// 打印请求内容
-		fmt.Printf("=== AI Request ===\n")
-		fmt.Printf("Model: %s\n", modelName)
-		fmt.Printf("System Prompt: 你是一个简练的助手。请直接给出结论，不要进行复杂的推理或长篇大论的思考。\n")
-		fmt.Printf("User Prompt: %s\n", prompt)
-		fmt.Printf("==================\n")
-
 		// 生成响应
-		resp, err := chatModel.Generate(timeoutCtx, []*schema.Message{
+		input := []*schema.Message{
 			{
 				Role:    schema.System,
 				Content: "你是一个简练的助手。请直接给出结论，不要进行复杂的推理或长篇大论的思考。",
@@ -176,7 +207,24 @@ func (c *ChatModel) Generate(modelName string, prompt string) (string, string, e
 				Role:    schema.User,
 				Content: prompt,
 			},
-		}, model.WithModel(modelName))
+		}
+
+		// 打印 curl 请求格式
+		fmt.Printf("=== Curl Request ===\n")
+		fmt.Printf("curl -X POST %s/api/chat \\\n", c.baseURLs[i])
+		fmt.Printf("  -H \"Content-Type: application/json\" \\\n")
+		jsonBytes, _ := json.Marshal(input)
+		fmt.Printf("  -d '{\"model\":\"%s\",\"messages\":%s}'\n", modelName, string(jsonBytes))
+		fmt.Printf("====================\n")
+
+		resp, err := chatModel.Generate(timeoutCtx, input, model.WithModel(modelName))
+		fmt.Printf("=== Response ===\n")
+		fmt.Printf("%+v\n", resp.Content)
+		fmt.Printf("====================\n")
+
+		// 处理响应内容
+		resp.Content = processResponse(resp.Content)
+		fmt.Printf("Processed Content: %s\n", resp.Content)
 
 		// 打印响应和错误信息
 		if err != nil {
@@ -227,6 +275,13 @@ func (c *ChatModel) Stream(modelName string, prompt string, callback func(msgTyp
 		fmt.Printf("System Prompt: 你是一个简练的助手。请直接给出结论，不要进行复杂的推理或长篇大论的思考。\n")
 		fmt.Printf("User Prompt: %s\n", prompt)
 		fmt.Printf("=========================\n")
+
+		// 打印 curl 请求格式
+		fmt.Printf("=== Curl Stream Request ===\n")
+		fmt.Printf("curl -X POST %s/api/chat \\\n", c.baseURLs[i])
+		fmt.Printf("  -H \"Content-Type: application/json\" \\\n")
+		fmt.Printf("  -d '{\"model\":\"%s\",\"messages\":[{\"role\":\"system\",\"content\":\"你是一个简练的助手。请直接给出结论，不要进行复杂的推理或长篇大论的思考。\"},{\"role\":\"user\",\"content\":\"%s\"}],\"stream\":true}'\n", escapeJSON(modelName), escapeJSON(prompt))
+		fmt.Printf("=============================\n")
 
 		// 生成流式响应
 		stream, err := chatModel.Stream(timeoutCtx, []*schema.Message{

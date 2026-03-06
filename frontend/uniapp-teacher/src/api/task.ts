@@ -3,8 +3,8 @@ import axios from 'axios'
 
 // 创建 AI 服务的 axios 实例
 const aiService = axios.create({
-  baseURL: import.meta.env.VITE_AI_API_BASE_URL || 'http://localhost:8085',
-  timeout: 30000,
+  baseURL: import.meta.env.VITE_AI_API_BASE_URL || 'http://localhost:8099',
+  timeout: 600000, // 10分钟
   headers: {
     'Content-Type': 'application/json;charset=UTF-8'
   }
@@ -12,28 +12,28 @@ const aiService = axios.create({
 
 // AI 任务数据接口
 export interface AITaskData {
-  任务名称: string
-  任务类型: string
-  教学方式: string
-  课程类型: string
-  学科: string
-  年级: string
-  难度: string
-  学生人数: number
-  奖励金额: number
-  价格单位: string
-  开始日期: string
-  截止日期: string
-  课时时长: number
-  上课频率: string
-  上课时间: string
-  上课地址: string
-  任务描述: string
-  任务要求: string
-  支付方式: string
-  教学目标: string
-  教学方法: string
-  教学承诺: string
+  taskName: string
+  taskType: string
+  teachingMethod: string
+  courseType: string
+  subject: string
+  grade: string
+  difficulty: string
+  studentCount: number
+  rewardAmount: number
+  priceUnit: string
+  startDate: string
+  endDate: string
+  classDuration: number
+  classFrequency: string
+  classTime: string
+  classAddress: string
+  taskDescription: string
+  taskRequirements: string
+  paymentMethod: string
+  teachingGoal: string
+  teachingApproach: string
+  teachingPromise: string
   [key: string]: any
 }
 
@@ -285,11 +285,15 @@ export const taskAPI = {
   },
 
   // AI 任务转 JSON
-  taskToJson: async (naturalLanguage: string) => {
+  taskToJson: async (naturalLanguage: string, model?: string) => {
     try {
-      const response = await aiService.post<{ code: number; message: string; data: AITaskData }>('/api/v1/tools/task-to-json', {
+      const requestData: any = {
         natural_language: naturalLanguage
-      })
+      }
+      if (model) {
+        requestData.model = model
+      }
+      const response = await aiService.post<{ code: number; message: string; data: AITaskData }>('/api/v1/tools/task-to-json', requestData)
       return response.data
     } catch (error: any) {
       console.error('AI 接口调用失败:', error)

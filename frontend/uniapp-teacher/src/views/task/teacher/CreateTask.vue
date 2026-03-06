@@ -16,9 +16,20 @@
         type="textarea"
         :rows="4"
         placeholder="请用自然语言描述您的任务需求，例如：招聘高中数学家教，每周三次，每次2小时，价格200元每小时，地点在北京市海淀区，要求有3年以上教学经验"
-        maxlength="500"
+        maxlength="5000"
         show-word-limit
       />
+      <div class="ai-model-select">
+        <span class="model-label">AI 模型：</span>
+        <el-select v-model="aiModel" placeholder="请选择 AI 模型" style="width: 200px;">
+          <el-option
+            v-for="option in aiModelOptions"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
+      </div>
       <div class="ai-actions">
         <el-button
           type="primary"
@@ -250,6 +261,17 @@ const loading = ref(false)
 // AI 相关状态
 const aiInput = ref('')
 const aiLoading = ref(false)
+const aiModel = ref('llama3.2:latest')
+
+// AI 模型选项
+const aiModelOptions = [
+  { label: 'Qwen 3.5 0.8B', value: 'qwen3.5:0.8b' },
+  { label: 'Qwen 3.5 2B', value: 'qwen3.5:2b' },
+  { label: 'LFM 2.5 Thinking', value: 'lfm2.5-thinking:latest' },
+  { label: 'Hituzip Gemma 3 Tools 4B', value: 'Hituzip/gemma3-tools:4b' },
+  { label: 'Gemma 3 Latest', value: 'gemma3:latest' },
+  { label: 'Llama 3.2 Latest', value: 'llama3.2:latest' }
+]
 
 // 检查是否是编辑模式
 const isEdit = computed(() => !!route.query.id)
@@ -395,27 +417,27 @@ const taskRules = {
 // AI 数据映射函数
 const mapAIToForm = (aiData: AITaskData) => {
   const fieldMapping: Record<string, string> = {
-    '任务名称': 'title',
-    '任务类型': 'task_type',
-    '教学方式': 'teach_type',
-    '课程类型': 'course_type',
-    '学科': 'subject',
-    '年级': 'grade',
-    '难度': 'level',
-    '学生人数': 'student_count',
-    '奖励金额': 'price_amount',
-    '价格单位': 'price_unit',
-    '开始日期': 'start_date',
-    '截止日期': 'end_date',
-    '课时时长': 'duration',
-    '上课频率': 'frequency',
-    '上课地址': 'address',
-    '任务描述': 'description',
-    '任务要求': 'requirements',
-    '支付方式': 'payment_methods',
-    '教学目标': 'objectives',
-    '教学方法': 'teaching_methods',
-    '教学承诺': 'commitments'
+    'taskName': 'title',
+    'taskType': 'task_type',
+    'teachingMethod': 'teach_type',
+    'courseType': 'course_type',
+    'subject': 'subject',
+    'grade': 'grade',
+    'difficulty': 'level',
+    'studentCount': 'student_count',
+    'rewardAmount': 'price_amount',
+    'priceUnit': 'price_unit',
+    'startDate': 'start_date',
+    'endDate': 'end_date',
+    'classDuration': 'duration',
+    'classFrequency': 'frequency',
+    'classAddress': 'address',
+    'taskDescription': 'description',
+    'taskRequirements': 'requirements',
+    'paymentMethod': 'payment_methods',
+    'teachingGoal': 'objectives',
+    'teachingApproach': 'teaching_methods',
+    'teachingPromise': 'commitments'
   }
 
   const mappedData: any = {}
@@ -426,15 +448,15 @@ const mapAIToForm = (aiData: AITaskData) => {
       let value = aiData[key]
 
       if (formField === 'task_type') {
-        if (value.includes('家教') || value.includes('辅导')) {
+        if (value.includes('家教') || value.includes('辅导') || value.includes('teaching')) {
           value = 'teaching_offer'
         } else {
           value = 'tutoring_request'
         }
       } else if (formField === 'teach_type') {
-        if (value.includes('一对一')) {
+        if (value.includes('一对一') || value.includes('one-on-one')) {
           value = 'one_on_one'
-        } else if (value.includes('小班')) {
+        } else if (value.includes('小班') || value.includes('small group')) {
           value = 'small_group'
         } else {
           value = 'large_lecture'
@@ -445,36 +467,50 @@ const mapAIToForm = (aiData: AITaskData) => {
           '考试准备': 'exam_preparation',
           '兴趣发展': 'interest_development',
           '语言学习': 'language_learning',
-          '技能培训': 'skill_training'
+          '技能培训': 'skill_training',
+          'subject coaching': 'subject_coaching',
+          'exam preparation': 'exam_preparation',
+          'interest development': 'interest_development',
+          'language learning': 'language_learning',
+          'skill training': 'skill_training'
         }
         value = courseTypeMap[value] || 'other'
       } else if (formField === 'level') {
         const levelMap: Record<string, string> = {
           '简单': 'easy',
           '中等': 'medium',
-          '困难': 'high'
+          '困难': 'high',
+          'easy': 'easy',
+          'medium': 'medium',
+          'high': 'high',
+          'simple': 'easy',
+          'difficult': 'high'
         }
         value = levelMap[value] || 'medium'
       } else if (formField === 'price_unit') {
-        if (value.includes('小时') || value.includes('时')) {
+        if (value.includes('小时') || value.includes('时') || value.includes('hour')) {
           value = 'per_hour'
-        } else if (value.includes('次')) {
+        } else if (value.includes('次') || value.includes('session')) {
           value = 'per_session'
         } else {
           value = 'total'
         }
       } else if (formField === 'frequency') {
-        if (value.includes('每周')) {
+        if (value.includes('每周') || value.includes('weekly')) {
           value = 'weekly'
-        } else if (value.includes('每两周') || value.includes('双周')) {
+        } else if (value.includes('每两周') || value.includes('双周') || value.includes('biweekly')) {
           value = 'biweekly'
-        } else if (value.includes('每月')) {
+        } else if (value.includes('每月') || value.includes('monthly')) {
           value = 'monthly'
         } else {
           value = 'once'
         }
       } else if (formField === 'payment_methods') {
-        value = value.split(/[，,]/).map((item: string) => item.trim()).filter((item: string) => item)
+        if (typeof value === 'string') {
+          value = value.split(/[，,]/).map((item: string) => item.trim()).filter((item: string) => item)
+        } else if (Array.isArray(value)) {
+          value = value.map((item: string) => item.trim()).filter((item: string) => item)
+        }
       } else if (formField === 'student_count' || formField === 'price_amount' || formField === 'duration') {
         value = Number(value) || 0
       }
@@ -495,7 +531,7 @@ const handleAIGenerate = async () => {
 
   aiLoading.value = true
   try {
-    const response = await taskAPI.taskToJson(aiInput.value)
+    const response = await taskAPI.taskToJson(aiInput.value, aiModel.value)
     
     if (response.code === 200 && response.data) {
       const mappedData = mapAIToForm(response.data)
@@ -532,6 +568,11 @@ const handleSubmit = async () => {
       loading.value = true
       try {
         // 构建任务数据
+        const formatDateWithTime = (dateStr: string) => {
+          if (!dateStr) return dateStr
+          return new Date(dateStr).toISOString()
+        }
+
         const taskData: any = {
           title: taskForm.title,
           task_type: taskForm.task_type,
@@ -549,20 +590,31 @@ const handleSubmit = async () => {
           location: {
             address: taskForm.address,
             latitude: 39.9042, // 默认北京坐标
-            longitude: 116.4074 // 默认北京坐标
+            longitude: 116.4074, // 默认北京坐标
+            radius: 5000 // 默认半径5公里
           },
-          schedule: {
-            start_date: taskForm.start_date,
-            end_date: taskForm.end_date,
-            duration: taskForm.duration,
-            frequency: taskForm.frequency,
-            preferred_times: preferredTimes.value
+          location_type: 'address', // 地址类型
+          schedule_type: 'fixed', // 固定时间
+          frequency: taskForm.frequency,
+          duration: taskForm.duration,
+          total_hours: Math.max(1, Math.ceil((new Date(taskForm.end_date).getTime() - new Date(taskForm.start_date).getTime()) / (1000 * 60 * 60 * 24) / 7) * (taskForm.duration / 60)),
+          available_time: {
+            start_date: formatDateWithTime(taskForm.start_date),
+            end_date: formatDateWithTime(taskForm.end_date)
           },
+          price_type: 'fixed', // 固定价格
           price: {
             amount: taskForm.price_amount,
             unit: taskForm.price_unit
           },
-          student_count: taskForm.student_count
+          student_count: taskForm.student_count,
+          schedule: {
+            start_date: formatDateWithTime(taskForm.start_date),
+            end_date: formatDateWithTime(taskForm.end_date),
+            duration: taskForm.duration,
+            frequency: taskForm.frequency,
+            preferred_times: preferredTimes.value
+          }
         }
 
         if (isEdit.value) {
@@ -684,6 +736,19 @@ onMounted(async () => {
   gap: 8px;
   font-weight: 600;
   color: #303133;
+}
+
+.ai-model-select {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.model-label {
+  font-size: 14px;
+  color: #606266;
+  font-weight: 500;
 }
 
 .ai-actions {
