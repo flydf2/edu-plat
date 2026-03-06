@@ -93,11 +93,13 @@ func (s *AIService) NaturalLanguageToJSON(naturalLanguage, expectedSchema, model
 	// 去掉开头的```json 或 ```
 	jsonContent = strings.TrimPrefix(jsonContent, "```json")
 	jsonContent = strings.TrimPrefix(jsonContent, "```")
-	// 去掉开头可能的 "json" 字符串
+	// 去掉开头的"json"字符串（如果存在）
 	jsonContent = strings.TrimPrefix(jsonContent, "json")
+	// 去除首尾空白字符
+	jsonContent = strings.TrimSpace(jsonContent)
 	// 去掉结尾的```
 	jsonContent = strings.TrimSuffix(jsonContent, "```")
-	// 去除首尾空白字符
+	// 再次去除首尾空白字符
 	jsonContent = strings.TrimSpace(jsonContent)
 
 	// 打印返回的JSON内容，以便调试
