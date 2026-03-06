@@ -4,6 +4,7 @@ import (
 	"aiagent-tools/internal/config"
 	"aiagent-tools/pkg/logger"
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -60,17 +61,30 @@ func (s *AIService) NaturalLanguageToJSON(naturalLanguage, expectedSchema, model
 		return nil, err
 	}
 
+	// 压缩请求内容
+	var buf bytes.Buffer
+	gzipWriter := gzip.NewWriter(&buf)
+	if _, err := gzipWriter.Write(data); err != nil {
+		logger.Error("Failed to compress request: %v", err)
+		return nil, err
+	}
+	if err := gzipWriter.Close(); err != nil {
+		logger.Error("Failed to close gzip writer: %v", err)
+		return nil, err
+	}
+
 	// 创建HTTP客户端，设置10分钟超时
 	client := &http.Client{
 		Timeout: 10 * time.Minute,
 	}
-	httpReq, err := http.NewRequest("POST", s.config.Services.TalentSpotterServiceURL+"/ha/v1/ai/v2/chat-without-session", bytes.NewBuffer(data))
+	httpReq, err := http.NewRequest("POST", s.config.Services.TalentSpotterServiceURL+"/ha/v1/ai/v2/chat-without-session", &buf)
 	if err != nil {
 		logger.Error("Failed to create HTTP request: %v", err)
 		return nil, err
 	}
 
 	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("Content-Encoding", "gzip")
 
 	resp, err := client.Do(httpReq)
 	if err != nil {
