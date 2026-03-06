@@ -59,7 +59,8 @@ services/aiagent-tools/
 ```json
 {
   "natural_language": "一个学生信息，姓名是张三，年龄18岁，性别男，学号20230001",
-  "expected_schema": "{\"name\": \"\", \"age\": 0, \"gender\": \"\", \"student_id\": \"\"}"
+  "expected_schema": "{\"name\": \"\", \"age\": 0, \"gender\": \"\", \"student_id\": \"\"}",
+  "model": "qwen3.5:0.8b"  // 可选，支持的模型：qwen3.5:0.8b, qwen3.5:2b, lfm2.5-thinking:latest, Hituzip/gemma3-tools:4b, gemma3:latest, llama3.2:latest
 }
 ```
 
@@ -84,7 +85,8 @@ services/aiagent-tools/
 **请求体**：
 ```json
 {
-  "natural_language": "我想找一门关于Python编程的入门课程，价格在100元以内"
+  "natural_language": "我想找一门关于Python编程的入门课程，价格在100元以内",
+  "model": "qwen3.5:0.8b"  // 可选，支持的模型：qwen3.5:0.8b, qwen3.5:2b, lfm2.5-thinking:latest, Hituzip/gemma3-tools:4b, gemma3:latest, llama3.2:latest
 }
 ```
 
@@ -127,7 +129,8 @@ services/aiagent-tools/
 **请求体**：
 ```json
 {
-  "natural_language": "我需要找一个数学家教，每周两次，价格在150-200元每小时"
+  "natural_language": "我需要找一个数学家教，每周两次，价格在150-200元每小时",
+  "model": "qwen3.5:0.8b"  // 可选，支持的模型：qwen3.5:0.8b, qwen3.5:2b, lfm2.5-thinking:latest, Hituzip/gemma3-tools:4b, gemma3:latest, llama3.2:latest
 }
 ```
 
@@ -174,7 +177,8 @@ services/aiagent-tools/
 **请求体**：
 ```json
 {
-  "natural_language": "我是一名数学老师，想找高中数学家教任务，最好在朝阳区"
+  "natural_language": "我是一名数学老师，想找高中数学家教任务，最好在朝阳区",
+  "model": "qwen3.5:0.8b"  // 可选，支持的模型：qwen3.5:0.8b, qwen3.5:2b, lfm2.5-thinking:latest, Hituzip/gemma3-tools:4b, gemma3:latest, llama3.2:latest
 }
 ```
 
@@ -221,7 +225,8 @@ services/aiagent-tools/
 **请求体**：
 ```json
 {
-  "natural_language": "招聘高中数学家教，每周三次，每次2小时，价格200元每小时，地点在北京市海淀区，要求有3年以上教学经验，能够帮助学生提高成绩"
+  "natural_language": "招聘高中数学家教，每周三次，每次2小时，价格200元每小时，地点在北京市海淀区，要求有3年以上教学经验，能够帮助学生提高成绩",
+  "model": "qwen3.5:0.8b"  // 可选，支持的模型：qwen3.5:0.8b, qwen3.5:2b, lfm2.5-thinking:latest, Hituzip/gemma3-tools:4b, gemma3:latest, llama3.2:latest
 }
 ```
 
@@ -231,28 +236,28 @@ services/aiagent-tools/
   "code": 200,
   "message": "Success",
   "data": {
-    "任务名称": "高中数学家教",
-    "任务类型": "家教",
-    "教学方式": "面授",
-    "课程类型": "数学",
-    "学科": "数学",
-    "年级": "高中",
-    "难度": "中等",
-    "学生人数": 1,
-    "奖励金额": 200,
-    "价格单位": "小时",
-    "开始日期": "",
-    "截止日期": "",
-    "课时时长": 2,
-    "上课频率": "每周三次",
-    "上课时间": "",
-    "上课地址": "北京市海淀区",
-    "任务描述": "招聘高中数学家教",
-    "任务要求": "有3年以上教学经验，能够帮助学生提高成绩",
-    "支付方式": "",
-    "教学目标": "帮助学生提高成绩",
-    "教学方法": "",
-    "教学承诺": ""
+    "taskName": "高中数学家教",
+    "taskType": "家教",
+    "teachingMethod": "面授",
+    "courseType": "数学",
+    "subject": "数学",
+    "grade": "高中",
+    "difficulty": "中等",
+    "studentCount": 1,
+    "rewardAmount": 200,
+    "priceUnit": "小时",
+    "startDate": "",
+    "endDate": "",
+    "classDuration": 2,
+    "classFrequency": "每周三次",
+    "classTime": "",
+    "classAddress": "北京市海淀区",
+    "taskDescription": "招聘高中数学家教",
+    "taskRequirements": "有3年以上教学经验，能够帮助学生提高成绩",
+    "paymentMethod": "",
+    "teachingGoal": "帮助学生提高成绩",
+    "teachingApproach": "",
+    "teachingPromise": ""
   }
 }
 ```
@@ -358,7 +363,7 @@ AI服务负责与aiagent-talent-spotter服务交互，将自然语言转换为�
 ```bash
 curl -X POST http://localhost:8085/api/v1/tools/natural-language-to-json \
   -H "Content-Type: application/json" \
-  -d '{"natural_language": "一个学生信息，姓名是张三，年龄18岁，性别男，学号20230001"}'
+  -d '{"natural_language": "一个学生信息，姓名是张三，年龄18岁，性别男，学号20230001", "model": "qwen3.5:0.8b"}'
 ```
 
 ### 课程检索
@@ -366,7 +371,7 @@ curl -X POST http://localhost:8085/api/v1/tools/natural-language-to-json \
 ```bash
 curl -X POST http://localhost:8085/api/v1/tools/student-course-search \
   -H "Content-Type: application/json" \
-  -d '{"natural_language": "我想找一门关于Python编程的入门课程，价格在100元以内"}'
+  -d '{"natural_language": "我想找一门关于Python编程的入门课程，价格在100元以内", "model": "qwen3.5:0.8b"}'
 ```
 
 ### 任务检索
@@ -374,7 +379,7 @@ curl -X POST http://localhost:8085/api/v1/tools/student-course-search \
 ```bash
 curl -X POST http://localhost:8085/api/v1/tools/student-task-search \
   -H "Content-Type: application/json" \
-  -d '{"natural_language": "我需要找一个数学家教，每周两次，价格在150-200元每小时"}'
+  -d '{"natural_language": "我需要找一个数学家教，每周两次，价格在150-200元每小时", "model": "qwen3.5:0.8b"}'
 ```
 
 ## 总结
