@@ -11,7 +11,7 @@
         },
         {
             "name": "all-frontend",
-            "configurations": ["F-etinstitu","F-trace","F-plat","F-live"],
+            "configurations": ["F-etinstitu","F-trace","F-plat","F-live","F-uniapp-ai","F-uniapp-student","F-uniapp-teacher"],
             "stopAll": true
         }
     ],
@@ -45,6 +45,30 @@
             "request": "launch",
             "cwd": "${workspaceFolder}/frontend/live",
             "name": "F-live",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": ["run", "dev"]
+        },
+        {
+            "type": "node",
+            "request": "launch",
+            "cwd": "${workspaceFolder}/frontend/uniapp-ai",
+            "name": "F-uniapp-ai",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": ["run", "dev"]
+        },
+        {
+            "type": "node",
+            "request": "launch",
+            "cwd": "${workspaceFolder}/frontend/uniapp-student",
+            "name": "F-uniapp-student",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": ["run", "dev"]
+        },
+        {
+            "type": "node",
+            "request": "launch",
+            "cwd": "${workspaceFolder}/frontend/uniapp-teacher",
+            "name": "F-uniapp-teacher",
             "runtimeExecutable": "npm",
             "runtimeArgs": ["run", "dev"]
         },
