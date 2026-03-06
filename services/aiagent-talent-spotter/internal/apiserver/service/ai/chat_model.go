@@ -155,8 +155,8 @@ func (c *ChatModel) Generate(modelName string, prompt string) (string, string, e
 		// 打印当前尝试的服务器和模型
 		fmt.Printf("Trying Ollama server %s with model %s\n", c.baseURLs[i], modelName)
 
-		// 设置超时时间为60秒
-		timeoutCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+		// 设置超时时间为10分钟
+		timeoutCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
 
 		// 生成响应
@@ -210,8 +210,8 @@ func (c *ChatModel) Stream(modelName string, prompt string, callback func(msgTyp
 
 	ctx := context.Background()
 	for i, chatModel := range c.chatModels {
-		// 设置超时时间为60秒
-		timeoutCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+		// 设置超时时间为10分钟
+		timeoutCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
 
 		// 生成流式响应
