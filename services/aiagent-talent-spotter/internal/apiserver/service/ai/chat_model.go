@@ -10,6 +10,8 @@ import (
 
 	"encoding/json"
 
+	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/dao"
+	"gitee.com/eluup/aiagent-talent-spotter/internal/pkg/config"
 	"github.com/cloudwego/eino-ext/components/model/ollama"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
@@ -17,9 +19,24 @@ import (
 
 // ChatModel Eino ChatModel 组件
 type ChatModel struct {
-	chatModels   []*ollama.ChatModel
-	baseURLs     []string
-	requestCount int // 请求计数，用于每10次随机使用一次 minimax-m2.5:cloud
+	chatModels    []*ollama.ChatModel
+	servers       []string
+	models        []string
+	specialModels []string
+	requestCount  int // 请求计数，用于每10次随机使用一次 minimax-m2.5:cloud
+}
+
+// getOllamaConfig 从数据库或配置文件中获取Ollama配置
+func getOllamaConfig() ([]string, []string, []string) {
+	// 1. 尝试从数据库中读取配置
+	configDAO := dao.NewConfigDAO()
+	servers, models, specialModels := configDAO.GetOllamaConfig()
+	if servers != nil && models != nil && specialModels != nil {
+		return servers, models, specialModels
+	}
+
+	// 2. 从配置文件中读取配置
+	return config.Config.Ollama.Servers, config.Config.Ollama.Models, config.Config.Ollama.SpecialModels
 }
 
 // NewChatModel 创建 ChatModel 实例
@@ -27,36 +44,36 @@ func NewChatModel() *ChatModel {
 	// 初始化随机种子
 	rand.Seed(time.Now().UnixNano())
 
+	// 从数据库或配置文件中获取Ollama配置
+	servers, models, specialModels := getOllamaConfig()
+
 	// 创建多个 Ollama 模型实例（主服务和备用服务）
 	var chatModels []*ollama.ChatModel
-	baseURLs := []string{
-		"http://192.168.1.11:11434", // 主服务
-		"http://192.168.1.94:11434", // 主服务
-		"http://127.0.0.1:11434",    // 备用服务
-	}
 
 	ctx := context.Background()
-	for _, baseURL := range baseURLs {
+	for _, server := range servers {
 		// 先检查IP端口是否可用
-		if !checkPortAvailable(baseURL) {
-			fmt.Printf("Warning: Ollama server %s is not available, skipping\n", baseURL)
+		if !checkPortAvailable(server) {
+			fmt.Printf("Warning: Ollama server %s is not available, skipping\n", server)
 			continue
 		}
 
 		chatModel, err := ollama.NewChatModel(ctx, &ollama.ChatModelConfig{
-			BaseURL: baseURL,
+			BaseURL: server,
 		})
 		if err != nil {
-			fmt.Printf("Warning: failed to create Ollama chat model for %s: %v\n", baseURL, err)
+			fmt.Printf("Warning: failed to create Ollama chat model for %s: %v\n", server, err)
 			continue
 		}
 		chatModels = append(chatModels, chatModel)
 	}
 
 	return &ChatModel{
-		chatModels:   chatModels,
-		baseURLs:     baseURLs,
-		requestCount: 0,
+		chatModels:    chatModels,
+		servers:       servers,
+		models:        models,
+		specialModels: specialModels,
+		requestCount:  0,
 	}
 }
 
@@ -64,22 +81,18 @@ func NewChatModel() *ChatModel {
 func (c *ChatModel) GetRandomModel() string {
 	c.requestCount++
 
-	// 每10次请求随机使用一次 minimax-m2.5:cloud
-	if c.requestCount%10 == 0 {
-		return "minimax-m2.5:cloud"
+	// 每10次请求随机使用一次特殊模型
+	if c.requestCount%10 == 0 && len(c.specialModels) > 0 {
+		return c.specialModels[rand.Intn(len(c.specialModels))]
 	}
 
 	// 随机选择其他模型
-	models := []string{
-		"qwen3.5:0.8b",
-		"qwen3.5:2b",
-		"lfm2.5-thinking:latest",
-		"Hituzip/gemma3-tools:4b",
-		"gemma3:latest",
-		"llama3.2:latest",
+	if len(c.models) > 0 {
+		return c.models[rand.Intn(len(c.models))]
 	}
 
-	return models[rand.Intn(len(models))]
+	//  fallback 模型
+	return "qwen3.5:2b"
 }
 
 // escapeJSON 对 JSON 字符串进行转义处理
@@ -191,7 +204,7 @@ func (c *ChatModel) Generate(modelName string, prompt string) (string, string, e
 	ctx := context.Background()
 	for i, chatModel := range c.chatModels {
 		// 打印当前尝试的服务器和模型
-		fmt.Printf("Trying Ollama server %s with model %s\n", c.baseURLs[i], modelName)
+		fmt.Printf("Trying Ollama server %s with model %s\n", c.servers[i], modelName)
 
 		// 设置超时时间为10分钟
 		timeoutCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
@@ -211,8 +224,8 @@ func (c *ChatModel) Generate(modelName string, prompt string) (string, string, e
 
 		// 打印 curl 请求格式
 		fmt.Printf("=== Curl Request ===\n")
-		fmt.Printf("curl -X POST %s/api/chat \\\n", c.baseURLs[i])
-		fmt.Printf("  -H \"Content-Type: application/json\" \\\n")
+		fmt.Printf("curl -X POST %s/api/chat \\n", c.servers[i])
+		fmt.Printf("  -H \"Content-Type: application/json\" \\n")
 		jsonBytes, _ := json.Marshal(input)
 		fmt.Printf("  -d '{\"model\":\"%s\",\"messages\":%s}'\n", modelName, string(jsonBytes))
 		fmt.Printf("====================\n")
@@ -228,21 +241,21 @@ func (c *ChatModel) Generate(modelName string, prompt string) (string, string, e
 
 		// 打印响应和错误信息
 		if err != nil {
-			fmt.Printf("Error from server %s: %v\n", c.baseURLs[i], err)
+			fmt.Printf("Error from server %s: %v\n", c.servers[i], err)
 		} else if resp == nil {
-			fmt.Printf("Server %s returned nil response\n", c.baseURLs[i])
+			fmt.Printf("Server %s returned nil response\n", c.servers[i])
 		} else if resp.Content == "" {
-			fmt.Printf("Server %s returned empty content\n", c.baseURLs[i])
+			fmt.Printf("Server %s returned empty content\n", c.servers[i])
 		} else {
 			// 记录使用的服务器地址
-			usedServer = c.baseURLs[i]
-			fmt.Printf("Successfully got response from server %s\n", c.baseURLs[i])
+			usedServer = c.servers[i]
+			fmt.Printf("Successfully got response from server %s\n", c.servers[i])
 			return resp.Content, usedServer, nil
 		}
 
 		lastErr = err
 		// 打印切换日志
-		fmt.Printf("Ollama server %s failed: %v, switching to next server\n", c.baseURLs[i], err)
+		fmt.Printf("Ollama server %s failed: %v, switching to next server\n", c.servers[i], err)
 	}
 
 	if lastErr != nil {
@@ -278,8 +291,8 @@ func (c *ChatModel) Stream(modelName string, prompt string, callback func(msgTyp
 
 		// 打印 curl 请求格式
 		fmt.Printf("=== Curl Stream Request ===\n")
-		fmt.Printf("curl -X POST %s/api/chat \\\n", c.baseURLs[i])
-		fmt.Printf("  -H \"Content-Type: application/json\" \\\n")
+		fmt.Printf("curl -X POST %s/api/chat \\n", c.servers[i])
+		fmt.Printf("  -H \"Content-Type: application/json\" \\n")
 		fmt.Printf("  -d '{\"model\":\"%s\",\"messages\":[{\"role\":\"system\",\"content\":\"你是一个简练的助手。请直接给出结论，不要进行复杂的推理或长篇大论的思考。\"},{\"role\":\"user\",\"content\":\"%s\"}],\"stream\":true}'\n", escapeJSON(modelName), escapeJSON(prompt))
 		fmt.Printf("=============================\n")
 
@@ -298,7 +311,7 @@ func (c *ChatModel) Stream(modelName string, prompt string, callback func(msgTyp
 		if err != nil {
 			lastErr = err
 			// 打印切换日志
-			fmt.Printf("Ollama server %s failed: %v, switching to next server\n", c.baseURLs[i], err)
+			fmt.Printf("Ollama server %s failed: %v, switching to next server\n", c.servers[i], err)
 			continue
 		}
 
@@ -358,7 +371,7 @@ func (c *ChatModel) Stream(modelName string, prompt string, callback func(msgTyp
 		fmt.Printf("ChatModel: Full response length: %d, content: %s\n", len(fullResponse), fullResponse)
 		if fullResponse != "" {
 			// 记录使用的服务器地址
-			usedServer = c.baseURLs[i]
+			usedServer = c.servers[i]
 			return usedServer, nil
 		}
 	}

@@ -130,7 +130,7 @@ upstream:
       retry_count: 3
     
     aiagent-tools:
-      url: "http://localhost:8099"
+      url: "http://localhost:9679"
       prefix: "/api/v1/tools"
       health_check: "/api/v1/tools/health"
       timeout: "30s"

@@ -47,7 +47,7 @@
 ## 🚀 技术栈
 
 ### 后端技术栈
-- **语言**: Go 1.23.0+
+- **语言**: Go 1.23.0+ (主要) + Python 3.9+ (爬虫服务)
 - **Web框架**: Gin (HTTP服务) + gRPC (微服务通信)
 - **数据库**: MySQL 8.0+ (主数据库) + Redis (缓存)
 - **ORM**: GORM v2
@@ -55,6 +55,9 @@
 - **配置管理**: Viper
 - **日志**: 结构化日志 + 分布式追踪
 - **测试**: Testify + Go标准测试库
+- **直播**: SRS (Simple RTMP Server) + WebSocket
+- **AI**: OpenAI API + 自定义AI模型
+- **爬虫**: Scrapy + BeautifulSoup4
 
 ### 前端技术栈
 - **框架**: Vue 3.3.8+ + TypeScript
@@ -74,6 +77,9 @@
 - **消息队列**: RabbitMQ (计划中)
 - **监控**: Prometheus + Grafana (计划中)
 - **容器化**: Docker + Kubernetes (计划中)
+- **直播服务器**: SRS (Simple RTMP Server)
+- **AI服务**: OpenAI API + 本地AI模型
+- **爬虫框架**: Scrapy + BeautifulSoup4
 
 ## 🏢 微服务组成
 
@@ -87,6 +93,7 @@
 | **payment-service** | 8085 | 支付处理、财务 | ✅ 已完成 |
 | **message-service** | 8086 | 即时通讯、通知 | ✅ 已完成 |
 | **file-service** | 8087 | 文件上传、存储 | ✅ 已完成 |
+| **live-service** | 8098 | 直播、视频课程 | ✅ 已完成 |
 
 ### 辅助功能服务
 | 服务名称 | 端口 | 职责 | 状态 |
@@ -99,6 +106,15 @@
 | **relation-service** | 8093 | 关注、黑名单 | ✅ 已完成 |
 | **reminder-service** | 8094 | 提醒、日程管理 | ✅ 已完成 |
 | **task-service** | 8095 | 任务、作业管理 | ✅ 已完成 |
+| **spider-service** | 8099 | 数据爬取、分析 | ✅ 已完成 |
+| **etinstitu-service** | 8100 | 机构管理、认证 | ✅ 已完成 |
+
+### AI服务
+| 服务名称 | 端口 | 职责 | 状态 |
+|---------|------|------|------|
+| **aiagent-talent-spotter** | 8101 | AI智能体、多角色系统 | ✅ 已完成 |
+| **aiagent-tools** | 8102 | AI工具、课程任务搜索 | ✅ 已完成 |
+| **aiagnt-service** | 8103 | AI代理、课程生成 | ✅ 已完成 |
 
 ### 基础设施服务
 | 服务名称 | 端口 | 职责 | 状态 |
@@ -111,15 +127,29 @@
 ```
 service-edt-plat/
 ├── 📁 services/                 # 微服务目录
-│   ├── 📁 user-service/        # 用户服务
-│   ├── 📁 auth-service/        # 认证服务
-│   ├── 📁 course-service/      # 课程服务
-│   ├── 📁 order-service/       # 订单服务
-│   ├── 📁 payment-service/     # 支付服务
-│   ├── 📁 message-service/     # 消息服务
-│   ├── 📁 file-service/        # 文件服务
-│   ├── 📁 gateway-service/     # 网关服务
-│   └── ...                     # 其他微服务
+│   ├── 📁 user-service/            # 用户服务
+│   ├── 📁 auth-service/            # 认证服务
+│   ├── 📁 course-service/          # 课程服务
+│   ├── 📁 order-service/           # 订单服务
+│   ├── 📁 payment-service/         # 支付服务
+│   ├── 📁 message-service/         # 消息服务
+│   ├── 📁 file-service/            # 文件服务
+│   ├── 📁 live-service/            # 直播服务
+│   ├── 📁 collect-service/         # 收藏服务
+│   ├── 📁 comment-service/         # 评论服务
+│   ├── 📁 like-service/            # 点赞服务
+│   ├── 📁 news-service/            # 新闻服务
+│   ├── 📁 notice-service/          # 通知服务
+│   ├── 📁 relation-service/        # 关系服务
+│   ├── 📁 reminder-service/        # 提醒服务
+│   ├── 📁 task-service/            # 任务服务
+│   ├── 📁 spider-service/          # 爬虫服务
+│   ├── 📁 etinstitu-service/        # 机构服务
+│   ├── 📁 aiagent-talent-spotter/   # AI智能体服务
+│   ├── 📁 aiagent-tools/           # AI工具服务
+│   ├── 📁 aiagnt-service/          # AI代理服务
+│   ├── 📁 gateway-service/         # 网关服务
+│   └── 📁 trace-service/           # 追踪服务
 ├── 📁 frontend/                # 主前端应用
 │   ├── 📁 src/
 │   │   ├── 📁 components/      # 通用组件
@@ -212,7 +242,7 @@ database:
 1. **页面开发**: 在前端开发页面，使用模拟数据
 2. **API开发**: 开发页面使用的API接口
 3. **微服务开发**: 找到对应的微服务，开发真实API
-4. **数据库修改**: 如涉及数据表字段修改，使用MCP服务修改数据表
+4. **数据库修改**: 如涉及数据表字段修改，使用MCP服务mysql-stdio修改数据表字段。数据库是服务目录下configs/config.yaml文件中database.mysql.database
 
 ### 代码规范
 - **Go代码**: 遵循Go官方代码规范

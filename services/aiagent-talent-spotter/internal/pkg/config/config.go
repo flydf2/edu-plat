@@ -22,6 +22,8 @@ var Config = struct {
 	//升级包存放的目录
 	UploadPath string `default:"/opt/tnaengine/update/"`
 	AssistAddr string `default:"http://172.17.0.1:18998"`
+	// Ollama配置
+	Ollama      Ollama
 }{}
 
 type Base struct {
@@ -64,6 +66,13 @@ type VersionInfo struct {
 	DeviceModel  string `default:"serial1212345678"`
 	Version      string `default:"1.0.0"`
 	//Algorithm    string `default:"SM2、SM3、SM4"`
+}
+
+// Ollama 配置
+type Ollama struct {
+	Servers        []string `default:"[http://127.0.0.1:11434]"`
+	Models         []string `default:"[qwen3.5:2b,llama3.2:latest]"`
+	SpecialModels  []string `default:"[minimax-m2.5:cloud]"`
 }
 
 // InitConfig 读取用户的配置文件
