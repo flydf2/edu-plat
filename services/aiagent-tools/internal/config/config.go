@@ -33,7 +33,7 @@ func Load() (*Config, error) {
 
 	return &Config{
 		Server: ServerConfig{
-			Port: getEnv("PORT", "8085"),
+			Port: getEnv("PORT", "8099"),
 		},
 		Services: ServicesConfig{
 			CourseServiceURL:        getEnv("COURSE_SERVICE_URL", "http://localhost:8081/api/v1"),

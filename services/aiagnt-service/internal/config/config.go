@@ -44,7 +44,7 @@ func LoadConfig() *Config {
 		OllamaBaseURL:    getEnv("OLLAMA_BASE_URL", "http://192.168.1.11:11434/api"),
 		OllamaModel:      getEnv("OLLAMA_MODEL", "translategemma:latest"),
 		CourseServiceURL: getEnv("COURSE_SERVICE_URL", "http://localhost:8084"),
-		ServerPort:       getEnvAsInt("SERVER_PORT", 8088),
+		ServerPort:       getEnvAsInt("SERVER_PORT", 9100),
 		Env:              getEnv("ENV", "development"),
 		LogLevel:         getEnv("LOG_LEVEL", "info"),
 	}
