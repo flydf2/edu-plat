@@ -14,7 +14,7 @@ export interface ApiError extends Error {
 
 // 创建axios实例
 const service: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080',
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://teacher.edu.eluup.com',
   timeout: 8000,
   headers: {
     'Content-Type': 'application/json;charset=UTF-8'

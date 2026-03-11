@@ -107,8 +107,8 @@ const fetchFollows = async () => {
       page: currentPage.value,
       pageSize: pageSize.value
     })
-    followsList.value = response.list
-    total.value = response.total
+    followsList.value = response.data.list
+    total.value = response.data.total
   } catch (error) {
     console.error('获取关注列表失败:', error)
     ElMessage.error('获取关注列表失败')

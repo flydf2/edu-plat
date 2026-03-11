@@ -143,7 +143,7 @@ const fetchApplicationDetail = async () => {
     const data = response.data || response
     
     // 更新申请数据
-    application.id = data.id
+    application.id = data.id.toString()
     application.applicantName = '未知用户'
     application.applicantEmail = ''
     application.applicantPhone = ''
@@ -156,7 +156,7 @@ const fetchApplicationDetail = async () => {
     
     // 更新任务数据
     if (data.task) {
-      task.id = data.task.id
+      task.id = data.task.id.toString()
       task.title = data.task.title
       task.task_type = data.task.task_type || ''
       task.description = data.task.description || ''
@@ -173,7 +173,7 @@ const fetchApplicationDetail = async () => {
         if (data.applicant_type === 'student') {
           const userResponse = await userAPI.getStudentDetail(data.applicant_id.toString())
           const userData = userResponse.data || userResponse
-          applicant.id = userData.id
+          applicant.id = userData.id.toString()
           applicant.name = userData.real_name || userData.username || '未知用户'
           applicant.email = userData.email || ''
           applicant.phone = userData.phone || ''
@@ -221,7 +221,7 @@ const handleApprove = async () => {
     
     // 添加老师-学生关系
     if (teacherId && studentId) {
-      await userAPI.addStudentToTeacher(teacherId, studentId)
+      await userAPI.addStudentToTeacher(teacherId, parseInt(studentId))
       ElMessage.success('申请批准成功并建立师生关系')
     } else {
       ElMessage.success('申请批准成功')

@@ -32,6 +32,37 @@
       </div>
     </div>
 
+    <!-- 入口通栏 -->
+    <div class="entrance-section">
+      <div class="container">
+        <div class="entrance-grid">
+          <!-- 学生入口 -->
+          <a href="http://student.edu.eluup.com" target="_blank" class="entrance-card student-card">
+            <div class="entrance-image">
+              <img src="https://neeko-copilot.bytedance.net/api/text2image?prompt=student%20learning%20online%20education%20modern%20style&size=1024x768" alt="学生入口" />
+            </div>
+            <div class="entrance-content">
+              <h3>学生入口</h3>
+              <p>专为学生打造的学习平台，提供丰富的课程资源和个性化学习体验，助你轻松掌握知识，实现学业目标。</p>
+              <el-button type="primary" class="entrance-button">立即进入</el-button>
+            </div>
+          </a>
+          
+          <!-- 辅导员入口 -->
+          <a href="http://teacher.edu.eluup.com" target="_blank" class="entrance-card teacher-card">
+            <div class="entrance-image">
+              <img src="https://neeko-copilot.bytedance.net/api/text2image?prompt=teacher%20counselor%20education%20guidance%20professional%20modern%20style&size=1024x768" alt="辅导员入口" />
+            </div>
+            <div class="entrance-content">
+              <h3>辅导员入口</h3>
+              <p>为辅导员提供专业的教学管理工具，支持课程管理、学生指导和教学评估，提升教学效率和质量。</p>
+              <el-button type="primary" class="entrance-button">立即进入</el-button>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+
     <div class="features-section">
       <div class="container">
         <h2 class="section-title">平台特色</h2>
@@ -613,6 +644,78 @@ const startUsing = () => {
   }
 }
 
+.entrance-section {
+  padding: 60px 0;
+  background: #f8f9ff;
+  
+  .entrance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+    gap: 40px;
+  }
+  
+  .entrance-card {
+    display: flex;
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    text-decoration: none;
+    color: inherit;
+    
+    &:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+    }
+    
+    .entrance-image {
+      flex: 1;
+      min-width: 200px;
+      
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+    }
+    
+    .entrance-content {
+      flex: 1;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      
+      h3 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 15px;
+        color: vars.$text-primary;
+      }
+      
+      p {
+        color: vars.$text-regular;
+        line-height: 1.6;
+        margin-bottom: 20px;
+        flex-grow: 1;
+      }
+      
+      .entrance-button {
+        align-self: flex-start;
+      }
+    }
+    
+    &.student-card {
+      border-left: 4px solid #4CAF50;
+    }
+    
+    &.teacher-card {
+      border-left: 4px solid #FF9800;
+    }
+  }
+}
+
 @media (max-width: 768px) {
   .hero-section {
     .container {
@@ -638,6 +741,20 @@ const startUsing = () => {
   .stats-section {
     .stat-number {
       font-size: 2.5rem;
+    }
+  }
+  
+  .entrance-section {
+    .entrance-grid {
+      grid-template-columns: 1fr;
+    }
+    
+    .entrance-card {
+      flex-direction: column;
+      
+      .entrance-image {
+        min-height: 200px;
+      }
     }
   }
   

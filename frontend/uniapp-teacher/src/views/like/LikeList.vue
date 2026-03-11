@@ -82,8 +82,8 @@ const fetchLikes = async () => {
       pageSize.value,
       targetType.value || undefined
     );
-    likesList.value = response.list;
-    total.value = response.total;
+    likesList.value = response.data?.list || [];
+    total.value = response.data?.total || 0;
   } catch (error) {
     console.error('Failed to fetch likes:', error);
     ElMessage.error('网络错误，获取点赞列表失败');
@@ -134,10 +134,6 @@ const handleUnlike = async (targetId: number, targetType: LikeTargetType) => {
 // 根据目标类型获取标签类型
 const getTargetTypeTagType = (type: LikeTargetType) => {
   switch (type) {
-    case 'comment':
-      return 'primary';
-    case 'article':
-      return 'success';
     case 'course':
       return 'warning';
     default:
@@ -148,10 +144,6 @@ const getTargetTypeTagType = (type: LikeTargetType) => {
 // 根据目标类型获取中文名称
 const getTargetTypeName = (type: LikeTargetType) => {
   switch (type) {
-    case 'comment':
-      return '评论';
-    case 'article':
-      return '文章';
     case 'course':
       return '课程';
     default:

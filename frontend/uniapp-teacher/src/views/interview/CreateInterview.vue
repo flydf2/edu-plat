@@ -167,14 +167,14 @@ const loadInterviewDetail = async () => {
     const interviewData = response.data
     
     // 填充表单数据
-    interviewForm.studentName = interviewData.student_name || ''
-    interviewForm.studentEmail = interviewData.student_email || ''
-    interviewForm.studentPhone = interviewData.student_phone || ''
-    interviewForm.taskTitle = interviewData.task_title || ''
+    interviewForm.studentName = '' // 将从其他地方获取学生信息
+    interviewForm.studentEmail = '' // 将从其他地方获取学生信息
+    interviewForm.studentPhone = '' // 将从其他地方获取学生信息
+    interviewForm.taskTitle = '' // 将从其他地方获取任务信息
     interviewForm.interviewTime = interviewData.scheduled_at
     interviewForm.interviewLocation = interviewData.location || ''
-    interviewForm.interviewMethod = interviewData.method || ''
-    interviewForm.remark = interviewData.remark || ''
+    interviewForm.interviewMethod = interviewData.type || ''
+    interviewForm.remark = interviewData.notes || ''
   } catch (error: any) {
     ElMessage.error(error.message || '获取面试详情失败')
   } finally {

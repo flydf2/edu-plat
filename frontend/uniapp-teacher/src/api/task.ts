@@ -270,14 +270,14 @@ export const taskAPI = {
   },
 
   // 批准任务申请
-  approveApplication: (taskId: string, applicationId: string) => {
+  approveApplication: (_taskId: string, applicationId: string) => {
     return request.post(`/api/v1/applications/${applicationId}/handle`, {
       action: 'accept'
     })
   },
 
   // 拒绝任务申请
-  rejectApplication: (taskId: string, applicationId: string) => {
+  rejectApplication: (_taskId: string, applicationId: string) => {
     return request.post(`/api/v1/applications/${applicationId}/handle`, {
       action: 'reject',
       message: '不符合要求'

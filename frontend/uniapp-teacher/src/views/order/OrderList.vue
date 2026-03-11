@@ -100,7 +100,6 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { orderApi } from '../../api/order'
-import type { Order } from '../../api/order'
 
 const router = useRouter()
 const searchQuery = ref('')
@@ -147,8 +146,8 @@ const loadOrders = async () => {
     })
     console.log('订单列表响应:', response)
     orders.length = 0
-    if (response.list && Array.isArray(response.list)) {
-      response.list.forEach((order: any) => {
+    if (response.data && response.data.list && Array.isArray(response.data.list)) {
+      response.data.list.forEach((order: any) => {
         orders.push({
           id: order.id.toString(),
           studentName: '学生', // 实际项目中应该从API返回
@@ -158,7 +157,7 @@ const loadOrders = async () => {
           status: order.status
         })
       })
-      total.value = response.total || 0
+      total.value = response.data.total || 0
     } else {
       console.error('订单列表数据格式错误:', response)
       ElMessage.error('获取订单列表失败：数据格式错误')

@@ -88,11 +88,11 @@ const loadMessages = async () => {
       params.type = activeTab.value
     }
     
-    const data = await messageApi.getMessageList(params)
+    const response = await messageApi.getMessageList(params)
     
     // 转换消息数据格式
     messages.length = 0
-    data.list.forEach((msg: any) => {
+    response.data.data.list.forEach((msg: any) => {
       messages.push({
         id: msg.id.toString(),
         content: msg.content,
@@ -103,7 +103,7 @@ const loadMessages = async () => {
       })
     })
     
-    total.value = data.total
+    total.value = response.data.data.total
   } catch (error: any) {
     ElMessage.error(error.message || '获取消息列表失败')
     console.error('获取消息列表失败:', error)

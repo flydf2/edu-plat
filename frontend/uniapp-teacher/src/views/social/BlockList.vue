@@ -107,8 +107,8 @@ const fetchBlocks = async () => {
       page: currentPage.value,
       pageSize: pageSize.value
     })
-    blocksList.value = response.list
-    total.value = response.total
+    blocksList.value = response.data.list
+    total.value = response.data.total
   } catch (error) {
     console.error('获取黑名单列表失败:', error)
     ElMessage.error('获取黑名单列表失败')

@@ -177,16 +177,6 @@ const loading = reactive({
   tasks: false
 })
 
-// 获取订单状态对应的标签类型
-const getOrderStatusType = (status: string) => {
-  switch (status) {
-    case 'pending': return 'info'
-    case 'completed': return 'success'
-    case 'cancelled': return 'danger'
-    default: return 'info'
-  }
-}
-
 // 获取任务状态对应的标签类型
 const getTaskStatusType = (status: string) => {
   switch (status) {
@@ -205,27 +195,27 @@ const loadStudentDetail = async () => {
   loading.student = true
   try {
     const response = await userAPI.getStudentDetail(studentId)
-    const data = response
+    const data = response.data
     
     // 更新学生数据
-    student.id = data.id
+    student.id = data.id.toString()
     student.name = data.real_name || data.name || '学生'
     student.email = data.email || ''
     student.phone = data.phone || ''
-    student.major = data.major || ''
+    student.major = (data as any).major || ''
     student.grade = data.grade || ''
-    student.gpa = data.gpa || ''
-    student.enrollDate = data.enroll_date || ''
-    student.lastLogin = data.last_login || ''
-    student.studyHours = data.study_hours || 0
-    student.completedCourses = data.completed_courses || 0
-    student.remark = data.remark || ''
-    student.school = data.school || ''
-    student.learningSubjects = data.learning_subjects || []
-    student.learningGoals = data.learning_goals || ''
-    student.preferredSchedule = data.preferred_schedule || []
-    student.location = data.location || ''
-    student.parentContact = data.parent_contact || ''
+    student.gpa = (data as any).gpa || ''
+    student.enrollDate = (data as any).enroll_date || ''
+    student.lastLogin = (data as any).last_login || ''
+    student.studyHours = (data as any).study_hours || 0
+    student.completedCourses = (data as any).completed_courses || 0
+    student.remark = (data as any).remark || ''
+    student.school = (data as any).school || ''
+    student.learningSubjects = (data as any).learning_subjects || []
+    student.learningGoals = (data as any).learning_goals || ''
+    student.preferredSchedule = (data as any).preferred_schedule || []
+    student.location = (data as any).location || ''
+    student.parentContact = (data as any).parent_contact || ''
   } catch (error: any) {
     ElMessage.error(error.message || '获取学生详情失败')
     console.error('获取学生详情失败:', error)

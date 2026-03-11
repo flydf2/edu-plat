@@ -205,7 +205,8 @@ const navigateTo = (path: string) => {
 const loadTaskDetail = async () => {
   try {
     loading.value = true
-    const taskData = await taskAPI.getTaskDetail(task.id)
+    const response = await taskAPI.getTaskDetail(task.id)
+    const taskData = response.data
     
     // 填充任务数据
     task.title = taskData.title
@@ -226,7 +227,6 @@ const loadTaskDetail = async () => {
     task.frequency = taskData.schedule?.frequency || ''
     task.preferred_times = taskData.schedule?.preferred_times || []
     task.address = taskData.location?.address || ''
-    task.payment_methods = taskData.payment_methods || []
     task.objectives = taskData.objectives || ''
     task.teaching_methods = taskData.teaching_methods || ''
     task.commitments = taskData.commitments || ''
@@ -245,7 +245,7 @@ const loadApplications = async () => {
       page: 1,
       pageSize: 10
     })
-    const appsData = response.list || []
+    const appsData = response.data?.list || []
     
     // 清空现有数据
     applications.length = 0

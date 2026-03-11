@@ -81,9 +81,9 @@ const fetchCaptcha = async () => {
     console.log('开始获取验证码...')
     const captchaData = await authApi.getCaptcha()
     console.log('验证码数据:', captchaData)
-    if (captchaData && captchaData.captcha_id && captchaData.image_base64) {
-      loginForm.captcha_id = captchaData.captcha_id
-      captchaImage.value = `data:image/png;base64,${captchaData.image_base64}`
+    if (captchaData && captchaData.data.captcha_id && captchaData.data.image_base64) {
+      loginForm.captcha_id = captchaData.data.captcha_id
+      captchaImage.value = `data:image/png;base64,${captchaData.data.image_base64}`
       console.log('验证码图片设置成功')
     } else {
       console.error('验证码数据格式错误:', captchaData)
@@ -121,8 +121,8 @@ const handleLogin = async () => {
             captcha_code: loginForm.captcha_code
           })
           
-          if (loginData && loginData.access_token) {
-            authStore.setToken(loginData.access_token)
+          if (loginData && loginData.data.access_token) {
+            authStore.setToken(loginData.data.access_token)
             // 临时用户信息
             userStore.setUser({
               id: '1',

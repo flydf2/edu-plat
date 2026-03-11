@@ -108,11 +108,12 @@ const courses = reactive<any[]>([])
 const loadCourses = async () => {
   try {
     loading.value = true
-    const data = await courseAPI.getCourses({
+    const response = await courseAPI.getCourses({
       page: currentPage.value,
       pageSize: pageSize.value,
       keyword: searchQuery.value
     })
+    const data = response.data
     console.log('课程列表数据:', data)
     if (data.list && Array.isArray(data.list)) {
       // 清空现有数据

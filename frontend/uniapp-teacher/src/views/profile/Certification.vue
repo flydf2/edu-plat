@@ -184,7 +184,7 @@ const checkCertificationStatus = async () => {
   try {
     const response = await userAPI.getUserProfile()
     const userInfo = response.data
-    isCertified.value = userInfo.is_certified || false
+    isCertified.value = (userInfo as any).is_certified || false
   } catch (error) {
     console.error('检查认证状态失败:', error)
   }

@@ -173,7 +173,7 @@ const logout = () => {
 const fetchUnreadMessages = async () => {
   try {
     const response = await messageApi.getTotalUnreadCount()
-    unreadMessageCount.value = response.total_unread_count || 0
+    unreadMessageCount.value = response.data.data.total_unread_count || 0
   } catch (error) {
     console.error('获取未读消息失败:', error)
   }
