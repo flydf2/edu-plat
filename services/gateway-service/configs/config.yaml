@@ -129,6 +129,13 @@ upstream:
       timeout: "30s"
       retry_count: 3
     
+    aiagent-tools:
+      url: "http://localhost:9679"
+      prefix: "/api/v1/tools"
+      health_check: "/api/v1/tools/health"
+      timeout: "30s"
+      retry_count: 3
+
 # 负载均衡配置
 load_balancer:
   algorithm: "round_robin"

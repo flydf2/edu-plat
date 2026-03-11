@@ -1,0 +1,61 @@
+{
+  "name": "browser-use-mcp",
+  "version": "1.0.0",
+  "description": "MCP configuration for Browser-Use tool",
+  "type": "mcp",
+  "tools": [
+    {
+      "name": "browser_use",
+      "description": "Control a browser to perform web automation tasks",
+      "type": "function",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The browser command to execute (open, click, type, etc.)"
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments for the browser command"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "browser": {
+                "type": "string",
+                "enum": ["chromium", "real", "remote"],
+                "description": "Browser mode"
+              },
+              "headed": {
+                "type": "boolean",
+                "description": "Show browser window"
+              },
+              "session": {
+                "type": "string",
+                "description": "Session name"
+              }
+            },
+            "description": "Additional options for the browser command"
+          }
+        },
+        "required": ["command"]
+      }
+    }
+  ],
+  "configuration": {
+    "browser": {
+      "default_mode": "chromium",
+      "headed": false,
+      "default_session": "default"
+    },
+    "server": {
+      "host": "localhost",
+      "port": 8000,
+      "api_key": ""
+    }
+  }
+}

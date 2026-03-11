@@ -42,6 +42,14 @@ func (m *MockStudentRepository) List(ctx context.Context, page, pageSize int, na
 	return args.Get(0).([]*model.StudentProfile), args.Get(1).(int64), args.Error(2)
 }
 
+func (m *MockStudentRepository) ListByTeacherID(ctx context.Context, teacherUserID int64, page, pageSize int) ([]*model.StudentProfile, int64, error) {
+	args := m.Called(ctx, teacherUserID, page, pageSize)
+	if args.Get(0) == nil {
+		return nil, 0, args.Error(2)
+	}
+	return args.Get(0).([]*model.StudentProfile), args.Get(1).(int64), args.Error(2)
+}
+
 // MockUserRepositoryForStudent 是用户仓库的模拟实现
 type MockUserRepositoryForStudent struct {
 	mock.Mock
@@ -115,8 +123,8 @@ func TestGetStudentProfile(t *testing.T) {
 		expectedError error
 		setupMocks    func()
 	}{{
-		name:         "成功获取学生详情",
-		userID:       1,
+		name:   "成功获取学生详情",
+		userID: 1,
 		setupMocks: func() {
 			// 模拟用户存在且是学生角色
 			mockUserRepo.On("GetByID", mock.Anything, int64(1)).Return(&model.User{
@@ -131,8 +139,8 @@ func TestGetStudentProfile(t *testing.T) {
 			}, nil)
 		},
 	}, {
-		name:         "用户不存在",
-		userID:       2,
+		name:          "用户不存在",
+		userID:        2,
 		expectedError: errors.New("用户不存在"),
 		setupMocks: func() {
 			// 模拟用户不存在
@@ -141,8 +149,8 @@ func TestGetStudentProfile(t *testing.T) {
 			mockUserRepo.On("Update", mock.Anything, mock.AnythingOfType("*model.User")).Return(nil)
 		},
 	}, {
-		name:         "用户不是学生角色",
-		userID:       3,
+		name:          "用户不是学生角色",
+		userID:        3,
 		expectedError: errors.New("用户不是学生角色"),
 		setupMocks: func() {
 			// 模拟用户存在但不是学生角色
@@ -154,8 +162,8 @@ func TestGetStudentProfile(t *testing.T) {
 			mockUserRepo.On("Update", mock.Anything, mock.AnythingOfType("*model.User")).Return(nil)
 		},
 	}, {
-		name:         "学生资料不存在",
-		userID:       4,
+		name:          "学生资料不存在",
+		userID:        4,
 		expectedError: errors.New("学生资料不存在"),
 		setupMocks: func() {
 			// 模拟用户存在且是学生角色
@@ -211,30 +219,30 @@ func TestUpdateStudentProfile(t *testing.T) {
 	svc := service.NewStudentService(mockStudentRepo, mockUserRepo)
 
 	// 测试用例
-  	type updateStudentProfileTestCase struct {
-  		name          string
-  		userID        int64
-  		userName      string
-  		age           int
-  		profileData   *model.StudentProfile
-  		avatarURL     string
-  		bio           string
-  		expectedError error
-  		setupMocks    func()
-  	}
-  	
-  	testCases := []updateStudentProfileTestCase{{
-			name:   "成功更新学生资料",
-			userID: 1,
-			userName: "张三",
-			age: 18,
-			profileData: &model.StudentProfile{
-				UserID: 1,
-				Grade:  "大一",
-			},
-			avatarURL: "https://example.com/avatar1.jpg",
-			bio: "我是一名大学生。",
-			setupMocks: func() {
+	type updateStudentProfileTestCase struct {
+		name          string
+		userID        int64
+		userName      string
+		age           int
+		profileData   *model.StudentProfile
+		avatarURL     string
+		bio           string
+		expectedError error
+		setupMocks    func()
+	}
+
+	testCases := []updateStudentProfileTestCase{{
+		name:     "成功更新学生资料",
+		userID:   1,
+		userName: "张三",
+		age:      18,
+		profileData: &model.StudentProfile{
+			UserID: 1,
+			Grade:  "大一",
+		},
+		avatarURL: "https://example.com/avatar1.jpg",
+		bio:       "我是一名大学生。",
+		setupMocks: func() {
 			// 模拟用户存在且是学生角色
 			mockUserRepo.On("GetByID", mock.Anything, int64(1)).Return(&model.User{
 				ID:   1,
@@ -252,32 +260,32 @@ func TestUpdateStudentProfile(t *testing.T) {
 			mockUserRepo.On("Update", mock.Anything, mock.AnythingOfType("*model.User")).Return(nil)
 		},
 	}, {
-			name:         "用户不存在",
-			userID:       2,
-			userName:     "",
-			age:          0,
-			profileData: &model.StudentProfile{
-				UserID: 2,
-			},
-			avatarURL:    "",
-			bio:          "",
-			expectedError: errors.New("用户不存在"),
-			setupMocks: func() {
+		name:     "用户不存在",
+		userID:   2,
+		userName: "",
+		age:      0,
+		profileData: &model.StudentProfile{
+			UserID: 2,
+		},
+		avatarURL:     "",
+		bio:           "",
+		expectedError: errors.New("用户不存在"),
+		setupMocks: func() {
 			// 模拟用户不存在
 			mockUserRepo.On("GetByID", mock.Anything, int64(2)).Return(nil, errors.New("用户不存在"))
 		},
 	}, {
-			name:         "用户不是学生角色",
-			userID:       3,
-			userName:     "李四",
-			age:          30,
-			profileData: &model.StudentProfile{
-				UserID: 3,
-			},
-			avatarURL:    "https://example.com/avatar3.jpg",
-			bio:          "我是一名老师。",
-			expectedError: errors.New("用户不是学生角色"),
-			setupMocks: func() {
+		name:     "用户不是学生角色",
+		userID:   3,
+		userName: "李四",
+		age:      30,
+		profileData: &model.StudentProfile{
+			UserID: 3,
+		},
+		avatarURL:     "https://example.com/avatar3.jpg",
+		bio:           "我是一名老师。",
+		expectedError: errors.New("用户不是学生角色"),
+		setupMocks: func() {
 			// 模拟用户存在但不是学生角色
 			mockUserRepo.On("GetByID", mock.Anything, int64(3)).Return(&model.User{
 				ID:   3,
@@ -285,42 +293,42 @@ func TestUpdateStudentProfile(t *testing.T) {
 			}, nil)
 		},
 	}, {
-			name:         "学生资料不存在，创建新资料",
-		userID:       4,
-		userName:     "王五",
-		age:          17,
+		name:     "学生资料不存在，创建新资料",
+		userID:   4,
+		userName: "王五",
+		age:      17,
 		profileData: &model.StudentProfile{
 			UserID: 4,
 			Grade:  "高二",
 		},
-		avatarURL:    "https://example.com/avatar4.jpg",
-		bio:          "我是一名新生。",
+		avatarURL: "https://example.com/avatar4.jpg",
+		bio:       "我是一名新生。",
 		setupMocks: func() {
-		// 模拟用户存在且是学生角色
-		mockUserRepo.On("GetByID", mock.Anything, int64(4)).Return(&model.User{
-			ID:   4,
-			Role: "student",
-		}, nil)
+			// 模拟用户存在且是学生角色
+			mockUserRepo.On("GetByID", mock.Anything, int64(4)).Return(&model.User{
+				ID:   4,
+				Role: "student",
+			}, nil)
 
-		// 模拟学生资料不存在
-		mockStudentRepo.On("GetByUserID", mock.Anything, int64(4)).Return(nil, errors.New("学生资料不存在"))
+			// 模拟学生资料不存在
+			mockStudentRepo.On("GetByUserID", mock.Anything, int64(4)).Return(nil, errors.New("学生资料不存在"))
 
-		// 模拟创建学生资料
-		mockStudentRepo.On("Create", mock.Anything, mock.AnythingOfType("*model.StudentProfile")).Return(nil)
-		mockUserRepo.On("Update", mock.Anything, mock.AnythingOfType("*model.User")).Return(nil)
+			// 模拟创建学生资料
+			mockStudentRepo.On("Create", mock.Anything, mock.AnythingOfType("*model.StudentProfile")).Return(nil)
+			mockUserRepo.On("Update", mock.Anything, mock.AnythingOfType("*model.User")).Return(nil)
 		},
 	}, {
-			name:         "学生资料不存在，创建新资料",
-			userID:       5,
-			userName:     "赵六",
-			age:          16,
-			profileData: &model.StudentProfile{
-				UserID: 5,
-				Grade:  "高一",
-			},
-			avatarURL:    "https://example.com/avatar5.jpg",
-			bio:          "我是一名高一新生。",
-			setupMocks: func() {
+		name:     "学生资料不存在，创建新资料",
+		userID:   5,
+		userName: "赵六",
+		age:      16,
+		profileData: &model.StudentProfile{
+			UserID: 5,
+			Grade:  "高一",
+		},
+		avatarURL: "https://example.com/avatar5.jpg",
+		bio:       "我是一名高一新生。",
+		setupMocks: func() {
 			// 模拟用户存在且是学生角色
 			mockUserRepo.On("GetByID", mock.Anything, int64(5)).Return(&model.User{
 				ID:   5,
@@ -345,17 +353,17 @@ func TestUpdateStudentProfile(t *testing.T) {
 
 			// 调用服务方法
 			profile, err := svc.UpdateStudentProfile(
-	context.Background(),
-	tc.userID,
-	tc.userName,
-	tc.age,
-	tc.profileData.Grade,
-	tc.profileData.School,
-	tc.profileData.LearningSubjects,
-	tc.avatarURL,
-	tc.bio,
-)
-				_ = profile // 避免未使用变量错误
+				context.Background(),
+				tc.userID,
+				tc.userName,
+				tc.age,
+				tc.profileData.Grade,
+				tc.profileData.School,
+				tc.profileData.LearningSubjects,
+				tc.avatarURL,
+				tc.bio,
+			)
+			_ = profile // 避免未使用变量错误
 
 			// 验证结果
 			if tc.expectedError != nil {
@@ -394,14 +402,14 @@ func TestListStudents(t *testing.T) {
 
 	// 测试用例
 	testCases := []struct {
-		name           string
-		page           int
-		pageSize       int
-		nameQuery      string
-		gradeQuery     string
-		subjectQuery   string
-		expectedCount  int
-		expectedTotal  int64
+		name          string
+		page          int
+		pageSize      int
+		nameQuery     string
+		gradeQuery    string
+		subjectQuery  string
+		expectedCount int
+		expectedTotal int64
 	}{{
 		name:          "获取所有学生",
 		page:          1,
@@ -438,6 +446,102 @@ func TestListStudents(t *testing.T) {
 
 			// 验证模拟方法被调用
 			mockStudentRepo.AssertExpectations(t)
+		})
+	}
+}
+
+// TestListStudentsByTeacherID 测试根据老师ID获取学生列表
+func TestListStudentsByTeacherID(t *testing.T) {
+	// 创建模拟仓库
+	mockStudentRepo := new(MockStudentRepository)
+	mockUserRepo := new(MockUserRepositoryForStudent)
+
+	// 创建服务
+	svc := service.NewStudentService(mockStudentRepo, mockUserRepo)
+
+	// 测试数据
+	students := []*model.StudentProfile{
+		{ID: 1, UserID: 1, Grade: "高一"},
+		{ID: 2, UserID: 2, Grade: "高二"},
+	}
+
+	// 测试用例
+	testCases := []struct {
+		name          string
+		teacherID     int64
+		page          int
+		pageSize      int
+		expectedError error
+		setupMocks    func()
+	}{
+		{
+			name:      "成功获取老师的学生列表",
+			teacherID: 1,
+			page:      1,
+			pageSize:  10,
+			setupMocks: func() {
+				// 模拟老师用户存在且是老师角色
+				mockUserRepo.On("GetByID", mock.Anything, int64(1)).Return(&model.User{
+					ID:   1,
+					Role: "teacher",
+				}, nil)
+
+				// 模拟获取学生列表成功
+				mockStudentRepo.On("ListByTeacherID", mock.Anything, int64(1), 1, 10).Return(students, int64(2), nil)
+			},
+		},
+		{
+			name:          "老师用户不存在",
+			teacherID:     2,
+			page:          1,
+			pageSize:      10,
+			expectedError: errors.New("老师用户不存在"),
+			setupMocks: func() {
+				// 模拟老师用户不存在
+				mockUserRepo.On("GetByID", mock.Anything, int64(2)).Return(nil, errors.New("老师用户不存在"))
+			},
+		},
+		{
+			name:          "用户不是老师角色",
+			teacherID:     3,
+			page:          1,
+			pageSize:      10,
+			expectedError: errors.New("只有老师角色可以查看关联学生"),
+			setupMocks: func() {
+				// 模拟用户存在但不是老师角色
+				mockUserRepo.On("GetByID", mock.Anything, int64(3)).Return(&model.User{
+					ID:   3,
+					Role: "student",
+				}, nil)
+			},
+		},
+	}
+
+	// 执行测试用例
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			// 设置模拟
+			tc.setupMocks()
+
+			// 调用服务方法
+			result, total, err := svc.ListStudentsByTeacherID(context.Background(), tc.teacherID, tc.page, tc.pageSize)
+
+			// 验证结果
+			if tc.expectedError != nil {
+				assert.Error(t, err)
+				assert.Equal(t, tc.expectedError.Error(), err.Error())
+				assert.Nil(t, result)
+				assert.Equal(t, int64(0), total)
+			} else {
+				assert.NoError(t, err)
+				assert.NotNil(t, result)
+				assert.Equal(t, len(students), len(result))
+				assert.Equal(t, int64(2), total)
+			}
+
+			// 验证模拟方法被调用
+			mockStudentRepo.AssertExpectations(t)
+			mockUserRepo.AssertExpectations(t)
 		})
 	}
 }

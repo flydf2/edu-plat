@@ -1,0 +1,160 @@
+2025-10-08 21:45:52 | INFO     | __main__:setup_logging:184 - 日志配置完成，日志文件: data/xueyin_spider.log
+2025-10-08 21:45:52 | INFO     | __main__:validate_config:203 - 配置验证通过
+2025-10-08 21:45:52 | INFO     | __main__:main:230 - ==================================================
+2025-10-08 21:45:52 | INFO     | __main__:main:231 - 学银在线课程爬虫启动
+2025-10-08 21:45:52 | INFO     | __main__:main:232 - ==================================================
+2025-10-08 21:45:52 | INFO     | __main__:main:233 - 目标网站: https://www.xueyinonline.com/mooc/courselist
+2025-10-08 21:45:52 | INFO     | __main__:main:234 - 无头模式: True
+2025-10-08 21:45:52 | INFO     | __main__:main:235 - 最大页数: 100
+2025-10-08 21:45:52 | INFO     | __main__:main:236 - 输出格式: all
+2025-10-08 21:45:52 | INFO     | __main__:main:237 - 输出目录: ./data
+2025-10-08 21:45:52 | INFO     | __main__:main:238 - 等待超时: 15秒
+2025-10-08 21:45:52 | INFO     | __main__:main:239 - 延迟范围: 1.0-3.0秒
+2025-10-08 21:45:52 | INFO     | __main__:main:240 - ==================================================
+2025-10-08 21:45:52 | INFO     | smart_spider:__init__:86 - 数据库管理器初始化成功
+2025-10-08 21:45:52 | INFO     | smart_spider:__init__:116 - 智能学银在线爬虫初始化完成
+2025-10-08 21:45:52 | INFO     | smart_spider:run:1302 - 开始运行智能学银在线课程爬虫
+2025-10-08 21:45:53 | INFO     | smart_spider:run:1309 - 数据库会话创建成功: crawl_1759931152
+2025-10-08 21:45:53 | INFO     | smart_spider:setup_driver:136 - 使用Chrome for Testing
+2025-10-08 21:45:53 | INFO     | smart_spider:setup_driver:151 - 尝试使用webdriver-manager自动下载ChromeDriver...
+2025-10-08 21:46:04 | WARNING  | smart_spider:setup_driver:156 - webdriver-manager方式失败: Message: session not created: This version of ChromeDriver only supports Chrome version 140
+Current browser version is 134.0.6998.165 with binary path /Applications/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing; For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#sessionnotcreatedexception
+Stacktrace:
+0   chromedriver                        0x00000001064ec908 chromedriver + 6379784
+1   chromedriver                        0x00000001064e400a chromedriver + 6344714
+2   chromedriver                        0x0000000105f3fdf0 chromedriver + 429552
+3   chromedriver                        0x0000000105f81246 chromedriver + 696902
+4   chromedriver                        0x0000000105f801b4 chromedriver + 692660
+5   chromedriver                        0x0000000105f7a144 chromedriver + 667972
+6   chromedriver                        0x0000000105f76c45 chromedriver + 654405
+7   chromedriver                        0x0000000105fc64b1 chromedriver + 980145
+8   chromedriver                        0x0000000105fc5b46 chromedriver + 977734
+9   chromedriver                        0x0000000105fb7ea3 chromedriver + 921251
+10  chromedriver                        0x0000000105f8439a chromedriver + 709530
+11  chromedriver                        0x0000000105f85061 chromedriver + 712801
+12  chromedriver                        0x00000001064aa7b0 chromedriver + 6109104
+13  chromedriver                        0x00000001064ae635 chromedriver + 6125109
+14  chromedriver                        0x0000000106485c67 chromedriver + 5958759
+15  chromedriver                        0x00000001064af0af chromedriver + 6127791
+16  chromedriver                        0x0000000106474fe4 chromedriver + 5890020
+17  chromedriver                        0x00000001064d1258 chromedriver + 6267480
+18  chromedriver                        0x00000001064d141c chromedriver + 6267932
+19  chromedriver                        0x00000001064e3be1 chromedriver + 6343649
+20  libsystem_pthread.dylib             0x00007ff807c16df1 _pthread_start + 99
+21  libsystem_pthread.dylib             0x00007ff807c12857 thread_start + 15
+
+2025-10-08 21:46:04 | INFO     | smart_spider:setup_driver:160 - 尝试使用系统ChromeDriver...
+2025-10-08 21:46:08 | INFO     | smart_spider:setup_driver:162 - 使用系统ChromeDriver成功
+2025-10-08 21:46:08 | INFO     | smart_spider:setup_driver:201 - Selenium WebDriver设置完成
+2025-10-08 21:46:12 | INFO     | smart_spider:run:1322 - 成功访问页面: https://www.xueyinonline.com
+2025-10-08 21:46:12 | INFO     | smart_spider:perform_filtering:1434 - 开始执行筛选操作...
+2025-10-08 21:46:15 | INFO     | smart_spider:perform_filtering:1526 - 尝试滚动页面加载更多内容...
+2025-10-08 21:46:20 | INFO     | smart_spider:find_course_elements:251 - 使用API接口选择器 'li .qExpress_padd' 找到 74 个课程元素
+2025-10-08 21:46:20 | INFO     | smart_spider:perform_filtering:1554 - 滚动后找到 74 门课程
+2025-10-08 21:46:20 | INFO     | smart_spider:perform_filtering:1560 - 筛选操作完成
+2025-10-08 21:46:20 | INFO     | smart_spider:run:1337 - 开始爬取第 1 页
+2025-10-08 21:46:24 | INFO     | smart_spider:find_course_elements:251 - 使用API接口选择器 'li .qExpress_padd' 找到 74 个课程元素
+2025-10-08 21:46:24 | INFO     | smart_spider:crawl_current_page:947 - 找到 74 个课程元素
+2025-10-08 21:46:26 | INFO     | smart_spider:find_course_elements:251 - 使用API接口选择器 'li .qExpress_padd' 找到 74 个课程元素
+2025-10-08 21:46:26 | INFO     | smart_spider:extract_course_detailed_info:457 - 开始提取课程详细信息: https://www.xueyinonline.com/detail/254794051
+2025-10-08 21:46:29 | INFO     | smart_spider:extract_course_detailed_info:469 - 成功获取课程简介，长度: 0
+2025-10-08 21:46:32 | INFO     | smart_spider:extract_course_chapters_from_api:1570 - 开始分析API接口返回的章节页面...
+2025-10-08 21:46:32 | INFO     | smart_spider:extract_course_chapters_from_api:1637 - 使用选择器未找到章节，尝试查找所有可能的章节相关元素...
+2025-10-08 21:46:32 | INFO     | smart_spider:extract_course_chapters_from_api:1668 - 总共提取到 0 个章节
+2025-10-08 21:46:32 | INFO     | smart_spider:extract_course_detailed_info:485 - 成功获取课程章节，数量: 0
+2025-10-08 21:46:32 | INFO     | smart_spider:extract_course_detailed_info:506 - 成功提取课程详细信息: https://www.xueyinonline.com/detail/254794051
+2025-10-08 21:46:34 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:46:36 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:46:38 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:46:40 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:46:42 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:46:44 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:46:46 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:46:48 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:46:50 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:46:52 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:46:54 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:46:56 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:46:59 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:01 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:03 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:05 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:07 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:09 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:11 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:13 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:15 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:17 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:19 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:21 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:23 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:25 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:27 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:29 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:32 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:34 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:36 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:38 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:40 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:42 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:44 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:47 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:49 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:51 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:53 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:55 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:57 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:47:59 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:01 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:03 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:05 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:07 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:09 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:11 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:13 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:15 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:17 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:19 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:21 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:23 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:25 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:27 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:29 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:31 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:33 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:35 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:37 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:39 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:41 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:43 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:45 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:47 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:49 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:51 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:53 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:55 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:57 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:48:59 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:49:01 | WARNING  | smart_spider:find_course_elements:289 - 未找到任何课程元素
+2025-10-08 21:49:01 | INFO     | smart_spider:crawl_current_page:970 - 成功提取 1 门课程信息
+2025-10-08 21:49:01 | INFO     | smart_spider:run:1346 - 第 1 页数据保存到数据库: 1/1 成功
+2025-10-08 21:49:01 | ERROR    | smart_spider:run:1416 - 爬虫运行失败: Message: invalid session id; For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#invalidsessionidexception
+Stacktrace:
+0   chromedriver                        0x000000010813f568 chromedriver + 6088040
+1   chromedriver                        0x000000010813717a chromedriver + 6054266
+2   chromedriver                        0x0000000107bd6383 chromedriver + 414595
+3   chromedriver                        0x0000000107c1934f chromedriver + 688975
+4   chromedriver                        0x0000000107c4e2f6 chromedriver + 905974
+5   chromedriver                        0x0000000107c48cfa chromedriver + 883962
+6   chromedriver                        0x0000000107c47e67 chromedriver + 880231
+7   chromedriver                        0x0000000107b9f29f chromedriver + 189087
+8   chromedriver                        0x00000001080fec90 chromedriver + 5823632
+9   chromedriver                        0x0000000108102b44 chromedriver + 5839684
+10  chromedriver                        0x00000001080d9e86 chromedriver + 5672582
+11  chromedriver                        0x000000010810353b chromedriver + 5842235
+12  chromedriver                        0x00000001080c8824 chromedriver + 5601316
+13  chromedriver                        0x0000000107b9db9f chromedriver + 183199
+14  dyld                                0x00007ff807872530 start + 3056
+
+2025-10-08 21:49:01 | INFO     | smart_spider:cleanup:214 - 资源清理完成
+2025-10-08 21:49:01 | ERROR    | __main__:main:268 - 爬虫运行失败

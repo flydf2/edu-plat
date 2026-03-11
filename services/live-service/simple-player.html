@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简单播放器</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .video-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        video {
+            max-width: 100%;
+            height: auto;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+        .controls {
+            margin: 20px 0;
+            text-align: center;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .url-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 简单播放器</h1>
+        
+        <div class="info">
+            <h3>📋 播放说明：</h3>
+            <p>1. 选择要播放的文件类型</p>
+            <p>2. 点击对应的播放按钮</p>
+            <p>3. 支持FLV录制文件和HLS流</p>
+        </div>
+
+        <div class="controls">
+            <h3>🎥 录制文件播放 (FLV)</h3>
+            <button onclick="playFLV('test_record_stream_5.1756947731885.flv')">播放录制文件1</button>
+            <button onclick="playFLV('test_record_stream_5.1756947733307.flv')">播放录制文件2</button>
+            <button onclick="playFLV('test_record_stream_5.1756947734430.flv')">播放录制文件3</button>
+            
+            <h3>📺 HLS流播放</h3>
+            <button onclick="playHLS()">播放HLS流</button>
+            <button onclick="generateHLS()">生成HLS流</button>
+        </div>
+
+        <div id="status" class="status info" style="display: none;"></div>
+
+        <div class="video-container">
+            <video id="videoPlayer" controls width="800" height="450">
+                您的浏览器不支持视频播放
+            </video>
+        </div>
+
+        <div class="info">
+            <h3>🔗 播放地址：</h3>
+            <p><strong>FLV录制文件：</strong></p>
+            <ul>
+                <li><code>http://localhost:9000/record/live/test_record_stream_5.1756947731885.flv</code></li>
+                <li><code>http://localhost:9000/record/live/test_record_stream_5.1756947733307.flv</code></li>
+                <li><code>http://localhost:9000/record/live/test_record_stream_5.1756947734430.flv</code></li>
+            </ul>
+            <p><strong>HLS流：</strong></p>
+            <ul>
+                <li><code>http://localhost:9000/live/live/test_record_stream_5.m3u8</code></li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flv.js@latest"></script>
+    <script>
+        const videoPlayer = document.getElementById('videoPlayer');
+        const statusDiv = document.getElementById('status');
+        let hls = null;
+        let flvPlayer = null;
+
+        function showStatus(message, type = 'info') {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+        }
+
+        function hideStatus() {
+            statusDiv.style.display = 'none';
+        }
+
+        function playFLV(filename) {
+            const url = `http://localhost:9000/record/live/${filename}`;
+            showStatus(`正在加载FLV文件: ${filename}`, 'info');
+            
+            // 清理之前的播放器实例
+            if (hls) {
+                hls.destroy();
+                hls = null;
+            }
+            if (flvPlayer) {
+                flvPlayer.destroy();
+                flvPlayer = null;
+            }
+            
+            // 检查是否支持FLV播放
+            if (flvjs.isSupported()) {
+                flvPlayer = flvjs.createPlayer({
+                    type: 'flv',
+                    url: url,
+                    isLive: false,
+                    hasAudio: true,
+                    hasVideo: true
+                });
+                
+                flvPlayer.attachMediaElement(videoPlayer);
+                
+                flvPlayer.on(flvjs.Events.LOADING_COMPLETE, function() {
+                    showStatus('FLV文件加载成功，开始播放', 'success');
+                    videoPlayer.play().catch(e => {
+                        console.error('播放失败:', e);
+                        showStatus('播放失败，请检查文件格式', 'error');
+                    });
+                });
+                
+                flvPlayer.on(flvjs.Events.ERROR, function(errorType, errorDetail, errorInfo) {
+                    console.error('FLV播放错误:', errorType, errorDetail, errorInfo);
+                    showStatus(`FLV播放错误: ${errorDetail}`, 'error');
+                });
+                
+                flvPlayer.load();
+            } else {
+                // 降级到原生播放
+                showStatus('浏览器不支持FLV播放，尝试原生播放', 'info');
+                videoPlayer.src = url;
+                videoPlayer.load();
+                
+                videoPlayer.addEventListener('loadeddata', function() {
+                    showStatus('文件加载成功，开始播放', 'success');
+                    videoPlayer.play().catch(e => {
+                        console.error('播放失败:', e);
+                        showStatus('播放失败，请检查文件格式', 'error');
+                    });
+                });
+                
+                videoPlayer.addEventListener('error', function(e) {
+                    console.error('播放错误:', e);
+                    showStatus('播放错误，请检查文件是否存在', 'error');
+                });
+            }
+        }
+
+        function playHLS() {
+            const url = 'http://localhost:9000/live/live/test_record_stream_5.m3u8';
+            showStatus('正在加载HLS流...', 'info');
+            
+            // 清理之前的播放器实例
+            if (hls) {
+                hls.destroy();
+                hls = null;
+            }
+            if (flvPlayer) {
+                flvPlayer.destroy();
+                flvPlayer = null;
+            }
+
+            if (Hls.isSupported()) {
+                hls = new Hls({
+                    debug: false,
+                    enableWorker: true,
+                    lowLatencyMode: true
+                });
+                
+                hls.loadSource(url);
+                hls.attachMedia(videoPlayer);
+                
+                hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                    showStatus('HLS流加载成功，开始播放', 'success');
+                    videoPlayer.play().catch(e => {
+                        console.error('播放失败:', e);
+                        showStatus('播放失败，请检查流格式', 'error');
+                    });
+                });
+                
+                hls.on(Hls.Events.ERROR, function(event, data) {
+                    console.error('HLS错误:', data);
+                    if (data.fatal) {
+                        showStatus(`HLS播放错误: ${data.details}`, 'error');
+                    }
+                });
+            } else if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
+                // Safari原生支持HLS
+                videoPlayer.src = url;
+                videoPlayer.addEventListener('loadedmetadata', function() {
+                    showStatus('HLS流加载成功，开始播放', 'success');
+                    videoPlayer.play().catch(e => {
+                        console.error('播放失败:', e);
+                        showStatus('播放失败，请检查流格式', 'error');
+                    });
+                });
+                videoPlayer.addEventListener('error', function(e) {
+                    showStatus('HLS播放错误', 'error');
+                });
+            } else {
+                showStatus('您的浏览器不支持HLS播放', 'error');
+            }
+        }
+
+        function generateHLS() {
+            showStatus('正在生成HLS流，请稍等...', 'info');
+            
+            // 这里可以调用后端API来启动推流
+            fetch('/api/generate-hls', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showStatus('HLS流生成成功，10秒后可以播放', 'success');
+                        setTimeout(() => {
+                            playHLS();
+                        }, 10000);
+                    } else {
+                        showStatus('HLS流生成失败', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('生成HLS流失败:', error);
+                    showStatus('生成HLS流失败，请手动推流', 'error');
+                });
+        }
+
+        // 页面加载时自动播放第一个录制文件
+        window.onload = function() {
+            playFLV('test_record_stream_5.1756947731885.flv');
+        };
+    </script>
+</body>
+</html>

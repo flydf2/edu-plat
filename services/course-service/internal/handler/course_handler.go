@@ -57,6 +57,20 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		courses.GET("/:id/analytics/behavior", h.GetCourseBehaviorAnalytics)
 	}
 
+	// 外部API路由（无需认证）
+	external := router.Group("/external/courses")
+	{
+		external.POST("", h.CreateCourseExternal)
+		external.POST("/:id/chapters", h.CreateChapterExternal)
+		external.POST("/chapters/:chapterId/lessons", h.CreateLessonExternal)
+	}
+
+	// 外部API路由 - 直接创建章节（无需认证，从请求体获取course_id）
+	externalChapters := router.Group("/external/chapters")
+	{
+		externalChapters.POST("", h.CreateChapterExternal)
+	}
+
 	// 受保护路由
 	protected := router.Group("/courses")
 	protected.Use(authMiddleware.JWTAuth())
@@ -109,6 +123,9 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 
 		// 教师分析数据路由
 		protected.GET("/teacher/analytics", h.GetTeacherAnalytics)
+
+		// 获取指定老师的指定学生的所有课程
+		protected.GET("/teachers/:teacher_id/students/:student_id/courses", h.GetTeacherStudentCourses)
 	}
 }
 
@@ -129,6 +146,55 @@ func (h *CourseHandler) CreateCourseExt(c *gin.Context) {
 	if course.TeacherID == 0 {
 		teacherID, _ := utils.GetUserIDFromContext(c)
 		course.TeacherID = teacherID
+	}
+
+	if err := h.service.CreateCourse(c.Request.Context(), &course); err != nil {
+		log.Error("Failed to create course", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to create course",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(course))
+}
+
+// CreateCourseExternal 外部创建课程（无需认证）
+func (h *CourseHandler) CreateCourseExternal(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	var course model.Course
+	if err := c.ShouldBindJSON(&course); err != nil {
+		log.Error("Invalid course creation request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+	// 固定教师ID为1
+	course.TeacherID = 1
+
+	// 外部API创建的课程默认直接发布
+	if course.Status == "" {
+		course.Status = "published"
+	}
+
+	// 确保数组字段有默认值，避免JSON转换错误
+	if course.CourseHighlights == nil {
+		course.CourseHighlights = []string{}
+	}
+	if course.TeachingMethods == nil {
+		course.TeachingMethods = []string{}
+	}
+	if course.SupportServices == nil {
+		course.SupportServices = []string{}
+	}
+	if course.CareerProspects == nil {
+		course.CareerProspects = []string{}
 	}
 
 	if err := h.service.CreateCourse(c.Request.Context(), &course); err != nil {
@@ -432,6 +498,58 @@ func (h *CourseHandler) CreateChapter(c *gin.Context) {
 	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(chapter))
 }
 
+// CreateChapterExternal 外部创建章节（无需认证）
+func (h *CourseHandler) CreateChapterExternal(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	var chapter model.Chapter
+	if err := c.ShouldBindJSON(&chapter); err != nil {
+		log.Error("Invalid chapter creation request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 优先从路径参数获取课程ID，如果不存在则使用请求体中的course_id
+	courseIDStr := c.Param("id")
+	if courseIDStr != "" {
+		courseID, err := strconv.ParseInt(courseIDStr, 10, 64)
+		if err != nil {
+			log.Error("Invalid course ID", zap.Error(err))
+			c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+				http.StatusBadRequest,
+				"Invalid course ID",
+				map[string]interface{}{"error": err.Error()},
+			))
+			return
+		}
+		chapter.CourseID = courseID
+	} else if chapter.CourseID == 0 {
+		log.Error("Course ID is required")
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Course ID is required",
+			map[string]interface{}{"error": "Course ID must be provided either in path parameter or request body"},
+		))
+		return
+	}
+
+	if err := h.service.CreateChapter(c.Request.Context(), &chapter); err != nil {
+		log.Error("Failed to create chapter", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to create chapter",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(chapter))
+}
+
 // UpdateChapter 更新章节
 func (h *CourseHandler) UpdateChapter(c *gin.Context) {
 	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
@@ -517,6 +635,47 @@ func (h *CourseHandler) CreateLesson(c *gin.Context) {
 		))
 		return
 	}
+
+	if err := h.service.CreateLesson(c.Request.Context(), &lesson); err != nil {
+		log.Error("Failed to create lesson", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to create lesson",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(lesson))
+}
+
+// CreateLessonExternal 外部创建课时（无需认证）
+func (h *CourseHandler) CreateLessonExternal(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	var lesson model.Lesson
+	if err := c.ShouldBindJSON(&lesson); err != nil {
+		log.Error("Invalid lesson creation request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 从路径参数获取章节ID
+	chapterID, err := strconv.ParseInt(c.Param("chapterId"), 10, 64)
+	if err != nil {
+		log.Error("Invalid chapter ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid chapter ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+	lesson.ChapterID = chapterID
 
 	if err := h.service.CreateLesson(c.Request.Context(), &lesson); err != nil {
 		log.Error("Failed to create lesson", zap.Error(err))
@@ -634,10 +793,11 @@ func (h *CourseHandler) EnrollCourse(c *gin.Context) {
 	}
 
 	enrollment := &model.Enrollment{
-		UserID:   userID,
-		CourseID: courseID,
-		OrderID:  req.OrderID,
-		Status:   "active",
+		UserID:        userID,
+		CourseID:      courseID,
+		OrderID:       req.OrderID,
+		Status:        "active",
+		LastStudyTime: time.Now(),
 		// 假设有效期为365天
 		ExpiresAt: time.Now().AddDate(1, 0, 0),
 	}
@@ -648,7 +808,8 @@ func (h *CourseHandler) EnrollCourse(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"list": enrollment})
+	// 只返回基本报名信息，包含指定的字段
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(enrollment))
 }
 
 // GetCoursesByDateRange 按日期范围查询课程
@@ -1127,6 +1288,7 @@ func (h *CourseHandler) GetStudentEnrollments(c *gin.Context) {
 	// 获取过滤参数
 	status := c.Query("status")
 	courseID := c.Query("course_id")
+	teacherID := c.Query("teacher_id")
 	filters := make(map[string]interface{})
 	if status != "" {
 		filters["status"] = status
@@ -1134,6 +1296,11 @@ func (h *CourseHandler) GetStudentEnrollments(c *gin.Context) {
 	if courseID != "" {
 		if id, err := strconv.ParseInt(courseID, 10, 64); err == nil {
 			filters["course_id"] = id
+		}
+	}
+	if teacherID != "" {
+		if id, err := strconv.ParseInt(teacherID, 10, 64); err == nil {
+			filters["teacher_id"] = id
 		}
 	}
 
@@ -2027,4 +2194,70 @@ func (h *CourseHandler) GetTeacherAnalytics(c *gin.Context) {
 
 	// 4. 返回成功响应
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(analyticsData))
+}
+
+// GetTeacherStudentCourses 获取指定老师的指定学生的所有课程
+func (h *CourseHandler) GetTeacherStudentCourses(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取教师ID
+	teacherID, err := strconv.ParseInt(c.Param("teacher_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid teacher ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid teacher ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取学生ID
+	studentID, err := strconv.ParseInt(c.Param("student_id"), 10, 64)
+	if err != nil {
+		log.Error("Invalid student ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid student ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	// 获取过滤参数
+	status := c.Query("status")
+	courseID := c.Query("course_id")
+	filters := make(map[string]interface{})
+	if status != "" {
+		filters["status"] = status
+	}
+	if courseID != "" {
+		if id, err := strconv.ParseInt(courseID, 10, 64); err == nil {
+			filters["course_id"] = id
+		}
+	}
+
+	// 调用service层获取课程信息
+	enrollments, total, err := h.service.GetTeacherStudentCourses(c.Request.Context(), teacherID, studentID, page, pageSize, filters)
+	if err != nil {
+		log.Error("Failed to get teacher student courses", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get teacher student courses",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 返回响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":     enrollments,
+		"total":    total,
+		"page":     page,
+		"pageSize": pageSize,
+	}))
 }

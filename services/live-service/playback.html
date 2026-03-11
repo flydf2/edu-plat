@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>录制文件播放器</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .video-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        video {
+            max-width: 100%;
+            height: auto;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+        .controls {
+            margin: 20px 0;
+            text-align: center;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .url-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 SRS录制文件播放器</h1>
+        
+        <div class="info">
+            <h3>📋 播放说明：</h3>
+            <p>1. 在下方输入框中输入录制文件的URL</p>
+            <p>2. 点击"播放"按钮开始播放</p>
+            <p>3. 支持FLV格式的录制文件</p>
+        </div>
+
+        <div class="controls">
+            <input type="text" id="videoUrl" class="url-input" 
+                   placeholder="输入录制文件URL，例如：http://localhost:9000/record/live/test_record_stream_5.1756947731885.flv"
+                   value="http://localhost:9000/record/live/test_record_stream_5.1756947731885.flv">
+            <br>
+            <button onclick="playVideo()">▶️ 播放</button>
+            <button onclick="pauseVideo()">⏸️ 暂停</button>
+            <button onclick="stopVideo()">⏹️ 停止</button>
+        </div>
+
+        <div class="video-container">
+            <video id="videoPlayer" controls width="800" height="450">
+                您的浏览器不支持视频播放
+            </video>
+        </div>
+
+        <div class="info">
+            <h3>🔗 快速链接：</h3>
+            <p><a href="http://localhost:9000/record/live/test_record_stream_5.1756947731885.flv" target="_blank">
+                test_record_stream_5.1756947731885.flv
+            </a></p>
+            <p><a href="http://localhost:9000/record/live/test_record_stream_5.1756947733307.flv" target="_blank">
+                test_record_stream_5.1756947733307.flv
+            </a></p>
+            <p><a href="http://localhost:9000/record/live/test_record_stream_5.1756947734430.flv" target="_blank">
+                test_record_stream_5.1756947734430.flv
+            </a></p>
+        </div>
+    </div>
+
+    <script>
+        const videoPlayer = document.getElementById('videoPlayer');
+        const urlInput = document.getElementById('videoUrl');
+
+        function playVideo() {
+            const url = urlInput.value.trim();
+            if (!url) {
+                alert('请输入视频URL');
+                return;
+            }
+            
+            videoPlayer.src = url;
+            videoPlayer.load();
+            videoPlayer.play().catch(e => {
+                console.error('播放失败:', e);
+                alert('播放失败，请检查URL是否正确或文件是否存在');
+            });
+        }
+
+        function pauseVideo() {
+            videoPlayer.pause();
+        }
+
+        function stopVideo() {
+            videoPlayer.pause();
+            videoPlayer.currentTime = 0;
+        }
+
+        // 页面加载时自动播放默认视频
+        window.onload = function() {
+            playVideo();
+        };
+    </script>
+</body>
+</html>

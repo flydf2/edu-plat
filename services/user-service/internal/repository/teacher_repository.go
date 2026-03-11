@@ -23,6 +23,14 @@ type TeacherRepository interface {
 	UpdateVerificationStatus(ctx context.Context, userID int64, status string) error
 	// 获取待审核教师认证申请列表
 	ListPendingCertifications(ctx context.Context, page, pageSize int, query string) ([]*model.TeacherProfile, int64, error)
+	// 添加学生到老师
+	AddStudent(ctx context.Context, teacherUserID, studentUserID int64) error
+	// 从老师移除学生
+	RemoveStudent(ctx context.Context, teacherUserID, studentUserID int64) error
+	// 更新关联状态
+	UpdateStudentRelationStatus(ctx context.Context, teacherUserID, studentUserID int64, status string) error
+	// 获取老师的学生ID列表
+	GetStudentIDsByTeacherID(ctx context.Context, teacherUserID int64) ([]int64, error)
 }
 
 // teacherRepository 实现TeacherRepository接口
@@ -130,4 +138,62 @@ func (r *teacherRepository) ListPendingCertifications(ctx context.Context, page,
 	}
 
 	return profiles, total, nil
+}
+
+// AddStudent 添加学生到老师
+func (r *teacherRepository) AddStudent(ctx context.Context, teacherUserID, studentUserID int64) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// 检查老师是否存在
+		var teacher model.User
+		if err := tx.Where("id = ? AND role = ?", teacherUserID, "teacher").First(&teacher).Error; err != nil {
+			return err
+		}
+
+		// 检查学生是否存在
+		var student model.User
+		if err := tx.Where("id = ? AND role = ?", studentUserID, "student").First(&student).Error; err != nil {
+			return err
+		}
+
+		// 检查关联是否已存在
+		var count int64
+		tx.Model(&model.TeacherStudentRelation{}).Where("teacher_user_id = ? AND student_user_id = ?", teacherUserID, studentUserID).Count(&count)
+		if count > 0 {
+			return nil // 关联已存在，直接返回
+		}
+
+		// 创建关联关系
+		relation := &model.TeacherStudentRelation{
+			TeacherUserID: teacherUserID,
+			StudentUserID: studentUserID,
+			Status:        "active",
+		}
+		return tx.Create(relation).Error
+	})
+}
+
+// RemoveStudent 从老师移除学生
+func (r *teacherRepository) RemoveStudent(ctx context.Context, teacherUserID, studentUserID int64) error {
+	return r.db.WithContext(ctx).Where("teacher_user_id = ? AND student_user_id = ?", teacherUserID, studentUserID).Delete(&model.TeacherStudentRelation{}).Error
+}
+
+// UpdateStudentRelationStatus 更新关联状态
+func (r *teacherRepository) UpdateStudentRelationStatus(ctx context.Context, teacherUserID, studentUserID int64, status string) error {
+	return r.db.WithContext(ctx).Model(&model.TeacherStudentRelation{}).Where("teacher_user_id = ? AND student_user_id = ?", teacherUserID, studentUserID).Update("status", status).Error
+}
+
+// GetStudentIDsByTeacherID 获取老师的学生ID列表
+func (r *teacherRepository) GetStudentIDsByTeacherID(ctx context.Context, teacherUserID int64) ([]int64, error) {
+	var relations []*model.TeacherStudentRelation
+	err := r.db.WithContext(ctx).Where("teacher_user_id = ? AND status = ?", teacherUserID, "active").Find(&relations).Error
+	if err != nil {
+		return nil, err
+	}
+
+	studentIDs := make([]int64, len(relations))
+	for i, relation := range relations {
+		studentIDs[i] = relation.StudentUserID
+	}
+
+	return studentIDs, nil
 }

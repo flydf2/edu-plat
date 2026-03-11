@@ -694,3 +694,75 @@ func (h *TaskHandler) GetTeacherTaskStats(c *gin.Context) {
 		"data":    stats,
 	})
 }
+
+// GetTeacherStudentTasks 获取指定老师和学生的所有任务
+// @Summary 获取指定老师和学生的所有任务
+// @Description 获取指定老师和学生之间的所有任务交易记录
+// @Tags 任务管理
+// @Accept json
+// @Produce json
+// @Param teacher_id path int true "教师ID"
+// @Param student_id path int true "学生ID"
+// @Param page query int false "页码" default(1)
+// @Param pageSize query int false "每页大小" default(20)
+// @Param status query string false "状态"
+// @Success 200 {object} response.JSON{data=[]model.TaskTransaction}
+// @Failure 400 {object} response.JSON
+// @Failure 401 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/teachers/{teacher_id}/students/{student_id} [get]
+func (h *TaskHandler) GetTeacherStudentTasks(c *gin.Context) {
+	// 获取教师ID
+	teacherIDStr := c.Param("teacher_id")
+	teacherID, err := strconv.ParseUint(teacherIDStr, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "无效的教师ID",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	// 获取学生ID
+	studentIDStr := c.Param("student_id")
+	studentID, err := strconv.ParseUint(studentIDStr, 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "无效的学生ID",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+
+	// 获取状态参数
+	status := c.Query("status")
+
+	// 调用服务层方法
+	transactions, total, err := h.taskService.GetTeacherStudentTasks(c.Request.Context(), uint(teacherID), uint(studentID), page, pageSize, status)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "获取任务失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	// 返回成功响应
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "获取成功",
+		"data": gin.H{
+			"list":     transactions,
+			"total":    total,
+			"page":     page,
+			"pageSize": pageSize,
+		},
+	})
+}

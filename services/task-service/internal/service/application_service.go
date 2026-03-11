@@ -133,13 +133,13 @@ func (s *applicationService) GetTaskApplications(ctx context.Context, taskID uin
 	}
 
 	// 检查任务权限
-	// task, err := s.taskRepo.GetByID(ctx, taskID)
-	// if err != nil {
-	// 	return nil, fmt.Errorf("failed to get task: %w", err)
-	// }
-	// if task.UserID != userID {
-	// 	return nil, errors.New("permission denied: not task owner")
-	// }
+	task, err := s.taskRepo.GetByID(ctx, taskID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get task: %w", err)
+	}
+	if task.UserID != userID {
+		return nil, errors.New("permission denied: not task owner")
+	}
 
 	applications, total, err := s.applicationRepo.GetTaskApplications(ctx, taskID, query)
 	if err != nil {
@@ -393,6 +393,16 @@ func (s *applicationService) GetUserApplicationByTaskID(ctx context.Context, tas
 			return nil, nil
 		}
 		return nil, fmt.Errorf("failed to get application: %w", err)
+	}
+
+	// 检查权限：只有申请人自己或任务所有者可以查询
+	task, err := s.taskRepo.GetByID(ctx, taskID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get task: %w", err)
+	}
+
+	if application.ApplicantID != userID && task.UserID != userID {
+		return nil, errors.New("permission denied")
 	}
 
 	return application, nil

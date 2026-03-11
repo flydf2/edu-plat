@@ -179,7 +179,7 @@ func (r *courseRepository) CheckEnrollment(ctx context.Context, userID, courseID
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 
 	var count int64
-	if err := r.db.WithContext(ctx).Model(&model.Enrollment{}).Where("user_id = ? AND course_id = ? AND status = ?", userID, courseID, "active").Count(&count).Error; err != nil {
+	if err := r.db.WithContext(ctx).Model(&model.Enrollment{}).Where("user_id = ? AND course_id = ?", userID, courseID).Count(&count).Error; err != nil {
 		log.Error("Failed to check enrollment", zap.Error(err), zap.Int64("userID", userID), zap.Int64("courseID", courseID))
 		return false, err
 	}
@@ -701,14 +701,54 @@ func (r *courseRepository) MarkLessonCompleted(ctx context.Context, userID, cour
 		}
 	}
 
+	// 计算课程完成进度
+	// 1. 获取课程的总课时数
+	var totalLessons int64
+	err := r.db.WithContext(ctx).Model(&model.Lesson{}).
+		Joins("JOIN course_service_chapters ON course_service_chapters.id = course_service_lessons.chapter_id").
+		Where("course_service_chapters.course_id = ?", courseID).
+		Count(&totalLessons).Error
+	if err != nil {
+		log.Error("Failed to count total lessons", zap.Error(err))
+		totalLessons = 0
+	}
+
+	// 2. 获取用户已完成的课时数
+	var completedLessons int64
+	err = r.db.WithContext(ctx).Model(&model.LessonProgress{}).
+		Where("user_id = ? AND course_id = ? AND completed = ?", userID, courseID, true).
+		Count(&completedLessons).Error
+	if err != nil {
+		log.Error("Failed to count completed lessons", zap.Error(err))
+		completedLessons = 0
+	}
+
+	// 3. 计算进度百分比
+	progress := 0
+	if totalLessons > 0 {
+		progress = int((float64(completedLessons) / float64(totalLessons)) * 100)
+		// 确保进度在0-100之间
+		if progress > 100 {
+			progress = 100
+		} else if progress < 0 {
+			progress = 0
+		}
+	}
+
 	// 更新课程总进度
 	now := time.Now()
-	if err := r.UpdateLearningProgress(ctx, userID, courseID, 0, &lessonID, &now); err != nil {
+	if err := r.UpdateLearningProgress(ctx, userID, courseID, progress, &lessonID, &now); err != nil {
 		log.Error("Failed to update course progress", zap.Error(err))
 		return err
 	}
 
-	log.Info("Lesson marked as completed successfully", zap.Int64("userID", userID), zap.Int64("courseID", courseID), zap.Int64("lessonID", lessonID))
+	log.Info("Lesson marked as completed successfully",
+		zap.Int64("userID", userID),
+		zap.Int64("courseID", courseID),
+		zap.Int64("lessonID", lessonID),
+		zap.Int("totalLessons", int(totalLessons)),
+		zap.Int("completedLessons", int(completedLessons)),
+		zap.Int("progress", progress))
 	return nil
 }
 
@@ -1037,6 +1077,10 @@ func (r *courseRepository) GetStudentEnrollments(ctx context.Context, studentID 
 	}
 	if courseID, ok := filters["course_id"]; ok {
 		query = query.Where("course_id = ?", courseID)
+	}
+	if teacherID, ok := filters["teacher_id"]; ok {
+		// 通过 JOIN 课程表来过滤教师 ID
+		query = query.Joins("JOIN course_service_courses ON course_service_enrollments.course_id = course_service_courses.id").Where("course_service_courses.teacher_id = ?", teacherID)
 	}
 
 	// 预加载相关信息

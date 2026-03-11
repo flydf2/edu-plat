@@ -1,0 +1,643 @@
+{
+  "info": {
+    "name": "Etinstitu Service API",
+    "description": "教育培训机构服务API集合",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8098",
+      "type": "string"
+    },
+    {
+      "key": "apiVersion",
+      "value": "v1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "健康检查",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["health"]
+        }
+      }
+    },
+    {
+      "name": "机构管理",
+      "item": [
+        {
+          "name": "创建机构",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"示例培训机构\",\n  \"shortName\": \"示例机构\",\n  \"type\": \"training\",\n  \"level\": \"intermediate\",\n  \"phone\": \"13800138000\",\n  \"email\": \"contact@example.com\",\n  \"website\": \"https://example.com\",\n  \"establishmentYear\": 2020,\n  \"scale\": \"medium\",\n  \"status\": \"normal\",\n  \"province\": \"广东省\",\n  \"city\": \"深圳市\",\n  \"district\": \"南山区\",\n  \"street\": \"科技园路\",\n  \"address\": \"广东省深圳市南山区科技园路123号\",\n  \"longitude\": 114.0579,\n  \"latitude\": 22.5431,\n  \"description\": \"专业的培训机构\",\n  \"advantages\": \"师资力量雄厚，教学经验丰富\",\n  \"recruitmentScope\": \"面向全国招生\",\n  \"businessLicense\": \"营业执照号\",\n  \"legalPerson\": \"张三\",\n  \"contactPersonPhone\": \"13900139000\",\n  \"businessHours\": \"周一至周五 9:00-18:00\",\n  \"coverImage\": \"cover.jpg\",\n  \"logo\": \"logo.png\",\n  \"isHot\": false,\n  \"isRecommended\": false,\n  \"rating\": 4.5,\n  \"sortWeight\": 50\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/institutions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "institutions"]
+            }
+          }
+        },
+        {
+          "name": "获取机构详情",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/institutions/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "institutions", "1"]
+            }
+          }
+        },
+        {
+          "name": "获取机构列表",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/institutions?pageNum=1&pageSize=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "institutions"],
+              "query": [
+                {
+                  "key": "pageNum",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "更新机构",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"更新后的机构名称\",\n  \"description\": \"更新后的描述\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/institutions/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "institutions", "1"]
+            }
+          }
+        },
+        {
+          "name": "删除机构",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/institutions/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "institutions", "1"]
+            }
+          }
+        },
+        {
+          "name": "批量删除机构",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [1, 2, 3]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/institutions/batch",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "institutions", "batch"]
+            }
+          }
+        },
+        {
+          "name": "更新机构状态",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [1, 2, 3],\n  \"status\": \"active\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/institutions/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "institutions", "status"]
+            }
+          }
+        },
+        {
+          "name": "更新机构排序权重",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sortWeight\": 80\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/institutions/1/sort-weight",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "institutions", "1", "sort-weight"]
+            }
+          }
+        },
+        {
+          "name": "获取热门机构",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/institutions/hot?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "institutions", "hot"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "获取推荐机构",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/institutions/recommended?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "institutions", "recommended"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "获取机构统计数据",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/institutions/statistics",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "institutions", "statistics"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "课程管理",
+      "item": [
+        {
+          "name": "创建课程",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Python编程基础\",\n  \"institutionId\": 1,\n  \"description\": \"Python编程入门课程\",\n  \"coverImage\": \"python.jpg\",\n  \"images\": [\"image1.jpg\", \"image2.jpg\"],\n  \"price\": 299.00,\n  \"originalPrice\": 399.00,\n  \"subject\": \"编程\",\n  \"type\": \"offline\",\n  \"duration\": 12,\n  \"lessonHours\": 2,\n  \"difficulty\": \"beginner\",\n  \"teachingMethod\": \"in-person\",\n  \"location\": \"深圳市南山区\",\n  \"startDate\": \"2024-02-01\",\n  \"endDate\": \"2024-05-01\",\n  \"schedule\": \"每周六 14:00-16:00\",\n  \"maxStudents\": 30,\n  \"syllabus\": \"课程大纲内容\",\n  \"materials\": [\"教材1\", \"教材2\"],\n  \"refundPolicy\": \"7天内可退款\",\n  \"discountRules\": \"早鸟价8折\",\n  \"tags\": [\"Python\", \"编程\", \"入门\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/courses",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "courses"]
+            }
+          }
+        },
+        {
+          "name": "获取课程详情",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/courses/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "courses", "1"]
+            }
+          }
+        },
+        {
+          "name": "获取课程列表",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/courses?pageNum=1&pageSize=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "courses"],
+              "query": [
+                {
+                  "key": "pageNum",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "更新课程",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"更新后的课程名称\",\n  \"description\": \"更新后的描述\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/courses/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "courses", "1"]
+            }
+          }
+        },
+        {
+          "name": "删除课程",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/courses/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "courses", "1"]
+            }
+          }
+        },
+        {
+          "name": "批量删除课程",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [1, 2, 3]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/courses/batch",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "courses", "batch"]
+            }
+          }
+        },
+        {
+          "name": "更新课程状态",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [1, 2, 3],\n  \"status\": \"active\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/courses/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "courses", "status"]
+            }
+          }
+        },
+        {
+          "name": "更新课程排序权重",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sortWeight\": 80\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/courses/1/sort",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "courses", "1", "sort"]
+            }
+          }
+        },
+        {
+          "name": "获取热门课程",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/courses/hot?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "courses", "hot"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "获取推荐课程",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/courses/recommended?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "courses", "recommended"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "获取课程统计数据",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/courses/statistics",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "courses", "statistics"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "课时管理",
+      "item": [
+        {
+          "name": "创建课时",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseId\": 1,\n  \"name\": \"第一课：Python环境搭建\",\n  \"description\": \"学习如何搭建Python开发环境\",\n  \"content\": \"课时详细内容\",\n  \"duration\": 120,\n  \"lessonOrder\": 1,\n  \"videoUrl\": \"https://example.com/video1.mp4\",\n  \"materials\": [\"课件1.pdf\", \"代码示例.zip\"],\n  \"teachingMethod\": \"in-person\",\n  \"location\": \"教室A\",\n  \"startTime\": \"2024-02-01 14:00:00\",\n  \"endTime\": \"2024-02-01 16:00:00\",\n  \"status\": \"draft\",\n  \"isFree\": false,\n  \"previewUrl\": \"https://example.com/preview1.mp4\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/lessons",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "lessons"]
+            }
+          }
+        },
+        {
+          "name": "获取课时详情",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/lessons/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "lessons", "1"]
+            }
+          }
+        },
+        {
+          "name": "获取课时列表",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/lessons?pageNum=1&pageSize=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "lessons"],
+              "query": [
+                {
+                  "key": "pageNum",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "根据课程ID获取课时列表",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/lessons/course/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "lessons", "course", "1"]
+            }
+          }
+        },
+        {
+          "name": "更新课时",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"更新后的课时名称\",\n  \"description\": \"更新后的描述\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/lessons/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "lessons", "1"]
+            }
+          }
+        },
+        {
+          "name": "删除课时",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/lessons/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "lessons", "1"]
+            }
+          }
+        },
+        {
+          "name": "批量删除课时",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [1, 2, 3]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/lessons/batch",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "lessons", "batch"]
+            }
+          }
+        },
+        {
+          "name": "更新课时状态",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [1, 2, 3],\n  \"status\": \"active\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/lessons/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "lessons", "status"]
+            }
+          }
+        },
+        {
+          "name": "更新课时排序权重",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sortWeight\": 80\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/lessons/1/sort",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "lessons", "1", "sort"]
+            }
+          }
+        },
+        {
+          "name": "更新课时顺序",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseId\": 1,\n  \"lessons\": [\n    {\n      \"id\": 1,\n      \"lessonOrder\": 1\n    },\n    {\n      \"id\": 2,\n      \"lessonOrder\": 2\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/lessons/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "lessons", "orders"]
+            }
+          }
+        },
+        {
+          "name": "获取课时统计数据",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/{{apiVersion}}/lessons/statistics",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "{{apiVersion}}", "lessons", "statistics"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

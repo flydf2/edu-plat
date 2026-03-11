@@ -35,6 +35,9 @@ func (h *TaskHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *mi
 			{
 				teacher.GET("/stats", h.GetTeacherTaskStats)
 			}
+
+			// 教师学生任务
+			tasks.GET("/teachers/:teacher_id/students/:student_id", h.GetTeacherStudentTasks)
 		}
 	}
 }
