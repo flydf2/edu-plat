@@ -120,11 +120,8 @@ swag init -g ./cmd/ha/main.go
 ```
 
 ## 📞5. 关于我
-- 主要从事后端开发，兼具前端、运维及全栈工程师，热爱`Golang`、`Docker`、`kubernetes`、`KubeSphere`。
-- 信创服务器`k8s`&`KubeSphere`布道者、`KubeSphere`离线部署布道者
-- 公众号：`编码如写诗`，作者：`天行1st`，微信：`sd_zdhr`
 
-可扫描下方二维码，添加我微信或关注公众号，添加好友请备注 **`ha`**
+可扫描下方二维码，添加我微信或关注公众号，添加好友请备注 **`飞我`**
 
-| <img src="https://s21.ax1x.com/2025/04/22/pE55UBR.png" width="600px" align="left"/> |
+| <img src="https://tools.eluup.com/eluup.png" width="600px" align="left"/> |
 | ------------------------------------------------------------ |
