@@ -1,0 +1,340 @@
+Starting remote services...
+Timestamp: 2026年 3月11日 星期三 19时55分36秒 CST
+----------------------------------------
+Processing service: aiagent-talent-spotter
+总用量 43868
+drwxr-xr-x  3 www  www      4096 3月  11 19:54 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+-rwxr-xr-x  1 www  www  44894485 3月  11 19:39 aiagent-talent-spotter-http
+drwxr-xr-x  2 www  www      4096 3月  11 14:55 configs
+-rw-r--r--  1 root root     9108 3月  11 19:54 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/aiagent-talent-spotter/aiagent-talent-spotter-http
+No start script found, starting executable directly
+www      2552291  0.0  2.1 1259720 41392 ?       Sl   19:41   0:00 /www/wwwroot/edu.eluup.com/configs/aiagent-talent-spotter/aiagent-talent-spotter-http
+----------------------------------------
+Processing service: aiagent-tools
+总用量 38252
+drwxr-xr-x  3 www  www     4096 3月  11 19:54 .
+drwxr-xr-x 28 root root    4096 3月  11 19:39 ..
+-rwxr-xr-x  1 www  www  9784253 3月  11 19:39 aiagent-tools-http
+-rwxr-xr-x  1 www  www  9784253 3月  11 16:38 aiagent-tools-http.bak.20260311163758
+-rwxr-xr-x  1 www  www  9784253 3月  11 16:45 aiagent-tools-http.bak.20260311164539
+-rwxr-xr-x  1 www  www  9784253 3月  11 17:13 aiagent-tools-http.bak.20260311171349
+-rw-r--r--  1 root root     136 3月  11 19:54 aiagent-tools.log
+-rw-r--r--  1 root root       8 3月  11 19:54 aiagent-tools.pid
+drwxr-xr-x  2 www  www     4096 3月  11 16:47 configs
+-rwxr-xr-x  1 www  www      639 3月  11 15:16 start.sh
+-rwxr-xr-x  1 www  www      767 3月  11 15:16 stop.sh
+Found executable: /www/wwwroot/edu.eluup.com/configs/aiagent-tools/aiagent-tools-http
+Using existing start script: /www/wwwroot/edu.eluup.com/configs/aiagent-tools/start.sh
+启动 aiagent-tools...
+aiagent-tools 已启动，进程ID: 2556975
+----------------------------------------
+Processing service: aiagnt-service
+总用量 38768
+drwxr-xr-x  4 www  www     4096 3月  11 19:54 .
+drwxr-xr-x 28 root root    4096 3月  11 19:39 ..
+-rwxr-xr-x  1 www  www  9914628 3月  11 19:39 aiagnt-service-http
+-rwxr-xr-x  1 www  www  9914628 3月  11 16:38 aiagnt-service-http.bak.20260311163758
+-rwxr-xr-x  1 www  www  9914628 3月  11 16:45 aiagnt-service-http.bak.20260311164539
+-rwxr-xr-x  1 www  www  9914628 3月  11 17:13 aiagnt-service-http.bak.20260311171349
+-rw-r--r--  1 root root     544 3月  11 19:54 aiagnt-service.log
+-rw-r--r--  1 root root       8 3月  11 19:54 aiagnt-service.pid
+drwxr-xr-x  2 www  www     4096 3月  11 16:47 configs
+drwxr-xr-x  3 www  www     4096 3月  11 17:31 docs
+-rwxr-xr-x  1 www  www      646 3月  11 15:17 start.sh
+-rwxr-xr-x  1 www  www      773 3月  11 15:17 stop.sh
+Found executable: /www/wwwroot/edu.eluup.com/configs/aiagnt-service/aiagnt-service-http
+Using existing start script: /www/wwwroot/edu.eluup.com/configs/aiagnt-service/start.sh
+启动 aiagnt-service...
+aiagnt-service 已启动，进程ID: 2557059
+----------------------------------------
+Processing service: auth-service
+总用量 183420
+drwxr-xr-x  3 root root     4096 3月  11 19:54 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+-rwxr-xr-x  1 root root 24721473 3月  11 19:41 auth-service-grpc
+-rwxr-xr-x  1 root root 24721473 3月  11 14:46 auth-service-grpc.bak.20260311144644
+-rwxr-xr-x  1 root root 24721473 3月  11 16:38 auth-service-grpc.bak.20260311163758
+-rwxr-xr-x  1 root root 24721473 3月  11 16:45 auth-service-grpc.bak.20260311164539
+-rwxr-xr-x  1 root root 26932543 3月  11 19:41 auth-service-http
+-rwxr-xr-x  1 root root 17515464 3月  11 14:46 auth-service-http.bak.20260311144644
+-rwxr-xr-x  1 root root 17515464 3月  11 16:38 auth-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 26932543 3月  11 16:45 auth-service-http.bak.20260311164539
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root      506 3月  11 19:43 config.yaml
+-rw-r--r--  1 root root      108 3月  11 19:54 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/auth-service/auth-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: collect-service
+总用量 57248
+drwxr-xr-x  3 root root     4096 3月  11 19:54 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+-rwxr-xr-x  1 root root 24444975 3月  11 19:41 collect-service-http
+-rwxr-xr-x  1 root root 17073546 3月  11 16:38 collect-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 17073546 3月  11 16:45 collect-service-http.bak.20260311164539
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root      442 3月  11 19:43 config.yaml
+-rw-r--r--  1 root root      108 3月  11 19:54 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/collect-service/collect-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: comment-service
+总用量 57520
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+-rwxr-xr-x  1 root root 24554308 3月  11 19:41 comment-service-http
+-rwxr-xr-x  1 root root 17158634 3月  11 16:38 comment-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 17158634 3月  11 16:45 comment-service-http.bak.20260311164539
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root      887 3月  11 19:43 config.yaml
+-rw-r--r--  1 root root      108 3月  11 19:55 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/comment-service/comment-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: configs
+总用量 12
+drwxr-xr-x  2 root root 4096 3月  11 19:39 .
+drwxr-xr-x 28 root root 4096 3月  11 19:39 ..
+-rw-r--r--  1 root root  752 3月  11 19:39 config.yaml
+No executable found for service: configs
+----------------------------------------
+Processing service: course-service
+总用量 60200
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root      949 3月  11 19:43 config.yaml
+-rwxr-xr-x  1 root root 25264779 3月  11 19:41 course-service-http
+-rwxr-xr-x  1 root root 18176348 3月  11 16:38 course-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 18176348 3月  11 16:45 course-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/course-service/course-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: etinstitu-service
+总用量 73016
+drwxr-xr-x  3 www  www      4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 www  www      4096 3月  11 14:55 configs
+-rwxr-xr-x  1 www  www  24911164 3月  11 19:41 etinstitu-service-http
+-rwxr-xr-x  1 www  www  24911164 3月  11 16:38 etinstitu-service-http.bak.20260311163758
+-rwxr-xr-x  1 www  www  24911164 3月  11 16:45 etinstitu-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 etinstitu-service.log
+-rw-r--r--  1 root root        8 3月  11 19:55 etinstitu-service.pid
+-rwxr-xr-x  1 www  www       667 3月  11 15:17 start.sh
+-rwxr-xr-x  1 www  www       791 3月  11 15:17 stop.sh
+Found executable: /www/wwwroot/edu.eluup.com/configs/etinstitu-service/etinstitu-service-http
+Using existing start script: /www/wwwroot/edu.eluup.com/configs/etinstitu-service/start.sh
+启动 etinstitu-service...
+etinstitu-service 已启动，进程ID: 2557604
+----------------------------------------
+Processing service: file-service
+总用量 57496
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root     1015 3月  11 19:43 config.yaml
+-rwxr-xr-x  1 root root 24379568 3月  11 19:41 file-service-http
+-rwxr-xr-x  1 root root 17234756 3月  11 16:38 file-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 17234756 3月  11 16:45 file-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/file-service/file-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: gateway-service
+总用量 43692
+drwxr-xr-x  5 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  3 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root     5012 3月  11 19:43 config.yaml
+-rwxr-xr-x  1 root root 16729528 3月  11 19:42 gateway-service-http
+-rwxr-xr-x  1 root root 13987110 3月  11 16:38 gateway-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 13987110 3月  11 16:45 gateway-service-http.bak.20260311164539
+drwxr-xr-x  2 root root     4096 8月  22 2025 log
+drwxr-xr-x  2 root root     4096 8月  22 2025 logs
+-rw-r--r--  1 root root       82 3月  11 19:55 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/gateway-service/gateway-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: like-service
+总用量 50024
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root     1028 3月  11 19:43 config.yaml
+-rwxr-xr-x  1 root root 17065345 3月  11 19:42 like-service-http
+-rwxr-xr-x  1 root root 17064801 3月  11 16:38 like-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 17064801 3月  11 16:45 like-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/like-service/like-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: live-service
+总用量 100268
+drwxr-xr-x  3 www  www      4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 www  www      4096 3月  11 14:55 configs
+-rwxr-xr-x  1 www  www  34212938 3月  11 19:42 live-service-http
+-rwxr-xr-x  1 www  www  34212938 3月  11 16:38 live-service-http.bak.20260311163758
+-rwxr-xr-x  1 www  www  34212938 3月  11 16:45 live-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 live-service.log
+-rw-r--r--  1 root root        8 3月  11 19:55 live-service.pid
+-rwxr-xr-x  1 www  www       632 3月  11 15:17 start.sh
+-rwxr-xr-x  1 www  www       761 3月  11 15:17 stop.sh
+Found executable: /www/wwwroot/edu.eluup.com/configs/live-service/live-service-http
+Using existing start script: /www/wwwroot/edu.eluup.com/configs/live-service/start.sh
+启动 live-service...
+live-service 已启动，进程ID: 2558003
+----------------------------------------
+Processing service: logs
+总用量 8
+drwxr-xr-x  2 root root 4096 8月  22 2025 .
+drwxr-xr-x 28 root root 4096 3月  11 19:39 ..
+No executable found for service: logs
+----------------------------------------
+Processing service: message-service
+总用量 57584
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root     1021 3月  11 19:43 config.yaml
+-rwxr-xr-x  1 root root 24551606 3月  11 19:42 message-service-http
+-rwxr-xr-x  1 root root 17191732 3月  11 16:38 message-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 17191732 3月  11 16:45 message-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/message-service/message-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: news-service
+总用量 58240
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root     1015 3月  11 19:43 config.yaml
+-rwxr-xr-x  1 root root 24586320 3月  11 19:42 news-service-http
+-rwxr-xr-x  1 root root 17513378 3月  11 16:38 news-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 17513378 3月  11 16:45 news-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/news-service/news-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: notice-service
+总用量 57888
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root     1019 3月  11 19:42 config.yaml
+-rwxr-xr-x  1 root root 24503302 3月  11 19:42 notice-service-http
+-rwxr-xr-x  1 root root 17374691 3月  11 16:38 notice-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 17374691 3月  11 16:45 notice-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/notice-service/notice-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: order-service
+总用量 59592
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root      812 3月  11 19:43 config.yaml
+-rwxr-xr-x  1 root root 26633128 3月  11 19:42 order-service-http
+-rwxr-xr-x  1 root root 17180372 3月  11 16:38 order-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 17180372 3月  11 16:45 order-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/order-service/order-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: payment-service
+总用量 57440
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root      897 3月  11 19:43 config.yaml
+-rwxr-xr-x  1 root root 24471500 3月  11 19:42 payment-service-http
+-rwxr-xr-x  1 root root 17160911 3月  11 16:38 payment-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 17160911 3月  11 16:46 payment-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/payment-service/payment-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: relation-service
+总用量 55820
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root     1023 3月  11 19:43 config.yaml
+-rwxr-xr-x  1 root root 24461092 3月  11 19:42 relation-service-http
+-rwxr-xr-x  1 root root 16338229 3月  11 16:38 relation-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 16338229 3月  11 16:46 relation-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/relation-service/relation-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: reminder-service
+总用量 57508
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root      887 3月  11 19:43 config.yaml
+-rwxr-xr-x  1 root root 24509364 3月  11 19:42 reminder-service-http
+-rwxr-xr-x  1 root root 17177858 3月  11 16:38 reminder-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 17177858 3月  11 16:46 reminder-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 service.log
+Found executable: /www/wwwroot/edu.eluup.com/configs/reminder-service/reminder-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: spider-service
+总用量 12
+drwxr-xr-x  3 root root 4096 3月  11 14:55 .
+drwxr-xr-x 28 root root 4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root 4096 3月  11 14:55 configs
+No executable found for service: spider-service
+----------------------------------------
+Processing service: task-service
+总用量 56116
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root      442 3月  11 19:43 config.yaml
+-rw-r--r--  1 root root      108 3月  11 19:55 service.log
+-rwxr-xr-x  1 root root 23223578 3月  11 19:42 task-service-http
+-rwxr-xr-x  1 root root 17106199 3月  11 16:38 task-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 17106199 3月  11 16:46 task-service-http.bak.20260311164539
+Found executable: /www/wwwroot/edu.eluup.com/configs/task-service/task-service-http
+No start script found, starting executable directly
+----------------------------------------
+Processing service: trace-service
+总用量 76072
+drwxr-xr-x  3 www  www      4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 www  www      4096 3月  11 14:55 configs
+-rwxr-xr-x  1 www  www       639 3月  11 15:17 start.sh
+-rwxr-xr-x  1 www  www       767 3月  11 15:17 stop.sh
+-rwxr-xr-x  1 www  www  25955878 3月  11 16:46 trace-service-http
+-rwxr-xr-x  1 www  www  25955878 3月  11 16:38 trace-service-http.bak.20260311163758
+-rwxr-xr-x  1 www  www  25955878 3月  11 16:46 trace-service-http.bak.20260311164539
+-rw-r--r--  1 root root      108 3月  11 19:55 trace-service.log
+-rw-r--r--  1 root root        8 3月  11 19:55 trace-service.pid
+Found executable: /www/wwwroot/edu.eluup.com/configs/trace-service/trace-service-http
+Using existing start script: /www/wwwroot/edu.eluup.com/configs/trace-service/start.sh
+启动 trace-service...
+trace-service 已启动，进程ID: 2559010
+----------------------------------------
+Processing service: user-service
+总用量 106796
+drwxr-xr-x  3 root root     4096 3月  11 19:55 .
+drwxr-xr-x 28 root root     4096 3月  11 19:39 ..
+drwxr-xr-x  2 root root     4096 8月  23 2025 configs
+-rw-r--r--  1 root root      591 3月  11 19:43 config.yaml
+-rw-r--r--  1 root root      140 3月  11 19:55 service.log
+-rwxr-xr-x  1 root root 16271062 3月  11 19:42 user-service-grpc
+-rwxr-xr-x  1 root root 16271062 3月  11 16:38 user-service-grpc.bak.20260311163758
+-rwxr-xr-x  1 root root 16271062 3月  11 16:46 user-service-grpc.bak.20260311164539
+-rwxr-xr-x  1 root root 26045016 3月  11 19:42 user-service-http
+-rwxr-xr-x  1 root root 17233076 3月  11 16:38 user-service-http.bak.20260311163758
+-rwxr-xr-x  1 root root 17233076 3月  11 16:46 user-service-http.bak.20260311164539
+Found executable: /www/wwwroot/edu.eluup.com/configs/user-service/user-service-http
+No start script found, starting executable directly
+----------------------------------------
