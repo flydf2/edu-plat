@@ -58,7 +58,7 @@ const loading = ref(false);
 const total = ref(0);
 const currentPage = ref(1);
 const pageSize = ref(20);
-const content_type = ref<'course' | 'article' | 'video' | ''>('');
+const content_type = ref('');
 
 // 类型名称映射
 const typeNames = {
@@ -88,13 +88,13 @@ const getTagType = (type: string) => {
 const loadCollects = async () => {
   loading.value = true;
   try {
-    const response = await collectAPI.getCollectList({
-      content_type: content_type.value || undefined,
-      page: currentPage.value,
-      limit: pageSize.value
-    });
-    collectList.value = response.data.list;
-    total.value = response.data.total;
+    const response = await collectAPI.getCollects(
+      content_type.value || undefined,
+      currentPage.value,
+      pageSize.value
+    );
+    collectList.value = response.list;
+    total.value = response.total;
   } catch (error) {
     ElMessage.error('获取收藏列表失败');
     console.error('Failed to get collects:', error);

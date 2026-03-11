@@ -118,7 +118,7 @@ const loadTasks = async () => {
       pageSize: pageSize.value,
       status: statusFilter.value as any
     })
-    const data = response.data
+    const data = response
     if (data && Array.isArray(data.list)) {
       // 清空现有数据
       tasks.length = 0

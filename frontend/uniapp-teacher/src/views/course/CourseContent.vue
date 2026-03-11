@@ -651,7 +651,7 @@
 </style>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { 
@@ -668,6 +668,31 @@ import {
 } from '@element-plus/icons-vue'
 import { courseAPI } from '../../api/course'
 import type { Chapter, Lesson, Course, CreateCourseParams } from '../../api/course'
+
+// 动态加载mermaid库
+const loadMermaid = async () => {
+  if (typeof window !== 'undefined' && !window.mermaid) {
+    try {
+      const mermaidModule = await import('mermaid')
+      window.mermaid = mermaidModule.default
+      window.mermaid.initialize({
+        startOnLoad: false,
+        theme: 'default'
+      })
+    } catch (error) {
+      console.error('Failed to load mermaid:', error)
+    }
+  }
+}
+
+// 渲染mermaid图表
+const renderMermaid = async () => {
+  await loadMermaid()
+  await nextTick()
+  if (window.mermaid) {
+    window.mermaid.run()
+  }
+}
 
 // 路由和导航
 const route = useRoute()
@@ -818,21 +843,21 @@ const loadCourseData = async () => {
     ])
     
     // 填充课程信息
-    courseInfo.value = courseResponse.data
-    courseForm.title = courseResponse.data.title
-    courseForm.description = courseResponse.data.description
-    courseForm.price = courseResponse.data.price
-    courseForm.original_price = courseResponse.data.original_price || 0
-    courseForm.cover_image = courseResponse.data.cover_image
-    courseForm.category_id = courseResponse.data.category_id
-    courseForm.status = courseResponse.data.status
-    courseForm.level = courseResponse.data.level
-    courseForm.duration = courseResponse.data.duration
-    courseForm.start_date = courseResponse.data.start_date
-    courseForm.end_date = courseResponse.data.end_date
+    courseInfo.value = courseResponse
+    courseForm.title = courseResponse.title
+    courseForm.description = courseResponse.description
+    courseForm.price = courseResponse.price
+    courseForm.original_price = courseResponse.original_price || 0
+    courseForm.cover_image = courseResponse.cover_image
+    courseForm.category_id = courseResponse.category_id
+    courseForm.status = courseResponse.status
+    courseForm.level = courseResponse.level
+    courseForm.duration = courseResponse.duration
+    courseForm.start_date = courseResponse.start_date
+    courseForm.end_date = courseResponse.end_date
     
     // 填充章节信息
-    updateChaptersData(chaptersResponse.data)
+    updateChaptersData(chaptersResponse)
     
   } catch (error) {
     ElMessage.error('加载课程数据失败')
@@ -853,7 +878,7 @@ const refreshChapters = async () => {
   loadingChapters.value = true
   try {
     const response = await courseAPI.getCourseChapters(courseId.value)
-    updateChaptersData(response.data)
+    updateChaptersData(response)
     ElMessage.success('章节数据刷新成功')
   } catch (error) {
     ElMessage.error('获取章节数据失败')
@@ -965,7 +990,7 @@ const saveChapter = async () => {
         sort_order: chapterForm.sort_order!
       })
       chapters.value.push({
-        ...response.data,
+        ...response,
         expanded: true,
         lessons: []
       })
@@ -981,7 +1006,7 @@ const saveChapter = async () => {
           sort_order: chapterForm.sort_order!
         })
         chapters.value[editingChapterIndex.value] = {
-          ...response.data,
+          ...response,
           expanded: chapter.expanded,
           lessons: chapter.lessons
         }
@@ -1099,7 +1124,7 @@ const saveLesson = async () => {
         is_free: lessonForm.is_free!
       })
       
-      const newLesson = response.data
+      const newLesson = response
       const chapter = chapters.value[editingLessonChapterIndex.value]
       if (chapter) {
         if (!chapter.lessons) {
@@ -1126,7 +1151,7 @@ const saveLesson = async () => {
             sort_order: lessonForm.sort_order!,
             is_free: lessonForm.is_free!
           })
-          chapter.lessons[editingLessonIndex.value] = response.data
+          chapter.lessons[editingLessonIndex.value] = response
           ElMessage.success('课时更新成功')
         }
       }

@@ -137,15 +137,14 @@ const loadInterviewDetail = async () => {
   
   loading.detail = true
   try {
-    const response = await interviewApi.getInterviewDetail(interviewId)
-    const data = response.data
+    const data = await interviewApi.getInterviewDetail(interviewId)
     
     // 更新面试数据
-    interview.id = data.id.toString()
+    interview.id = data.id
     interview.studentName = '未知学生' // API响应中没有学生姓名，需要从其他接口获取
     interview.studentEmail = '未知邮箱' // API响应中没有学生邮箱，需要从其他接口获取
     interview.studentPhone = ''
-    interview.taskTitle = '未知任务' // API响应中没有任务信息，需要从其他接口获取
+    interview.taskTitle = data.task?.title || '未知任务'
     interview.interviewTime = data.scheduled_at
     interview.interviewLocation = data.location || ''
     interview.interviewMethod = data.type || ''

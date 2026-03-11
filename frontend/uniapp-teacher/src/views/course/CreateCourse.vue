@@ -160,42 +160,24 @@ const handleSubmit = async () => {
     if (valid) {
       loading.value = true
       try {
+        const courseData = {
+          title: courseForm.title,
+          description: courseForm.description,
+          price: courseForm.price,
+          category: courseForm.category,
+          level: courseForm.level,
+          duration: courseForm.duration,
+          cover_image: courseForm.coverImage,
+          content: courseForm.content
+        }
+
         if (isEdit.value) {
           // 编辑课程
-          const updateData = {
-            id: parseInt(route.params.id as string),
-            title: courseForm.title,
-            description: courseForm.description,
-            price: courseForm.price,
-            original_price: courseForm.price,
-            level: courseForm.level,
-            status: 'active',
-            category_id: parseInt(courseForm.category),
-            duration: parseInt(courseForm.duration),
-            start_date: new Date().toISOString().split('T')[0] || '',
-            end_date: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] || '',
-            cover_image: courseForm.coverImage,
-            detail: courseForm.content
-          }
-          await courseAPI.updateCourse(route.params.id as string, updateData)
+          await courseAPI.updateCourse(route.params.id as string, courseData)
           ElMessage.success('课程更新成功')
         } else {
           // 创建课程
-          const createData = {
-            title: courseForm.title,
-            description: courseForm.description,
-            price: courseForm.price,
-            original_price: courseForm.price,
-            level: courseForm.level,
-            status: 'active',
-            category_id: parseInt(courseForm.category),
-            duration: parseInt(courseForm.duration),
-            start_date: new Date().toISOString().split('T')[0] || '',
-            end_date: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] || '',
-            cover_image: courseForm.coverImage,
-            detail: courseForm.content
-          }
-          await courseAPI.createCourse(createData)
+          await courseAPI.createCourse(courseData)
           ElMessage.success('课程创建成功')
         }
         router.push('/teacher/courses')
@@ -220,24 +202,23 @@ const loadCourseDetail = async () => {
   loading.value = true
   try {
     const response = await courseAPI.getCourseDetail(route.params.id as string)
-    const courseData = response.data
     
     // 填充表单数据
-    courseForm.title = courseData.title
-    courseForm.description = courseData.description
-    courseForm.price = courseData.price
-    courseForm.category = courseData.category_id.toString()
-    courseForm.level = courseData.level
-    courseForm.duration = courseData.duration.toString()
-    courseForm.coverImage = courseData.cover_image
-    courseForm.content = courseData.detail || ''
+    courseForm.title = response.title
+    courseForm.description = response.description
+    courseForm.price = response.price
+    courseForm.category = response.category_id
+    courseForm.level = response.level
+    courseForm.duration = response.duration
+    courseForm.coverImage = response.cover_image
+    courseForm.content = response.detail
     
     // 填充文件列表
-    if (courseData.cover_image) {
+    if (response.cover_image) {
       fileList.value = [
         {
           name: 'cover.jpg',
-          url: courseData.cover_image
+          url: response.cover_image
         }
       ]
     }

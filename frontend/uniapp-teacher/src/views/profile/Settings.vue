@@ -84,9 +84,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Camera } from '@element-plus/icons-vue'
+import { userAPI } from '../../api/user'
+import { ElMessage } from 'element-plus'
 
 const router = useRouter()
 const profileFormRef = ref()
@@ -101,6 +103,13 @@ const profileForm = reactive({
   experience: '',
   bio: '',
   avatar: ''
+})
+
+// 加载状态
+const loading = reactive({
+  profile: false,
+  update: false,
+  password: false
 })
 
 // 密码表单数据

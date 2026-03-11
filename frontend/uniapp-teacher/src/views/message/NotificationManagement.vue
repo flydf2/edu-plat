@@ -182,12 +182,12 @@ const rules = {
 const fetchNotifications = async () => {
   loading.value = true
   try {
-    const response = await messageApi.getMessageList({
+    const response = await messageApi.getNotificationsWithReadStatus({
       page: currentPage.value,
       pageSize: pageSize.value
     })
-    notifications.value = response.data.data.list
-    total.value = response.data.data.total
+    notifications.value = response.data.list
+    total.value = response.data.total
   } catch (error) {
     console.error('获取通知列表失败:', error)
     ElMessage.error('获取通知列表失败')
@@ -246,7 +246,7 @@ const viewNotification = (notification: any) => {
 // 标记为已读
 const markAsRead = async (id: number) => {
   try {
-    await messageApi.markAsRead(id)
+    await messageApi.markAsRead(id.toString())
     ElMessage.success('标记已读成功')
     fetchNotifications()
   } catch (error) {
@@ -263,7 +263,7 @@ const deleteNotification = (id: number) => {
     type: 'warning'
   }).then(async () => {
     try {
-      await messageApi.deleteMessage(id)
+      await messageApi.deleteMessage(id.toString())
       ElMessage.success('删除通知成功')
       fetchNotifications()
     } catch (error) {

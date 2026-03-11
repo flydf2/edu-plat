@@ -122,11 +122,11 @@ const loadInterviews = async () => {
       status: statusFilter.value as any,
       role: 'interviewer'
     })
-    if (response.data && Array.isArray(response.data.list)) {
+    if (response && Array.isArray(response.list)) {
       // 清空现有数据
       interviews.length = 0
       // 添加新数据
-      response.data.list.forEach((interview: any) => {
+      response.list.forEach((interview: any) => {
         interviews.push({
           id: interview.id,
           studentName: interview.interviewee_id ? '未知学生' : '未知用户',
@@ -136,7 +136,7 @@ const loadInterviews = async () => {
         })
       })
       // 更新总数
-      total.value = response.data.total || 0
+      total.value = response.total || 0
     }
   } catch (error: any) {
     console.error('获取面试列表失败:', error)

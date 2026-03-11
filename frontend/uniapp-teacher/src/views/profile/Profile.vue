@@ -146,13 +146,13 @@ const loadProfile = async () => {
     // 更新个人资料数据
     profile.name = data.real_name || data.username
     profile.email = data.email
-    profile.phone = data.phone || ''
-    profile.specialty = (data as any).specialty || ''
-    profile.experience = (data as any).experience || ''
-    profile.bio = (data as any).bio || ''
+    profile.phone = data.phone
+    profile.specialty = data.specialty || ''
+    profile.experience = data.experience || ''
+    profile.bio = data.bio || ''
     profile.avatar = data.avatar_url || ''
     profile.role = data.role
-    profile.certified = (data as any).is_certified || false
+    profile.certified = data.is_certified || false
   } catch (error: any) {
     ElMessage.error(error.message || '获取个人资料失败')
     console.error('获取个人资料失败:', error)
@@ -171,11 +171,7 @@ const loadStats = async () => {
     const teacherId = userInfo.id
     
     // 获取课程列表
-    const courseResponse = await courseAPI.getCourses({ 
-      page: 1,
-      pageSize: 10,
-      teacher_id: teacherId 
-    })
+    const courseResponse = await courseAPI.getCourses({ teacher_id: teacherId })
     const courses = courseResponse.data.list
     
     // 获取收入统计

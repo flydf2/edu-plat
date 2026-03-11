@@ -87,7 +87,7 @@ const loadStudents = async () => {
     console.log('获取当前用户信息...')
     const userInfoResponse = await userAPI.getCurrentUser()
     console.log('用户信息:', userInfoResponse)
-    const teacherId = userInfoResponse.data.id
+    const teacherId = userInfoResponse.id
     console.log('老师ID:', teacherId)
     
     // 使用新的接口获取学生列表
@@ -97,23 +97,23 @@ const loadStudents = async () => {
       pageSize: pageSize.value
     })
     console.log('学生列表数据:', response)
-    if (response.data && Array.isArray(response.data.list)) {
+    if (response && Array.isArray(response.list)) {
       // 清空现有数据
       students.length = 0
       // 添加新数据
-      response.data.list.forEach((student: any) => {
+      response.list.forEach((student: any) => {
         students.push({
           id: student.id,
           name: student.real_name || student.name || `学生${student.id}`,
           grade: student.grade || '未设置',
-          school: (student as any).school || '未设置',
-          subjects: (student as any).learning_subjects ? (student as any).learning_subjects.join('、') : '未设置',
-          learningGoals: (student as any).learning_goals || '未设置',
-          location: (student as any).location || '未设置'
+          school: student.school || '未设置',
+          subjects: student.learning_subjects ? student.learning_subjects.join('、') : '未设置',
+          learningGoals: student.learning_goals || '未设置',
+          location: student.location || '未设置'
         })
       })
       // 更新总数
-      total.value = response.data.total || 0
+      total.value = response.total || 0
     } else {
       console.error('学生列表数据格式错误:', response)
       ElMessage.error('获取学生列表失败：数据格式错误')

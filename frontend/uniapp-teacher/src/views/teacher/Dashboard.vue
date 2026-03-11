@@ -229,6 +229,7 @@ import { userAPI } from '../../api/user'
 import { courseAPI } from '../../api/course'
 import { enrollmentAPI } from '../../api/enrollment'
 import { taskAPI, TaskStatus } from '../../api/task'
+import { dashboardApi } from '../../api/dashboard'
 
 // 状态定义
 const isRefreshing = ref(false)
@@ -496,7 +497,7 @@ const loadDashboardData = async () => {
   try {
     // 获取用户信息
     const userInfoResponse = await userAPI.getUserProfile()
-    const userInfo = userInfoResponse.data
+    const userInfo = userInfoResponse
     const teacherId = userInfo.id
 
     // 获取课程列表
@@ -505,14 +506,14 @@ const loadDashboardData = async () => {
       page: 1, 
       pageSize: 10 
     })
-    courses.value = courseResponse.data?.list || []
+    courses.value = courseResponse.list || []
 
     // 获取学生列表
     const studentResponse = await userAPI.getStudentList({
       page: 1,
       pageSize: 10
     })
-    const students = studentResponse.data?.list || []
+    const students = studentResponse.list || []
 
     // 计算统计数据
     const totalStudents = students.length
@@ -583,7 +584,7 @@ const loadDashboardData = async () => {
         page: 1,
         pageSize: 4
       })
-      const enrollments = enrollmentResponse.data?.list || []
+      const enrollments = enrollmentResponse.list || []
 
       // 准备最近报名学生数据
       recentStudents.value = enrollments.map((enrollment: any) => ({
@@ -605,7 +606,7 @@ const loadDashboardData = async () => {
         page: 1,
         pageSize: 10
       })
-      const tasksData = tasksResponse.data?.list || []
+      const tasksData = tasksResponse.list || []
 
       // 准备待办任务数据
       upcomingTasks.value = tasksData.map((task: any) => ({

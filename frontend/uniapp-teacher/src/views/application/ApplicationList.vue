@@ -135,22 +135,22 @@ const loadApplications = async () => {
     if (activeTab.value === 'my') {
       response = await applicationApi.getMyApplications({
         page: currentPage.value,
-        limit: pageSize.value,
+        pageSize: pageSize.value,
         status: statusFilter.value as any
       })
     } else {
       response = await applicationApi.getReceivedApplications({
         page: currentPage.value,
-        limit: pageSize.value,
+        pageSize: pageSize.value,
         status: statusFilter.value as any
       })
     }
     console.log('订单列表数据:', response)
-    if (response && Array.isArray(response.data.list)) {
+    if (response && Array.isArray(response.list)) {
       // 清空现有数据
       applications.length = 0
       // 添加新数据
-      response.data.list.forEach((app: any) => {
+      response.list.forEach((app: any) => {
         applications.push({
           id: app.id,
           studentName: app.applicant?.username || '未知用户',
@@ -160,7 +160,7 @@ const loadApplications = async () => {
         })
       })
       // 更新总数
-      total.value = response.data.total || 0
+      total.value = response.total || 0
     } else {
       console.error('订单列表数据格式错误:', response)
       ElMessage.error('获取订单列表失败：数据格式错误')
