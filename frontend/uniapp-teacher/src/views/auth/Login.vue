@@ -81,9 +81,11 @@ const fetchCaptcha = async () => {
     console.log('开始获取验证码...')
     const captchaData = await authApi.getCaptcha()
     console.log('验证码数据:', captchaData)
-    if (captchaData && captchaData.data.captcha_id && captchaData.data.image_base64) {
-      loginForm.captcha_id = captchaData.data.captcha_id
-      captchaImage.value = `data:image/png;base64,${captchaData.data.image_base64}`
+    // 类型断言，因为响应拦截器已经提取了data字段
+    const captchaResult = captchaData as any
+    if (captchaResult && captchaResult.captcha_id && captchaResult.image_base64) {
+      loginForm.captcha_id = captchaResult.captcha_id
+      captchaImage.value = `data:image/png;base64,${captchaResult.image_base64}`
       console.log('验证码图片设置成功')
     } else {
       console.error('验证码数据格式错误:', captchaData)
