@@ -160,8 +160,8 @@ const fetchOrderDetail = async () => {
       throw new Error('订单ID无效')
     }
     const response = await orderApi.getOrderDetail(orderId)
-    if (response && response.data) {
-      const orderData = response.data
+    if (response) {
+      const orderData = response as any
       // 从order_items中提取课程信息
       const firstItem = orderData.order_items && orderData.order_items.length > 0 ? orderData.order_items[0] : null
       // 处理订单数据，添加前端使用的字段
