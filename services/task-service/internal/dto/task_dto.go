@@ -18,12 +18,12 @@ type CreateTaskRequest struct {
 	StudentCount int    `json:"student_count" binding:"min=1,max=10"`
 
 	// 时间安排
-	ScheduleType  string           `json:"schedule_type,required" binding:"required"`
-	Frequency     string           `json:"frequency" binding:"required,oneof=weekly twice_weekly thrice_weekly daily monthly once"`
-	PreferredTimes []string        `json:"preferred_times" binding:"max=20"`
-	Duration      int              `json:"duration" binding:"required,min=30,max=480"`
-	TotalHours    int              `json:"total_hours" binding:"min=1,max=1000"`
-	AvailableTime AvailableTimeDTO `json:"available_time" binding:"required"`
+	ScheduleType   string           `json:"schedule_type,required" binding:"required"`
+	Frequency      string           `json:"frequency" binding:"required,oneof=weekly twice_weekly thrice_weekly daily monthly once"`
+	PreferredTimes []string         `json:"preferred_times" binding:"max=20"`
+	Duration       int              `json:"duration" binding:"required,min=30,max=480"`
+	TotalHours     int              `json:"total_hours" binding:"min=1,max=1000"`
+	AvailableTime  AvailableTimeDTO `json:"available_time" binding:"required"`
 
 	// 位置信息
 	LocationType string      `json:"location_type" binding:"required"`
@@ -258,13 +258,14 @@ type ApplicationListResponse struct {
 
 // ApplicationQuery 申请查询参数
 type ApplicationQuery struct {
-	Page       int    `form:"page" binding:"min=1"`
-	PageSize   int    `form:"pageSize" binding:"min=1,max=100"`
-	Status     string `form:"status,omitempty" binding:"omitempty,oneof=pending accepted rejected cancelled"`
-	TaskType   string `form:"task_type,omitempty" binding:"omitempty,oneof=tutoring_request teaching_offer"`
-	TeachType  string `form:"teach_type,omitempty" binding:"omitempty,oneof=one_on_one small_group large_lecture"`
-	CourseType string `form:"course_type,omitempty" binding:"omitempty,oneof=subject_coaching exam_preparation interest_development language_learning skill_training other"`
-	TaskID     uint   `form:"task_id,omitempty" binding:"omitempty"`
+	Page        int    `form:"page" binding:"min=1"`
+	PageSize    int    `form:"pageSize" binding:"min=1,max=100"`
+	Status      string `form:"status,omitempty" binding:"omitempty,oneof=pending accepted rejected cancelled"`
+	TaskType    string `form:"task_type,omitempty" binding:"omitempty,oneof=tutoring_request teaching_offer"`
+	TeachType   string `form:"teach_type,omitempty" binding:"omitempty,oneof=one_on_one small_group large_lecture"`
+	CourseType  string `form:"course_type,omitempty" binding:"omitempty,oneof=subject_coaching exam_preparation interest_development language_learning skill_training other"`
+	TaskID      uint   `form:"task_id,omitempty" binding:"omitempty"`
+	ApplicantID uint   `form:"applicant_id,omitempty" binding:"omitempty"`
 }
 
 // HandleApplicationRequest 处理申请请求

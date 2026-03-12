@@ -89,8 +89,8 @@ const submitPayment = async () => {
           description: `订单线下支付`
         })
         
-        if (paymentResponse && paymentResponse.data) {
-          const paymentResult = paymentResponse.data
+        if (paymentResponse) {
+          const paymentResult = paymentResponse
           
           // 调用确认线下支付接口
           try {
@@ -120,8 +120,8 @@ const submitPayment = async () => {
         description: `订单支付`
       })
       
-      if (response && response.data) {
-        const paymentResult = response.data
+      if (response) {
+        const paymentResult = response
         
         // 处理支付结果
         if (paymentResult.pay_url) {
@@ -151,8 +151,8 @@ const submitPayment = async () => {
 const fetchPaymentChannels = async () => {
   try {
     const response = await paymentApi.getPaymentChannels()
-    if (response && response.data) {
-      paymentChannels.value = response.data.list || []
+    if (response) {
+      paymentChannels.value = response.list || []
     }
   } catch (error) {
     console.error('获取支付方式失败:', error)

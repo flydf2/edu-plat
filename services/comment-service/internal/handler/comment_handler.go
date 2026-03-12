@@ -213,12 +213,16 @@ func (h *CommentHandler) GetCommentsByCourseID(c *gin.Context) {
 	ratingSummary, err := h.service.GetCourseRating(c.Request.Context(), courseID)
 	if err != nil {
 		log.Error("Failed to get course rating", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
-			http.StatusInternalServerError,
-			"Failed to get course rating",
-			map[string]interface{}{"error": err.Error()},
-		))
-		return
+		// 如果不存在评分，使用空数据
+		ratingSummary = &model.RatingSummary{
+			Average:   0,
+			Count:     0,
+			FiveStar:  0,
+			FourStar:  0,
+			ThreeStar: 0,
+			TwoStar:   0,
+			OneStar:   0,
+		}
 	}
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"list":   comments,
@@ -494,12 +498,16 @@ func (h *CommentHandler) GetCommentsWithRepliesByCourseID(c *gin.Context) {
 	ratingSummary, err := h.service.GetCourseRating(c.Request.Context(), courseID)
 	if err != nil {
 		log.Error("Failed to get course rating", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
-			http.StatusInternalServerError,
-			"Failed to get course rating",
-			map[string]interface{}{"error": err.Error()},
-		))
-		return
+		// 如果不存在评分，使用空数据
+		ratingSummary = &model.RatingSummary{
+			Average:   0,
+			Count:     0,
+			FiveStar:  0,
+			FourStar:  0,
+			ThreeStar: 0,
+			TwoStar:   0,
+			OneStar:   0,
+		}
 	}
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"list":   comments,
@@ -542,12 +550,16 @@ func (h *CommentHandler) GetCommentsWithAllRepliesByCourseID(c *gin.Context) {
 	ratingSummary, err := h.service.GetCourseRating(c.Request.Context(), courseID)
 	if err != nil {
 		log.Error("Failed to get course rating", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
-			http.StatusInternalServerError,
-			"Failed to get course rating",
-			map[string]interface{}{"error": err.Error()},
-		))
-		return
+		// 如果不存在评分，使用空数据
+		ratingSummary = &model.RatingSummary{
+			Average:   0,
+			Count:     0,
+			FiveStar:  0,
+			FourStar:  0,
+			ThreeStar: 0,
+			TwoStar:   0,
+			OneStar:   0,
+		}
 	}
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"list":   comments,

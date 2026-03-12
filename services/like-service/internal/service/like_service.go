@@ -11,8 +11,8 @@ import (
 
 // LikeService 点赞服务接口
 type LikeService interface {
-	Like(ctx context.Context, userID uint, targetID uint, targetType string) error
-	Unlike(ctx context.Context, userID uint, targetID uint, targetType string) error
+	Like(ctx context.Context, userID uint, targetID uint, targetType string) (int64, error)
+	Unlike(ctx context.Context, userID uint, targetID uint, targetType string) (int64, error)
 	CheckLike(ctx context.Context, userID uint, targetID uint, targetType string) (bool, error)
 	GetLikeCount(ctx context.Context, targetID uint, targetType string) (int64, error)
 	GetUserLikes(ctx context.Context, userID uint, page, pageSize int) ([]model.Like, int64, error)
@@ -36,15 +36,15 @@ type LikeRequest struct {
 }
 
 // Like 执行点赞操作
-func (s *likeServiceImpl) Like(ctx context.Context, userID, targetID uint, targetType string) error {
+func (s *likeServiceImpl) Like(ctx context.Context, userID, targetID uint, targetType string) (int64, error) {
 	// 检查是否已经点赞
 	liked, err := s.likeRepo.CheckLike(ctx, userID, targetID, targetType)
 	if err != nil {
-		return fmt.Errorf("failed to check like: %w", err)
+		return 0, fmt.Errorf("failed to check like: %w", err)
 	}
 
 	if liked {
-		return errors.New("already liked")
+		return 0, errors.New("already liked")
 	}
 
 	// 创建点赞
@@ -55,30 +55,42 @@ func (s *likeServiceImpl) Like(ctx context.Context, userID, targetID uint, targe
 	}
 
 	if err := s.likeRepo.Create(ctx, like); err != nil {
-		return fmt.Errorf("failed to create like: %w", err)
+		return 0, fmt.Errorf("failed to create like: %w", err)
 	}
 
-	return nil
+	// 获取最新点赞数
+	count, err := s.likeRepo.CountLikes(ctx, targetID, targetType)
+	if err != nil {
+		return 0, fmt.Errorf("failed to get like count: %w", err)
+	}
+
+	return count, nil
 }
 
 // Unlike 取消点赞
-func (s *likeServiceImpl) Unlike(ctx context.Context, userID, targetID uint, targetType string) error {
+func (s *likeServiceImpl) Unlike(ctx context.Context, userID, targetID uint, targetType string) (int64, error) {
 	// 检查是否已经点赞
 	liked, err := s.likeRepo.CheckLike(ctx, userID, targetID, targetType)
 	if err != nil {
-		return fmt.Errorf("failed to check like: %w", err)
+		return 0, fmt.Errorf("failed to check like: %w", err)
 	}
 
 	if !liked {
-		return errors.New("not liked yet")
+		return 0, errors.New("not liked yet")
 	}
 
 	// 删除点赞
 	if err := s.likeRepo.Delete(ctx, userID, targetID, targetType); err != nil {
-		return fmt.Errorf("failed to delete like: %w", err)
+		return 0, fmt.Errorf("failed to delete like: %w", err)
 	}
 
-	return nil
+	// 获取最新点赞数
+	count, err := s.likeRepo.CountLikes(ctx, targetID, targetType)
+	if err != nil {
+		return 0, fmt.Errorf("failed to get like count: %w", err)
+	}
+
+	return count, nil
 }
 
 // CheckLike 检查是否点赞

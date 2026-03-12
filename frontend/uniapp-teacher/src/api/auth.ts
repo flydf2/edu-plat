@@ -36,7 +36,7 @@ export interface VerifyCaptchaResult {
 
 export const authApi = {
   // 登录
-  login: (params: LoginParams) => {
+  login: (params: LoginParams): Promise<LoginResponse> => {
     return request.post<LoginResponse>('/api/v1/auth/login', params)
   },
   
@@ -51,7 +51,7 @@ export const authApi = {
   },
   
   // 刷新 token
-  refreshToken: (refreshToken: string) => {
+  refreshToken: (refreshToken: string): Promise<LoginResponse> => {
     return request.post<LoginResponse>('/api/v1/auth/refresh', { refresh_token: refreshToken })
   },
   
@@ -61,12 +61,12 @@ export const authApi = {
   },
   
   // 获取验证码
-  getCaptcha: () => {
+  getCaptcha: (): Promise<CaptchaResult> => {
     return request.get<CaptchaResult>('/api/v1/auth/captcha')
   },
   
   // 验证验证码
-  verifyCaptcha: (data: { captcha_id: string, captcha_code: string }) => {
+  verifyCaptcha: (data: { captcha_id: string, captcha_code: string }): Promise<VerifyCaptchaResult> => {
     return request.post<VerifyCaptchaResult>('/api/v1/auth/verify-captcha', data)
   }
 }

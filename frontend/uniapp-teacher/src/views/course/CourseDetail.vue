@@ -138,7 +138,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, onMounted, ref } from 'vue'
+import { reactive, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { courseAPI } from '../../api/course'
@@ -198,10 +198,11 @@ const loadCourseDetail = async () => {
   
   loading.course = true
   try {
-    const courseData = await courseAPI.getCourseDetail(courseId)
+    const response = await courseAPI.getCourseDetail(courseId)
+    const courseData = response.data
     
     // 更新课程数据
-    course.id = courseData.id
+    course.id = courseData.id.toString()
     course.title = courseData.title
     course.description = courseData.description
     course.price = courseData.price
@@ -228,7 +229,7 @@ const loadCourseStudents = async () => {
   loading.students = true
   try {
     const response = await courseAPI.getCourseStudents(courseId)
-    const studentsData = response.list || []
+    const studentsData = response.data?.list || []
     
     // 清空现有数据
     courseStudents.length = 0
@@ -259,7 +260,7 @@ const loadCourseReviews = async () => {
   loading.reviews = true
   try {
     const response = await courseAPI.getCourseReviews(courseId)
-    const reviewsData = response || []
+    const reviewsData = response.data || []
     
     // 清空现有数据
     courseReviews.length = 0
@@ -283,13 +284,13 @@ const loadCourseReviews = async () => {
 }
 
 // 回复评论
-const replyToReview = (reviewId: number) => {
+const replyToReview = (reviewId: string) => {
   // 实际项目中可以打开回复对话框
   ElMessage.info('回复评论功能开发中')
 }
 
 // 删除评论
-const deleteReview = (reviewId: number) => {
+const deleteReview = (reviewId: string) => {
   // 实际项目中可以调用删除评论的 API
   ElMessage.info('删除评论功能开发中')
 }

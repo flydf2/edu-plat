@@ -138,7 +138,9 @@ func (s *applicationService) GetTaskApplications(ctx context.Context, taskID uin
 		return nil, fmt.Errorf("failed to get task: %w", err)
 	}
 	if task.UserID != userID {
-		return nil, errors.New("permission denied: not task owner")
+		// 只能查询自己的申请记录
+		query.ApplicantID = userID
+		// return nil, errors.New("permission denied: not task owner")
 	}
 
 	applications, total, err := s.applicationRepo.GetTaskApplications(ctx, taskID, query)

@@ -299,16 +299,16 @@ GET /tasks?subject=数学&grade=初中&page=1&pageSize=10
 
 ### 1. 创建申请
 
-**接口**: `POST /tasks/{task_id}/applications`
+**接口**: `POST /tasks/{id}/applications`
 
 **描述**: 对指定任务提交申请
 
-**请求体**:
+**请求体** :
 ```json
 {
-  "cover_letter": "我有5年数学教学经验，毕业于师范大学数学系...",
-  "expected_price": 180,
-  "available_times": ["周一 19:00-21:00", "周四 19:00-21:00", "周六 14:00-16:00"]
+  "task_id": 1,
+  "message": "我有5年数学教学经验，毕业于师范大学数学系...",
+  "price_offer": 180
 }
 ```
 
@@ -319,20 +319,24 @@ GET /tasks?subject=数学&grade=初中&page=1&pageSize=10
   "message": "申请创建成功",
   "data": {
     "id": 1,
+    "task_id": 1,
+    "applicant_id": 456,
+    "applicant_type": "teacher",
+    "message": "我有5年数学教学经验...",
+    "price_offer": 180,
+    "status": "pending",
+    "contact_count": 0,
+    "created_at": "2024-12-30T11:00:00Z",
+    "updated_at": "2024-12-30T11:00:00Z",
     "task": {
       "id": 1,
       "title": "初中数学家教"
     },
     "applicant": {
       "id": 456,
-      "nickname": "李老师",
+      "username": "李老师",
       "avatar": "https://example.com/avatar.jpg"
-    },
-    "cover_letter": "我有5年数学教学经验...",
-    "expected_price": 180,
-    "available_times": ["周一 19:00-21:00", "周四 19:00-21:00"],
-    "status": "pending",
-    "created_at": "2024-12-30T11:00:00Z"
+    }
   }
 }
 ```

@@ -74,6 +74,7 @@ export interface Schedule {
   duration: number
   frequency: string
   preferred_times: string[]
+  total_hours?: number  // 添加总课时字段
 }
 
 // 价格接口
@@ -95,13 +96,23 @@ export interface UserInfo {
 export interface Application {
   id: number
   task_id: number
-  user_id: number
-  content: string
+  applicant_id: number
+  applicant_type: string
+  message: string
+  price_offer: number
   status: ApplicationStatus
+  contact_count: number
   created_at: string
   updated_at: string
-  user: UserInfo
-  task: Task
+  task: {
+    id: number
+    title: string
+  }
+  applicant: {
+    id: number
+    username: string
+    avatar: string
+  }
 }
 
 // 任务接口
@@ -122,6 +133,7 @@ export interface Task {
   location: Location
   schedule: Schedule
   price: Price
+  payment_methods: string[]
   student_count: number
   requirements: string
   status: TaskStatus
@@ -129,6 +141,7 @@ export interface Task {
   created_at: string
   updated_at: string
   user: UserInfo
+  materials?: string[]  // 添加教学材料字段
 }
 
 // 创建任务参数接口
@@ -227,9 +240,11 @@ export const taskApi = {
   
   // 申请任务
   applyTask: (taskId: number, data: {
-    content: string
+    task_id: number
+    message: string
+    price_offer: number
   }) => {
-    return request.post<Application>(`/api/v1/tasks/${taskId}/apply`, data)
+    return request.post<Application>(`/api/v1/tasks/${taskId}/applications`, data)
   },
   
   // 获取任务的申请列表

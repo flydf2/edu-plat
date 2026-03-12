@@ -108,14 +108,15 @@ import PaymentDialog from '../../components/PaymentDialog.vue'
 interface Order {
   id: number
   order_no: string
+  user_id: number
   total_amount: number
   status: string
-  payment_status: string
   payment_method: string
   transaction_id: string
   created_at: string
   updated_at: string
-  course_id?: number
+  items?: any[]
+  order_items?: any[]
   // 前端使用的字段
   orderNo?: string
   amount?: number
@@ -124,6 +125,7 @@ interface Order {
   taskTitle?: string
   createdAt?: string
   paidAt?: string
+  payment_status?: string
 }
 
 const router = useRouter()
@@ -273,22 +275,40 @@ const fetchOrders = async () => {
       status: statusFilter.value as OrderStatus || undefined,
       type: typeFilter.value || undefined
     })
-    if (response && response.data) {
+    if (response) {
+      console.log('订单API返回数据:', response)
       // 处理订单数据，添加前端使用的字段
-      orders.value = (response.data.list || []).map(order => {
+      orders.value = (response.list || []).map((order: any) => {
+        // 判断订单类型和标题
+        let orderType = 'course'
+        let orderTitle = ''
+        
+        if (order.course_id) {
+          orderType = 'course'
+          orderTitle = `课程 ${order.course_id}`
+        } else if (order.task_id) {
+          orderType = 'task'
+          orderTitle = `任务 ${order.task_id}`
+        }
+        
+        // 判断支付状态
+        const paymentStatus = order.payment_status || (order.status === 'paid' ? 'paid' : 'unpaid')
+        
         return {
           ...order,
           // 前端使用的字段
-          orderNo: order.order_no || `ORDER${order.id}`, // 使用order_no或id作为订单号
+          orderNo: order.order_no || `ORDER${order.id}`,
           amount: order.total_amount,
-          type: order.course_id ? 'course' : 'task', // 根据是否有course_id判断订单类型
-          courseTitle: order.course_id ? `课程 ${order.course_id}` : undefined, // 暂时使用课程ID作为标题
-          taskTitle: order.course_id ? undefined : '任务订单', // 暂时没有任务订单的标题
+          type: orderType,
+          courseTitle: orderType === 'course' ? orderTitle : undefined,
+          taskTitle: orderType === 'task' ? orderTitle : undefined,
           createdAt: order.created_at,
-          paidAt: order.payment_status === 'paid' ? order.updated_at : undefined
+          paidAt: paymentStatus === 'paid' ? order.updated_at : undefined,
+          payment_status: paymentStatus
         }
       })
-      total.value = response.data.total || 0
+      total.value = response.total || 0
+      console.log('处理后的订单数据:', orders.value)
     }
   } catch (err) {
     console.error('获取订单列表失败:', err)

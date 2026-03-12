@@ -60,7 +60,8 @@ func (h *CollectHandler) CreateCollect(c *gin.Context) {
 		return
 	}
 
-	if err := h.collectService.CreateCollect(c.Request.Context(), uint(userID), req.ContentID, req.ContentType); err != nil {
+	count, err := h.collectService.CreateCollect(c.Request.Context(), uint(userID), req.ContentID, req.ContentType)
+	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
 			"创建收藏失败",
@@ -71,6 +72,7 @@ func (h *CollectHandler) CreateCollect(c *gin.Context) {
 
 	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(map[string]interface{}{
 		"collect": "收藏成功",
+		"count":   count,
 	}))
 }
 
@@ -97,7 +99,8 @@ func (h *CollectHandler) CancelCollect(c *gin.Context) {
 		return
 	}
 
-	if err := h.collectService.CancelCollect(c.Request.Context(), uint(userID), uint(contentID), contentType); err != nil {
+	count, err := h.collectService.CancelCollect(c.Request.Context(), uint(userID), uint(contentID), contentType)
+	if err != nil {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
 			"取消收藏失败",
@@ -108,6 +111,7 @@ func (h *CollectHandler) CancelCollect(c *gin.Context) {
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"collect": "取消收藏成功",
+		"count":   count,
 	}))
 }
 
@@ -144,8 +148,19 @@ func (h *CollectHandler) CheckCollectStatus(c *gin.Context) {
 		return
 	}
 
+	count, err := h.collectService.GetCollectCountByContentTypeAndContentID(c.Request.Context(), contentType, uint(contentID))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"获取收藏数量失败",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"is_collected": isCollected,
+		"count": count,
 	}))
 }
 

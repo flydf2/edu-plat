@@ -189,5 +189,8 @@ func (r *applicationRepository) applyFilters(db *gorm.DB, query *dto.Application
 	if query.TaskType != "" {
 		db = db.Where("task_type = ?", query.TaskType)
 	}
+	if query.ApplicantID != 0 {
+		db = db.Where("applicant_id = ?", query.ApplicantID)
+	}
 	return db
 }

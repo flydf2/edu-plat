@@ -1,0 +1,35 @@
+/www/wwwroot/edu.eluup.com/configs/file-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/file-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/comment-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/comment-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/reminder-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/reminder-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/auth-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/auth-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/user-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/user-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/payment-service copy/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/payment-service copy/config.yaml
+/www/wwwroot/edu.eluup.com/configs/relation-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/relation-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/collect-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/collect-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/payment-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/payment-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/order-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/order-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/news-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/news-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/notice-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/notice-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/task-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/task-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/like-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/like-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/gateway-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/gateway-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/course-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/course-service/config.yaml
+/www/wwwroot/edu.eluup.com/configs/message-service/configs/config.yaml
+/www/wwwroot/edu.eluup.com/configs/message-service/config.yaml

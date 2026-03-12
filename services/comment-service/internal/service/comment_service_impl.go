@@ -169,7 +169,20 @@ func (s *CommentServiceImpl) CreateReply(ctx context.Context, reply *model.Comme
 
 // GetCourseRating 获取课程评分
 func (s *CommentServiceImpl) GetCourseRating(ctx context.Context, courseID int64) (*model.RatingSummary, error) {
-	return s.commentRepo.GetRatingSummaryByCourseID(ctx, courseID)
+	// 先尝试获取课程评分汇总
+	summary, err := s.commentRepo.GetRatingSummaryByCourseID(ctx, courseID)
+	if err == nil {
+		return summary, nil
+	}
+	
+	// 如果课程评分汇总不存在，尝试获取通用对象评分汇总（object_type=course, object_id=courseID）
+	summary, err = s.commentRepo.GetRatingSummaryByObject(ctx, "course", courseID)
+	if err == nil {
+		return summary, nil
+	}
+	
+	// 如果都不存在，返回错误
+	return nil, err
 }
 
 // updateRatingSummary 更新评分汇总（创建新评论时）

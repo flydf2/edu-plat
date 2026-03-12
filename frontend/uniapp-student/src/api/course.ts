@@ -2,15 +2,7 @@ import request from '../utils/request'
 
 // 课程信息接口
 export interface Course {
-  CreatedAt: string
-  DeletedAt: string
-  ID: number
-  UpdatedAt: string
-  deleted_at: string
-  duration: number
-  end_date: string
-  level: string
-  start_date: string
+  // 基础字段
   id: number
   title: string
   description: string
@@ -23,26 +15,70 @@ export interface Course {
   tags: string[]
   created_at: string
   updated_at: string
+  
+  // 时间相关
+  duration: number
+  start_date: string
+  end_date: string
+  
+  // 统计信息
   student_count?: number
   rating?: number
+  level: string
+  
+  // 详细内容
   detail?: string
+  target_students?: string
+  requirements?: string
+  learning_objectives?: string
+  certificate?: string
+  
+  // 课程特色（可能是数组或字符串）
+  course_highlights?: string[] | string
+  teaching_methods?: string[] | string
+  support_services?: string[] | string
+  career_prospects?: string[] | string
+  
+  // Go语言风格字段
+  CreatedAt: string
+  DeletedAt: string | null
+  ID: number
+  UpdatedAt: string
+  deleted_at: string | null
+  
+  // 字符串版本字段
+  CourseHighlightsStr?: string
+  TeachingMethodsStr?: string
+  SupportServicesStr?: string
+  CareerProspectsStr?: string
 }
 
 // 章节信息接口
 export interface Chapter {
+  // 基础字段
   id: number
   course_id: number
   title: string
   description: string
   sort_order: number
-  level: string
+  level?: string
   created_at: string
   updated_at: string
+  
+  // Go语言风格字段
+  ID?: number
+  CreatedAt?: string
+  UpdatedAt?: string
+  DeletedAt?: string | null
+  deleted_at?: string | null
+  
+  // 关联字段
   lessons?: Lesson[]
 }
 
 // 课时信息接口
 export interface Lesson {
+  // 基础字段
   id: number
   chapter_id: number
   title: string
@@ -56,6 +92,13 @@ export interface Lesson {
   sort_order: number
   created_at: string
   updated_at: string
+  
+  // Go语言风格字段
+  ID?: number
+  CreatedAt?: string
+  UpdatedAt?: string
+  DeletedAt?: string | null
+  deleted_at?: string | null
 }
 
 // 课程搜索参数接口

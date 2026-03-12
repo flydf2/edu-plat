@@ -64,7 +64,7 @@ func (h *LikeHandler) Like(c *gin.Context) {
 		return
 	}
 
-	err := h.likeService.Like(c.Request.Context(), uint(userID), req.TargetID, req.TargetType)
+	count, err := h.likeService.Like(c.Request.Context(), uint(userID), req.TargetID, req.TargetType)
 	if err != nil {
 		statusCode := http.StatusInternalServerError
 		message := "点赞失败"
@@ -82,7 +82,10 @@ func (h *LikeHandler) Like(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(map[string]interface{}{"success": true}))
+	c.JSON(http.StatusCreated, response.NewStandardSuccessResponse(map[string]interface{}{
+		"success": true,
+		"count":   count,
+	}))
 }
 
 // Unlike 取消点赞
@@ -107,7 +110,7 @@ func (h *LikeHandler) Unlike(c *gin.Context) {
 		return
 	}
 
-	err := h.likeService.Unlike(c.Request.Context(), uint(userID), req.TargetID, req.TargetType)
+	count, err := h.likeService.Unlike(c.Request.Context(), uint(userID), req.TargetID, req.TargetType)
 	if err != nil {
 		statusCode := http.StatusInternalServerError
 		message := "取消点赞失败"
@@ -125,7 +128,9 @@ func (h *LikeHandler) Unlike(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(nil))
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"count": count,
+	}))
 }
 
 // CheckLike 检查是否点赞
@@ -173,8 +178,19 @@ func (h *LikeHandler) CheckLike(c *gin.Context) {
 		return
 	}
 
+	count, err := h.likeService.GetLikeCount(c.Request.Context(), uint(targetID), targetType)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"获取点赞数量失败",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"liked": liked,
+		"count": count,
 	}))
 }
 

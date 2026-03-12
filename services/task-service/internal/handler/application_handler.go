@@ -178,22 +178,22 @@ func (h *ApplicationHandler) GetApplications(c *gin.Context) {
 	}
 
 	applications, err := h.applicationService.GetTaskApplications(c.Request.Context(), uint(taskID), userID, &query)
-	// if err != nil {
-	// 	if err.Error() == "permission denied: not task owner" {
-	// 		c.JSON(http.StatusForbidden, gin.H{
-	// 			"code":    403,
-	// 			"message": "权限不足",
-	// 			"error":   err.Error(),
-	// 		})
-	// 		return
-	// 	}
-	// 	c.JSON(http.StatusInternalServerError, gin.H{
-	// 		"code":    500,
-	// 		"message": "获取申请列表失败",
-	// 		"error":   err.Error(),
-	// 	})
-	// 	return
-	// }
+	if err != nil {
+		if err.Error() == "permission denied: not task owner" {
+			c.JSON(http.StatusForbidden, gin.H{
+				"code":    403,
+				"message": "权限不足",
+				"error":   err.Error(),
+			})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "获取申请列表失败",
+			"error":   err.Error(),
+		})
+		return
+	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"code":    200,

@@ -12,7 +12,12 @@
         <h1 class="task-title">{{ task.title }}</h1>
         <div class="task-meta">
           <span class="task-status" :class="task.status">{{ getStatusText(task.status) }}</span>
-          <span class="task-deadline">截止时间：{{ task.schedule.end_date }}</span>
+          <span class="task-deadline">截止时间：{{ formatDate(task.schedule.end_date) }}</span>
+        </div>
+        <div class="task-tags">
+          <span class="tag">{{ getTaskTypeText(task.task_type) }}</span>
+          <span class="tag">{{ getTeachTypeText(task.teach_type) }}</span>
+          <span class="tag">{{ getCourseTypeText(task.course_type) }}</span>
         </div>
       </div>
       <div class="task-content">
@@ -34,16 +39,32 @@
             <span class="value price">¥{{ task.price.amount }}/{{ getPriceUnitText(task.price.unit) }}</span>
           </div>
           <div class="info-item">
+            <span class="label">支付方式：</span>
+            <span class="value">{{ getPaymentMethodsText(task.payment_methods) }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">总课时：</span>
+            <span class="value">{{ task.schedule.total_hours }}小时</span>
+          </div>
+          <div class="info-item">
+            <span class="label">偏好时间：</span>
+            <span class="value">{{ formatPreferredTimes(task.schedule.preferred_times) }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">教学材料：</span>
+            <span class="value">{{ task.materials ? task.materials.join(', ') : '无' }}</span>
+          </div>
+          <div class="info-item">
             <span class="label">学科：</span>
-            <span class="value">{{ task.subject }}</span>
+            <span class="value">{{ getSubjectText(task.subject) }}</span>
           </div>
           <div class="info-item">
             <span class="label">年级：</span>
-            <span class="value">{{ task.grade }}</span>
+            <span class="value">{{ getGradeText(task.grade) }}</span>
           </div>
           <div class="info-item">
             <span class="label">难度：</span>
-            <span class="value">{{ task.level }}</span>
+            <span class="value">{{ getLevelText(task.level) }}</span>
           </div>
           <div class="info-item">
             <span class="label">发布用户：</span>
@@ -54,7 +75,7 @@
           </div>
           <div class="info-item">
             <span class="label">发布时间：</span>
-            <span class="value">{{ task.created_at }}</span>
+            <span class="value">{{ formatDate(task.created_at) }}</span>
           </div>
           <div class="info-item">
             <span class="label">地点：</span>
@@ -62,7 +83,7 @@
           </div>
           <div class="info-item">
             <span class="label">开始时间：</span>
-            <span class="value">{{ task.schedule.start_date }}</span>
+            <span class="value">{{ formatDate(task.schedule.start_date) }}</span>
           </div>
           <div class="info-item">
             <span class="label">课时时长：</span>
@@ -236,7 +257,9 @@ const route = useRoute()
 const loading = ref(false)
 const error = ref('')
 const application = ref({
-  content: ''
+  task_id: 0,
+  content: '',
+  price_offer: 0
 })
 const applications = ref<Application[]>([])
 const applicationsLoading = ref(false)
@@ -277,7 +300,8 @@ const task = ref<Task>({
     end_date: '',
     duration: 0,
     frequency: '',
-    preferred_times: []
+    preferred_times: [],
+    total_hours: 0
   },
   price: {
     amount: 0,
@@ -293,11 +317,16 @@ const task = ref<Task>({
     id: 0,
     username: '',
     role: ''
-  }
+  },
+  payment_methods: [],
+  materials: []
 })
 
 // 获取任务状态文本
-const getStatusText = (status: TaskStatus) => {
+const getStatusText = (status: TaskStatus | undefined) => {
+  if (!status) {
+    return '未知'
+  }
   const statusMap: Record<TaskStatus, string> = {
     [TaskStatus.ACTIVE]: '活跃',
     [TaskStatus.PAUSED]: '暂停',
@@ -308,7 +337,10 @@ const getStatusText = (status: TaskStatus) => {
 }
 
 // 获取任务类型文本
-const getTaskTypeText = (taskType: TaskType) => {
+const getTaskTypeText = (taskType: TaskType | undefined) => {
+  if (!taskType) {
+    return '未知'
+  }
   const taskTypeMap: Record<TaskType, string> = {
     [TaskType.TUTORING_REQUEST]: ' tutoring_request',
     [TaskType.TEACHING_OFFER]: ' teaching_offer'
@@ -317,7 +349,10 @@ const getTaskTypeText = (taskType: TaskType) => {
 }
 
 // 获取授课类型文本
-const getTeachTypeText = (teachType: TeachType) => {
+const getTeachTypeText = (teachType: TeachType | undefined) => {
+  if (!teachType) {
+    return '未知'
+  }
   const teachTypeMap: Record<TeachType, string> = {
     [TeachType.ONE_ON_ONE]: '一对一',
     [TeachType.SMALL_GROUP]: '小组',
@@ -327,7 +362,10 @@ const getTeachTypeText = (teachType: TeachType) => {
 }
 
 // 获取课程类型文本
-const getCourseTypeText = (courseType: CourseType) => {
+const getCourseTypeText = (courseType: CourseType | undefined) => {
+  if (!courseType) {
+    return '未知'
+  }
   const courseTypeMap: Record<CourseType, string> = {
     [CourseType.SUBJECT_COACHING]: '学科辅导',
     [CourseType.EXAM_PREPARATION]: '考试准备',
@@ -340,7 +378,10 @@ const getCourseTypeText = (courseType: CourseType) => {
 }
 
 // 获取价格单位文本
-const getPriceUnitText = (priceUnit: PriceUnit) => {
+const getPriceUnitText = (priceUnit: PriceUnit | undefined) => {
+  if (!priceUnit) {
+    return '未知'
+  }
   const priceUnitMap: Record<PriceUnit, string> = {
     [PriceUnit.PER_HOUR]: '小时',
     [PriceUnit.PER_SESSION]: '课时',
@@ -360,6 +401,107 @@ const getApplicationStatusText = (status: ApplicationStatus) => {
   return statusMap[status] || status
 }
 
+// 获取支付方式文本
+const getPaymentMethodsText = (methods: string[] | undefined) => {
+  if (!methods || !Array.isArray(methods) || methods.length === 0) {
+    return '暂无支付方式'
+  }
+  const methodMap: Record<string, string> = {
+    '微信支付': '微信',
+    '支付宝': '支付宝',
+    '银行转账': '银行转账',
+    'wechat': '微信',
+    'alipay': '支付宝',
+    'bank': '银行转账'
+  }
+  return methods.map(method => methodMap[method] || method).join('、')
+}
+
+// 格式化偏好时间
+const formatPreferredTimes = (preferredTimes: any[] | undefined) => {
+  if (!preferredTimes || !Array.isArray(preferredTimes) || preferredTimes.length === 0) {
+    return '暂无偏好时间'
+  }
+  return preferredTimes.map(time => {
+    if (typeof time === 'string') {
+      return time
+    } else if (time && typeof time === 'object') {
+      const day = time.day || ''
+      const timeArray = time.time || []
+      const timeStr = Array.isArray(timeArray) ? timeArray.join('-') : timeArray
+      return day + (timeStr ? ' ' + timeStr : '')
+    }
+    return ''
+  }).filter(Boolean).join(', ')
+}
+
+// 获取学科中文名称
+const getSubjectText = (subject: string | undefined) => {
+  if (!subject) return '未知学科'
+  const subjectMap: Record<string, string> = {
+    'math': '数学',
+    'chinese': '语文',
+    'english': '英语',
+    'physics': '物理',
+    'chemistry': '化学',
+    'biology': '生物',
+    'history': '历史',
+    'geography': '地理',
+    'politics': '政治',
+    'computer': '计算机',
+    'music': '音乐',
+    'art': '美术',
+    'pe': '体育',
+    'other': '其他'
+  }
+  return subjectMap[subject] || subject
+}
+
+// 获取年级中文名称
+const getGradeText = (grade: string | undefined) => {
+  if (!grade) return '未知年级'
+  const gradeMap: Record<string, string> = {
+    'grade1': '一年级',
+    'grade2': '二年级',
+    'grade3': '三年级',
+    'grade4': '四年级',
+    'grade5': '五年级',
+    'grade6': '六年级',
+    'grade7': '七年级',
+    'grade8': '八年级',
+    'grade9': '九年级',
+    'grade10': '高一',
+    'grade11': '高二',
+    'grade12': '高三',
+    'university': '大学',
+    'adult': '成人'
+  }
+  return gradeMap[grade] || grade
+}
+
+// 获取难度中文名称
+const getLevelText = (level: string | undefined) => {
+  if (!level) return '未知难度'
+  const levelMap: Record<string, string> = {
+    'beginner': '初级',
+    'intermediate': '中级',
+    'advanced': '高级',
+    'expert': '专家'
+  }
+  return levelMap[level] || level
+}
+
+// 格式化日期
+const formatDate = (dateStr: string) => {
+  if (!dateStr) return ''
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  })
+}
+
 // 获取任务详情
 const fetchTaskDetail = async () => {
   loading.value = true
@@ -370,8 +512,8 @@ const fetchTaskDetail = async () => {
       throw new Error('任务ID无效')
     }
     const response = await taskApi.getTaskDetail(taskId)
-    if (response && response.data) {
-      task.value = response.data
+    if (response) {
+      task.value = (response as any)
     }
   } catch (err) {
     console.error('获取任务详情失败:', err)
@@ -401,12 +543,14 @@ const fetchTaskDetail = async () => {
         end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
         duration: 60,
         frequency: 'weekly',
-        preferred_times: ['周六下午', '周日上午']
+        preferred_times: ['周六下午', '周日上午'],
+        total_hours: 20
       },
       price: {
         amount: 100,
         unit: 'per_hour'
       },
+      payment_methods: ['微信支付', '支付宝'],
       student_count: 1,
       requirements: '有编程基础，能够独立完成作业',
       status: 'active',
@@ -430,9 +574,11 @@ const applyTask = async () => {
     loading.value = true
     // 实际项目中这里会调用 API 申请任务
     const response = await taskApi.applyTask(task.value.id, {
-      content: application.value.content
+      task_id: task.value.id,
+      message: application.value.content,
+      price_offer: application.value.price_offer
     })
-    console.log('申请任务成功:', response.data)
+    console.log('申请任务成功:', response)
     // 模拟申请成功
     task.value.status = 'paused'
     // 重新获取申请记录
@@ -456,30 +602,16 @@ const fetchTaskApplications = async () => {
       page: 1,
       pageSize: 10
     })
-    if (response && response.data) {
-      applications.value = response.data.list
+    if (response) {
+      applications.value = (response as any).list
     }
-  } catch (err) {
-    console.error('获取申请记录失败:', err)
-    applicationsError.value = '获取申请记录失败'
-    // 使用备用数据
-    applications.value = [
-      {
-        id: 1,
-        task_id: task.value.id,
-        user_id: 2,
-        content: '我有丰富的教学经验，能够帮助学生提高成绩',
-        status: 'pending',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        user: {
-          id: 2,
-          username: 'teacher_456',
-          role: 'teacher'
-        },
-        task: task.value
-      }
-    ]
+  } catch (err: any) {    
+    // 检查是否为403无权限错误
+    if (err.response && err.response.status === 403) {
+      applicationsError.value = '不是任务所申请的用户，无权限'
+    } else {
+      applicationsError.value = '获取申请记录失败'
+    }
   } finally {
     applicationsLoading.value = false
   }
@@ -497,8 +629,8 @@ const fetchTaskComments = async () => {
       page: 1,
       pageSize: 10
     })
-    if (response && response.data) {
-      comments.value = response.data.list
+    if (response) {
+      comments.value = (response as any).list
     }
   } catch (err) {
     console.error('获取评论失败:', err)
@@ -507,7 +639,8 @@ const fetchTaskComments = async () => {
     comments.value = [
       {
         id: 1,
-        task_id: task.value.id,
+        object_id: task.value.id,
+        object_type: 'task',
         user_id: 2,
         content: '这个任务很有意义，我很感兴趣',
         rating: 5,
@@ -581,6 +714,22 @@ onMounted(() => {
   display: flex;
   gap: 16px;
   align-items: center;
+  flex-wrap: wrap;
+}
+
+.task-tags {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.task-tags .tag {
+  padding: 2px 8px;
+  background-color: #ecf5ff;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #409eff;
 }
 
 .task-status {

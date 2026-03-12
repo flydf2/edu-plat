@@ -11,10 +11,10 @@ import (
 // CollectService 收藏服务接口
 type CollectService interface {
 	// CreateCollect 创建收藏
-	CreateCollect(ctx context.Context, userID, contentID uint, contentType string) error
+	CreateCollect(ctx context.Context, userID, contentID uint, contentType string) (int64, error)
 
 	// CancelCollect 取消收藏
-	CancelCollect(ctx context.Context, userID, contentID uint, contentType string) error
+	CancelCollect(ctx context.Context, userID, contentID uint, contentType string) (int64, error)
 
 	// IsCollected 检查是否已收藏
 	IsCollected(ctx context.Context, userID, contentID uint, contentType string) (bool, error)
@@ -48,11 +48,11 @@ func NewCollectService(collectRepo repository.CollectRepository) CollectService 
 }
 
 // CreateCollect 创建收藏
-func (s *collectService) CreateCollect(ctx context.Context, userID, contentID uint, contentType string) error {
+func (s *collectService) CreateCollect(ctx context.Context, userID, contentID uint, contentType string) (int64, error) {
 	// 检查是否已收藏
 	_, err := s.collectRepo.GetByUserIDAndContent(ctx, userID, contentID, contentType)
 	if err == nil {
-		return errors.New("already collected")
+		return 0, errors.New("already collected")
 	}
 
 	// 创建收藏
@@ -62,12 +62,32 @@ func (s *collectService) CreateCollect(ctx context.Context, userID, contentID ui
 		ContentType: contentType,
 	}
 
-	return s.collectRepo.Create(ctx, collect)
+	if err := s.collectRepo.Create(ctx, collect); err != nil {
+		return 0, err
+	}
+
+	// 获取最新收藏数
+	count, err := s.collectRepo.CountByContentTypeAndContentID(ctx, contentType, contentID)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
 }
 
 // CancelCollect 取消收藏
-func (s *collectService) CancelCollect(ctx context.Context, userID, contentID uint, contentType string) error {
-	return s.collectRepo.Delete(ctx, userID, contentID, contentType)
+func (s *collectService) CancelCollect(ctx context.Context, userID, contentID uint, contentType string) (int64, error) {
+	if err := s.collectRepo.Delete(ctx, userID, contentID, contentType); err != nil {
+		return 0, err
+	}
+
+	// 获取最新收藏数
+	count, err := s.collectRepo.CountByContentTypeAndContentID(ctx, contentType, contentID)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
 }
 
 // IsCollected 检查是否已收藏

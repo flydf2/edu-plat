@@ -843,21 +843,21 @@ const loadCourseData = async () => {
     ])
     
     // 填充课程信息
-    courseInfo.value = courseResponse
-    courseForm.title = courseResponse.title
-    courseForm.description = courseResponse.description
-    courseForm.price = courseResponse.price
-    courseForm.original_price = courseResponse.original_price || 0
-    courseForm.cover_image = courseResponse.cover_image
-    courseForm.category_id = courseResponse.category_id
-    courseForm.status = courseResponse.status
-    courseForm.level = courseResponse.level
-    courseForm.duration = courseResponse.duration
-    courseForm.start_date = courseResponse.start_date
-    courseForm.end_date = courseResponse.end_date
+    courseInfo.value = courseResponse.data
+    courseForm.title = courseResponse.data.title
+    courseForm.description = courseResponse.data.description
+    courseForm.price = courseResponse.data.price
+    courseForm.original_price = courseResponse.data.original_price || 0
+    courseForm.cover_image = courseResponse.data.cover_image
+    courseForm.category_id = courseResponse.data.category_id
+    courseForm.status = courseResponse.data.status
+    courseForm.level = courseResponse.data.level
+    courseForm.duration = courseResponse.data.duration
+    courseForm.start_date = courseResponse.data.start_date
+    courseForm.end_date = courseResponse.data.end_date
     
     // 填充章节信息
-    updateChaptersData(chaptersResponse)
+    updateChaptersData(chaptersResponse.data)
     
   } catch (error) {
     ElMessage.error('加载课程数据失败')
@@ -878,7 +878,7 @@ const refreshChapters = async () => {
   loadingChapters.value = true
   try {
     const response = await courseAPI.getCourseChapters(courseId.value)
-    updateChaptersData(response)
+    updateChaptersData(response.data)
     ElMessage.success('章节数据刷新成功')
   } catch (error) {
     ElMessage.error('获取章节数据失败')
@@ -990,7 +990,7 @@ const saveChapter = async () => {
         sort_order: chapterForm.sort_order!
       })
       chapters.value.push({
-        ...response,
+        ...response.data,
         expanded: true,
         lessons: []
       })
@@ -1006,7 +1006,7 @@ const saveChapter = async () => {
           sort_order: chapterForm.sort_order!
         })
         chapters.value[editingChapterIndex.value] = {
-          ...response,
+          ...response.data,
           expanded: chapter.expanded,
           lessons: chapter.lessons
         }
@@ -1124,7 +1124,7 @@ const saveLesson = async () => {
         is_free: lessonForm.is_free!
       })
       
-      const newLesson = response
+      const newLesson = response.data
       const chapter = chapters.value[editingLessonChapterIndex.value]
       if (chapter) {
         if (!chapter.lessons) {
@@ -1151,7 +1151,7 @@ const saveLesson = async () => {
             sort_order: lessonForm.sort_order!,
             is_free: lessonForm.is_free!
           })
-          chapter.lessons[editingLessonIndex.value] = response
+          chapter.lessons[editingLessonIndex.value] = response.data
           ElMessage.success('课时更新成功')
         }
       }
