@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -31,6 +32,10 @@ func main() {
 
 	// 初始化日志
 	logger := logger.NewLogger(conf.Logging.Level, conf.Logging.Output)
+	// 添加版权信息
+	fmt.Println(" -----------------------------------------")
+	fmt.Println(" -------------- server start -------------")
+	fmt.Println(" Auth Service Copyright (c) 2024 EDT Platform https://edu.eluup.com/")
 
 	// 初始化数据库
 	db, err := database.NewMySQLDB(conf.Database)
