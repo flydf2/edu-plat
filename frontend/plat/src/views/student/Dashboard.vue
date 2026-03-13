@@ -100,11 +100,31 @@ const loadDashboardData = async () => {
   try {
     // 使用统一的dashboardAPI加载所有仪表板数据
     const response = await dashboardAPI.getStudentDashboardData()
-    const result = response.data || response
-    stats.value = result.stats
+    console.info(response)
+    const result = (response as any).data || response
+    console.info(result)
+    
+
+    // 转换stats数据结构，处理字段命名差异
+    stats.value = {
+      enrolledCourses: result.stats?.enrolled_courses || 0,
+      learningHours: result.stats?.learning_hours || 0,
+      completedLessons: result.stats?.completed_courses || 0,
+      averageScore: 0, // 后端未提供
+      upcomingClassesCount: 0, // 后端未提供
+      progressRate: 0 // 后端未提供
+    }
+    
     username.value = result.username
-    upcomingClasses.value = result.upcoming_classes
-    progressCourses.value = result.course_progress
+    // 处理upcoming_classes为null的情况，转换为空数组
+    upcomingClasses.value = Array.isArray(result.upcoming_classes) ? result.upcoming_classes : []
+    // 转换course_progress数据结构，处理字段命名差异
+    progressCourses.value = (result.course_progress || []).map(course => ({
+      id: course.id,
+      name: course.name || '未知课程',
+      teacher: course.teacher || '未知教师',
+      progress: course.progress || 0
+    }))
   } catch (error) {
     ElMessage.error('加载仪表板数据失败')
     console.error('加载仪表板数据失败:', error)
