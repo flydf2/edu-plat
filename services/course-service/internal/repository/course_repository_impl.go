@@ -10,6 +10,7 @@ import (
 
 	"encoding/json"
 
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
@@ -925,25 +926,23 @@ func (r *courseRepository) GetUpcomingClasses(ctx context.Context, studentID int
 	}
 
 	// 获取这些课程的近期课时
-	now := time.Now()
-	query := r.db.WithContext(ctx).Model(&model.Lesson{}).
-		Joins("JOIN chapters ON lessons.chapter_id = chapters.id").
-		Where("chapters.course_id IN ?", courseIDs).
-		Where("lessons.start_time > ?", now).
-		Order("lessons.start_time ASC")
+	// query := r.db.WithContext(ctx).Model(&model.Lesson{}).
+	// 	Joins("JOIN course_service_chapters as chapters  ON lessons.chapter_id = chapters.id").
+	// 	Where("chapters.course_id IN ?", courseIDs).
+	// 	Order("lessons.start_time ASC")
 
-	// 获取总数
-	if err := query.Count(&total).Error; err != nil {
-		log.Error("Failed to count upcoming classes", zap.Error(err), zap.Int64("studentID", studentID))
-		return nil, 0, err
-	}
+	// // 获取总数
+	// if err := query.Count(&total).Error; err != nil {
+	// 	log.Error("Failed to count upcoming classes", zap.Error(err), zap.Int64("studentID", studentID))
+	// 	return nil, 0, err
+	// }
 
-	// 分页查询
-	offset := max(0, (page-1)*pageSize)
-	if err := query.Offset(offset).Limit(pageSize).Find(&classes).Error; err != nil {
-		log.Error("Failed to get upcoming classes", zap.Error(err), zap.Int64("studentID", studentID))
-		return nil, 0, err
-	}
+	// // 分页查询
+	// offset := max(0, (page-1)*pageSize)
+	// if err := query.Offset(offset).Limit(pageSize).Find(&classes).Error; err != nil {
+	// 	log.Error("Failed to get upcoming classes", zap.Error(err), zap.Int64("studentID", studentID))
+	// 	return nil, 0, err
+	// }x
 
 	log.Info("Get upcoming classes successfully", zap.Int64("studentID", studentID), zap.Int("page", page), zap.Int("pageSize", pageSize), zap.Int64("total", total))
 	return classes, total, nil
@@ -953,7 +952,7 @@ func (r *courseRepository) GetUpcomingClasses(ctx context.Context, studentID int
 func (r *courseRepository) GetCourseProgress(ctx context.Context, studentID int64, page, pageSize int) ([]*model.CourseProgress, int64, error) {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)
 
-	var progressList []*model.CourseProgress
+	var enrollments []*model.Enrollment
 	var total int64
 
 	// 获取学生的课程进度
@@ -969,39 +968,38 @@ func (r *courseRepository) GetCourseProgress(ctx context.Context, studentID int6
 
 	// 分页查询
 	offset := max(0, (page-1)*pageSize)
-	if err := query.Offset(offset).Limit(pageSize).Find(&progressList).Error; err != nil {
+	if err := query.Offset(offset).Limit(pageSize).Find(&enrollments).Error; err != nil {
 		log.Error("Failed to get course progress", zap.Error(err), zap.Int64("studentID", studentID))
 		return nil, 0, err
 	}
 
-	// 为每个课程添加详细的进度信息
-	for _, progress := range progressList {
+	// 构建 CourseProgress 列表
+	var progressList []*model.CourseProgress
+	for _, enrollment := range enrollments {
+		progress := &model.CourseProgress{
+			CourseID:    enrollment.CourseID,
+			CourseName:  enrollment.Course.Title,
+			TeacherName: "", // 教师名称需要从用户服务获取
+			Progress:    0,  // 初始进度为0
+		}
+
 		// 获取该课程的课时总数
 		var totalLessons int64
 		if err := r.db.WithContext(ctx).Model(&model.Lesson{}).
-			Joins("JOIN chapters ON lessons.chapter_id = chapters.id").
-			Where("chapters.course_id = ?", progress.CourseID).
+			Joins("JOIN course_service_chapters ON lessons.chapter_id = course_service_chapters.id").
+			Where("course_service_chapters.course_id = ?", enrollment.CourseID).
 			Count(&totalLessons).Error; err != nil {
-			log.Warn("Failed to count total lessons for course", zap.Error(err), zap.Int64("courseID", progress.CourseID))
+			log.Warn("Failed to count total lessons for course", zap.Error(err), zap.Int64("courseID", enrollment.CourseID))
 			totalLessons = 0
 		}
 
 		// 获取已完成的课时数
 		var completedLessons int64
 		if err := r.db.WithContext(ctx).Model(&model.LessonProgress{}).
-			Where("user_id = ? AND course_id = ? AND completed = ?", studentID, progress.CourseID, true).
+			Where("user_id = ? AND course_id = ? AND completed = ?", studentID, enrollment.CourseID, true).
 			Count(&completedLessons).Error; err != nil {
-			log.Warn("Failed to count completed lessons for course", zap.Error(err), zap.Int64("courseID", progress.CourseID))
+			log.Warn("Failed to count completed lessons for course", zap.Error(err), zap.Int64("courseID", enrollment.CourseID))
 			completedLessons = 0
-		}
-
-		// 获取该课程的学习时长
-		var courseStudyTime int64
-		if err := r.db.WithContext(ctx).Model(&model.StudyRecord{}).
-			Where("user_id = ? AND course_id = ?", studentID, progress.CourseID).
-			Select("COALESCE(SUM(duration), 0)").Scan(&courseStudyTime).Error; err != nil {
-			log.Warn("Failed to get course study time", zap.Error(err), zap.Int64("courseID", progress.CourseID))
-			courseStudyTime = 0
 		}
 
 		// 计算实际进度
@@ -1009,6 +1007,8 @@ func (r *courseRepository) GetCourseProgress(ctx context.Context, studentID int6
 			actualProgress := float64(completedLessons) / float64(totalLessons) * 100
 			progress.Progress = actualProgress
 		}
+
+		progressList = append(progressList, progress)
 	}
 
 	log.Info("Get course progress successfully", zap.Int64("studentID", studentID), zap.Int("page", page), zap.Int("pageSize", pageSize), zap.Int64("total", total))
@@ -1825,8 +1825,8 @@ type courseRepository struct {
 }
 
 // NewCourseRepository 创建课程仓库实例
-func NewCourseRepository(db *gorm.DB) CourseRepository {
-	factory := NewRepositoryFactory()
+func NewCourseRepository(db *gorm.DB, cfg config.Config) CourseRepository {
+	factory := NewRepositoryFactory(cfg)
 	return &courseRepository{
 		db:        db,
 		orderRepo: factory.GetOrderRepository(),

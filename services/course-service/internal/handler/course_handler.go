@@ -71,6 +71,14 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		externalChapters.POST("", h.CreateChapterExternal)
 	}
 
+	// 仪表板路由
+	dashboard := router.Group("/dashboard")
+	dashboard.Use(authMiddleware.JWTAuth())
+	{
+		dashboard.GET("/student", h.GetStudentDashboard)
+		dashboard.GET("/teacher", h.GetTeacherDashboard)
+	}
+
 	// 受保护路由
 	protected := router.Group("/courses")
 	protected.Use(authMiddleware.JWTAuth())
@@ -2260,4 +2268,176 @@ func (h *CourseHandler) GetTeacherStudentCourses(c *gin.Context) {
 		"page":     page,
 		"pageSize": pageSize,
 	}))
+}
+
+// GetStudentDashboard 获取学生仪表板数据
+func (h *CourseHandler) GetStudentDashboard(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 从上下文中获取用户ID
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		log.Error("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "User ID not found in context"},
+		))
+		return
+	}
+
+	// 获取学生姓名（这里使用模拟数据，实际应该从用户服务获取）
+	username := "张三"
+
+	// 获取学习统计数据
+	stats, err := h.service.GetLearningStats(c.Request.Context(), userID)
+	if err != nil {
+		log.Error("Failed to get learning stats", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get learning stats",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取即将到来的课程
+	upcomingClasses, _, err := h.service.GetUpcomingClasses(c.Request.Context(), userID, 1, 10)
+	if err != nil {
+		log.Error("Failed to get upcoming classes", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get upcoming classes",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 转换即将到来的课程格式
+	var formattedUpcomingClasses []map[string]interface{}
+	for _, class := range upcomingClasses {
+		courseName := ""
+		if class.Course != nil {
+			courseName = class.Course.Title
+		}
+		formattedUpcomingClasses = append(formattedUpcomingClasses, map[string]interface{}{
+			"id":          class.ID,
+			"courseName":  courseName,
+			"teacherName": "", // 教师名称需要从教师服务获取
+			"date":        class.StartTime.Format("2006-01-02"),
+			"time":        class.StartTime.Format("15:04") + "-" + class.EndTime.Format("15:04"),
+		})
+	}
+
+	// 获取课程进度
+	courseProgress, _, err := h.service.GetCourseProgress(c.Request.Context(), userID, 1, 10)
+	if err != nil {
+		log.Error("Failed to get course progress", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get course progress",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 转换课程进度格式
+	var formattedCourseProgress []map[string]interface{}
+	for _, progress := range courseProgress {
+		formattedCourseProgress = append(formattedCourseProgress, map[string]interface{}{
+			"id":       progress.CourseID,
+			"name":     progress.CourseName,
+			"teacher":  progress.TeacherName,
+			"progress": progress.Progress,
+		})
+	}
+
+	// 构建响应数据
+	dashboardData := map[string]interface{}{
+		"username":         username,
+		"stats":            stats,
+		"upcoming_classes": formattedUpcomingClasses,
+		"course_progress":  formattedCourseProgress,
+	}
+
+	// 返回响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(dashboardData))
+}
+
+// GetTeacherDashboard 获取教师仪表板数据
+func (h *CourseHandler) GetTeacherDashboard(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 从上下文中获取用户ID
+	userID, exists := utils.GetUserIDFromContext(c)
+	if !exists {
+		log.Error("User ID not found in context")
+		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(
+			http.StatusUnauthorized,
+			"Unauthorized",
+			map[string]interface{}{"error": "User ID not found in context"},
+		))
+		return
+	}
+
+	// 获取教师统计数据
+	stats, err := h.service.GetTeacherDetailStats(c.Request.Context(), userID)
+	if err != nil {
+		log.Error("Failed to get teacher stats", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get teacher stats",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取最近学生（使用模拟数据）
+	recentStudents := []map[string]interface{}{
+		{
+			"id":            1,
+			"name":          "张三",
+			"avatar":        "https://example.com/avatar1.jpg",
+			"enrolled_date": "2023-11-01",
+			"progress":      75,
+		},
+		{
+			"id":            2,
+			"name":          "李四",
+			"enrolled_date": "2023-11-02",
+			"progress":      45,
+		},
+	}
+
+	// 获取即将到来的课程（使用模拟数据）
+	upcomingClasses := []map[string]interface{}{
+		{
+			"id":           1,
+			"course_id":    101,
+			"course_title": "高等数学基础",
+			"student_id":   1,
+			"student_name": "张三",
+			"start_time":   "2023-11-15 19:00:00",
+			"status":       "scheduled",
+		},
+		{
+			"id":           2,
+			"course_id":    102,
+			"course_title": "英语口语进阶",
+			"student_id":   2,
+			"student_name": "李四",
+			"start_time":   "2023-11-16 15:00:00",
+			"status":       "scheduled",
+		},
+	}
+
+	// 构建响应数据
+	dashboardData := map[string]interface{}{
+		"stats":            stats,
+		"recent_students":  recentStudents,
+		"upcoming_classes": upcomingClasses,
+	}
+
+	// 返回响应
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(dashboardData))
 }
