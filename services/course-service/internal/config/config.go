@@ -9,14 +9,16 @@ import (
 // DatabaseConfig 数据库配置
 type DatabaseConfig struct {
 	MySQL struct {
-		Host         string `mapstructure:"host"`
-		Port         string `mapstructure:"port"`
-		Username     string `mapstructure:"username"`
-		Password     string `mapstructure:"password"`
-		Database     string `mapstructure:"database"`
-		Charset      string `mapstructure:"charset"`
-		MaxIdleConns int    `mapstructure:"max_idle_conns"`
-		MaxOpenConns int    `mapstructure:"max_open_conns"`
+		Host           string `mapstructure:"host"`
+		Port           string `mapstructure:"port"`
+		Username       string `mapstructure:"username"`
+		Password       string `mapstructure:"password"`
+		Database       string `mapstructure:"database"`
+		OrderServiceDB string `mapstructure:"order_service_db"`
+		UserServiceDB  string `mapstructure:"user_service_db"`
+		Charset        string `mapstructure:"charset"`
+		MaxIdleConns   int    `mapstructure:"max_idle_conns"`
+		MaxOpenConns   int    `mapstructure:"max_open_conns"`
 	} `mapstructure:"mysql"`
 }
 

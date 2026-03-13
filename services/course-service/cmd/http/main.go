@@ -56,7 +56,7 @@ func main() {
 	_ = redisClient
 
 	// 初始化存储层
-	courseRepository := courseRepo.NewCourseRepository(db)
+	courseRepository := courseRepo.NewCourseRepository(db, *conf)
 	categoryRepository := courseRepo.NewCategoryRepository(db)
 	earningsRepository := courseRepo.NewEarningsRepository(db)
 

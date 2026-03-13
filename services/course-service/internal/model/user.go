@@ -27,7 +27,7 @@ type TeacherProfile struct {
 
 // TableName 返回教师档案表名
 func (TeacherProfile) TableName() string {
-	return "teacher_profiles"
+	return "user_service_teacher_profiles"
 }
 
 // UserRepository 用户仓库接口
@@ -52,13 +52,13 @@ func NewUserRepository(databaseName string) UserRepository {
 
 // GetTeacherProfilesTableName 获取教师档案表名
 func (r *userRepository) GetTeacherProfilesTableName() string {
-	return "teacher_profiles"
+	return "user_service_teacher_profiles"
 }
 
 // GetFullTableName 获取完整表名（包含数据库名）
 func (r *userRepository) GetFullTableName(tableName string) string {
-	if r.databaseName != "" {
-		return r.databaseName + "." + tableName
-	}
+	// if r.databaseName != "" {
+	// 	return "`" + r.databaseName + "`.`" + tableName + "`"
+	// }
 	return tableName
 }

@@ -11,6 +11,8 @@ database:
     password: 12345678
     database: course_service
     charset: utf8mb4
+    order_service_db: order_service
+    user_service_db: user_service
     max_idle_conns: 10
     max_open_conns: 100
 

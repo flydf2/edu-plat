@@ -143,20 +143,6 @@
           <div class="stat-overview-label">平均经验(年)</div>
         </div>
       </div>
-      <div class="stat-overview-item">
-        <div class="stat-overview-icon">💬</div>
-        <div class="stat-overview-content">
-          <div class="stat-overview-number">{{ totalComments }}</div>
-          <div class="stat-overview-label">总评论数</div>
-        </div>
-      </div>
-      <div class="stat-overview-item">
-        <div class="stat-overview-icon">👍</div>
-        <div class="stat-overview-content">
-          <div class="stat-overview-number">{{ totalLikes }}</div>
-          <div class="stat-overview-label">总点赞数</div>
-        </div>
-      </div>
     </div>
 
     <!-- 教师列表 -->

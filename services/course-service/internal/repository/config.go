@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"github.com/edt-platform/service-edt-plat/services/course-service/internal/config"
 	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
 )
 
@@ -12,11 +13,11 @@ type DatabaseConfig struct {
 }
 
 // NewDatabaseConfig 创建数据库配置实例
-func NewDatabaseConfig() *DatabaseConfig {
+func NewDatabaseConfig(cfg config.Config) *DatabaseConfig {
 	return &DatabaseConfig{
-		OrderServiceDB:  "order_service",
-		UserServiceDB:   "user_service",
-		CourseServiceDB: "course_service",
+		OrderServiceDB:  cfg.Database.MySQL.OrderServiceDB,
+		UserServiceDB:   cfg.Database.MySQL.UserServiceDB,
+		CourseServiceDB: cfg.Database.MySQL.Database,
 	}
 }
 
@@ -26,9 +27,9 @@ type RepositoryFactory struct {
 }
 
 // NewRepositoryFactory 创建仓库工厂实例
-func NewRepositoryFactory() *RepositoryFactory {
+func NewRepositoryFactory(cfg config.Config) *RepositoryFactory {
 	return &RepositoryFactory{
-		dbConfig: NewDatabaseConfig(),
+		dbConfig: NewDatabaseConfig(cfg),
 	}
 }
 

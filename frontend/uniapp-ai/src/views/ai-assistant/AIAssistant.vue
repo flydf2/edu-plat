@@ -26,10 +26,10 @@
           >
             <div class="session-info">
               <div class="session-title">
-                {{ session.title || '新会话' }}
+                {{ session.title || session.latest_message || '新会话' }}
               </div>
               <div class="session-meta">
-                <span class="message-count">0 条消息</span>
+                <span class="message-count">{{ session.message_count }} 条消息</span>
                 <span class="timestamp">{{ formatTime(session.updated_at) }}</span>
               </div>
             </div>
@@ -75,7 +75,7 @@
 
         <!-- 消息列表 -->
         <div class="message-list" ref="messageListRef">
-          <div v-for="message in messages" :key="message.id" class="message-wrapper">
+          <div v-for="(message, index) in messages" :key="message.id" class="message-wrapper">
             <ChatMessage
               v-if="message.sender === 'user'"
               :message="message"
@@ -138,21 +138,21 @@ const sessions = computed(() => aiAssistantStore.sessions);
 const isLoading = computed(() => aiAssistantStore.isLoading);
 const currentPage = computed({
   get: () => aiAssistantStore.currentPage,
-  set: () => {}
+  set: (value) => {}
 });
 const pageSize = computed({
   get: () => aiAssistantStore.pageSize,
-  set: () => {}
+  set: (value) => {}
 });
 const total = computed(() => aiAssistantStore.total);
 const useWebSocket = computed({
   get: () => aiAssistantStore.useWebSocket,
-  set: () => {}
+  set: (value) => {}
 });
 
 const useWebSocketStream = computed({
   get: () => aiAssistantStore.useWebSocketStream,
-  set: () => {}
+  set: (value) => {}
 });
 
 // 计算属性

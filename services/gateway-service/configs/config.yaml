@@ -22,7 +22,7 @@ upstream:
     
     course-service:
       url: http://localhost:8084
-      prefix: /api/v1/courses
+      prefix: /api/v1/courses,/api/v1/dashboard
       health_check: /api/v1/courses/health
       timeout: 30s
       retry_count: 3

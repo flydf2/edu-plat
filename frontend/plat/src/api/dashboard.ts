@@ -64,7 +64,7 @@ dashboardRequest.interceptors.response.use(
       
       // 检查请求URL，返回对应mock数据
       const requestUrl = error.config.url
-      if (requestUrl?.includes('/student/dashboard')) {
+      if (requestUrl?.includes('/dashboard/student')) {
         // 学生仪表板mock数据 - 封装在data属性中，与正常响应格式保持一致
         return {
           data: {
@@ -161,7 +161,7 @@ export const dashboardAPI = {
       upcoming_classes: UpcomingClass[]
       course_progress: CourseProgress[]
     }>({
-      url: '/api/v1/student/dashboard',
+      url: '/dashboard/student',
       method: 'get'
     })
   },
@@ -193,7 +193,7 @@ export const dashboardAPI = {
         status: string
       }>
     }>({
-      url: '/api/v1/teacher/dashboard',
+      url: '/dashboard/teacher',
       method: 'get'
     })
   }
