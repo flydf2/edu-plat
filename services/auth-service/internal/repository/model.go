@@ -11,7 +11,7 @@ type AuthToken struct {
 	ID        int64          `gorm:"primaryKey;autoIncrement" json:"id"`
 	UserID    int64          `gorm:"index:idx_user_id" json:"user_id"`
 	TokenHash string         `gorm:"size:510;index:idx_token_hash" json:"token_hash"`
-	TokenType string         `gorm:"type:enum('access','refresh')" json:"token_type"`
+	TokenType string         `gorm:"type:enum('access','refresh','permanent')" json:"token_type"`
 	ExpiresAt time.Time      `gorm:"index:idx_expires_at" json:"expires_at"`
 	IsActive  bool           `gorm:"default:true" json:"is_active"`
 	CreatedAt time.Time      `json:"created_at"`

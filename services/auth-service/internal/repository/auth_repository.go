@@ -26,6 +26,8 @@ type AuthRepository interface {
 	StoreCaptcha(ctx context.Context, captchaId string, captchaCode string, expiresAt time.Time) error
 	// 验证验证码
 	VerifyCaptcha(ctx context.Context, captchaId string, captchaCode string) bool
+	// 根据用户ID和令牌类型获取令牌列表
+	GetUserTokensByType(ctx context.Context, userID int64, tokenType string) ([]*AuthToken, error)
 }
 
 // authRepository 认证仓库实现

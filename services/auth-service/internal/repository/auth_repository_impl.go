@@ -224,3 +224,17 @@ func (r *authRepository) RecordLoginLog(ctx context.Context, userID int64, usern
 
 	return nil
 }
+
+// GetUserTokensByType 根据用户ID和令牌类型获取令牌列表
+func (r *authRepository) GetUserTokensByType(ctx context.Context, userID int64, tokenType string) ([]*AuthToken, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	var tokens []*AuthToken
+	result := r.db.WithContext(ctx).Where("user_id = ? AND token_type = ? AND expires_at > ?", userID, tokenType, time.Now()).Find(&tokens)
+	if result.Error != nil {
+		log.Error("Failed to get user tokens by type", zap.Error(result.Error), zap.Int64("userID", userID), zap.String("tokenType", tokenType))
+		return nil, result.Error
+	}
+
+	return tokens, nil
+}

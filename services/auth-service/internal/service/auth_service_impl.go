@@ -318,9 +318,106 @@ func generateRandomString(length int) string {
 
 // Claims JWT声明
 type Claims struct {
-	UserID    string                 `json:"user_id"`
-	Username  string                 `json:"username"`
-	UserData  map[string]interface{} `json:"user_data"`
-	TokenType string                 `json:"token_type"`
+	UserID       string                 `json:"user_id"`
+	Username     string                 `json:"username"`
+	UserData     map[string]interface{} `json:"user_data"`
+	TokenType    string                 `json:"token_type"`
+	Description  string                 `json:"description,omitempty"`
 	jwt.RegisteredClaims
+}
+
+// GeneratePermanentToken 生成永久令牌
+func (s *authService) GeneratePermanentToken(ctx context.Context, accessToken string, description string) (string, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 1. 验证访问令牌
+	userID, username, userData, err := s.ValidateToken(ctx, accessToken)
+	if err != nil {
+		log.Error("Failed to validate access token", zap.Error(err))
+		return "", err
+	}
+
+	// 2. 生成永久令牌
+	claims := &Claims{
+		UserID:      fmt.Sprintf("%d", userID),
+		Username:    username,
+		UserData:    userData,
+		TokenType:   "permanent",
+		Description: description,
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(100 * 365 * 24 * time.Hour)), // 100年过期
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			NotBefore: jwt.NewNumericDate(time.Now()),
+		},
+	}
+
+	// 创建令牌
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
+	// 签名并获取完整的编码后的字符串令牌
+	signedToken, err := token.SignedString([]byte(s.jwtSecret))
+	if err != nil {
+		log.Error("Failed to generate permanent token", zap.Error(err))
+		return "", err
+	}
+
+	// 存储令牌到数据库
+	if err := s.repo.CreateToken(context.Background(), userID, signedToken, "permanent", claims.ExpiresAt.Time); err != nil {
+		log.Error("Failed to store permanent token", zap.Error(err))
+		return "", err
+	}
+
+	log.Info("Permanent token generated successfully", zap.String("userID", claims.UserID))
+	return signedToken, nil
+}
+
+// RevokePermanentToken 撤销永久令牌
+func (s *authService) RevokePermanentToken(ctx context.Context, token string) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 1. 解析令牌获取用户信息
+	claims, err := s.parseToken(token)
+	if err != nil {
+		log.Error("Failed to parse token", zap.Error(err))
+		return err
+	}
+
+	// 2. 验证令牌类型
+	if claims.TokenType != "permanent" {
+		log.Warn("Invalid token type for revocation", zap.String("tokenType", claims.TokenType))
+		return errors.New("invalid token type for revocation")
+	}
+
+	// 3. 使令牌失效
+	if err := s.repo.InvalidateToken(ctx, token); err != nil {
+		log.Error("Failed to revoke permanent token", zap.Error(err))
+		return err
+	}
+
+	log.Info("Permanent token revoked successfully", zap.String("userID", claims.UserID))
+	return nil
+}
+
+// GetUserPermanentTokens 获取用户的永久令牌列表
+func (s *authService) GetUserPermanentTokens(ctx context.Context, userID int64) ([]*PermanentTokenInfo, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 1. 从数据库获取用户的永久令牌
+	tokens, err := s.repo.GetUserTokensByType(ctx, userID, "permanent")
+	if err != nil {
+		log.Error("Failed to get user permanent tokens", zap.Error(err))
+		return nil, err
+	}
+
+	// 2. 转换为PermanentTokenInfo
+	var tokenInfos []*PermanentTokenInfo
+	for _, token := range tokens {
+		tokenInfos = append(tokenInfos, &PermanentTokenInfo{
+			Token:       token.TokenHash,
+			Description: "", // 这里需要从token中解析描述信息
+			CreatedAt:   token.CreatedAt,
+		})
+	}
+
+	return tokenInfos, nil
 }
