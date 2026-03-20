@@ -34,7 +34,7 @@
             />
           </el-form-item>
           <el-form-item label="状态">
-            <el-select v-model="filterForm.status" placeholder="全部状态" clearable>
+            <el-select style="width: 100px" v-model="filterForm.status" placeholder="全部状态" clearable>
               <el-option label="已发布" value="published" />
               <el-option label="草稿" value="draft" />
               <el-option label="未发布" value="unpublished" />
@@ -42,7 +42,7 @@
             </el-select>
           </el-form-item>
           <el-form-item label="难度">
-            <el-select v-model="filterForm.level" placeholder="全部难度" clearable>
+            <el-select style="width: 100px"  v-model="filterForm.level" placeholder="全部难度" clearable>
               <el-option label="初级" value="beginner" />
               <el-option label="中级" value="intermediate" />
               <el-option label="高级" value="advanced" />
