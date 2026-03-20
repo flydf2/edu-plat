@@ -57,15 +57,6 @@ export default [
       title: '课程管理'
     }
   },
-  // 课程详情
-  {
-    path: 'courses/detail/:id',
-    name: 'AdminCourseDetail',
-    component: () => import('../views/course/admin/CourseDetail.vue'),
-    meta: {
-      title: '课程详情'
-    }
-  },
 
   // ==================== 任务管理 ====================
   // 任务列表

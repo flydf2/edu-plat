@@ -116,7 +116,7 @@ const mockCourses: Course[] = [
     original_price: 300,
     teacher_id: 102,
     cover_image: 'https://via.placeholder.com/300x200?text=English',
-    status: 'draft',
+    status: 'unpublished',
     category_id: 2,
     tags: ['英语口语', '商务英语', '日常交流'],
     created_at: '2024-01-15T10:00:00Z',
@@ -158,6 +158,32 @@ const mockCourses: Course[] = [
     DeletedAt: '',
     ID: 3,
     UpdatedAt: '2024-01-18T16:20:00Z',
+    deleted_at: ''
+  },
+  {
+    id: 8,
+    title: '化学实验基础课程',
+    description: '本课程介绍化学实验的基本操作和安全知识，包括常见实验仪器的使用、实验操作规范、实验数据处理等内容。通过理论学习和实际操作，帮助学生掌握化学实验的基本技能。',
+    price: 180,
+    original_price: 220,
+    teacher_id: 101,
+    cover_image: 'https://via.placeholder.com/300x200?text=Chemistry',
+    status: 'published',
+    category_id: 4,
+    tags: ['化学', '实验', '基础'],
+    created_at: '2024-02-01T10:00:00Z',
+    updated_at: '2024-02-10T14:30:00Z',
+    student_count: 65,
+    rating: 4.7,
+    detail: '详细课程介绍...',
+    duration: 50,
+    end_date: '2024-08-31T00:00:00Z',
+    level: 'beginner',
+    start_date: '2024-02-15T00:00:00Z',
+    CreatedAt: '2024-02-01T10:00:00Z',
+    DeletedAt: '',
+    ID: 8,
+    UpdatedAt: '2024-02-10T14:30:00Z',
     deleted_at: ''
   }
 ];
@@ -380,7 +406,7 @@ export const adminCourseDetailMockAPI = {
     if (!course) {
       throw new Error('课程不存在');
     }
-    course.status = 'draft';
+    course.status = 'unpublished';
     course.updated_at = new Date().toISOString();
     return {
       code: 200,

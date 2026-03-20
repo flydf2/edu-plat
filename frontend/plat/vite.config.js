@@ -4,7 +4,6 @@ import { resolve } from 'path'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
-import history from 'connect-history-api-fallback'
 import fs from 'fs'
 
 export default defineConfig({
@@ -25,7 +24,7 @@ export default defineConfig({
     })
   ],
   // 设置基础URL
-  base: '/',
+  base: './',
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),
@@ -52,7 +51,7 @@ export default defineConfig({
   server: {
     port: 3000,
     host: '0.0.0.0',
-    allowedHosts: 'local-edu.eluup.com',
+    allowedHosts: true,
     // 启用热重载
     hmr: {
       overlay: true
@@ -63,24 +62,13 @@ export default defineConfig({
     },
     // 开发环境配置 - 支持SPA路由
     configure: (server) => {
-      server.middlewares.use('/', history({
-        index: '/index.html',
-        disableDotRule: true,
-        verbose: false,
-        rewrites: [
-          // 排除API路由
-          { from: /^\/api\/.*$/, to: function(context) {
-            return context.parsedUrl.pathname;
-          }},
-          { from: /^\/auth\/.*$/, to: function(context) {
-            return context.parsedUrl.pathname;
-          }},
-          // 排除静态资源
-          { from: /\.(js|css|png|jpg|jpeg|gif|svg|woff|woff2|ttf|eot|ico)$/, to: function(context) {
-            return context.parsedUrl.pathname;
-          }}
-        ]
-      }))
+      server.middlewares.use((req, res, next) => {
+        // 处理SPA路由
+        if (!req.url.includes('.') && !req.url.startsWith('/api') && !req.url.startsWith('/auth')) {
+          req.url = '/index.html'
+        }
+        next()
+      })
     },
 
     // 减少代理超时时间

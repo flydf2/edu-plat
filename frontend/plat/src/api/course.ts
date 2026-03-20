@@ -260,6 +260,7 @@ export interface SearchCourseParams {
   min_price?: number
   max_price?: number
   status?: string
+  level?: string
   page: number
   pageSize: number
   sort_by?: string
@@ -336,6 +337,18 @@ export const courseAPI = {
       method: 'post',
       data: {
         status: 'unpublished'
+      }
+    })
+  },
+
+  // 批量更新课程状态
+  batchUpdateCourseStatus: (courseIds: number[], status: string) => {
+    return courseRequest({
+      url: '/api/v1/courses/status/batch',
+      method: 'post',
+      data: {
+        course_ids: courseIds,
+        status
       }
     })
   },

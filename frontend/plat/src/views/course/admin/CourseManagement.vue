@@ -8,28 +8,83 @@
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>课程列表</span>
-          <el-input
-            v-model="searchKeyword"
-            placeholder="搜索课程"
-            style="width: 200px"
-            clearable
-            @clear="handleSearch"
-            @change="handleSearch"
-            @keyup.enter="handleSearch"
-          />
+          <div class="batch-actions">
+            <span>课程列表</span>
+            <div class="action-buttons">
+              <el-button size="small" @click="handleSelectAll">全选</el-button>
+              <el-button size="small" @click="handleClearSelection">清空选择</el-button>
+              <el-button size="small" type="success" @click="batchPublish" :disabled="selectedCourses.length === 0">批量发布</el-button>
+              <el-button size="small" type="info" @click="batchUnpublish" :disabled="selectedCourses.length === 0">批量下架</el-button>
+              <el-button size="small" type="danger" @click="batchDelete" :disabled="selectedCourses.length === 0">批量删除</el-button>
+            </div>
+          </div>
         </div>
       </template>
 
+      <div class="filter-container">
+        <el-form :inline="true" :model="filterForm" class="filter-form">
+          <el-form-item label="搜索">
+            <el-input
+              v-model="searchKeyword"
+              placeholder="课程名称"
+              style="width: 200px"
+              clearable
+              @clear="handleSearch"
+              @keyup.enter="handleSearch"
+            />
+          </el-form-item>
+          <el-form-item label="状态">
+            <el-select v-model="filterForm.status" placeholder="全部状态" clearable>
+              <el-option label="已发布" value="published" />
+              <el-option label="草稿" value="draft" />
+              <el-option label="未发布" value="unpublished" />
+              <el-option label="已归档" value="archived" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="难度">
+            <el-select v-model="filterForm.level" placeholder="全部难度" clearable>
+              <el-option label="初级" value="beginner" />
+              <el-option label="中级" value="intermediate" />
+              <el-option label="高级" value="advanced" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" @click="handleSearch">查询</el-button>
+            <el-button @click="resetFilter">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+
       <div v-loading="loading" class="table-container">
-        <el-table :data="courses" style="width: 100%" border>
-          <el-table-column prop="id" label="课程ID" width="80" type="index" />
-          <el-table-column prop="title" label="课程名称" width="250" show-overflow-tooltip />
+        <el-table :data="courses" style="width: 100%" border @selection-change="handleSelectionChange">
+          <el-table-column type="selection" width="55" />
+          <el-table-column prop="id" label="课程ID" width="80" />
+          <el-table-column prop="title" label="课程名称" width="250" show-overflow-tooltip sortable />
           <el-table-column prop="teacher_name" label="教师" width="120" show-overflow-tooltip />
-          <el-table-column prop="price" label="价格" width="100" align="right">
-            <template #default="scope">¥{{ scope.row.price }}</template>
+          <el-table-column label="价格" width="150" align="right">
+            <template #default="scope">
+              <div>
+                <span class="current-price">¥{{ scope.row.price }}</span>
+                <span v-if="scope.row.original_price && scope.row.original_price > scope.row.price" class="original-price">¥{{ scope.row.original_price }}</span>
+              </div>
+            </template>
           </el-table-column>
-          <el-table-column prop="student_count" label="学生数" width="100" align="center" />
+          <el-table-column prop="level" label="难度" width="100" align="center" sortable>
+            <template #default="scope">
+              <el-tag size="small" type="info">{{ scope.row.level || '暂无' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="duration" label="时长(课时)" width="120" align="center" sortable />
+          <el-table-column prop="student_count" label="学生数" width="100" align="center" sortable />
+          <el-table-column prop="rating" label="评分" width="100" align="center">
+            <template #default="scope">
+              <div v-if="scope.row.rating">
+                <el-rate v-model="scope.row.rating" disabled allow-half :max="5" />
+                <span class="rating-text">{{ scope.row.rating.toFixed(1) }}</span>
+              </div>
+              <span v-else class="no-rating">暂无</span>
+            </template>
+          </el-table-column>
           <el-table-column prop="status" label="状态" width="100" align="center">
             <template #default="scope">
               <el-tag :type="getStatusTagType(scope.row.status)">
@@ -37,11 +92,10 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="created_at" label="创建时间" width="180" />
-          <el-table-column label="操作" width="220" align="center">
+          <el-table-column prop="created_at" label="创建时间" width="180" sortable />
+          <el-table-column label="操作" width="200" align="center">
             <template #default="scope">
               <el-button size="small" @click="viewCourse(scope.row)">查看</el-button>
-              <el-button size="small" type="warning" @click="editCourse(scope.row)">编辑</el-button>
               <el-button size="small" :type="scope.row.status === 'published' ? 'info' : 'success'" @click="toggleCourseStatus(scope.row)">
                 {{ scope.row.status === 'published' ? '下架' : '发布' }}
               </el-button>
@@ -84,8 +138,15 @@ declare module '@/api/course' {
 
 // 搜索关键词
 const searchKeyword = ref('')
+// 筛选表单
+const filterForm = ref({
+  status: '',
+  level: ''
+})
 // 课程列表数据
 const courses = ref<Course[]>([])
+// 选中的课程
+const selectedCourses = ref<Course[]>([])
 // 教师信息映射
 const teacherMap = ref<Record<number, TeacherInfo>>({})
 // 分页数据
@@ -144,7 +205,9 @@ const fetchCourses = async () => {
     const params: SearchCourseParams = {
       keyword: searchKeyword.value,
       page: currentPage.value,
-      pageSize: pageSize.value
+      pageSize: pageSize.value,
+      status: filterForm.value.status || undefined,
+      level: filterForm.value.level || undefined
     }
 
     const response = await courseAPI.getCourseList(params)
@@ -178,6 +241,7 @@ const getStatusTagType = computed(() => (status: string) => {
   switch (status) {
     case 'published':
       return 'success'
+    case 'draft':
     case 'unpublished':
       return 'warning'
     default:
@@ -192,8 +256,10 @@ const getStatusText = computed(() => (status: string) => {
   switch (status) {
     case 'published':
       return '已发布'
-    case 'unpublished':
+    case 'draft':
       return '草稿'
+    case 'unpublished':
+      return '未发布'
     default:
       return status
   }
@@ -203,6 +269,19 @@ const getStatusText = computed(() => (status: string) => {
  * 搜索课程
  */
 const handleSearch = () => {
+  currentPage.value = 1
+  fetchCourses()
+}
+
+/**
+ * 重置筛选条件
+ */
+const resetFilter = () => {
+  searchKeyword.value = ''
+  filterForm.value = {
+    status: '',
+    level: ''
+  }
   currentPage.value = 1
   fetchCourses()
 }
@@ -227,14 +306,7 @@ const handleCurrentChange = (current: number) => {
  * 查看课程详情
  */
 const viewCourse = (course: Course) => {
-  router.push({ name: 'AdminCourseDetail', params: { id: course.id } })
-}
-
-/**
- * 编辑课程
- */
-const editCourse = (course: Course) => {
-  router.push({ name: 'AdminCourseEdit', params: { id: course.id } })
+  window.location.href = `http://localhost:3000/courses/${course.id}`
 }
 
 /**
@@ -305,6 +377,134 @@ const deleteCourse = async (course: Course) => {
   }
 }
 
+/**
+ * 处理选择变化
+ */
+const handleSelectionChange = (selection: Course[]) => {
+  selectedCourses.value = selection
+}
+
+/**
+ * 全选
+ */
+const handleSelectAll = () => {
+  if (courses.value.length > 0) {
+    // 这里需要获取table实例来实现全选，暂时通过手动设置
+    selectedCourses.value = [...courses.value]
+  }
+}
+
+/**
+ * 清空选择
+ */
+const handleClearSelection = () => {
+  selectedCourses.value = []
+}
+
+/**
+ * 批量发布课程
+ */
+const batchPublish = async () => {
+  if (selectedCourses.value.length === 0) return
+  
+  try {
+    await ElMessageBox.confirm(
+      `确定要批量发布 ${selectedCourses.value.length} 个课程吗？`,
+      '批量发布确认',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning' as const
+      }
+    )
+    
+    loading.value = true
+    const courseIds = selectedCourses.value.map(course => course.id)
+    await courseAPI.batchUpdateCourseStatus(courseIds, 'published')
+    
+    ElMessage.success(`成功发布 ${selectedCourses.value.length} 个课程`)
+    fetchCourses() // 刷新列表
+    selectedCourses.value = [] // 清空选择
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('批量发布课程失败:', error)
+      ElMessage.error('批量发布课程失败')
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+/**
+ * 批量下架课程
+ */
+const batchUnpublish = async () => {
+  if (selectedCourses.value.length === 0) return
+  
+  try {
+    await ElMessageBox.confirm(
+      `确定要批量下架 ${selectedCourses.value.length} 个课程吗？`,
+      '批量下架确认',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning' as const
+      }
+    )
+    
+    loading.value = true
+    const courseIds = selectedCourses.value.map(course => course.id)
+    await courseAPI.batchUpdateCourseStatus(courseIds, 'unpublished')
+    
+    ElMessage.success(`成功下架 ${selectedCourses.value.length} 个课程`)
+    fetchCourses() // 刷新列表
+    selectedCourses.value = [] // 清空选择
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('批量下架课程失败:', error)
+      ElMessage.error('批量下架课程失败')
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+/**
+ * 批量删除课程
+ */
+const batchDelete = async () => {
+  if (selectedCourses.value.length === 0) return
+  
+  try {
+    await ElMessageBox.confirm(
+      `确定要批量删除 ${selectedCourses.value.length} 个课程吗？此操作不可撤销。`,
+      '批量删除确认',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'danger' as const
+      }
+    )
+    
+    loading.value = true
+    // 由于没有批量删除API，这里使用循环删除
+    for (const course of selectedCourses.value) {
+      await courseAPI.deleteCourse(course.id)
+    }
+    
+    ElMessage.success(`成功删除 ${selectedCourses.value.length} 个课程`)
+    fetchCourses() // 刷新列表
+    selectedCourses.value = [] // 清空选择
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('批量删除课程失败:', error)
+      ElMessage.error('批量删除课程失败')
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
 // 组件挂载时获取课程数据
 onMounted(() => {
   fetchCourses()
@@ -337,6 +537,39 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-container {
+  margin-bottom: 20px;
+  padding: 15px;
+  background-color: #f5f7fa;
+  border-radius: 4px;
+}
+
+.filter-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.filter-form .el-form-item {
+  margin-bottom: 0;
 }
 
 .pagination-container {
@@ -347,5 +580,45 @@ onMounted(() => {
 
 .table-container {
   margin: 10px 0;
+}
+
+.current-price {
+  font-weight: bold;
+  color: #F56C6C;
+  margin-right: 8px;
+}
+
+.original-price {
+  font-size: 12px;
+  color: #909399;
+  text-decoration: line-through;
+}
+
+.rating-text {
+  font-size: 12px;
+  color: #606266;
+  margin-left: 4px;
+}
+
+.no-rating {
+  font-size: 12px;
+  color: #909399;
+}
+
+.el-rate {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* 操作按钮样式优化 */
+.el-table .el-button--small {
+  margin-right: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+/* 最后一个按钮去除右边距 */
+.el-table .el-button--small:last-child {
+  margin-right: 0;
 }
 </style>
