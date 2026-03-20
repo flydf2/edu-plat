@@ -68,15 +68,7 @@ export default [
       title: '任务管理'
     }
   },
-  // 任务详情
-  {
-    path: 'tasks/detail/:id',
-    name: 'AdminTaskDetail',
-    component: () => import('../views/task/admin/TaskDetail.vue'),
-    meta: {
-      title: '任务详情'
-    }
-  },
+
 
   // ==================== 新闻管理 ====================
   // 新闻列表

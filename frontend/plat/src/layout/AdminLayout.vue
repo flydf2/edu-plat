@@ -23,7 +23,6 @@
             <div class="nav-group-title" @click="toggleNavGroup('users')">用户管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'users' }">
               <router-link to="/admin/users">用户管理</router-link>
-              <router-link to="/admin/users/detail/:id">用户详情</router-link>
               <router-link to="/admin/teacher-verify">教师审核</router-link>
             </div>
           </li>
@@ -33,7 +32,14 @@
             <div class="nav-group-title" @click="toggleNavGroup('courses')">课程管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'courses' }">
               <router-link to="/admin/courses">课程管理</router-link>
-              <router-link to="/admin/courses/detail/:id">课程详情</router-link>
+            </div>
+          </li>
+           <!-- 💼 订单管理 -->
+          <li class="nav-group">
+            <div class="nav-group-title" @click="toggleNavGroup('orders')">订单支付</div>
+            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'orders' }">
+              <router-link to="/admin/orders">订单管理</router-link>
+              <router-link to="/admin/payment">支付管理</router-link>
             </div>
           </li>
 
@@ -42,7 +48,6 @@
             <div class="nav-group-title" @click="toggleNavGroup('tasks')">任务管理</div>
             <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'tasks' }">
               <router-link to="/admin/tasks">任务管理</router-link>
-              <router-link to="/admin/tasks/detail/:id">任务详情</router-link>
             </div>
           </li>
 
@@ -56,23 +61,7 @@
             </div>
           </li>
 
-          <!-- 💼 订单管理 -->
-          <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('orders')">订单管理</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'orders' }">
-              <router-link to="/admin/orders">订单管理</router-link>
-              <router-link to="/admin/orders/detail/:id">订单详情</router-link>
-            </div>
-          </li>
-
-          <!-- 💰 财务管理 -->
-          <li class="nav-group">
-            <div class="nav-group-title" @click="toggleNavGroup('finance')">财务管理</div>
-            <div class="nav-group-content" :class="{ 'show': activeNavGroup === 'finance' }">
-              <router-link to="/admin/payment">支付管理</router-link>
-            </div>
-          </li>
-          
+                   
           <!-- 🎉 活动管理 -->
           <li class="nav-group">
             <div class="nav-group-title" @click="toggleNavGroup('activities')">活动管理</div>

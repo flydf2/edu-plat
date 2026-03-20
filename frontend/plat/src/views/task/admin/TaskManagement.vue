@@ -3,10 +3,7 @@
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>我的教学任务</span>
-          <el-button type="primary" size="small" @click="createNewTask">
-            <el-icon><Plus /></el-icon> 发布新任务
-          </el-button>
+          <span>任务管理</span>
         </div>
       </template>
 
@@ -72,18 +69,37 @@
               </div>
             </el-card>
           </el-col>
+          <el-col :span="6">
+            <el-card class="stat-card" :body-style="{ padding: '15px' }">
+              <div class="stat-content">
+                <p class="stat-label">已取消</p>
+                <p class="stat-value">{{ cancelledTasks }}</p>
+              </div>
+            </el-card>
+          </el-col>
         </el-row>
       </div>
 
       <!-- 任务列表 -->
       <div class="task-list-section">
+        <div class="batch-operations" v-if="tasks.length > 0">
+          <el-button type="primary" size="small" @click="handleBatchOperation('active')" :disabled="selectedTaskIds.length === 0">批量上架</el-button>
+          <el-button type="warning" size="small" @click="handleBatchOperation('paused')" :disabled="selectedTaskIds.length === 0">批量暂停</el-button>
+          <el-button type="info" size="small" @click="handleBatchOperation('completed')" :disabled="selectedTaskIds.length === 0">批量完成</el-button>
+          <el-button type="danger" size="small" @click="handleBatchOperation('cancelled')" :disabled="selectedTaskIds.length === 0">批量取消</el-button>
+          <el-button type="danger" size="small" @click="handleBatchDelete" :disabled="selectedTaskIds.length === 0">批量删除</el-button>
+          <span class="selected-count" v-if="selectedTaskIds.length > 0">已选择 {{ selectedTaskIds.length }} 个任务</span>
+        </div>
         <el-table 
           v-loading="loading" 
           :data="tasks" 
           style="width: 100%"
           :fit="true"
           table-layout="auto"
+          @selection-change="handleSelectionChange"
         >
+          <el-table-column type="selection" width="55" />
+
           <el-table-column prop="id" label="任务ID" min-width="80" width="80" />
           <el-table-column prop="title" label="任务标题" min-width="200" show-overflow-tooltip />
           <el-table-column prop="subject" label="学科" min-width="100" width="100" />
@@ -102,12 +118,14 @@
           </el-table-column>
           <el-table-column prop="applications_count" label="报名人数" min-width="100" width="100" />
           <el-table-column prop="created_at" label="发布时间" min-width="180" width="180" />
-          <el-table-column label="操作" min-width="200" width="200" fixed="right">
+          <el-table-column label="操作" min-width="400" width="400" fixed="right">
             <template #default="scope">
-              <el-button type="primary" size="small" @click="viewTaskDetail(scope.row.id)">查看详情</el-button>
-              <el-button size="small" @click="editTask(scope.row.id)">编辑</el-button>
-              <el-button v-if="scope.row.status === 'active'" type="danger" size="small" @click="pauseTask(scope.row.id)">暂停</el-button>
-              <el-button v-else-if="scope.row.status === 'paused'" type="success" size="small" @click="resumeTask(scope.row.id)">恢复</el-button>
+              <el-button type="primary" size="small" @click="viewTask(scope.row.id)">查看</el-button>
+              <el-button v-if="scope.row.status !== 'active'" type="success" size="small" @click="updateTaskStatus(scope.row.id, 'active')">上架</el-button>
+              <el-button v-if="scope.row.status === 'active'" type="warning" size="small" @click="updateTaskStatus(scope.row.id, 'paused')">暂停</el-button>
+              <el-button v-if="scope.row.status !== 'completed'" type="info" size="small" @click="updateTaskStatus(scope.row.id, 'completed')">完成</el-button>
+              <el-button v-if="scope.row.status !== 'cancelled'" type="danger" size="small" @click="updateTaskStatus(scope.row.id, 'cancelled')">取消</el-button>
+              <el-button type="danger" size="small" @click="deleteTask(scope.row.id)">删除</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -132,16 +150,16 @@
 <script setup  lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { Plus } from '@element-plus/icons-vue';
-import { taskAPI } from '@/api/task';
-import type { Task, ChangeTaskStatusParams} from '@/api/task'
+import { taskAdminAPI } from '@/api/task-admin';
+import { TaskStatus } from '@/api/task';
 
 const router = useRouter();
 
 // 状态管理
-const tasks = ref<Task[]>([]);
+const tasks = ref<any[]>([]);
 const loading = ref(false);
 const error = ref('');
+const selectedTaskIds = ref<number[]>([]);
 
 // 筛选条件
 const searchKeyword = ref('');
@@ -155,6 +173,7 @@ const totalTasks = ref(0);
 const activeTasks = ref(0);
 const inProgressTasks = ref(0);
 const completedTasks = ref(0);
+const cancelledTasks = ref(0);
 
 // 学科列表
 const subjects = ['语文', '数学', '英语', '物理', '化学', '生物', '历史', '地理', '政治'];
@@ -163,19 +182,21 @@ const subjects = ['语文', '数学', '英语', '物理', '化学', '生物', '�
 const fetchTasks = async () => {
   loading.value = true;
   try {
-    const response = await taskAPI.getMyTasks({
+    const response = await taskAdminAPI.getTasks({
       page: currentPage.value,
       pageSize: pageSize.value,
-      // status: statusFilter.value as TaskStatus | undefined,
-      // subject: subjectFilter.value as string | undefined,
+      status: statusFilter.value,
+      keyword: searchKeyword.value,
+      subject: subjectFilter.value
     });
     tasks.value = response.data.list;
     totalTasks.value = response.data.total;
     
-    // 更新统计数据 - 使用TaskStatus枚举中实际存在的状态值
+    // 更新统计数据
     activeTasks.value = tasks.value.filter(task => task.status === 'active').length;
-    inProgressTasks.value = tasks.value.filter(task => task.status === 'paused').length; // 使用paused状态代替in_progress
+    inProgressTasks.value = tasks.value.filter(task => task.status === 'paused').length;
     completedTasks.value = tasks.value.filter(task => task.status === 'completed').length;
+    cancelledTasks.value = tasks.value.filter(task => task.status === 'cancelled').length;
   } catch (err) {
     error.value = '获取任务列表失败，请重试';
     console.error('Failed to fetch tasks:', err);
@@ -184,48 +205,85 @@ const fetchTasks = async () => {
   }
 };
 
-// 发布新任务
-const createNewTask = () => {
-  router.push('/teacher/tasks/create');
-};
-
-// 查看任务详情
-const viewTaskDetail = (taskId: number) => {
-  router.push(`/teacher/tasks/${taskId}`);
-};
-
-// 编辑任务
-const editTask = (taskId: number) => {
-  router.push(`/teacher/tasks/${taskId}/edit`);
-};
-
-// 暂停任务
-const pauseTask = async (taskId: number) => {
+// 更新任务状态
+const updateTaskStatus = async (taskId: number, status: string) => {
   try {
-    var status = {
-      status: 'paused',
-      reason: '暂停任务'
-    } as ChangeTaskStatusParams
-    await taskAPI.changeTaskStatus(taskId, status);
+    await taskAdminAPI.updateTaskStatus(taskId, {
+      status: status as TaskStatus
+    });
     fetchTasks();
   } catch (err) {
-    error.value = '暂停任务失败，请重试';
-    console.error('Failed to pause task:', err);
+    error.value = '更新任务状态失败，请重试';
+    console.error('Failed to update task status:', err);
   }
 };
 
-// 恢复任务
-const resumeTask = async (taskId: number) => {
+// 删除任务
+const deleteTask = async (taskId: number) => {
   try {
-    var status = {
-      status: 'active',
-      reason: '恢复任务'
-    } as ChangeTaskStatusParams
-    await taskAPI.changeTaskStatus(taskId, status);
+    await taskAdminAPI.deleteTask(taskId);
     fetchTasks();
   } catch (err) {
-    error.value = '恢复任务失败，请重试';
-    console.error('Failed to resume task:', err);
+    error.value = '删除任务失败，请重试';
+    console.error('Failed to delete task:', err);
+  }
+};
+
+// 查看任务
+const viewTask = (taskId: number) => {
+  router.push(`/task/${taskId}`);
+};
+
+// 处理表格选择变化
+const handleSelectionChange = (selection: any[]) => {
+  selectedTaskIds.value = selection.map(item => item.id);
+};
+
+// 处理批量操作
+const handleBatchOperation = async (status: string) => {
+  if (selectedTaskIds.value.length === 0) return;
+  
+  loading.value = true;
+  try {
+    // 逐个更新任务状态
+    for (const taskId of selectedTaskIds.value) {
+      await taskAdminAPI.updateTaskStatus(taskId, {
+        status: status as TaskStatus
+      });
+    }
+    // 重新获取任务列表
+    await fetchTasks();
+    // 清空选择
+    selectedTaskIds.value = [];
+  } catch (err) {
+    error.value = '批量操作失败，请重试';
+    console.error('Failed to batch update task status:', err);
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 处理批量删除
+const handleBatchDelete = async () => {
+  if (selectedTaskIds.value.length === 0) return;
+  
+  if (!confirm('确定要删除选中的任务吗？')) return;
+  
+  loading.value = true;
+  try {
+    // 逐个删除任务
+    for (const taskId of selectedTaskIds.value) {
+      await taskAdminAPI.deleteTask(taskId);
+    }
+    // 重新获取任务列表
+    await fetchTasks();
+    // 清空选择
+    selectedTaskIds.value = [];
+  } catch (err) {
+    error.value = '批量删除失败，请重试';
+    console.error('Failed to batch delete tasks:', err);
+  } finally {
+    loading.value = false;
   }
 };
 
@@ -251,6 +309,7 @@ const handlePageChange = (current: number) => {
 // 获取状态标签类型
 const getStatusTagType = (status : string) => {
   const statusMap = {
+    pending: 'info',
     active: 'success',
     paused: 'warning',
     completed: 'info',
@@ -262,6 +321,7 @@ const getStatusTagType = (status : string) => {
 // 获取状态文本
 const getStatusText = (status: string) => {
   const statusMap = {
+    pending: '待审核',
     active: '招募中',
     paused: '已暂停',
     completed: '已完成',
@@ -313,10 +373,15 @@ onMounted(() => {
 
 .stat-card {
   text-align: center;
+  height: 100%;
 }
 
 .stat-content {
   padding: 10px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .stat-label {
@@ -346,10 +411,55 @@ onMounted(() => {
   width: 100%;
 }
 
+.batch-operations {
+  margin-bottom: 15px;
+  padding: 10px;
+  background-color: #f9f9f9;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.selected-count {
+  margin-left: auto;
+  color: #606266;
+  font-size: 14px;
+}
+
 .pagination {
   margin-top: 20px;
   display: flex;
   justify-content: flex-end;
   width: 100%;
+}
+
+/* 响应式布局 */
+@media screen and (max-width: 1200px) {
+  .stats-section .el-col {
+    flex: 0 0 33.3333%;
+    max-width: 33.3333%;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .stats-section .el-col {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+  
+  .filter-section .el-col {
+    flex: 0 0 100%;
+    max-width: 100%;
+    margin-bottom: 10px;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .stats-section .el-col {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
 }
 </style>

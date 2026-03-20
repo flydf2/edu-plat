@@ -80,8 +80,10 @@ export interface UserInfo {
   gender?: number
   birth_date?: string
   status: string
+  certification_status?: string
   created_at: string
   updated_at?: string
+  last_login?: string
 }
 
 // 更新用户信息参数接口
@@ -279,10 +281,13 @@ export const userAPI = {
   },
 
   // 更新教师认证状态
-  updateTeacherVerificationStatus: (userId: number, data: { status: string }) => {
+  updateTeacherVerificationStatus: (userId: number, data: { status: 'pending' | 'approved' | 'rejected', reject_reason?: string }) => {
     return userRequest<null>({
       url: `/api/v1/teachers/${userId}/verification`,
       method: 'put',
+      params: {
+        id: userId
+      },
       data
     });
   },
@@ -475,6 +480,24 @@ export const userAPI = {
     return userRequest<null>({
       url: `/api/v1/users/${userId}/status`,
       method: 'put',
+      data
+    });
+  },
+
+  // 批量更新用户状态
+  batchUpdateUserStatus: (data: { user_ids: number[], status: string }) => {
+    return userRequest<null>({
+      url: '/api/v1/users/batch/status',
+      method: 'put',
+      data
+    });
+  },
+
+  // 批量删除用户
+  batchDeleteUsers: (data: { user_ids: number[] }) => {
+    return userRequest<null>({
+      url: '/api/v1/users/batch',
+      method: 'delete',
       data
     });
   }

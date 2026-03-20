@@ -156,7 +156,7 @@ const getOrderList = async () => {
 
 // 查看订单详情
 const viewOrderDetail = (orderId: number) => {
-  router.push(`/admin/order/detail/${orderId}`)
+  router.push(`/admin/orders/detail/${orderId}`)
 }
 
 // 取消订单

@@ -251,14 +251,15 @@ const handleCurrentChange = (current: number) => {
 // 查看详情
 const viewDetails = async (teacherId: number) => {
   try {
-    const response = await userAPI.getTeacherCertificationDetails(teacherId)
+    const response = await userAPI.getTeacherInfo(teacherId)
     const teacherData = response.data
     // 格式化科目
     teacherData.subjects = formatSubjects(teacherData.subjects)
     currentTeacher.value = teacherData
     showDetailDialog.value = true
-  } catch (error) {
-    ElMessage.error('获取教师详情失败')
+  } catch (error: any) {
+    const errorMessage = error.response?.data?.message || error.message || '获取教师详情失败'
+    ElMessage.error(errorMessage)
     console.error('Get teacher details error:', error)
   }
 }
@@ -268,12 +269,13 @@ const approveApplication = async (teacherId: number | undefined) => {
   if (!teacherId) return
 
   try {
-    await userAPI.approveTeacherCertification(teacherId)
+    await userAPI.updateTeacherVerificationStatus(teacherId, { status: 'approved' })
     ElMessage.success('教师认证已通过')
     showDetailDialog.value = false
     loadPendingTeachers()
-  } catch (error) {
-    ElMessage.error('操作失败，请稍后重试')
+  } catch (error: any) {
+    const errorMessage = error.response?.data?.message || error.message || '操作失败，请稍后重试'
+    ElMessage.error(errorMessage)
     console.error('Approve teacher certification error:', error)
   }
 }
@@ -292,15 +294,17 @@ const submitRejectReason = async () => {
   rejectFormRef.value?.validate(async (valid) => {
     if (valid && teacherIdToReject.value) {
       try {
-        await userAPI.rejectTeacherCertification(teacherIdToReject.value, {
-          reason: rejectForm.reason
+        await userAPI.updateTeacherVerificationStatus(teacherIdToReject.value, { 
+          status: 'rejected',
+          reject_reason: rejectForm.reason
         })
         ElMessage.success('已拒绝教师认证申请')
         showRejectDialog.value = false
         showDetailDialog.value = false
         loadPendingTeachers()
-      } catch (error) {
-        ElMessage.error('操作失败，请稍后重试')
+      } catch (error: any) {
+        const errorMessage = error.response?.data?.message || error.message || '操作失败，请稍后重试'
+        ElMessage.error(errorMessage)
         console.error('Reject teacher certification error:', error)
       }
     }
@@ -329,8 +333,9 @@ const loadPendingTeachers = async () => {
     })
     pendingTeachers.value = response.data.items
     total.value = response.data.total
-  } catch (error) {
-    ElMessage.error('获取待审核教师列表失败')
+  } catch (error: any) {
+    const errorMessage = error.response?.data?.message || error.message || '获取待审核教师列表失败'
+    ElMessage.error(errorMessage)
     console.error('Load pending teachers error:', error)
   }
 }

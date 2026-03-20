@@ -15,7 +15,7 @@
               placeholder="搜索用户（姓名/邮箱/手机号）"
               style="width: 240px"
               clearable
-              @change="handleSearch"
+              @input="handleSearch"
             >
               <template #prefix>
                 <el-icon><Search /></el-icon>
@@ -60,6 +60,13 @@
         </el-table-column>
         <el-table-column prop="created_at" label="注册时间" width="180" :formatter="formatDate" />
         <el-table-column prop="last_login" label="最后登录" width="180" :formatter="formatDate" />
+        <el-table-column prop="certification_status" label="认证状态" width="120" v-if="roleFilter === 'teacher' || roleFilter === 'all'">
+          <template #default="scope">
+            <el-tag :type="getCertificationStatusTagType(scope.row.certification_status)">
+              {{ getCertificationStatusText(scope.row.certification_status) }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="scope">
             <el-button size="small" type="primary" @click="viewUser(scope.row)">查看</el-button>
@@ -87,6 +94,7 @@
           <span>已选择 {{ selectedUsers.length }} 项</span>
           <el-button size="small" type="danger" @click="batchDisableUsers">批量禁用</el-button>
           <el-button size="small" type="success" @click="batchEnableUsers">批量启用</el-button>
+          <el-button size="small" type="warning" @click="batchDeleteUsers">批量删除</el-button>
         </div>
         <el-pagination
           v-model:current-page="currentPage"
@@ -151,7 +159,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search } from '@element-plus/icons-vue'
 import { ElMessage, ElDialog } from 'element-plus'
@@ -186,6 +194,9 @@ const advancedSearchForm = ref<{
   certificationStatus: 'all'
 })
 
+// 搜索防抖定时器
+let searchTimer: number | null = null
+
 // 格式化日期
 const formatDate = (_row: any, _column: any, cellValue: string) => {
   if (!cellValue) return ''
@@ -218,16 +229,40 @@ const statusMap = {
   inactive: '禁用',
   pending: '待审核'
 }
-
+// 状态标签类型
 const statusTagType = {
   active: 'success',
   inactive: 'danger',
   pending: 'warning'
 }
 
+// 认证状态映射
+const certificationStatusMap = {
+  pending: '待审核',
+  approved: '已通过',
+  rejected: '已拒绝'
+}
+
+// 认证状态标签类型
+const certificationStatusTagType = {
+  pending: 'warning',
+  approved: 'success',
+  rejected: 'danger'
+}
+
 // 获取角色文本
 const getRoleText = (role: string) => {
   return roleMap[role as keyof typeof roleMap] || '未知'
+}
+
+// 获取认证状态文本
+const getCertificationStatusText = (status: string) => {
+  return certificationStatusMap[status as keyof typeof certificationStatusMap] || '未知'
+}
+
+// 获取认证状态标签类型
+const getCertificationStatusTagType = (status: string) => {
+  return certificationStatusTagType[status as keyof typeof certificationStatusTagType] || 'info'
 }
 
 // 获取角色标签类型
@@ -278,8 +313,16 @@ const getUsers = async () => {
 
 // 处理搜索
 const handleSearch = () => {
-  currentPage.value = 1
-  getUsers()
+  // 清除之前的定时器
+  if (searchTimer) {
+    clearTimeout(searchTimer)
+  }
+  
+  // 设置新的定时器，300ms后执行搜索
+  searchTimer = window.setTimeout(() => {
+    currentPage.value = 1
+    getUsers()
+  }, 300)
 }
 
 // 处理高级搜索
@@ -309,7 +352,7 @@ const handleSizeChange = (size: number) => {
 
 // 查看用户详情
 const viewUser = (user: UserInfo) => {
-  router.push(`/admin/users/${user.id}`)
+  router.push(`/admin/users/detail/${user.id}`)
 }
 
 // 切换用户状态
@@ -366,10 +409,8 @@ const updateUserStatusById = async (userId: number, newStatus: string, userRole:
 // 批量禁用用户
 const batchDisableUsers = async () => {
   try {
-    // 遍历选中的用户并更新状态
-    for (const user of selectedUsers.value) {
-      await updateUserStatusById(user.id, 'inactive', user.role)
-    }
+    const userIds = selectedUsers.value.map(user => user.id)
+    await userAPI.batchUpdateUserStatus({ user_ids: userIds, status: 'inactive' })
     ElMessage.success(`已成功禁用 ${selectedUsers.value.length} 个用户`)
     selectedUsers.value = []
     getUsers()
@@ -382,10 +423,8 @@ const batchDisableUsers = async () => {
 // 批量启用用户
 const batchEnableUsers = async () => {
   try {
-    // 遍历选中的用户并更新状态
-    for (const user of selectedUsers.value) {
-      await updateUserStatusById(user.id, 'active', user.role)
-    }
+    const userIds = selectedUsers.value.map(user => user.id)
+    await userAPI.batchUpdateUserStatus({ user_ids: userIds, status: 'active' })
     ElMessage.success(`已成功启用 ${selectedUsers.value.length} 个用户`)
     selectedUsers.value = []
     getUsers()
@@ -395,9 +434,30 @@ const batchEnableUsers = async () => {
   }
 }
 
+// 批量删除用户
+const batchDeleteUsers = async () => {
+  try {
+    const userIds = selectedUsers.value.map(user => user.id)
+    await userAPI.batchDeleteUsers({ user_ids: userIds })
+    ElMessage.success(`已成功删除 ${selectedUsers.value.length} 个用户`)
+    selectedUsers.value = []
+    getUsers()
+  } catch (error) {
+    ElMessage.error('批量删除用户失败')
+    console.error('Failed to batch delete users:', error)
+  }
+}
+
 // 初始加载
 onMounted(() => {
   getUsers()
+})
+
+// 组件卸载时清除定时器
+onUnmounted(() => {
+  if (searchTimer) {
+    clearTimeout(searchTimer)
+  }
 })
 </script>
 

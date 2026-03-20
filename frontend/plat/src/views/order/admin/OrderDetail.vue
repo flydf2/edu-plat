@@ -74,9 +74,17 @@
             </template>
           </el-table-column>
           <el-table-column prop="course_title" label="课程名称" />
-          <el-table-column prop="price" label="单价" width="100" formatter="{{ row.price }} 元" />
+          <el-table-column prop="price" label="单价" width="100">
+            <template #default="{ row }">
+              {{ row.price }} 元
+            </template>
+          </el-table-column>
           <el-table-column prop="quantity" label="数量" width="80" />
-          <el-table-column label="小计" width="100" formatter="{{ row.price * row.quantity }} 元" />
+          <el-table-column label="小计" width="100">
+            <template #default="{ row }">
+              {{ row.price * row.quantity }} 元
+            </template>
+          </el-table-column>
         </el-table>
       </el-card>
 

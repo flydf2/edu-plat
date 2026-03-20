@@ -52,9 +52,14 @@ export default defineConfig({
     port: 3000,
     host: '0.0.0.0',
     allowedHosts: true,
-    // 启用热重载
+    // 确保热更新正常工作
     hmr: {
       overlay: true
+    },
+    // 监听文件变化
+    watch: {
+      usePolling: true,
+      interval: 100
     },
     // 优化开发服务器性能
     fs: {
