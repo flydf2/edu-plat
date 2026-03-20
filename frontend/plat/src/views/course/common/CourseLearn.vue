@@ -8,11 +8,83 @@
             <el-icon><ArrowLeft /></el-icon>
             返回课程详情
           </el-button>
-          <h1 class="course-title">{{ course?.title || '课程学习' }}</h1>
-          <div class="course-meta">
-            <span class="teacher-name">{{ course?.teacher_name || '讲师' }}</span>
-            <span class="divider">|</span>
-            <span class="progress-text">学习进度：{{ Math.round(learningProgress) }}%</span>
+          <div class="course-main-info">
+            <h1 class="course-title">{{ course?.title || '课程学习' }}</h1>
+            <!-- 学习统计信息 - 头部位置（与课程名称同一行） -->
+            <div v-if="statsPosition === 'header'" class="learning-stats inline-stats" :class="{ collapsed: statsCollapsed }">
+              <div class="stats-header" @click="toggleStats">
+                <h4>学习统计</h4>
+                <el-button type="text" size="small" class="toggle-btn">
+                  <el-icon><Expand v-if="statsCollapsed" /><Fold v-else /></el-icon>
+                </el-button>
+              </div>
+              
+              <div class="stats-container" v-show="!statsCollapsed">
+                <div class="stat-item">
+                  <div class="stat-icon">
+                    <el-icon><Clock /></el-icon>
+                  </div>
+                  <div class="stat-content">
+                    <div class="stat-value">{{ totalStudyTime }}</div>
+                    <div class="stat-label">总学习时长</div>
+                  </div>
+                </div>
+                
+                <div class="stat-item">
+                  <div class="stat-icon">
+                    <el-icon><Check /></el-icon>
+                  </div>
+                  <div class="stat-content">
+                    <div class="stat-value">{{ completedLessonsCount }}</div>
+                    <div class="stat-label">已完成课时</div>
+                  </div>
+                </div>
+                
+                <div class="stat-item">
+                  <div class="stat-icon">
+                    <el-icon><Document /></el-icon>
+                  </div>
+                  <div class="stat-content">
+                    <div class="stat-value">{{ totalLessonsCount }}</div>
+                    <div class="stat-label">总课时数</div>
+                  </div>
+                </div>
+                
+                <div class="stat-item">
+                  <div class="stat-icon">
+                    <el-icon><Star /></el-icon>
+                  </div>
+                  <div class="stat-content">
+                    <div class="stat-value">{{ averageScore }}</div>
+                    <div class="stat-label">平均得分</div>
+                  </div>
+                </div>
+                
+                <div class="stat-item highlight">
+                  <div class="stat-icon">
+                    <el-icon><Trophy /></el-icon>
+                  </div>
+                  <div class="stat-content">
+                    <div class="stat-value">{{ Math.round(learningProgress) }}%</div>
+                    <div class="stat-label">学习进度</div>
+                  </div>
+                  <div class="progress-ring">
+                    <el-progress 
+                      type="circle" 
+                      :percentage="learningProgress" 
+                      :width="40"
+                      :stroke-width="3"
+                      :color="getProgressColor(learningProgress)"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="course-meta">
+              <span class="teacher-name">{{ course?.teacher_name || '讲师' }}</span>
+              <span class="divider">|</span>
+              <span class="progress-text">学习进度：{{ Math.round(learningProgress) }}%</span>
+            </div>
           </div>
         </div>
         <div class="header-actions">
@@ -23,77 +95,19 @@
           <el-button @click="toggleSpeed">
             倍速：{{ playbackSpeed }}x
           </el-button>
-        </div>
-      </div>
-      
-      <!-- 学习统计信息 -->
-      <div class="learning-stats" :class="{ collapsed: statsCollapsed }">
-        <div class="stats-header" @click="toggleStats">
-          <h4>学习统计</h4>
-          <el-button type="text" size="small" class="toggle-btn">
-            <el-icon><Expand v-if="statsCollapsed" /><Fold v-else /></el-icon>
-          </el-button>
-        </div>
-        
-        <div class="stats-container" v-show="!statsCollapsed">
-          <div class="stat-item">
-            <div class="stat-icon">
-              <el-icon><Clock /></el-icon>
-            </div>
-            <div class="stat-content">
-              <div class="stat-value">{{ totalStudyTime }}</div>
-              <div class="stat-label">总学习时长</div>
-            </div>
-          </div>
-          
-          <div class="stat-item">
-            <div class="stat-icon">
-              <el-icon><Check /></el-icon>
-            </div>
-            <div class="stat-content">
-              <div class="stat-value">{{ completedLessonsCount }}</div>
-              <div class="stat-label">已完成课时</div>
-            </div>
-          </div>
-          
-          <div class="stat-item">
-            <div class="stat-icon">
-              <el-icon><Document /></el-icon>
-            </div>
-            <div class="stat-content">
-              <div class="stat-value">{{ totalLessonsCount }}</div>
-              <div class="stat-label">总课时数</div>
-            </div>
-          </div>
-          
-          <div class="stat-item">
-            <div class="stat-icon">
-              <el-icon><Star /></el-icon>
-            </div>
-            <div class="stat-content">
-              <div class="stat-value">{{ averageScore }}</div>
-              <div class="stat-label">平均得分</div>
-            </div>
-          </div>
-          
-          <div class="stat-item highlight">
-            <div class="stat-icon">
-              <el-icon><Trophy /></el-icon>
-            </div>
-            <div class="stat-content">
-              <div class="stat-value">{{ Math.round(learningProgress) }}%</div>
-              <div class="stat-label">学习进度</div>
-            </div>
-            <div class="progress-ring">
-              <el-progress 
-                type="circle" 
-                :percentage="learningProgress" 
-                :width="50"
-                :stroke-width="4"
-                :color="getProgressColor(learningProgress)"
-              />
-            </div>
-          </div>
+          <el-dropdown @command="handleStatsPositionChange">
+            <el-button>
+              统计位置
+              <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="header">头部</el-dropdown-item>
+                <el-dropdown-item command="sidebar">侧边栏</el-dropdown-item>
+                <el-dropdown-item command="content">内容区</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
       </div>
     </div>
@@ -106,6 +120,77 @@
           <el-button @click="toggleSidebar" type="text" class="collapse-btn">
             <el-icon><Fold v-if="!sidebarCollapsed" /><Expand v-else /></el-icon>
           </el-button>
+        </div>
+        
+        <!-- 学习统计信息 - 侧边栏位置 -->
+        <div v-if="statsPosition === 'sidebar'" class="sidebar-stats" :class="{ collapsed: statsCollapsed }">
+          <div class="stats-header" @click="toggleStats">
+            <h4>学习统计</h4>
+            <el-button type="text" size="small" class="toggle-btn">
+              <el-icon><Expand v-if="statsCollapsed" /><Fold v-else /></el-icon>
+            </el-button>
+          </div>
+          
+          <div class="stats-container" v-show="!statsCollapsed">
+            <div class="stat-item">
+              <div class="stat-icon">
+                <el-icon><Clock /></el-icon>
+              </div>
+              <div class="stat-content">
+                <div class="stat-value">{{ totalStudyTime }}</div>
+                <div class="stat-label">总学习时长</div>
+              </div>
+            </div>
+            
+            <div class="stat-item">
+              <div class="stat-icon">
+                <el-icon><Check /></el-icon>
+              </div>
+              <div class="stat-content">
+                <div class="stat-value">{{ completedLessonsCount }}</div>
+                <div class="stat-label">已完成课时</div>
+              </div>
+            </div>
+            
+            <div class="stat-item">
+              <div class="stat-icon">
+                <el-icon><Document /></el-icon>
+              </div>
+              <div class="stat-content">
+                <div class="stat-value">{{ totalLessonsCount }}</div>
+                <div class="stat-label">总课时数</div>
+              </div>
+            </div>
+            
+            <div class="stat-item">
+              <div class="stat-icon">
+                <el-icon><Star /></el-icon>
+              </div>
+              <div class="stat-content">
+                <div class="stat-value">{{ averageScore }}</div>
+                <div class="stat-label">平均得分</div>
+              </div>
+            </div>
+            
+            <div class="stat-item highlight">
+              <div class="stat-icon">
+                <el-icon><Trophy /></el-icon>
+              </div>
+              <div class="stat-content">
+                <div class="stat-value">{{ Math.round(learningProgress) }}%</div>
+                <div class="stat-label">学习进度</div>
+              </div>
+              <div class="progress-ring">
+                <el-progress 
+                  type="circle" 
+                  :percentage="learningProgress" 
+                  :width="35"
+                  :stroke-width="3"
+                  :color="getProgressColor(learningProgress)"
+                />
+              </div>
+            </div>
+          </div>
         </div>
         
         <div class="chapter-list" v-if="!sidebarCollapsed">
@@ -162,6 +247,77 @@
 
       <!-- 主要内容区域 -->
       <div class="main-content" :class="{ 'sidebar-collapsed': sidebarCollapsed }">
+        <!-- 学习统计信息 - 内容区位置 -->
+        <div v-if="statsPosition === 'content'" class="content-stats" :class="{ collapsed: statsCollapsed }">
+          <div class="stats-header" @click="toggleStats">
+            <h4>学习统计</h4>
+            <el-button type="text" size="small" class="toggle-btn">
+              <el-icon><Expand v-if="statsCollapsed" /><Fold v-else /></el-icon>
+            </el-button>
+          </div>
+          
+          <div class="stats-container" v-show="!statsCollapsed">
+            <div class="stat-item">
+              <div class="stat-icon">
+                <el-icon><Clock /></el-icon>
+              </div>
+              <div class="stat-content">
+                <div class="stat-value">{{ totalStudyTime }}</div>
+                <div class="stat-label">总学习时长</div>
+              </div>
+            </div>
+            
+            <div class="stat-item">
+              <div class="stat-icon">
+                <el-icon><Check /></el-icon>
+              </div>
+              <div class="stat-content">
+                <div class="stat-value">{{ completedLessonsCount }}</div>
+                <div class="stat-label">已完成课时</div>
+              </div>
+            </div>
+            
+            <div class="stat-item">
+              <div class="stat-icon">
+                <el-icon><Document /></el-icon>
+              </div>
+              <div class="stat-content">
+                <div class="stat-value">{{ totalLessonsCount }}</div>
+                <div class="stat-label">总课时数</div>
+              </div>
+            </div>
+            
+            <div class="stat-item">
+              <div class="stat-icon">
+                <el-icon><Star /></el-icon>
+              </div>
+              <div class="stat-content">
+                <div class="stat-value">{{ averageScore }}</div>
+                <div class="stat-label">平均得分</div>
+              </div>
+            </div>
+            
+            <div class="stat-item highlight">
+              <div class="stat-icon">
+                <el-icon><Trophy /></el-icon>
+              </div>
+              <div class="stat-content">
+                <div class="stat-value">{{ Math.round(learningProgress) }}%</div>
+                <div class="stat-label">学习进度</div>
+              </div>
+              <div class="progress-ring">
+                <el-progress 
+                  type="circle" 
+                  :percentage="learningProgress" 
+                  :width="45"
+                  :stroke-width="3"
+                  :color="getProgressColor(learningProgress)"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <div class="content-area">
           <!-- 视频播放器 -->
           <div v-if="currentLesson?.type === 'video'" class="video-container">
@@ -281,18 +437,6 @@
           </span>
           <span class="lesson-title">{{ currentLesson?.title }}</span>
         </div>
-        
-        <div class="navigation-group">
-          <el-button @click="previousLesson" :disabled="!hasPreviousLesson" class="nav-btn prev-btn">
-            <el-icon><ArrowLeft /></el-icon>
-            上一节
-          </el-button>
-          
-          <el-button @click="nextLesson" :disabled="!hasNextLesson" class="nav-btn next-btn">
-            下一节
-            <el-icon><ArrowRight /></el-icon>
-          </el-button>
-        </div>
       </div>
     </div>
   </div>
@@ -335,6 +479,7 @@ const sidebarCollapsed = ref(false)
 const savingNotes = ref(false)
 const notesContent = ref('')
 const statsCollapsed = ref(false)
+const statsPosition = ref('content') // 统计位置：header, sidebar, content
 
 // 课程数据
 const course = ref<any>(null)
@@ -952,6 +1097,12 @@ const toggleStats = () => {
   statsCollapsed.value = !statsCollapsed.value
 }
 
+const handleStatsPositionChange = (position: string) => {
+  statsPosition.value = position
+  // 展开统计面板
+  statsCollapsed.value = false
+}
+
 // 键盘快捷键
 const handleKeyPress = (event: KeyboardEvent) => {
   if (event.target && (event.target as HTMLElement).tagName === 'TEXTAREA') {
@@ -1037,7 +1188,17 @@ watch(() => playbackSpeed.value, (newSpeed) => {
       }
     }
     
+    .course-main-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 20px;
+      width: 100%;
+    }
+    
     .course-title {
+      flex: 1;
+      min-width: 200px;
       margin: 0 0 8px 0;
       font-size: 24px;
       font-weight: 600;
@@ -1045,11 +1206,53 @@ watch(() => playbackSpeed.value, (newSpeed) => {
     }
     
     .course-meta {
+      width: 100%;
       color: #666;
       font-size: 14px;
       
       .divider {
         margin: 0 12px;
+      }
+    }
+  }
+  
+  .inline-stats {
+    flex: 1;
+    min-width: 400px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    
+    .stats-header {
+      padding: 0;
+      border: none;
+      margin-bottom: 8px;
+      
+      h4 {
+        font-size: 14px;
+        color: #666;
+      }
+    }
+    
+    .stats-container {
+      gap: 8px;
+    }
+    
+    .stat-item {
+      padding: 8px 6px;
+      
+      .stat-icon {
+        font-size: 16px;
+      }
+      
+      .stat-content {
+        .stat-value {
+          font-size: 14px;
+        }
+        
+        .stat-label {
+          font-size: 9px;
+        }
       }
     }
   }
@@ -1434,18 +1637,16 @@ watch(() => playbackSpeed.value, (newSpeed) => {
   }
 }
 
-.learning-stats {
+.learning-stats,
+.sidebar-stats,
+.content-stats {
   background: linear-gradient(135deg, #f5f7fa 0%, #e4e7ed 100%);
-  padding: 16px 20px; /* 减小默认padding */
-  border-bottom: 1px solid #e4e7ed;
   display: flex;
   flex-direction: column;
   transition: all 0.3s ease;
 
   &.collapsed {
-    padding: 12px 20px;
     .stats-header {
-      justify-content: center;
       border-bottom: none;
       margin-bottom: 0;
       .toggle-btn {
@@ -1461,14 +1662,14 @@ watch(() => playbackSpeed.value, (newSpeed) => {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-bottom: 12px; /* 减小padding */
+    padding-bottom: 8px;
     border-bottom: 1px solid #e4e7ed;
-    margin-bottom: 12px; /* 减小margin */
-    cursor: pointer; /* 添加手型光标 */
+    margin-bottom: 8px;
+    cursor: pointer;
 
     h4 {
       margin: 0;
-      font-size: 14px; /* 减小字体 */
+      font-size: 13px;
       font-weight: 600;
     }
 
@@ -1480,9 +1681,7 @@ watch(() => playbackSpeed.value, (newSpeed) => {
 
   .stats-container {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); /* 减小最小宽度 */
-    gap: 12px; /* 减小间距 */
-    max-width: 1200px;
+    gap: 10px;
     width: 100%;
   }
 
@@ -1490,18 +1689,18 @@ watch(() => playbackSpeed.value, (newSpeed) => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px; /* 减小间距 */
+    gap: 6px;
     background: white;
-    border-radius: 8px; /* 减小圆角 */
-    padding: 16px 12px; /* 减小padding */
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    border-radius: 6px;
+    padding: 12px 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
     transition: all 0.3s ease;
     position: relative;
     overflow: hidden;
 
     &:hover {
-      transform: translateY(-2px); /* 减小悬停效果 */
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      transform: translateY(-1px);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
     }
 
     &::before {
@@ -1510,29 +1709,29 @@ watch(() => playbackSpeed.value, (newSpeed) => {
       top: 0;
       left: 0;
       right: 0;
-      height: 2px; /* 减小顶部线条高度 */
+      height: 2px;
       background: linear-gradient(90deg, #409eff, #67c23a);
     }
 
     .stat-icon {
-      font-size: 20px; /* 减小图标大小 */
+      font-size: 18px;
       color: #409eff;
-      margin-bottom: 6px; /* 减小margin */
+      margin-bottom: 4px;
     }
 
     .stat-content {
       text-align: center;
 
       .stat-value {
-        font-size: 18px; /* 减小字体大小 */
+        font-size: 16px;
         font-weight: 700;
         color: #303133;
-        margin-bottom: 3px; /* 减小margin */
+        margin-bottom: 2px;
         line-height: 1;
       }
 
       .stat-label {
-        font-size: 11px; /* 减小字体大小 */
+        font-size: 10px;
         color: #606266;
         font-weight: 500;
       }
@@ -1541,12 +1740,12 @@ watch(() => playbackSpeed.value, (newSpeed) => {
 
   .highlight {
     background: linear-gradient(135deg, #e6f7ff 0%, #d9ecff 100%);
-    border: 1px solid #409eff; /* 减小边框 */
-    transform: scale(1.02); /* 减小缩放效果 */
+    border: 1px solid #409eff;
+    transform: scale(1.02);
 
     &::before {
       background: linear-gradient(90deg, #409eff, #67c23a);
-      height: 3px; /* 减小顶部线条高度 */
+      height: 3px;
     }
 
     .stat-value {
@@ -1562,7 +1761,7 @@ watch(() => playbackSpeed.value, (newSpeed) => {
     }
 
     .progress-ring {
-      margin-top: 6px; /* 减小margin */
+      margin-top: 4px;
       
       .el-progress {
         margin: 0;
@@ -1571,30 +1770,122 @@ watch(() => playbackSpeed.value, (newSpeed) => {
   }
 }
 
+/* 头部统计样式 */
+.learning-stats {
+  padding: 14px 20px;
+  border-bottom: 1px solid #e4e7ed;
+  
+  &.collapsed {
+    padding: 10px 20px;
+    .stats-header {
+      justify-content: center;
+    }
+  }
+  
+  .stats-container {
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    max-width: 1200px;
+  }
+}
+
+/* 侧边栏统计样式 */
+.sidebar-stats {
+  padding: 12px 16px;
+  border-bottom: 1px solid #e4e7ed;
+  
+  &.collapsed {
+    padding: 8px 16px;
+    .stats-header {
+      justify-content: center;
+    }
+  }
+  
+  .stats-container {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  
+  .stat-item {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    text-align: left;
+    padding: 10px 12px;
+    
+    .stat-icon {
+      margin-bottom: 0;
+      margin-right: 10px;
+      font-size: 16px;
+    }
+    
+    .stat-content {
+      flex: 1;
+      text-align: left;
+      
+      .stat-value {
+        font-size: 14px;
+      }
+      
+      .stat-label {
+        font-size: 9px;
+      }
+    }
+    
+    .progress-ring {
+      margin-top: 0;
+      margin-left: 8px;
+    }
+  }
+}
+
+/* 内容区统计样式 */
+.content-stats {
+  padding: 12px 16px;
+  border-bottom: 1px solid #e4e7ed;
+  margin-bottom: 16px;
+  border-radius: 6px;
+  
+  &.collapsed {
+    padding: 8px 16px;
+    margin-bottom: 16px;
+  }
+  
+  .stats-container {
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  }
+}
+
 // 响应式设计
 @media (max-width: 1200px) {
   .learning-stats {
     .stats-container {
-      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); /* 进一步减小最小宽度 */
-      gap: 8px; /* 减小间距 */
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 8px;
     }
 
     .stat-item {
-      padding: 12px 8px; /* 减小padding */
+      padding: 12px 8px;
 
       .stat-icon {
-        font-size: 18px; /* 减小图标大小 */
+        font-size: 18px;
       }
 
       .stat-content {
         .stat-value {
-          font-size: 16px; /* 减小字体大小 */
+          font-size: 16px;
         }
 
         .stat-label {
-          font-size: 10px; /* 减小字体大小 */
+          font-size: 10px;
         }
       }
+    }
+  }
+  
+  .content-stats {
+    .stats-container {
+      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      gap: 8px;
     }
   }
 }
@@ -1602,7 +1893,7 @@ watch(() => playbackSpeed.value, (newSpeed) => {
 @media (max-width: 768px) {
   .learn-content {
     flex-direction: column;
-    padding-bottom: 80px; /* 保持底部空间 */
+    padding-bottom: 80px;
   }
   
   .sidebar {
@@ -1631,37 +1922,88 @@ watch(() => playbackSpeed.value, (newSpeed) => {
       gap: 16px;
       align-items: flex-start;
     }
+    
+    .course-info {
+      .course-main-info {
+        flex-direction: column;
+        gap: 12px;
+      }
+      
+      .course-title {
+        min-width: 100%;
+        font-size: 20px;
+      }
+      
+      .inline-stats {
+        min-width: 100%;
+        
+        .stats-container {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+    }
   }
   
   .learning-stats {
-    padding: 12px 16px; /* 减小padding */
+    padding: 12px 16px;
 
     .stats-container {
-      grid-template-columns: repeat(2, 1fr); /* 移动端2列布局 */
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
 
     .stat-item {
-      padding: 10px 6px; /* 减小padding */
+      padding: 10px 6px;
 
       .stat-icon {
-        font-size: 16px; /* 减小图标大小 */
-        margin-bottom: 4px; /* 减小margin */
+        font-size: 16px;
+        margin-bottom: 4px;
       }
 
       .stat-content {
         .stat-value {
-          font-size: 14px; /* 减小字体大小 */
+          font-size: 14px;
         }
 
         .stat-label {
-          font-size: 9px; /* 减小字体大小 */
+          font-size: 9px;
         }
       }
     }
 
     .highlight {
-      transform: none; /* 移动端取消缩放效果 */
+      transform: none;
+    }
+  }
+  
+  .content-stats {
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    
+    .stats-container {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+  }
+  
+  .sidebar-stats {
+    .stat-item {
+      padding: 8px 10px;
+      
+      .stat-icon {
+        font-size: 14px;
+        margin-right: 8px;
+      }
+      
+      .stat-content {
+        .stat-value {
+          font-size: 12px;
+        }
+        
+        .stat-label {
+          font-size: 8px;
+        }
+      }
     }
   }
   
@@ -1671,16 +2013,16 @@ watch(() => playbackSpeed.value, (newSpeed) => {
       gap: 12px;
       
       .navigation-group {
-        order: 1; /* 导航按钮放在最上面 */
+        order: 1;
       }
       
       .lesson-navigation {
-        order: 2; /* 课程信息放在中间 */
+        order: 2;
       }
     }
     
     .navigation-group {
-      justify-content: center; /* 居中显示导航按钮 */
+      justify-content: center;
     }
   }
 }
@@ -1688,11 +2030,11 @@ watch(() => playbackSpeed.value, (newSpeed) => {
 @media (max-width: 480px) {
   .learning-stats {
     .stats-container {
-      grid-template-columns: 1fr; /* 超小屏幕单列布局 */
+      grid-template-columns: 1fr;
     }
     
     .stat-item {
-      flex-direction: row; /* 横向布局 */
+      flex-direction: row;
       justify-content: space-between;
       align-items: center;
       text-align: left;
@@ -1705,6 +2047,56 @@ watch(() => playbackSpeed.value, (newSpeed) => {
       .stat-content {
         text-align: left;
         flex: 1;
+      }
+    }
+  }
+  
+  .content-stats {
+    .stats-container {
+      grid-template-columns: 1fr;
+    }
+    
+    .stat-item {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      
+      .stat-icon {
+        margin-bottom: 0;
+        margin-right: 10px;
+      }
+      
+      .stat-content {
+        text-align: left;
+        flex: 1;
+      }
+    }
+  }
+  
+  .sidebar-stats {
+    .stat-item {
+      padding: 6px 8px;
+      
+      .stat-icon {
+        font-size: 12px;
+        margin-right: 6px;
+      }
+      
+      .stat-content {
+        .stat-value {
+          font-size: 11px;
+        }
+        
+        .stat-label {
+          font-size: 7px;
+        }
+      }
+      
+      .progress-ring {
+        .el-progress {
+          width: 30px !important;
+        }
       }
     }
   }
