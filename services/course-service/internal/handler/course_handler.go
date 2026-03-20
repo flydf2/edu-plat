@@ -92,6 +92,7 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		protected.POST("/:id/enroll", h.EnrollCourse)
 		protected.GET("/user/enrollments", h.GetUserEnrollments)
 		protected.POST("/:id/status", h.UpdateCourseStatus)
+		protected.POST("/status/batch", h.BatchUpdateCourseStatus)
 		protected.GET("/:id/check-enrollment", h.CheckEnrollmentStatus)
 		protected.GET("/user/teacher", h.GetTeacherCourses)
 		protected.GET("/:id/reviews", h.GetCourseReviews)
@@ -270,6 +271,7 @@ func (h *CourseHandler) GetCourseList(c *gin.Context) {
 			filters["teacher_id"] = id
 		}
 	}
+	filters["status"] = "published"
 	if status := c.Query("status"); status != "" {
 		filters["status"] = status
 	}
@@ -995,6 +997,64 @@ func (h *CourseHandler) UpdateCourseStatus(c *gin.Context) {
 		"message":   "Course status updated successfully",
 		"course_id": courseID,
 		"status":    req.Status,
+	}))
+}
+
+// BatchUpdateCourseStatus 批量更新课程状态
+func (h *CourseHandler) BatchUpdateCourseStatus(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 解析请求体
+	var req struct {
+		CourseIDs []int64 `json:"course_ids"`
+		Status    string  `json:"status"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Error("Invalid batch status update request", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid request body",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 验证请求参数
+	if len(req.CourseIDs) == 0 {
+		log.Error("Course ID list is empty")
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Course ID list cannot be empty",
+			nil,
+		))
+		return
+	}
+
+	if req.Status == "" {
+		log.Error("Status is required")
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Status is required",
+			nil,
+		))
+		return
+	}
+
+	// 调用服务层批量更新课程状态
+	if err := h.service.BatchUpdateCourseStatus(c.Request.Context(), req.CourseIDs, req.Status); err != nil {
+		log.Error("Failed to batch update course status", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to batch update course status",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"message":    "Batch course status updated successfully",
+		"course_ids": req.CourseIDs,
+		"status":     req.Status,
 	}))
 }
 

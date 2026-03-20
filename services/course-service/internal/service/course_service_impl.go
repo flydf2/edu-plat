@@ -89,6 +89,71 @@ func (s *courseService) UpdateCourseStatus(ctx context.Context, courseID int64, 
 	return nil
 }
 
+// BatchUpdateCourseStatus 批量更新课程状态
+func (s *courseService) BatchUpdateCourseStatus(ctx context.Context, courseIDs []int64, status string) error {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 验证状态值
+	validStatus := map[string]bool{
+		"draft":       true,
+		"published":   true,
+		"unpublished": true,
+		"archived":    true,
+	}
+
+	if !validStatus[status] {
+		log.Error("Invalid course status", zap.String("status", status))
+		return fmt.Errorf("invalid course status: %s", status)
+	}
+
+	// 验证课程ID列表
+	if len(courseIDs) == 0 {
+		log.Error("Course ID list is empty")
+		return fmt.Errorf("course ID list cannot be empty")
+	}
+
+	// 批量更新课程状态
+	successCount := 0
+	failedCount := 0
+	failedIDs := []int64{}
+
+	for _, courseID := range courseIDs {
+		// 获取课程
+		course, err := s.repo.GetCourseByID(ctx, courseID)
+		if err != nil {
+			log.Error("Failed to get course by ID", zap.Error(err), zap.Int64("course_id", courseID))
+			failedCount++
+			failedIDs = append(failedIDs, courseID)
+			continue
+		}
+
+		// 更新状态
+		course.Status = status
+		if err := s.repo.UpdateCourse(ctx, course); err != nil {
+			log.Error("Failed to update course status", zap.Error(err),
+				zap.Int64("course_id", courseID), zap.String("status", status))
+			failedCount++
+			failedIDs = append(failedIDs, courseID)
+			continue
+		}
+
+		successCount++
+	}
+
+	log.Info("Batch update course status completed",
+		zap.Int("total", len(courseIDs)),
+		zap.Int("success", successCount),
+		zap.Int("failed", failedCount),
+		zap.Int64s("failed_ids", failedIDs))
+
+	// 如果有失败的课程，返回错误
+	if failedCount > 0 {
+		return fmt.Errorf("failed to update %d courses: %v", failedCount, failedIDs)
+	}
+
+	return nil
+}
+
 // UpdateCourse 更新课程
 func (s *courseService) UpdateCourse(ctx context.Context, course *model.Course) error {
 	log := logger.NewLogger("info", "stdout").WithContext(ctx)

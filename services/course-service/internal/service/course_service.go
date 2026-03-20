@@ -25,6 +25,8 @@ type CourseService interface {
 	UpdateCourse(ctx context.Context, course *model.Course) error
 	// 更新课程状态
 	UpdateCourseStatus(ctx context.Context, courseID int64, status string) error
+	// 批量更新课程状态
+	BatchUpdateCourseStatus(ctx context.Context, courseIDs []int64, status string) error
 	// 删除课程
 	DeleteCourse(ctx context.Context, id int64) error
 	// 获取课程章节
