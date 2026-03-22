@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 
-	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/model"
+	"github.com/flydf2/edu-plat/services/comment-service/internal/model"
 )
 
 // CommentService 评论服务接口

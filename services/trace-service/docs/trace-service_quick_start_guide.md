@@ -49,7 +49,7 @@ go run cmd/http/main.go
 
 ### 步骤1: 导入SDK
 ```go
-import "github.com/edt-platform/service-edt-plat/services/trace-service/pkg/sdk"
+import "github.com/flydf2/edu-plat/services/trace-service/pkg/sdk"
 ```
 
 ### 步骤2: 初始化客户端

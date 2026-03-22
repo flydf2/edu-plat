@@ -22,7 +22,7 @@
 # 链路追踪配置
 tracing:
   enabled: true                                    # 启用链路追踪
-  service_name: "gateway-service"                  # 服务名称
+  service_name: "github.com/flydf2/edu-plat/services/gateway-service"                  # 服务名称
   trace_service: "http://localhost:8097"          # 追踪服务地址
   sampling_rate: 0.1                               # 采样率 (10%)
   batch_size: 100                                  # 批量大小

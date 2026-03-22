@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"flag"
 	"fmt"
 	"log"
@@ -10,18 +9,17 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/grpc"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/grpc/server"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/service"
+	"github.com/flydf2/edu-plat/services/order-service/internal/config"
+	"github.com/flydf2/edu-plat/services/order-service/internal/grpc"
+	"github.com/flydf2/edu-plat/services/order-service/internal/grpc/server"
+	"github.com/flydf2/edu-plat/services/order-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/order-service/internal/service"
 	"github.com/go-redis/redis/v8"
 	"go.uber.org/zap"
-	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
-)}
+)
 
 func main() {
 	// 加载配置
@@ -67,7 +65,7 @@ func main() {
 	// 初始化日志
 	logger, err := zap.NewProduction()
 	if err != nil {
-		log.Fatalf("Failed to initialize logger: %v", err)
+		log.Fatalf("Failed to initialize logger: order-grpc-server: %v", err)
 	}
 	defer logger.Sync()
 

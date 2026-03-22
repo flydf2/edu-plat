@@ -1,96 +1,224 @@
-# Task Service API 总览文档
+# 任务服务 API 接口文档
 
-## 项目概述
-Task Service 是一个综合性的任务管理服务，提供任务管理、申请管理、面试管理、位置管理和交易管理五大核心模块。
+## 1. 公开接口
 
-## 服务架构
-- **服务名称**: task-service
-- **基础路径**: /api/v1
-- **认证方式**: JWT Token
-- **跨域支持**: 已启用CORS
+| 路径 | 方法 | 功能描述 | 请求参数 | 响应格式 |
+|------|------|----------|----------|----------|
+| `/api/v1/tasks` | GET | 获取任务列表，支持分页和筛选 | page, pageSize, task_type, subject, grade, price_min, price_max, lat, lng, radius, status, keyword | `{"code": 200, "message": "获取成功", "data": {"list": [...], "total": 100, "page": 1, "pageSize": 20}}` |
+| `/api/v1/tasks/:id` | GET | 获取任务详情 | id (路径参数) | `{"code": 200, "message": "获取成功", "data": {...}}` |
+| `/api/v1/tasks/search` | GET | 根据关键词搜索任务 | keyword, task_type, lat, lng, radius | `{"code": 200, "message": "搜索成功", "data": {"list": [...], "total": 10, "page": 1, "pageSize": 20}}` |
+| `/api/v1/tasks/recommend` | GET | 基于用户行为获取推荐任务 | limit | `{"code": 200, "message": "获取成功", "data": [...]}` |
+| `/api/v1/tasks/popular` | GET | 获取热门任务 | limit | `{"code": 200, "message": "获取成功", "data": [...]}` |
+| `/api/v1/tasks/stats` | GET | 获取任务统计数据 | 无 | `{"code": 200, "message": "获取成功", "data": {...}}` |
 
-## 模块划分
+## 2. 需要认证的接口
 
-### 1. 任务管理模块 (Task)
-- **基础路径**: /api/v1/tasks
-- **功能**: 任务创建、查询、更新、删除、状态管理
-- **文档**: task_service_task_api.md
+| 路径 | 方法 | 功能描述 | 请求参数 | 响应格式 |
+|------|------|----------|----------|----------|
+| `/api/v1/tasks` | POST | 创建任务 | task (JSON) | `{"code": 200, "message": "任务创建成功", "data": {...}}` |
+| `/api/v1/tasks/:id` | PUT | 更新任务 | id (路径参数), task (JSON) | `{"code": 200, "message": "任务更新成功", "data": {...}}` |
+| `/api/v1/tasks/:id` | DELETE | 删除任务 | id (路径参数) | `{"code": 200, "message": "任务删除成功"}` |
+| `/api/v1/tasks/:id/status` | POST | 更新任务状态 | id (路径参数), status (JSON) | `{"code": 200, "message": "任务状态更新成功"}` |
+| `/api/v1/tasks/my` | GET | 获取我发布的任务 | page, pageSize, status | `{"code": 200, "message": "获取成功", "data": {"list": [...], "total": 10, "page": 1, "pageSize": 20}}` |
+| `/api/v1/tasks/batch` | POST | 批量更新任务状态 | action (JSON) | `{"code": 200, "message": "批量操作成功"}` |
+| `/api/v1/tasks/:id/eligibility` | GET | 检查用户是否有资格接任务 | id (路径参数) | `{"code": 200, "message": "检查成功", "data": {...}}` |
+| `/api/v1/tasks/teacher/stats` | GET | 获取教师接单统计数据 | task_type, subject, grade, price_min, price_max, location, status | `{"code": 200, "message": "获取统计数据成功", "data": {...}}` |
+| `/api/v1/tasks/teachers/:teacher_id/students/:student_id` | GET | 获取指定老师和学生的所有任务 | teacher_id, student_id (路径参数), page, pageSize, status | `{"code": 200, "message": "获取成功", "data": {"list": [...], "total": 10, "page": 1, "pageSize": 20}}` |
 
-### 2. 申请管理模块 (Application)
-- **基础路径**: /api/v1/applications
-- **功能**: 申请提交、审批、状态跟踪
-- **文档**: task_service_application_api.md
+## 3. 任务草稿相关接口
 
-### 3. 面试管理模块 (Interview)
-- **基础路径**: /api/v1/interviews
-- **功能**: 面试安排、状态管理、通知
-- **文档**: task_service_interview_api.md
+| 路径 | 方法 | 功能描述 | 请求参数 | 响应格式 |
+|------|------|----------|----------|----------|
+| `/api/v1/tasks/drafts` | POST | 保存任务草稿 | draft (JSON) | `{"code": 200, "message": "任务草稿保存成功", "data": {...}}` |
+| `/api/v1/tasks/drafts` | GET | 获取任务草稿列表 | page, pageSize | `{"code": 200, "message": "获取草稿列表成功", "data": {"list": [...], "total": 5, "page": 1, "pageSize": 20}}` |
+| `/api/v1/tasks/drafts/:id` | GET | 获取任务草稿 | id (路径参数) | `{"code": 200, "message": "获取草稿成功", "data": {...}}` |
+| `/api/v1/tasks/drafts/:id` | DELETE | 删除任务草稿 | id (路径参数) | `{"code": 200, "message": "草稿删除成功"}` |
 
-### 4. 位置管理模块 (Location)
-- **基础路径**: /api/v1/locations
-- **功能**: 位置信息管理、地址验证、附近搜索
-- **文档**: task_service_location_api.md
+## 4. 任务模板相关接口
 
-### 5. 交易管理模块 (Transaction)
-- **基础路径**: /api/v1/transactions
-- **功能**: 交易记录、支付处理、退款管理、财务统计
-- **文档**: task_service_transaction_api.md
+| 路径 | 方法 | 功能描述 | 请求参数 | 响应格式 |
+|------|------|----------|----------|----------|
+| `/api/v1/tasks/templates` | POST | 保存任务模板 | template (JSON) | `{"code": 200, "message": "任务模板保存成功", "data": {...}}` |
+| `/api/v1/tasks/templates` | GET | 获取任务模板列表 | page, pageSize, is_public | `{"code": 200, "message": "获取模板列表成功", "data": {"list": [...], "total": 5, "page": 1, "pageSize": 20}}` |
+| `/api/v1/tasks/templates/:id` | GET | 获取任务模板 | id (路径参数) | `{"code": 200, "message": "获取模板成功", "data": {...}}` |
+| `/api/v1/tasks/templates/:id` | DELETE | 删除任务模板 | id (路径参数) | `{"code": 200, "message": "模板删除成功"}` |
 
-## 通用规范
+## 5. 任务复制和模板创建接口
 
-### 认证方式
-所有需要认证的接口都需要在请求头中添加:
-```
-Authorization: Bearer <JWT_TOKEN>
-```
+| 路径 | 方法 | 功能描述 | 请求参数 | 响应格式 |
+|------|------|----------|----------|----------|
+| `/api/v1/tasks/copy` | POST | 复制任务 | copy (JSON) | `{"code": 200, "message": "任务复制成功", "data": {...}}` |
+| `/api/v1/tasks/from-template` | POST | 从模板创建任务 | template (JSON) | `{"code": 200, "message": "从模板创建任务成功", "data": {...}}` |
 
-### 响应格式
-所有API响应遵循统一格式:
+## 6. 管理员接口
+
+| 路径 | 方法 | 功能描述 | 请求参数 | 响应格式 |
+|------|------|----------|----------|----------|
+| `/api/v1/tasks/admin` | GET | 获取所有任务（管理员） | page, pageSize, task_type, subject, grade, price_min, price_max, status, keyword | `{"code": 200, "message": "获取成功", "data": {"list": [...], "total": 100, "page": 1, "pageSize": 20}}` |
+| `/api/v1/tasks/admin/:id/status` | POST | 管理员更新任务状态 | id (路径参数), status (JSON) | `{"code": 200, "message": "任务状态更新成功"}` |
+| `/api/v1/tasks/admin/:id` | DELETE | 管理员删除任务 | id (路径参数) | `{"code": 200, "message": "任务删除成功"}` |
+| `/api/v1/tasks/admin/batch` | POST | 管理员批量更新任务状态 | action (JSON) | `{"code": 200, "message": "批量操作成功"}` |
+
+## 7. 请求和响应结构
+
+### 7.1 CreateTaskRequest
 ```json
 {
-  "code": 200,
-  "message": "success",
-  "data": { ... },
-  "timestamp": 1234567890
+  "title": "数学家教",
+  "description": "需要一名数学家教，辅导高中数学",
+  "task_type": "tutoring_request",
+  "subject": "数学",
+  "grade": "高中",
+  "price": 100,
+  "price_type": "per_hour",
+  "location": "北京市海淀区",
+  "lat": 39.9042,
+  "lng": 116.4074,
+  "start_date": "2024-01-01",
+  "end_date": "2024-01-31",
+  "preferred_times": ["19:00-21:00"],
+  "requirements": "有教学经验，熟悉高中数学 curriculum",
+  "contact_info": "13800138000"
 }
 ```
 
-### 分页参数
-支持分页的接口使用以下参数:
-- `page`: 页码，从1开始
-- `pageSize`: 每页数量，默认10
+### 7.2 TaskResponse
+```json
+{
+  "id": 1,
+  "title": "数学家教",
+  "description": "需要一名数学家教，辅导高中数学",
+  "task_type": "tutoring_request",
+  "subject": "数学",
+  "grade": "高中",
+  "price": 100,
+  "price_type": "per_hour",
+  "location": "北京市海淀区",
+  "lat": 39.9042,
+  "lng": 116.4074,
+  "start_date": "2024-01-01",
+  "end_date": "2024-01-31",
+  "preferred_times": ["19:00-21:00"],
+  "requirements": "有教学经验，熟悉高中数学 curriculum",
+  "contact_info": "13800138000",
+  "status": "active",
+  "user_id": 1,
+  "created_at": "2024-01-01T00:00:00Z",
+  "updated_at": "2024-01-01T00:00:00Z"
+}
+```
 
-### 错误码
-- 200: 成功
-- 400: 请求参数错误
-- 401: 未认证
-- 403: 无权限
-- 404: 资源不存在
-- 500: 服务器内部错误
+### 7.3 UpdateTaskStatusRequest
+```json
+{
+  "status": "paused"
+}
+```
 
-## 前端集成
+### 7.4 BatchTaskActionRequest
+```json
+{
+  "action": "pause",
+  "task_ids": [1, 2, 3]
+}
+```
 
-### API客户端文件
-- `/frontend/src/api/task-service.ts` - 统一的API调用接口
-- `/frontend/src/api/mock/task-service-mock.ts` - Mock数据接口
+### 7.5 SaveTaskDraftRequest
+```json
+{
+  "title": "数学家教",
+  "description": "需要一名数学家教，辅导高中数学",
+  "task_type": "tutoring_request",
+  "subject": "数学",
+  "grade": "高中",
+  "price": 100,
+  "price_type": "per_hour",
+  "location": "北京市海淀区",
+  "lat": 39.9042,
+  "lng": 116.4074,
+  "start_date": "2024-01-01",
+  "end_date": "2024-01-31",
+  "preferred_times": ["19:00-21:00"],
+  "requirements": "有教学经验，熟悉高中数学 curriculum",
+  "contact_info": "13800138000"
+}
+```
 
-### 数据类型定义
-所有接口的数据类型已在以下文件中定义:
-- `/services/task-service/internal/dto/` - Go DTO定义
-- `/frontend/src/api/` - TypeScript类型定义
+### 7.6 SaveTaskTemplateRequest
+```json
+{
+  "name": "高中数学家教模板",
+  "description": "高中数学家教任务模板",
+  "is_public": false,
+  "task_data": {
+    "title": "数学家教",
+    "description": "需要一名数学家教，辅导高中数学",
+    "task_type": "tutoring_request",
+    "subject": "数学",
+    "grade": "高中",
+    "price": 100,
+    "price_type": "per_hour",
+    "requirements": "有教学经验，熟悉高中数学 curriculum"
+  }
+}
+```
 
-## 开发状态
-✅ 任务管理 - 已完成
-✅ 申请管理 - 已完成
-✅ 面试管理 - 已完成
-✅ 位置管理 - 已完成
-✅ 交易管理 - 已完成
-✅ API文档 - 已完成
-✅ Mock数据 - 已完成
+### 7.7 CopyTaskRequest
+```json
+{
+  "task_id": 1,
+  "title": "数学家教（副本）",
+  "price": 120
+}
+```
 
-## 后续计划
-1. 集成测试
-2. 性能优化
-3. 缓存策略
-4. 监控告警
-5. 日志优化
+### 7.8 CreateTaskFromTemplateRequest
+```json
+{
+  "template_id": 1,
+  "title": "数学家教（从模板创建）",
+  "price": 120,
+  "location": "北京市朝阳区"
+}
+```
+
+## 8. 错误响应格式
+
+```json
+{
+  "code": 400,
+  "message": "参数错误",
+  "error": "具体错误信息"
+}
+```
+
+```json
+{
+  "code": 401,
+  "message": "未授权"
+}
+```
+
+```json
+{
+  "code": 403,
+  "message": "权限不足",
+  "error": "具体错误信息"
+}
+```
+
+```json
+{
+  "code": 404,
+  "message": "任务不存在",
+  "error": "具体错误信息"
+}
+```
+
+```json
+{
+  "code": 500,
+  "message": "操作失败",
+  "error": "具体错误信息"
+}
+```

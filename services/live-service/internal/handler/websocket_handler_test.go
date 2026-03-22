@@ -7,9 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs"
+	"github.com/flydf2/edu-plat/services/live-service/internal/config"
+	"github.com/flydf2/edu-plat/services/live-service/internal/model"
+	"github.com/flydf2/edu-plat/services/live-service/internal/model/ossrs"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"go.uber.org/zap"

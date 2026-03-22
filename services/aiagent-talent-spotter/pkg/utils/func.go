@@ -23,8 +23,8 @@ import (
 	"sync"
 	"time"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/pkg/functions"
-	"gitee.com/eluup/aiagent-talent-spotter/pkg/utils/global"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/pkg/functions"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/pkg/utils/global"
 	log "github.com/sirupsen/logrus"
 
 	"golang.org/x/crypto/ssh"

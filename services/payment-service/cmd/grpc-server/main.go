@@ -10,21 +10,21 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/config"
-	pb "github.com/edt-platform/service-edt-plat/services/payment-service/internal/grpc/proto"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/grpc/server"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/config"
+	pb "github.com/flydf2/edu-plat/services/payment-service/internal/grpc/proto"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/grpc/server"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/service"
+	"github.com/flydf2/edu-plat/services/payment-service/pkg/logger"
 
 	"github.com/go-redis/redis/v8"
-	"gorm.io/gorm"
-	"gorm.io/driver/mysql"
+	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
-	"go.uber.org/zap"
+	"gorm.io/driver/mysql"
+	"gorm.io/gorm"
 )
 
 var configPath string

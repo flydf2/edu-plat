@@ -5,10 +5,10 @@ import (
 	"strconv"
 	"time"
 
-	aiModel "gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/ai"
-	aiService "gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/service/ai"
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
+	aiModel "github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/ai"
+	aiService "github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/service/ai"
 )
 
 // AgentV2Controller AI 代理 v2 控制器

@@ -1,9 +1,10 @@
 package di
 
 import (
-	"github.com/edt-platform/service-edt-plat/services/like-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/like-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/like-service/internal/service"
+	"github.com/flydf2/edu-plat/services/like-service/internal/handler"
+	"github.com/flydf2/edu-plat/services/like-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/like-service/internal/service"
+
 	"gorm.io/gorm"
 )
 

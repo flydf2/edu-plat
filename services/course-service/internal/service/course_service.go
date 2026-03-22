@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/course-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/course-service/internal/model"
+	"github.com/flydf2/edu-plat/services/course-service/internal/repository"
 )
 
 // CourseService 课程服务接口
@@ -19,6 +19,8 @@ type CourseService interface {
 	SearchCourses(ctx context.Context, keyword string, page, pageSize int) ([]*model.Course, int64, error)
 	// 按日期范围查询课程
 	GetCoursesByDateRange(ctx context.Context, startDate, endDate string, page, pageSize int) ([]*model.Course, int64, error)
+	// 按分类查询课程（包括子分类）
+	GetCoursesByCategory(ctx context.Context, categoryID int64, page, pageSize int) ([]*model.Course, int64, error)
 	// 获取课程详情
 	GetCourseByID(ctx context.Context, id int64) (*model.Course, error)
 	// 更新课程
@@ -110,13 +112,15 @@ type CourseService interface {
 
 // courseService 课程服务实现
 type courseService struct {
-	repo repository.CourseRepository
+	repo            repository.CourseRepository
+	categoryService CategoryService
 }
 
 // NewCourseService 创建课程服务实例
-func NewCourseService(repo repository.CourseRepository) CourseService {
+func NewCourseService(repo repository.CourseRepository, categoryService CategoryService) CourseService {
 	return &courseService{
-		repo: repo,
+		repo:            repo,
+		categoryService: categoryService,
 	}
 }
 

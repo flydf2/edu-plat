@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/grpc"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/database"
+	"github.com/flydf2/edu-plat/services/user-service/internal/config"
+	"github.com/flydf2/edu-plat/services/user-service/internal/grpc"
+	"github.com/flydf2/edu-plat/services/user-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/user-service/internal/service"
+	"github.com/flydf2/edu-plat/services/user-service/pkg/database"
 )
 
 func main() {

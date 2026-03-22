@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/config"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/config"
+
 	"github.com/go-redis/redis/v8"
 )
 

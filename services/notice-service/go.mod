@@ -1,24 +1,24 @@
-module github.com/edt-platform/service-edt-plat/services/notice-service
+module github.com/flydf2/edu-plat/services/notice-service
 
 go 1.23.0
 
 toolchain go1.23.12
 
 replace (
-	github.com/edt-platform/service-edt-plat/services/notice-service/internal/config => ./internal/config
-	github.com/edt-platform/service-edt-plat/services/notice-service/internal/di => ./internal/di
-	github.com/edt-platform/service-edt-plat/services/notice-service/internal/handler => ./internal/handler
-	github.com/edt-platform/service-edt-plat/services/notice-service/internal/middleware => ./internal/middleware
-	github.com/edt-platform/service-edt-plat/services/notice-service/internal/model => ./internal/model
-	github.com/edt-platform/service-edt-plat/services/notice-service/internal/repository => ./internal/repository
-	github.com/edt-platform/service-edt-plat/services/notice-service/internal/service => ./internal/service
-	github.com/edt-platform/service-edt-plat/services/notice-service/migrations => ./migrations
-	github.com/edt-platform/service-edt-plat/services/notice-service/pkg/database => ./pkg/database
-	github.com/edt-platform/service-edt-plat/services/notice-service/pkg/logger => ./pkg/logger
+	github.com/flydf2/edu-plat/services/notice-service/internal/config => ./internal/config
+	github.com/flydf2/edu-plat/services/notice-service/internal/di => ./internal/di
+	github.com/flydf2/edu-plat/services/notice-service/internal/handler => ./internal/handler
+	github.com/flydf2/edu-plat/services/notice-service/internal/middleware => ./internal/middleware
+	github.com/flydf2/edu-plat/services/notice-service/internal/model => ./internal/model
+	github.com/flydf2/edu-plat/services/notice-service/internal/repository => ./internal/repository
+	github.com/flydf2/edu-plat/services/notice-service/internal/service => ./internal/service
+	github.com/flydf2/edu-plat/services/notice-service/migrations => ./migrations
+	github.com/flydf2/edu-plat/services/notice-service/pkg/database => ./pkg/database
+	github.com/flydf2/edu-plat/services/notice-service/pkg/logger => ./pkg/logger
 )
 
 require (
-	github.com/edt-platform/service-edt-plat/services/trace-service v0.0.0-00010101000000-000000000000
+	github.com/flydf2/edu-plat/services/trace-service v0.0.0-00010101000000-000000000000
 	github.com/gin-gonic/gin v1.10.1
 	github.com/go-redis/redis/v8 v8.11.5
 	github.com/golang-jwt/jwt/v5 v5.3.0
@@ -74,4 +74,4 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-replace github.com/edt-platform/service-edt-plat/services/trace-service => ../trace-service
+replace github.com/flydf2/edu-plat/services/trace-service => ../trace-service

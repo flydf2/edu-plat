@@ -3,8 +3,9 @@ package service
 import (
 	"context"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/course-service/internal/model"
+	"github.com/flydf2/edu-plat/services/course-service/pkg/logger"
+
 	"go.uber.org/zap"
 )
 
@@ -87,4 +88,41 @@ func (s *categoryService) GetAllCategories(ctx context.Context) ([]*model.Catego
 
 	log.Info("Get all categories successfully", zap.Int("categoryCount", len(categories)))
 	return categories, nil
+}
+
+// GetCategoryTree 获取分类树
+func (s *categoryService) GetCategoryTree(ctx context.Context) ([]*model.Category, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 获取所有分类
+	allCategories, err := s.repo.GetAllCategories(ctx)
+	if err != nil {
+		log.Error("Failed to get all categories", zap.Error(err))
+		return nil, err
+	}
+
+	// 构建分类映射
+	categoryMap := make(map[int64]*model.Category)
+	for _, category := range allCategories {
+		categoryMap[category.ID] = category
+		// 初始化子分类切片
+		category.Children = []*model.Category{}
+	}
+
+	// 构建树形结构
+	var rootCategories []*model.Category
+	for _, category := range allCategories {
+		if category.ParentID == 0 {
+			// 顶级分类
+			rootCategories = append(rootCategories, category)
+		} else {
+			// 子分类，添加到父分类的Children中
+			if parent, exists := categoryMap[category.ParentID]; exists {
+				parent.Children = append(parent.Children, category)
+			}
+		}
+	}
+
+	log.Info("Get category tree successfully", zap.Int("rootCategoryCount", len(rootCategories)))
+	return rootCategories, nil
 }

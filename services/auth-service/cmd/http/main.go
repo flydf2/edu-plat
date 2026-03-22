@@ -10,14 +10,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/middleware"
-	authRepo "github.com/edt-platform/service-edt-plat/services/auth-service/internal/repository"
-	authService "github.com/edt-platform/service-edt-plat/services/auth-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/database"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/remote/userservice"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/config"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/handler"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/middleware"
+	authRepo "github.com/flydf2/edu-plat/services/auth-service/internal/repository"
+	authService "github.com/flydf2/edu-plat/services/auth-service/internal/service"
+	"github.com/flydf2/edu-plat/services/auth-service/pkg/database"
+	"github.com/flydf2/edu-plat/services/auth-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/auth-service/remote/userservice"
+
 	"github.com/gin-gonic/gin"
 
 	"go.uber.org/zap"

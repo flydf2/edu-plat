@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model"
+	"github.com/flydf2/edu-plat/services/live-service/internal/model"
 )
 
 func main() {

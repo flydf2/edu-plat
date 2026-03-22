@@ -2,8 +2,10 @@ package database
 
 import (
 	"fmt"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/logger"
+
+	"github.com/flydf2/edu-plat/services/user-service/internal/config"
+	"github.com/flydf2/edu-plat/services/user-service/pkg/logger"
+
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )

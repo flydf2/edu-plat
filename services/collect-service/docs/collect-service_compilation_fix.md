@@ -12,7 +12,7 @@
 ### 1. 添加模块声明
 修改了go.mod文件，添加了正确的模块声明：
 ```
-module github.com/edt-platform/service-edt-plat/services/collect-service
+module github.com/flydf2/edu-plat/services/collect-service
 ```
 并删除了重复的message-service模块声明。
 

@@ -6,9 +6,9 @@ import (
 	"log"
 	"os"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/live-service/migrations"
-	"github.com/edt-platform/service-edt-plat/services/live-service/pkg/database"
+	"github.com/flydf2/edu-plat/services/live-service/internal/config"
+	"github.com/flydf2/edu-plat/services/live-service/migrations"
+	"github.com/flydf2/edu-plat/services/live-service/pkg/database"
 )
 
 func main() {

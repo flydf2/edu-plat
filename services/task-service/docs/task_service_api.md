@@ -295,6 +295,88 @@ GET /tasks?subject=数学&grade=初中&page=1&pageSize=10
 
 **动作值**: pause, resume, cancel
 
+## 管理员任务管理API
+
+### 1. 获取所有任务（管理员）
+
+**接口**: `GET /tasks/admin`
+
+**描述**: 管理员获取所有任务列表，支持分页和筛选
+
+**查询参数**:
+- `page` (int): 页码，默认1
+- `pageSize` (int): 每页数量，默认20
+- `task_type` (string): 任务类型
+- `subject` (string): 学科
+- `grade` (string): 年级
+- `price_min` (float): 最低价格
+- `price_max` (float): 最高价格
+- `status` (string): 任务状态
+- `keyword` (string): 搜索关键词
+
+**响应**:
+```json
+{
+  "code": 200,
+  "message": "获取成功",
+  "data": {
+    "list": [
+      {
+        "id": 1,
+        "title": "初中数学家教",
+        "task_type": "tutoring_request",
+        "subject": "数学",
+        "grade": "初中",
+        "price": {
+          "amount": 200,
+          "unit": "hour"
+        },
+        "status": "active",
+        "created_at": "2024-12-30T10:00:00Z"
+      }
+    ],
+    "total": 25,
+    "page": 1,
+    "pageSize": 10
+  }
+}
+```
+
+### 2. 管理员更新任务状态
+
+**接口**: `POST /tasks/admin/{id}/status`
+
+**描述**: 管理员可以更新任意任务的状态
+
+**请求体**:
+```json
+{
+  "status": "paused"
+}
+```
+
+**状态值**: active, paused, completed, cancelled
+
+### 3. 管理员删除任务
+
+**接口**: `DELETE /tasks/admin/{id}`
+
+**描述**: 管理员可以删除任意任务
+
+### 4. 管理员批量更新任务状态
+
+**接口**: `POST /tasks/admin/batch`
+
+**请求体**:
+```json
+{
+  "task_ids": [1, 2, 3],
+  "action": "pause"
+}
+```
+
+**动作值**: pause, resume, cancel
+
 ## 申请管理API
 
 ### 1. 创建申请

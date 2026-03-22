@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/edt-platform/service-edt-plat/services/like-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/like-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/like-service/internal/model"
+	"github.com/flydf2/edu-plat/services/like-service/internal/repository"
 )
 
 // LikeService 点赞服务接口
@@ -49,8 +49,8 @@ func (s *likeServiceImpl) Like(ctx context.Context, userID, targetID uint, targe
 
 	// 创建点赞
 	like := &model.Like{
-		UserID:    userID,
-		TargetID:  targetID,
+		UserID:     userID,
+		TargetID:   targetID,
 		TargetType: targetType,
 	}
 

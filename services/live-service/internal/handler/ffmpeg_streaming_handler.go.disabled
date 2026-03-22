@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service/streaming"
+	"github.com/flydf2/edu-plat/services/live-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/live-service/internal/service/streaming"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )

@@ -7,13 +7,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/request"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
-	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/course-service/internal/dto/request"
+	"github.com/flydf2/edu-plat/services/course-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/course-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/course-service/internal/model"
+	"github.com/flydf2/edu-plat/services/course-service/internal/service"
+	"github.com/flydf2/edu-plat/services/course-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/course-service/pkg/utils"
+
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -55,6 +56,9 @@ func (h *CourseHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware *
 		courses.GET("/:id/analytics/progress", h.GetCourseProgressAnalytics)
 		courses.GET("/:id/analytics/earnings", h.GetCourseEarningsAnalytics)
 		courses.GET("/:id/analytics/behavior", h.GetCourseBehaviorAnalytics)
+
+		// 按分类查询课程（包括子分类）
+		courses.GET("/by-category/:id", h.GetCoursesByCategory)
 	}
 
 	// 外部API路由（无需认证）
@@ -282,6 +286,47 @@ func (h *CourseHandler) GetCourseList(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
 			http.StatusInternalServerError,
 			"Failed to get course list",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
+		"list":     courses,
+		"total":    total,
+		"page":     page,
+		"pageSize": pageSize,
+	}))
+}
+
+// GetCoursesByCategory 按分类查询课程（包括子分类）
+func (h *CourseHandler) GetCoursesByCategory(c *gin.Context) {
+	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
+
+	// 获取分类ID
+	categoryIDStr := c.Param("id")
+	categoryID, err := strconv.ParseInt(categoryIDStr, 10, 64)
+	if err != nil {
+		log.Error("Invalid category ID", zap.Error(err))
+		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(
+			http.StatusBadRequest,
+			"Invalid category ID",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 获取分页参数
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
+
+	// 调用服务获取课程列表
+	courses, total, err := h.service.GetCoursesByCategory(c.Request.Context(), categoryID, page, pageSize)
+	if err != nil {
+		log.Error("Failed to get courses by category", zap.Error(err), zap.Int64("categoryID", categoryID))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"Failed to get courses by category",
 			map[string]interface{}{"error": err.Error()},
 		))
 		return

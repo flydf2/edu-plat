@@ -6,8 +6,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/comment-service/internal/model"
+	"github.com/flydf2/edu-plat/services/comment-service/internal/repository"
 )
 
 // CommentServiceImpl 评论服务实现
@@ -174,13 +174,13 @@ func (s *CommentServiceImpl) GetCourseRating(ctx context.Context, courseID int64
 	if err == nil {
 		return summary, nil
 	}
-	
+
 	// 如果课程评分汇总不存在，尝试获取通用对象评分汇总（object_type=course, object_id=courseID）
 	summary, err = s.commentRepo.GetRatingSummaryByObject(ctx, "course", courseID)
 	if err == nil {
 		return summary, nil
 	}
-	
+
 	// 如果都不存在，返回错误
 	return nil, err
 }

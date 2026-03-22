@@ -13,7 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs"
+	"github.com/flydf2/edu-plat/services/live-service/internal/model/ossrs"
+
 	"go.uber.org/zap"
 )
 

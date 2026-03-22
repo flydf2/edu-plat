@@ -10,25 +10,39 @@ import (
 	"syscall"
 	"time"
 
-	"gateway-service/internal/config"
-	"gateway-service/internal/middleware"
-	"gateway-service/internal/proxy"
+	"github.com/flydf2/edu-plat/services/gateway-service/internal/config"
+	"github.com/flydf2/edu-plat/services/gateway-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/gateway-service/internal/proxy"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
 
 func main() {
+	// 全局异常捕获
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Printf("发生严重错误: %v\n", r)
+			log.Fatalf("网关服务崩溃: %v", r)
+		}
+	}()
+
+	fmt.Println("网关服务启动")
 	// 加载配置
 	cfg, err := config.LoadConfig("./configs/config.yaml")
 	if err != nil {
+		fmt.Println("网关服务启动失败")
 		log.Fatalf("加载配置失败: %v", err)
 	}
-
+	fmt.Println(cfg)
 	// 初始化日志
 	logger := initLogger(cfg.Log.Level)
-	defer logger.Sync()
-
+	defer func() {
+		if err := logger.Sync(); err != nil {
+			fmt.Printf("日志同步失败: %v\n", err)
+		}
+	}()
+	fmt.Println("日志初始化完成")
 	// 初始化追踪中间件
 	tracingMiddleware, err := initTracingMiddleware(cfg, logger)
 	if err != nil {
@@ -38,18 +52,29 @@ func main() {
 
 	// 设置Gin模式
 	gin.SetMode(cfg.Server.Mode)
+	fmt.Println("Gin设置模式初始化完成")
 
 	// 创建网关实例
 	gateway := proxy.NewGateway(cfg, logger)
+	fmt.Println("网关实例初始化完成")
 
 	// 设置追踪中间件到网关
 	gateway.SetTracingMiddleware(tracingMiddleware)
 
 	// 启动健康检查
-	go gateway.HealthCheck()
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				logger.Error("健康检查协程崩溃", zap.Any("error", r))
+			}
+		}()
+		gateway.HealthCheck()
+	}()
+	fmt.Println("健康检查初始化完成")
 
 	// 创建路由
 	router := setupRouter(cfg, gateway, logger, tracingMiddleware)
+	fmt.Println("路由初始化完成")
 
 	// 创建HTTP服务器
 	srv := &http.Server{
@@ -59,9 +84,15 @@ func main() {
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  120 * time.Second,
 	}
+	fmt.Println("HTTP服务器初始化完成")
 
 	// 启动服务器
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				logger.Error("服务器协程崩溃", zap.Any("error", r))
+			}
+		}()
 		logger.Info("网关服务启动", zap.Int("port", cfg.Server.Port))
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			logger.Fatal("服务器启动失败", zap.Error(err))

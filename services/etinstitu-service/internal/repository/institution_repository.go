@@ -4,7 +4,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/model"
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/model"
+
 	"gorm.io/gorm"
 )
 

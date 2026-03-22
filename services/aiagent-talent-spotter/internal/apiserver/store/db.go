@@ -11,9 +11,9 @@ import (
 
 	"time"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/store/database/initdata"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/pkg/config"
-	"gitee.com/eluup/aiagent-talent-spotter/pkg/global"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/store/database/initdata"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/pkg/config"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/pkg/global"
 	"gorm.io/driver/mysql"
 
 	//"gorm.io/driver/postgres"

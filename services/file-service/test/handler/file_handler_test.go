@@ -11,9 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/service"
+	"github.com/flydf2/edu-plat/services/file-service/internal/handler"
+	"github.com/flydf2/edu-plat/services/file-service/internal/model"
+	"github.com/flydf2/edu-plat/services/file-service/internal/service"
+
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"

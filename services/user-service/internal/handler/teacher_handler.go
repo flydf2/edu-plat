@@ -5,10 +5,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/user-service/internal/dto/request"
+	"github.com/flydf2/edu-plat/services/user-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/user-service/internal/service"
+	"github.com/flydf2/edu-plat/services/user-service/pkg/utils"
+
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 )
@@ -38,7 +39,7 @@ func (h *TeacherHandler) UpdateTeacherVerificationStatus(c *gin.Context) {
 		req.Status,
 	)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "更新认证状态失败", err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, err.Error(), err))
 		return
 	}
 

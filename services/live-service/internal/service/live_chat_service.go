@@ -3,9 +3,9 @@ package service
 import (
 	"fmt"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/live-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/live-service/internal/model"
+	"github.com/flydf2/edu-plat/services/live-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/live-service/pkg/utils"
 )
 
 // LiveChatService 直播聊天服务接口

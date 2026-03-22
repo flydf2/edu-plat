@@ -4,11 +4,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/live-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/live-service/internal/config"
+	"github.com/flydf2/edu-plat/services/live-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/live-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/live-service/internal/service"
+	"github.com/flydf2/edu-plat/services/live-service/pkg/utils"
+
 	"github.com/gin-gonic/gin"
 )
 

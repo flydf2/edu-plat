@@ -306,7 +306,7 @@ const handleCurrentChange = (current: number) => {
  * 查看课程详情
  */
 const viewCourse = (course: Course) => {
-  window.location.href = `http://localhost:3000/courses/${course.id}`
+  window.location.href = `/courses/${course.id}`
 }
 
 /**

@@ -6,8 +6,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/flydf2/edu-plat/services/user-service/internal/config"
+
 	"github.com/dgrijalva/jwt-go"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
 	"github.com/gin-gonic/gin"
 )
 

@@ -8,11 +8,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
+	"github.com/flydf2/edu-plat/services/live-service/internal/config"
+	"github.com/flydf2/edu-plat/services/live-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/live-service/internal/model"
+	"github.com/flydf2/edu-plat/services/live-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/live-service/internal/service"
+
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
 	"go.uber.org/zap"

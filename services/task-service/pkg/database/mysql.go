@@ -5,7 +5,8 @@ import (
 	"log"
 	"os"
 
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/config"
+	"github.com/flydf2/edu-plat/services/task-service/internal/config"
+
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -37,15 +38,15 @@ func NewMySQLDB(conf config.DatabaseConfig, logConf config.LogConfig) (*gorm.DB,
 	}
 
 	// 创建自定义logger
-    newLogger := logger.New(
-        log.New(os.Stdout, "[GORM] ", log.LstdFlags), // 输出到标准输出
-        logger.Config{
-            SlowThreshold:             200 * 1000000, // 200ms
-            LogLevel:                  logLevel,      // 日志级别
-            IgnoreRecordNotFoundError: false,         // 忽略ErrRecordNotFound错误
-            Colorful:                  true,          // 彩色日志
-        },
-    )
+	newLogger := logger.New(
+		log.New(os.Stdout, "[GORM] ", log.LstdFlags), // 输出到标准输出
+		logger.Config{
+			SlowThreshold:             200 * 1000000, // 200ms
+			LogLevel:                  logLevel,      // 日志级别
+			IgnoreRecordNotFoundError: false,         // 忽略ErrRecordNotFound错误
+			Colorful:                  true,          // 彩色日志
+		},
+	)
 
 	// 配置GORM
 	gormConfig := &gorm.Config{

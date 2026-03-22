@@ -9,11 +9,11 @@ package controller
 import (
 	"context"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/dict"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/response"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/service"
-	"gitee.com/eluup/aiagent-talent-spotter/version"
 	"github.com/cloudwego/hertz/pkg/app"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/dict"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/response"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/service"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/version"
 )
 
 type ConfigController struct {

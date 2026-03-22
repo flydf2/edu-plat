@@ -152,3 +152,34 @@ func (t *TaskTransaction) TableName() string {
 func (c *TaskCheckinRecord) TableName() string {
 	return "task_service_checkin_records"
 }
+
+// TaskDraft 任务草稿模型
+type TaskDraft struct {
+	ID        uint           `gorm:"primarykey" json:"id"`
+	UserID    uint           `gorm:"index" json:"user_id"`
+	DraftName string         `gorm:"type:varchar(100)" json:"draft_name"`
+	TaskData  string         `gorm:"type:text" json:"task_data"` // JSON格式的任务数据
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
+	DeletedAt gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
+}
+
+// TaskTemplate 任务模板模型
+type TaskTemplate struct {
+	ID           uint           `gorm:"primarykey" json:"id"`
+	UserID       uint           `gorm:"index" json:"user_id"`
+	TemplateName string         `gorm:"type:varchar(100)" json:"template_name"`
+	TaskData     string         `gorm:"type:text" json:"task_data"` // JSON格式的任务数据
+	IsPublic     bool           `gorm:"default:false" json:"is_public"`
+	CreatedAt    time.Time      `json:"created_at"`
+	UpdatedAt    time.Time      `json:"updated_at"`
+	DeletedAt    gorm.DeletedAt `gorm:"index" json:"deleted_at,omitempty"`
+}
+
+func (d *TaskDraft) TableName() string {
+	return "task_service_task_drafts"
+}
+
+func (t *TaskTemplate) TableName() string {
+	return "task_service_task_templates"
+}

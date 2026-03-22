@@ -5,10 +5,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/message-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/message-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/message-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/message-service/internal/service"
+	"github.com/flydf2/edu-plat/services/message-service/pkg/utils"
+
 	"github.com/gin-gonic/gin"
 )
 

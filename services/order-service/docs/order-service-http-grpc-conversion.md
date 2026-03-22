@@ -18,7 +18,7 @@
 ### 2. 生成gRPC代码
 使用protoc编译器和Go插件生成了gRPC相关代码：
 ```bash
-protoc --go_out=../server --go_opt=module=github.com/edt-platform/service-edt-plat/services/order-service/internal/grpc/server --go-grpc_out=../server --go-grpc_opt=module=github.com/edt-platform/service-edt-plat/services/order-service/internal/grpc/server order.proto
+protoc --go_out=../server --go_opt=module=github.com/flydf2/edu-plat/services/order-service/internal/grpc/server --go-grpc_out=../server --go-grpc_opt=module=github.com/flydf2/edu-plat/services/order-service/internal/grpc/server order.proto
 ```
 生成了两个文件：
 - `order.pb.go`：包含消息的序列化、反序列化代码

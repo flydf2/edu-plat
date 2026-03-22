@@ -4,10 +4,11 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/edt-platform/service-edt-plat/services/like-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/like-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/like-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/like-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/like-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/like-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/like-service/internal/service"
+	"github.com/flydf2/edu-plat/services/like-service/pkg/utils"
+
 	"github.com/gin-gonic/gin"
 )
 

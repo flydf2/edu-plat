@@ -16,11 +16,11 @@ Failed to push data via RTMP manager: stream not ready: 10_1e76d60919da9f2b41421
 
 ### 错误堆栈
 ```
-github.com/edt-platform/service-edt-plat/services/live-service/internal/handler.(*WebSocketV2Handler).pushToRTMP
-github.com/edt-platform/service-edt-plat/services/live-service/internal/handler.(*WebSocketV2Handler).pushToOSSRS
-github.com/edt-platform/service-edt-platform/services/live-service/internal/handler.(*WebSocketV2Handler).handlePublishBinaryMessage
-github.com/edt-platform/service-edt-platform/services/live-service/internal/handler.(*WebSocketV2Handler).handlePublishConnection
-github.com/edt-platform/service-edt-platform/services/live-service/internal/handler.(*WebSocketV2Handler).HandlePublishWebSocket
+github.com/flydf2/edu-plat/services/live-service/internal/handler.(*WebSocketV2Handler).pushToRTMP
+github.com/flydf2/edu-plat/services/live-service/internal/handler.(*WebSocketV2Handler).pushToOSSRS
+github.com/flydf2/edu-platform/services/live-service/internal/handler.(*WebSocketV2Handler).handlePublishBinaryMessage
+github.com/flydf2/edu-platform/services/live-service/internal/handler.(*WebSocketV2Handler).handlePublishConnection
+github.com/flydf2/edu-platform/services/live-service/internal/handler.(*WebSocketV2Handler).HandlePublishWebSocket
 ```
 
 ## 🛠️ 修复方案

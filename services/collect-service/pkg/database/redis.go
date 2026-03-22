@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/edt-platform/service-edt-plat/services/collect-service/internal/config"
+	"github.com/flydf2/edu-plat/services/collect-service/internal/config"
+
 	"github.com/go-redis/redis/v8"
 )
 

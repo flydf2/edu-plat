@@ -1,6 +1,6 @@
 package repository
 
-import "github.com/edt-platform/service-edt-plat/services/live-service/internal/model"
+import "github.com/flydf2/edu-plat/services/live-service/internal/model"
 
 // StreamRepository 直播流仓库接口
 type StreamRepository interface {

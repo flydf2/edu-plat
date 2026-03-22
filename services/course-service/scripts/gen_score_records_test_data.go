@@ -6,7 +6,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
+	"github.com/flydf2/edu-plat/services/course-service/internal/model"
+
 	"github.com/spf13/viper"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"

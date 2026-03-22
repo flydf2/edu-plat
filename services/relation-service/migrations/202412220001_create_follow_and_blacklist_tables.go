@@ -1,8 +1,9 @@
 package migrations
 
 import (
+	"github.com/flydf2/edu-plat/services/relation-service/internal/model"
+
 	"gorm.io/gorm"
-	"github.com/edt-platform/service-edt-plat/services/relation-service/internal/model"
 )
 
 // CreateFollowTables 创建关注表迁移

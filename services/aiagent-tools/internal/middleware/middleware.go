@@ -2,7 +2,7 @@ package middleware
 
 import (
 	"net/http"
-	"aiagent-tools/pkg/logger"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/pkg/logger"
 )
 
 func ApplyMiddleware(next http.Handler) http.Handler {

@@ -1,8 +1,8 @@
 package service
 
 import (
-	"aiagent-tools/internal/config"
-	"aiagent-tools/pkg/logger"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/internal/config"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/pkg/logger"
 	"bytes"
 	"encoding/json"
 	"fmt"

@@ -36,9 +36,9 @@ run_mod_tidy() {
 fix_student_handler() {
     echo -e "${BLUE}修复student_handler.go中的导入问题...${NC}"
     # 检查是否存在导入路径问题，如果是相对路径则改为绝对路径
-    sed -i '' 's#github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request#./internal/dto/request#g' internal/handler/student_handler.go
-    sed -i '' 's#github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/response#./internal/dto/response#g' internal/handler/student_handler.go
-    sed -i '' 's#github.com/edt-platform/service-edt-plat/services/user-service/internal/service#./internal/service#g' internal/handler/student_handler.go
+    sed -i '' 's#github.com/flydf2/edu-plat/services/user-service/internal/dto/request#./internal/dto/request#g' internal/handler/student_handler.go
+    sed -i '' 's#github.com/flydf2/edu-plat/services/user-service/internal/dto/response#./internal/dto/response#g' internal/handler/student_handler.go
+    sed -i '' 's#github.com/flydf2/edu-plat/services/user-service/internal/service#./internal/service#g' internal/handler/student_handler.go
     echo -e "${GREEN}student_handler.go导入问题修复完成${NC}"
 }
 

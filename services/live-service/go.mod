@@ -1,9 +1,9 @@
-module github.com/edt-platform/service-edt-plat/services/live-service
+module github.com/flydf2/edu-plat/services/live-service
 
 go 1.23.0
 
 require (
-	github.com/edt-platform/service-edt-plat/services/trace-service v0.0.0
+	github.com/flydf2/edu-plat/services/trace-service v0.0.0
 	github.com/gin-gonic/gin v1.10.1
 	github.com/golang-jwt/jwt/v5 v5.3.0
 	github.com/gorilla/websocket v1.5.3
@@ -110,4 +110,4 @@ require (
 	m7s.live/plugin/rtmp/v4 v4.3.1 // indirect
 )
 
-replace github.com/edt-platform/service-edt-plat/services/trace-service => ../trace-service
+replace github.com/flydf2/edu-plat/services/trace-service => ../trace-service

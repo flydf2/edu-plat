@@ -6,8 +6,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/trace-service/pkg/sdk"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/trace-service/pkg/sdk"
+	"github.com/flydf2/edu-plat/services/trace-service/pkg/utils"
+
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )

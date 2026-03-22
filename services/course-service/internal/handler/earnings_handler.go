@@ -5,10 +5,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/course-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/course-service/internal/model"
+	"github.com/flydf2/edu-plat/services/course-service/internal/service"
+	"github.com/flydf2/edu-plat/services/course-service/pkg/utils"
+
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )

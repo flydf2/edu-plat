@@ -3,7 +3,8 @@ package repository
 import (
 	"context"
 
-	"github.com/edt-platform/service-edt-plat/services/like-service/internal/model"
+	"github.com/flydf2/edu-plat/services/like-service/internal/model"
+
 	"gorm.io/gorm"
 )
 

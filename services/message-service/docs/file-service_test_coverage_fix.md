@@ -22,7 +22,7 @@
 2. **解决覆盖率问题**：
    在运行测试时使用`-coverpkg`参数指定要测试的包：
    ```bash
-   go test -v -coverpromessage=coverage.out -coverpkg=github.com/edt-platform/service-edt-plat/services/message-service/internal/handler ./test/handler/...
+   go test -v -coverpromessage=coverage.out -coverpkg=github.com/flydf2/edu-plat/services/message-service/internal/handler ./test/handler/...
    ```
 
 3. **生成HTML覆盖率报告**：

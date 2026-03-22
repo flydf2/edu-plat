@@ -228,6 +228,7 @@
                   <el-icon class="lesson-icon">
                     <VideoPlay v-if="lesson.type === 'video'" />
                     <Document v-else-if="lesson.type === 'document'" />
+                    <Document v-else-if="lesson.type === 'markdown'" />
                     <QuestionFilled v-else-if="lesson.type === 'quiz'" />
                     <Reading v-else />
                   </el-icon>
@@ -361,6 +362,11 @@
             <div class="document-content" v-html="currentLesson.content"></div>
           </div>
 
+          <!-- Markdown 内容 -->
+          <div v-else-if="currentLesson?.type === 'markdown'" class="markdown-container">
+            <div class="markdown-content" v-html="markdownContent"></div>
+          </div>
+
           <!-- 测验内容 -->
           <div v-else-if="currentLesson?.type === 'quiz'" class="quiz-container">
             <div class="quiz-content">
@@ -464,6 +470,7 @@ import {
   Star,
   Trophy
 } from '@element-plus/icons-vue'
+import { marked } from 'marked'
 import { courseAPI } from '@/api/course'
 import { enrollmentAPI } from '@/api/enrollment'
 
@@ -512,6 +519,12 @@ const hasPreviousLesson = computed(() => {
     return false
   }
   return true
+})
+
+// 计算属性：将 markdown 内容转换为 HTML
+const markdownContent = computed(() => {
+  if (!currentLesson.value?.content) return ''
+  return marked(currentLesson.value.content)
 })
 
 const hasNextLesson = computed(() => {
@@ -1468,21 +1481,116 @@ watch(() => playbackSpeed.value, (newSpeed) => {
       }
     }
     
-    .document-container {
+    .document-container,
+    .markdown-container {
       background: white;
       border-radius: 8px;
       padding: 24px;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
       min-height: 400px; /* 设置最小高度防止切换时跳动 */
+    }
+    
+    .document-content {
+      line-height: 1.6;
+      color: #333;
       
-      .document-content {
-        line-height: 1.6;
-        color: #333;
+      h3 {
+        color: #409eff;
+        margin-bottom: 16px;
+      }
+    }
+    
+    .markdown-content {
+      line-height: 1.6;
+      color: #333;
+      
+      h1, h2, h3, h4, h5, h6 {
+        color: #303133;
+        margin-top: 20px;
+        margin-bottom: 10px;
+        font-weight: 600;
+      }
+      
+      h1 {
+        font-size: 24px;
+        border-bottom: 1px solid #e4e7ed;
+        padding-bottom: 10px;
+      }
+      
+      h2 {
+        font-size: 20px;
+        border-bottom: 1px solid #f0f0f0;
+        padding-bottom: 8px;
+      }
+      
+      h3 {
+        font-size: 16px;
+      }
+      
+      p {
+        margin-bottom: 16px;
+      }
+      
+      ul, ol {
+        margin-bottom: 16px;
+        padding-left: 24px;
+      }
+      
+      li {
+        margin-bottom: 8px;
+      }
+      
+      code {
+        background-color: #f5f7fa;
+        border: 1px solid #e4e7ed;
+        border-radius: 4px;
+        padding: 2px 6px;
+        font-size: 14px;
+        font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+      }
+      
+      pre {
+        background-color: #f5f7fa;
+        border: 1px solid #e4e7ed;
+        border-radius: 6px;
+        padding: 16px;
+        margin-bottom: 16px;
+        overflow-x: auto;
         
-        h3 {
-          color: #409eff;
-          margin-bottom: 16px;
+        code {
+          background-color: transparent;
+          border: none;
+          padding: 0;
         }
+      }
+      
+      blockquote {
+        border-left: 4px solid #409eff;
+        padding: 10px 16px;
+        margin-bottom: 16px;
+        background-color: #f5f7fa;
+        border-radius: 0 4px 4px 0;
+      }
+      
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 16px;
+      }
+      
+      th, td {
+        padding: 8px 12px;
+        border: 1px solid #e4e7ed;
+        text-align: left;
+      }
+      
+      th {
+        background-color: #f5f7fa;
+        font-weight: 600;
+      }
+      
+      tr:nth-child(even) {
+        background-color: #fafafa;
       }
     }
     

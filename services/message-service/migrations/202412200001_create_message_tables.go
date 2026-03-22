@@ -1,7 +1,8 @@
 package migrations
 
 import (
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/model"
+	"github.com/flydf2/edu-plat/services/message-service/internal/model"
+
 	"gorm.io/gorm"
 )
 
@@ -20,13 +21,13 @@ func (m *CreateMessageTables) Up(db *gorm.DB) error {
 		&model.Message{},
 		&model.MessageReadReceipt{},
 	}
-	
+
 	for _, table := range tables {
 		if err := db.Migrator().CreateTable(table); err != nil {
 			return err
 		}
 	}
-	
+
 	return nil
 }
 
@@ -40,7 +41,7 @@ func (m *CreateMessageTables) Down(db *gorm.DB) error {
 		&model.Chat{},
 		&model.User{},
 	}
-	
+
 	for _, table := range tables {
 		if err := db.Migrator().DropTable(table); err != nil {
 			return err

@@ -9,13 +9,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/middleware"
-	courseRepo "github.com/edt-platform/service-edt-plat/services/course-service/internal/repository"
-	courseService "github.com/edt-platform/service-edt-plat/services/course-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/database"
-	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/course-service/internal/config"
+	"github.com/flydf2/edu-plat/services/course-service/internal/handler"
+	"github.com/flydf2/edu-plat/services/course-service/internal/middleware"
+	courseRepo "github.com/flydf2/edu-plat/services/course-service/internal/repository"
+	courseService "github.com/flydf2/edu-plat/services/course-service/internal/service"
+	"github.com/flydf2/edu-plat/services/course-service/pkg/database"
+	"github.com/flydf2/edu-plat/services/course-service/pkg/logger"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -61,8 +61,8 @@ func main() {
 	earningsRepository := courseRepo.NewEarningsRepository(db)
 
 	// 初始化服务层
-	courseServiceInstance := courseService.NewCourseService(courseRepository)
 	categoryServiceInstance := courseService.NewCategoryService(categoryRepository)
+	courseServiceInstance := courseService.NewCourseService(courseRepository, categoryServiceInstance)
 	earningsServiceInstance := courseService.NewEarningsService(earningsRepository)
 
 	// 初始化处理器

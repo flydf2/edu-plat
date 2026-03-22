@@ -6,7 +6,8 @@ import (
 
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/like-service/migrations"
+	"github.com/flydf2/edu-plat/services/like-service/migrations"
+
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"

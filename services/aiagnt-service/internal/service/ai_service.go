@@ -5,11 +5,11 @@ import (
 	"log"
 	"path/filepath"
 
-	"aiagnt-service/internal/ai"
-	"aiagnt-service/internal/config"
-	"aiagnt-service/internal/converter"
-	"aiagnt-service/internal/generator"
-	"aiagnt-service/internal/sync"
+	"github.com/flydf2/edu-plat/services/aiagnt-service/internal/ai"
+	"github.com/flydf2/edu-plat/services/aiagnt-service/internal/config"
+	"github.com/flydf2/edu-plat/services/aiagnt-service/internal/converter"
+	"github.com/flydf2/edu-plat/services/aiagnt-service/internal/generator"
+	"github.com/flydf2/edu-plat/services/aiagnt-service/internal/sync"
 )
 
 // AIService AI服务接口

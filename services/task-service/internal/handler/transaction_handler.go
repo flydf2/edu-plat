@@ -6,8 +6,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/dto"
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/service"
+	"github.com/flydf2/edu-plat/services/task-service/internal/dto"
+	"github.com/flydf2/edu-plat/services/task-service/internal/service"
+
 	"github.com/gin-gonic/gin"
 )
 

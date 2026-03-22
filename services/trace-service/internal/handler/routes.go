@@ -1,9 +1,10 @@
 package handler
 
 import (
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/service"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/config"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/service"
+
 	"github.com/gin-gonic/gin"
 )
 

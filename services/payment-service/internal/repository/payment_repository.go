@@ -2,7 +2,8 @@ package repository
 
 import (
 	"context"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/model"
+
+	"github.com/flydf2/edu-plat/services/payment-service/internal/model"
 )
 
 // PaymentRepository 支付仓储接口
@@ -30,4 +31,7 @@ type PaymentRepository interface {
 
 	// GetByTransactionID 根据交易ID获取支付记录
 	GetByTransactionID(ctx context.Context, transactionID string) (*model.Payment, error)
+
+	// GetAll 获取所有支付记录，支持分页
+	GetAll(ctx context.Context, page, pageSize int) ([]*model.Payment, int64, error)
 }

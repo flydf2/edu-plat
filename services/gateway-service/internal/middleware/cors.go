@@ -1,7 +1,7 @@
 package middleware
 
 import (
-	"gateway-service/internal/config"
+	"github.com/flydf2/edu-plat/services/gateway-service/internal/config"
 
 	"github.com/gin-gonic/gin"
 )

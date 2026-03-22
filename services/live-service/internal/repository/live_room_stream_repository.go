@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model"
+	"github.com/flydf2/edu-plat/services/live-service/internal/model"
+
 	"gorm.io/gorm"
 )
 

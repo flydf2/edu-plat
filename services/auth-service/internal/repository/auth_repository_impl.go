@@ -5,7 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/auth-service/pkg/logger"
+
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 )

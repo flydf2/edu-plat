@@ -5,10 +5,11 @@ import (
 	"errors"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/user-service/internal/config"
+	"github.com/flydf2/edu-plat/services/user-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/user-service/internal/model"
+	"github.com/flydf2/edu-plat/services/user-service/internal/repository"
+
 	"github.com/go-redis/redis/v8"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -26,8 +27,8 @@ type UserService interface {
 	// 上传头像
 	UploadAvatar(ctx context.Context, userID int64, avatarURL string) (*model.User, error)
 	// 用户列表
-// 支持通过ids参数获取指定用户信息
-ListUsers(ctx context.Context, page, pageSize int, role, status string, ids []int64) ([]*model.User, int64, error)
+	// 支持通过ids参数获取指定用户信息
+	ListUsers(ctx context.Context, page, pageSize int, role, status string, ids []int64) ([]*model.User, int64, error)
 	// 删除用户
 	DeleteUser(ctx context.Context, userID int64) error
 }

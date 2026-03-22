@@ -6,7 +6,7 @@ import (
 	"math/rand"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
+	"github.com/flydf2/edu-plat/services/course-service/internal/model"
 )
 
 type earningsRepository struct {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/model"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/model"
 )
 
 // PaymentService 支付服务接口
@@ -20,6 +20,9 @@ type PaymentService interface {
 
 	// 获取用户的支付记录
 	GetPaymentsByUserID(ctx context.Context, userID int64) ([]*model.Payment, error)
+
+	// 获取所有支付记录，支持分页
+	GetAllPayments(ctx context.Context, page, pageSize int) ([]*model.Payment, int64, error)
 
 	// 处理支付结果
 	HandlePaymentResult(ctx context.Context, paymentID int64, transactionID, channelTradeNo string, success bool, paymentTime time.Time) error

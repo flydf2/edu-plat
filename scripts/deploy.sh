@@ -121,8 +121,11 @@ deploy_binaries() {
         if [ -f "$LOCAL_DIR/bin/${service}-http" ]; then
             # 确保远程目录存在
             ssh "$REMOTE_USER@$REMOTE_HOST" "mkdir -p $REMOTE_DIR/$service"
+            echo "       已创建远程目录 $REMOTE_DIR/$service"
             # 复制二进制文件（先上传到tmp目录，再移动到目标目录）
+            echo "       上传 $LOCAL_DIR/bin/${service}-http 到 $REMOTE_USER@$REMOTE_HOST:/tmp/"
             scp "$LOCAL_DIR/bin/${service}-http" "$REMOTE_USER@$REMOTE_HOST:/tmp/"
+            echo "       已上传 ${service}-http 到 /tmp/"
             ssh "$REMOTE_USER@$REMOTE_HOST" "mv /tmp/${service}-http $REMOTE_DIR/$service/"
             echo "       已发布 ${service}-http"
         else
@@ -186,14 +189,14 @@ main() {
         "deploy")
             backup_remote_binaries
             deploy_binaries
-            deploy_configs
+            # deploy_configs
             ;;
         "deploy-binaries")
             backup_remote_binaries
             deploy_binaries
             ;;
         "deploy-configs")
-            deploy_configs
+            # deploy_configs
             ;;
         "restore")
             restore_binaries "$version"

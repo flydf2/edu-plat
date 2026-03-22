@@ -5,11 +5,12 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/dto/request"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/order-service/pkg/logger"
-	"github.com/edt-platform/service-edt-plat/services/order-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/order-service/internal/dto/request"
+	"github.com/flydf2/edu-plat/services/order-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/order-service/internal/service"
+	"github.com/flydf2/edu-plat/services/order-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/order-service/pkg/utils"
+
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )

@@ -1,4 +1,4 @@
-module github.com/edt-platform/service-edt-plat/services/auth-service
+module github.com/flydf2/edu-plat/services/auth-service
 
 go 1.23.0
 
@@ -7,7 +7,7 @@ toolchain go1.23.12
 require (
 	github.com/DATA-DOG/go-sqlmock v1.5.2
 	github.com/dchest/captcha v1.1.0
-	github.com/edt-platform/service-edt-plat/services/trace-service v0.0.0-00010101000000-000000000000
+	github.com/flydf2/edu-plat/services/trace-service v0.0.0-00010101000000-000000000000
 	github.com/gin-gonic/gin v1.10.1
 	github.com/go-redis/redis/v8 v8.11.5
 	github.com/golang-jwt/jwt/v5 v5.3.0
@@ -21,11 +21,11 @@ require (
 	gorm.io/gorm v1.30.1
 )
 
-replace github.com/edt-platform/service-edt-plat/services/user-service => /System/Volumes/Data/webcode/service-edt-plat/services/user-service
+replace github.com/flydf2/edu-plat/services/user-service => /System/Volumes/Data/webcode/service-edt-plat/services/user-service
 
-replace github.com/edt-platform/service-edt-plat/services/auth-service/internal/model => /System/Volumes/Data/webcode/service-edt-plat/services/auth-service/internal/model
+replace github.com/flydf2/edu-plat/services/auth-service/internal/model => /System/Volumes/Data/webcode/service-edt-plat/services/auth-service/internal/model
 
-replace github.com/edt-platform/service-edt-plat/services/trace-service => ../trace-service
+replace github.com/flydf2/edu-plat/services/trace-service => ../trace-service
 
 require (
 	filippo.io/edwards25519 v1.1.0 // indirect

@@ -1,7 +1,7 @@
 package request
 
 import (
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/model"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/model"
 )
 
 // CreateTraceRequest 创建追踪请求

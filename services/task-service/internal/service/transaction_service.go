@@ -5,8 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/dto"
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/model"
+	"github.com/flydf2/edu-plat/services/task-service/internal/dto"
+	"github.com/flydf2/edu-plat/services/task-service/internal/model"
+
 	"gorm.io/gorm"
 )
 
@@ -49,7 +50,7 @@ func (s *TransactionService) CreateTransaction(ctx context.Context, req dto.Crea
 
 	// 注意：由于模型不匹配，这里不实际创建数据库记录
 	// 在实际项目中，应该重新设计模型或服务以解决这个不匹配问题
-	
+
 	return response, nil
 }
 
@@ -258,15 +259,15 @@ func (s *TransactionService) ProcessRefund(ctx context.Context, userID uint, tra
 	now := time.Now()
 
 	return &dto.RefundResponse{
-		ID:              1, // 模拟ID
+		ID:                1, // 模拟ID
 		OriginalPaymentID: 1, // 模拟支付ID
-		TransactionID:   transactionID,
-		UserID:          userID,
-		Amount:          amount,
-		Status:          dto.TransactionStatusCompleted, // 使用TransactionStatus代替RefundStatus
-		Reason:          reason,
-		CreatedAt:       now,
-		UpdatedAt:       now,
+		TransactionID:     transactionID,
+		UserID:            userID,
+		Amount:            amount,
+		Status:            dto.TransactionStatusCompleted, // 使用TransactionStatus代替RefundStatus
+		Reason:            reason,
+		CreatedAt:         now,
+		UpdatedAt:         now,
 	}, nil
 }
 
@@ -396,16 +397,16 @@ func (s *TransactionService) convertToTransactionResponse(transaction *model.Tra
 	// 这里简化处理
 
 	return dto.TransactionResponse{
-		ID:            transaction.ID,
-		TaskID:        taskID,
-		Status:        dto.TransactionStatus(transaction.Status),
-		CreatedAt:     transaction.CreatedAt,
-		UpdatedAt:     transaction.UpdatedAt,
+		ID:        transaction.ID,
+		TaskID:    taskID,
+		Status:    dto.TransactionStatus(transaction.Status),
+		CreatedAt: transaction.CreatedAt,
+		UpdatedAt: transaction.UpdatedAt,
 		// 填充其他必填字段
-		UserID:        0, // 由于model.Transaction没有UserID字段，设置为0
-		Type:          dto.TransactionTypePayment, // 默认使用payment类型
-		Amount:        0, // 由于模型不匹配，暂时设置为0
-		Description:   "",
-		Currency:      "CNY", // 默认使用人民币
+		UserID:      0,                          // 由于model.Transaction没有UserID字段，设置为0
+		Type:        dto.TransactionTypePayment, // 默认使用payment类型
+		Amount:      0,                          // 由于模型不匹配，暂时设置为0
+		Description: "",
+		Currency:    "CNY", // 默认使用人民币
 	}
 }

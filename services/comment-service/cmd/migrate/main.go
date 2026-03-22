@@ -3,7 +3,9 @@ package main
 import (
 	"fmt"
 	"log"
-	"github.com/edt-platform/service-edt-plat/services/comment-service/migrations"
+
+	"github.com/flydf2/edu-plat/services/comment-service/migrations"
+
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )

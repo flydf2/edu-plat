@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/dto"
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/model"
+	"github.com/flydf2/edu-plat/services/task-service/internal/dto"
+	"github.com/flydf2/edu-plat/services/task-service/internal/model"
+
 	"gorm.io/gorm"
 )
 
@@ -28,6 +29,16 @@ type TaskRepository interface {
 	DecrementApplicationsCount(ctx context.Context, taskID uint) error
 	GetTeacherTaskStats(ctx context.Context, userID uint, req *dto.TeacherTaskStatsRequest) (*dto.TeacherTaskStats, error)
 	GetTeacherStudentTasks(ctx context.Context, teacherID, studentID uint, page, pageSize int, status string) ([]model.TaskTransaction, int64, error)
+	// 任务草稿相关方法
+	SaveTaskDraft(ctx context.Context, draft *model.TaskDraft) error
+	GetTaskDraft(ctx context.Context, id uint, userID uint) (*model.TaskDraft, error)
+	ListTaskDrafts(ctx context.Context, userID uint, page, pageSize int) ([]model.TaskDraft, int64, error)
+	DeleteTaskDraft(ctx context.Context, id uint, userID uint) error
+	// 任务模板相关方法
+	SaveTaskTemplate(ctx context.Context, template *model.TaskTemplate) error
+	GetTaskTemplate(ctx context.Context, id uint, userID uint) (*model.TaskTemplate, error)
+	ListTaskTemplates(ctx context.Context, userID uint, isPublic *bool, page, pageSize int) ([]model.TaskTemplate, int64, error)
+	DeleteTaskTemplate(ctx context.Context, id uint, userID uint) error
 }
 
 // taskRepository 任务仓储实现
@@ -384,6 +395,93 @@ func (r *taskRepository) GetTeacherStudentTasks(ctx context.Context, teacherID, 
 	}
 
 	return transactions, total, nil
+}
+
+// SaveTaskDraft 保存任务草稿
+func (r *taskRepository) SaveTaskDraft(ctx context.Context, draft *model.TaskDraft) error {
+	return r.db.WithContext(ctx).Save(draft).Error
+}
+
+// GetTaskDraft 获取任务草稿
+func (r *taskRepository) GetTaskDraft(ctx context.Context, id uint, userID uint) (*model.TaskDraft, error) {
+	var draft model.TaskDraft
+	err := r.db.WithContext(ctx).Where("id = ? AND user_id = ?", id, userID).First(&draft).Error
+	if err != nil {
+		return nil, err
+	}
+	return &draft, nil
+}
+
+// ListTaskDrafts 获取任务草稿列表
+func (r *taskRepository) ListTaskDrafts(ctx context.Context, userID uint, page, pageSize int) ([]model.TaskDraft, int64, error) {
+	var drafts []model.TaskDraft
+	var total int64
+
+	db := r.db.WithContext(ctx).Model(&model.TaskDraft{}).Where("user_id = ?", userID)
+
+	// 计算总数
+	db.Count(&total)
+
+	// 应用分页
+	offset := (page - 1) * pageSize
+	err := db.Offset(offset).Limit(pageSize).Order("updated_at DESC").Find(&drafts).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return drafts, total, nil
+}
+
+// DeleteTaskDraft 删除任务草稿
+func (r *taskRepository) DeleteTaskDraft(ctx context.Context, id uint, userID uint) error {
+	return r.db.WithContext(ctx).Where("id = ? AND user_id = ?", id, userID).Delete(&model.TaskDraft{}).Error
+}
+
+// SaveTaskTemplate 保存任务模板
+func (r *taskRepository) SaveTaskTemplate(ctx context.Context, template *model.TaskTemplate) error {
+	return r.db.WithContext(ctx).Save(template).Error
+}
+
+// GetTaskTemplate 获取任务模板
+func (r *taskRepository) GetTaskTemplate(ctx context.Context, id uint, userID uint) (*model.TaskTemplate, error) {
+	var template model.TaskTemplate
+	err := r.db.WithContext(ctx).Where("id = ? AND (user_id = ? OR is_public = ?)", id, userID, true).First(&template).Error
+	if err != nil {
+		return nil, err
+	}
+	return &template, nil
+}
+
+// ListTaskTemplates 获取任务模板列表
+func (r *taskRepository) ListTaskTemplates(ctx context.Context, userID uint, isPublic *bool, page, pageSize int) ([]model.TaskTemplate, int64, error) {
+	var templates []model.TaskTemplate
+	var total int64
+
+	db := r.db.WithContext(ctx).Model(&model.TaskTemplate{})
+
+	// 应用过滤条件
+	if isPublic != nil {
+		db = db.Where("is_public = ?", *isPublic)
+	} else {
+		db = db.Where("user_id = ? OR is_public = ?", userID, true)
+	}
+
+	// 计算总数
+	db.Count(&total)
+
+	// 应用分页
+	offset := (page - 1) * pageSize
+	err := db.Offset(offset).Limit(pageSize).Order("updated_at DESC").Find(&templates).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return templates, total, nil
+}
+
+// DeleteTaskTemplate 删除任务模板
+func (r *taskRepository) DeleteTaskTemplate(ctx context.Context, id uint, userID uint) error {
+	return r.db.WithContext(ctx).Where("id = ? AND user_id = ?", id, userID).Delete(&model.TaskTemplate{}).Error
 }
 
 // applyFilters 应用查询过滤器

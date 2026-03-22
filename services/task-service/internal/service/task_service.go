@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/dto"
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/task-service/internal/dto"
+	"github.com/flydf2/edu-plat/services/task-service/internal/model"
+	"github.com/flydf2/edu-plat/services/task-service/internal/repository"
 )
 
 // TaskService 任务服务接口
@@ -28,6 +28,20 @@ type TaskService interface {
 	CheckEligibility(ctx context.Context, taskID uint, userID uint) (*dto.EligibilityResult, error)
 	GetTeacherTaskStats(ctx context.Context, userID uint, req *dto.TeacherTaskStatsRequest) (*dto.TeacherTaskStats, error)
 	GetTeacherStudentTasks(ctx context.Context, teacherID, studentID uint, page, pageSize int, status string) ([]model.TaskTransaction, int64, error)
+	// 任务草稿相关方法
+	SaveTaskDraft(ctx context.Context, req *dto.SaveTaskDraftRequest, userID uint) (*dto.TaskDraftResponse, error)
+	GetTaskDraft(ctx context.Context, draftID uint, userID uint) (*dto.TaskDraftResponse, error)
+	ListTaskDrafts(ctx context.Context, userID uint, page, pageSize int) (*dto.TaskDraftListResponse, error)
+	DeleteTaskDraft(ctx context.Context, draftID uint, userID uint) error
+	// 任务模板相关方法
+	SaveTaskTemplate(ctx context.Context, req *dto.SaveTaskTemplateRequest, userID uint) (*dto.TaskTemplateResponse, error)
+	GetTaskTemplate(ctx context.Context, templateID uint, userID uint) (*dto.TaskTemplateResponse, error)
+	ListTaskTemplates(ctx context.Context, userID uint, isPublic *bool, page, pageSize int) (*dto.TaskTemplateListResponse, error)
+	DeleteTaskTemplate(ctx context.Context, templateID uint, userID uint) error
+	// 任务复制方法
+	CopyTask(ctx context.Context, req *dto.CopyTaskRequest, userID uint) (*dto.TaskResponse, error)
+	// 从模板创建任务方法
+	CreateTaskFromTemplate(ctx context.Context, req *dto.CreateTaskFromTemplateRequest, userID uint) (*dto.TaskResponse, error)
 }
 
 // taskService 任务服务实现
@@ -241,8 +255,8 @@ func (s *taskService) DeleteTask(ctx context.Context, id uint, userID uint) erro
 		return fmt.Errorf("failed to get task: %w", err)
 	}
 
-	// 检查权限
-	if task.UserID != userID {
+	// 检查权限（管理员操作时跳过权限检查）
+	if userID != 0 && task.UserID != userID {
 		return errors.New("permission denied: not task owner")
 	}
 
@@ -262,8 +276,8 @@ func (s *taskService) UpdateTaskStatus(ctx context.Context, id uint, req *dto.Up
 		return fmt.Errorf("failed to get task: %w", err)
 	}
 
-	// 检查权限
-	if task.UserID != userID {
+	// 检查权限（管理员操作时跳过权限检查）
+	if userID != 0 && task.UserID != userID {
 		return errors.New("permission denied: not task owner")
 	}
 
@@ -555,4 +569,320 @@ func (s *taskService) GetTeacherStudentTasks(ctx context.Context, teacherID, stu
 
 	// 调用仓库层的方法获取数据
 	return s.taskRepo.GetTeacherStudentTasks(ctx, teacherID, studentID, page, pageSize, status)
+}
+
+// SaveTaskDraft 保存任务草稿
+func (s *taskService) SaveTaskDraft(ctx context.Context, req *dto.SaveTaskDraftRequest, userID uint) (*dto.TaskDraftResponse, error) {
+	// 将任务数据转换为JSON字符串
+	taskDataJSON, err := json.Marshal(req.TaskData)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal task data: %w", err)
+	}
+
+	// 创建任务草稿
+	draft := &model.TaskDraft{
+		UserID:    userID,
+		DraftName: req.DraftName,
+		TaskData:  string(taskDataJSON),
+	}
+
+	// 保存草稿
+	if err := s.taskRepo.SaveTaskDraft(ctx, draft); err != nil {
+		return nil, fmt.Errorf("failed to save task draft: %w", err)
+	}
+
+	// 解析任务数据
+	var taskData any
+	if err := json.Unmarshal([]byte(draft.TaskData), &taskData); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal task data: %w", err)
+	}
+
+	// 构建响应
+	response := &dto.TaskDraftResponse{
+		ID:        draft.ID,
+		UserID:    draft.UserID,
+		DraftName: draft.DraftName,
+		TaskData:  taskData,
+		CreatedAt: draft.CreatedAt,
+		UpdatedAt: draft.UpdatedAt,
+	}
+
+	return response, nil
+}
+
+// GetTaskDraft 获取任务草稿
+func (s *taskService) GetTaskDraft(ctx context.Context, draftID uint, userID uint) (*dto.TaskDraftResponse, error) {
+	// 获取草稿
+	draft, err := s.taskRepo.GetTaskDraft(ctx, draftID, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get task draft: %w", err)
+	}
+
+	// 解析任务数据
+	var taskData any
+	if err := json.Unmarshal([]byte(draft.TaskData), &taskData); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal task data: %w", err)
+	}
+
+	// 构建响应
+	response := &dto.TaskDraftResponse{
+		ID:        draft.ID,
+		UserID:    draft.UserID,
+		DraftName: draft.DraftName,
+		TaskData:  taskData,
+		CreatedAt: draft.CreatedAt,
+		UpdatedAt: draft.UpdatedAt,
+	}
+
+	return response, nil
+}
+
+// ListTaskDrafts 获取任务草稿列表
+func (s *taskService) ListTaskDrafts(ctx context.Context, userID uint, page, pageSize int) (*dto.TaskDraftListResponse, error) {
+	// 设置默认值
+	if page <= 0 {
+		page = 1
+	}
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+
+	// 获取草稿列表
+	drafts, total, err := s.taskRepo.ListTaskDrafts(ctx, userID, page, pageSize)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get task drafts: %w", err)
+	}
+
+	// 构建响应
+	responses := make([]dto.TaskDraftResponse, len(drafts))
+	for i, draft := range drafts {
+		var taskData any
+		if err := json.Unmarshal([]byte(draft.TaskData), &taskData); err != nil {
+			return nil, fmt.Errorf("failed to unmarshal task data: %w", err)
+		}
+
+		responses[i] = dto.TaskDraftResponse{
+			ID:        draft.ID,
+			UserID:    draft.UserID,
+			DraftName: draft.DraftName,
+			TaskData:  taskData,
+			CreatedAt: draft.CreatedAt,
+			UpdatedAt: draft.UpdatedAt,
+		}
+	}
+
+	return &dto.TaskDraftListResponse{
+		List:     responses,
+		Total:    total,
+		Page:     page,
+		PageSize: pageSize,
+	}, nil
+}
+
+// DeleteTaskDraft 删除任务草稿
+func (s *taskService) DeleteTaskDraft(ctx context.Context, draftID uint, userID uint) error {
+	return s.taskRepo.DeleteTaskDraft(ctx, draftID, userID)
+}
+
+// SaveTaskTemplate 保存任务模板
+func (s *taskService) SaveTaskTemplate(ctx context.Context, req *dto.SaveTaskTemplateRequest, userID uint) (*dto.TaskTemplateResponse, error) {
+	// 将任务数据转换为JSON字符串
+	taskDataJSON, err := json.Marshal(req.TaskData)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal task data: %w", err)
+	}
+
+	// 创建任务模板
+	template := &model.TaskTemplate{
+		UserID:       userID,
+		TemplateName: req.TemplateName,
+		TaskData:     string(taskDataJSON),
+		IsPublic:     req.IsPublic,
+	}
+
+	// 保存模板
+	if err := s.taskRepo.SaveTaskTemplate(ctx, template); err != nil {
+		return nil, fmt.Errorf("failed to save task template: %w", err)
+	}
+
+	// 解析任务数据
+	var taskData any
+	if err := json.Unmarshal([]byte(template.TaskData), &taskData); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal task data: %w", err)
+	}
+
+	// 构建响应
+	response := &dto.TaskTemplateResponse{
+		ID:           template.ID,
+		UserID:       template.UserID,
+		TemplateName: template.TemplateName,
+		TaskData:     taskData,
+		IsPublic:     template.IsPublic,
+		CreatedAt:    template.CreatedAt,
+		UpdatedAt:    template.UpdatedAt,
+	}
+
+	return response, nil
+}
+
+// GetTaskTemplate 获取任务模板
+func (s *taskService) GetTaskTemplate(ctx context.Context, templateID uint, userID uint) (*dto.TaskTemplateResponse, error) {
+	// 获取模板
+	template, err := s.taskRepo.GetTaskTemplate(ctx, templateID, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get task template: %w", err)
+	}
+
+	// 解析任务数据
+	var taskData any
+	if err := json.Unmarshal([]byte(template.TaskData), &taskData); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal task data: %w", err)
+	}
+
+	// 构建响应
+	response := &dto.TaskTemplateResponse{
+		ID:           template.ID,
+		UserID:       template.UserID,
+		TemplateName: template.TemplateName,
+		TaskData:     taskData,
+		IsPublic:     template.IsPublic,
+		CreatedAt:    template.CreatedAt,
+		UpdatedAt:    template.UpdatedAt,
+	}
+
+	return response, nil
+}
+
+// ListTaskTemplates 获取任务模板列表
+func (s *taskService) ListTaskTemplates(ctx context.Context, userID uint, isPublic *bool, page, pageSize int) (*dto.TaskTemplateListResponse, error) {
+	// 设置默认值
+	if page <= 0 {
+		page = 1
+	}
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+
+	// 获取模板列表
+	templates, total, err := s.taskRepo.ListTaskTemplates(ctx, userID, isPublic, page, pageSize)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get task templates: %w", err)
+	}
+
+	// 构建响应
+	responses := make([]dto.TaskTemplateResponse, len(templates))
+	for i, template := range templates {
+		var taskData any
+		if err := json.Unmarshal([]byte(template.TaskData), &taskData); err != nil {
+			return nil, fmt.Errorf("failed to unmarshal task data: %w", err)
+		}
+
+		responses[i] = dto.TaskTemplateResponse{
+			ID:           template.ID,
+			UserID:       template.UserID,
+			TemplateName: template.TemplateName,
+			TaskData:     taskData,
+			IsPublic:     template.IsPublic,
+			CreatedAt:    template.CreatedAt,
+			UpdatedAt:    template.UpdatedAt,
+		}
+	}
+
+	return &dto.TaskTemplateListResponse{
+		List:     responses,
+		Total:    total,
+		Page:     page,
+		PageSize: pageSize,
+	}, nil
+}
+
+// DeleteTaskTemplate 删除任务模板
+func (s *taskService) DeleteTaskTemplate(ctx context.Context, templateID uint, userID uint) error {
+	return s.taskRepo.DeleteTaskTemplate(ctx, templateID, userID)
+}
+
+// CopyTask 复制任务
+func (s *taskService) CopyTask(ctx context.Context, req *dto.CopyTaskRequest, userID uint) (*dto.TaskResponse, error) {
+	// 获取原任务
+	originalTask, err := s.taskRepo.GetByID(ctx, req.TaskID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get original task: %w", err)
+	}
+
+	// 创建新任务
+	newTask := &model.Task{
+		UserID:          userID,
+		TaskType:        originalTask.TaskType,
+		TeachType:       originalTask.TeachType,
+		CourseType:      originalTask.CourseType,
+		ScheduleType:    originalTask.ScheduleType,
+		Title:           req.NewTitle,
+		Description:     originalTask.Description,
+		Subject:         originalTask.Subject,
+		Grade:           originalTask.Grade,
+		Level:           originalTask.Level,
+		LocationType:    originalTask.LocationType,
+		Location:        originalTask.Location,
+		Schedule:        originalTask.Schedule,
+		Price:           originalTask.Price,
+		PaymentMethods:  originalTask.PaymentMethods,
+		StudentCount:    originalTask.StudentCount,
+		Requirements:    originalTask.Requirements,
+		Objectives:      originalTask.Objectives,
+		TeachingMethods: originalTask.TeachingMethods,
+		Commitments:     originalTask.Commitments,
+		Materials:       originalTask.Materials,
+		Status:          req.NewStatus,
+	}
+
+	// 如果未指定状态，默认为active
+	if newTask.Status == "" {
+		newTask.Status = "active"
+	}
+
+	// 保存新任务
+	if err := s.taskRepo.Create(ctx, newTask); err != nil {
+		return nil, fmt.Errorf("failed to create copied task: %w", err)
+	}
+
+	// 构建响应
+	return s.convertToTaskResponse(newTask), nil
+}
+
+// CreateTaskFromTemplate 从模板创建任务
+func (s *taskService) CreateTaskFromTemplate(ctx context.Context, req *dto.CreateTaskFromTemplateRequest, userID uint) (*dto.TaskResponse, error) {
+	// 获取模板
+	template, err := s.taskRepo.GetTaskTemplate(ctx, req.TemplateID, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get task template: %w", err)
+	}
+
+	// 解析模板中的任务数据
+	var templateTaskData map[string]interface{}
+	if err := json.Unmarshal([]byte(template.TaskData), &templateTaskData); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal template task data: %w", err)
+	}
+
+	// 合并用户提供的任务数据
+	if req.TaskData != nil {
+		if taskDataMap, ok := req.TaskData.(map[string]interface{}); ok {
+			for key, value := range taskDataMap {
+				templateTaskData[key] = value
+			}
+		}
+	}
+
+	// 将合并后的数据转换为CreateTaskRequest
+	taskDataJSON, err := json.Marshal(templateTaskData)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal task data: %w", err)
+	}
+
+	var createReq dto.CreateTaskRequest
+	if err := json.Unmarshal(taskDataJSON, &createReq); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal task data to CreateTaskRequest: %w", err)
+	}
+
+	// 创建任务
+	return s.CreateTask(ctx, &createReq, userID)
 }

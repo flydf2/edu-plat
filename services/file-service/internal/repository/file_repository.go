@@ -3,27 +3,28 @@ package repository
 import (
 	"context"
 
+	"github.com/flydf2/edu-plat/services/file-service/internal/model"
+
 	"gorm.io/gorm"
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/model"
 )
 
 // FileRepository 定义文件存储库接口
 type FileRepository interface {
 	// Create 创建单个文件记录
 	Create(ctx context.Context, file *model.File) error
-	
+
 	// CreateBatch 批量创建文件记录
 	CreateBatch(ctx context.Context, files []*model.File) error
-	
+
 	// GetByID 根据ID获取文件
 	GetByID(ctx context.Context, id uint) (*model.File, error)
-	
+
 	// GetByUserID 根据用户ID获取文件列表
 	GetByUserID(ctx context.Context, userID uint, page, pageSize int) ([]*model.File, int64, error)
-	
+
 	// Update 更新文件信息
 	Update(ctx context.Context, file *model.File) error
-	
+
 	// Delete 删除文件
 	Delete(ctx context.Context, id uint) error
 }

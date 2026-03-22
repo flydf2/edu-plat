@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
+	"github.com/flydf2/edu-plat/services/course-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/course-service/internal/model"
 )
 
 // CourseRepository 课程仓库接口

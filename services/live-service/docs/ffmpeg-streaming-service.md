@@ -77,7 +77,7 @@ type FFmpegConfig struct {
 ```go
 import (
     "go.uber.org/zap"
-    "github.com/edt-platform/service-edt-plat/services/live-service/internal/service/streaming"
+    "github.com/flydf2/edu-plat/services/live-service/internal/service/streaming"
 )
 
 // 创建logger

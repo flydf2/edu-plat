@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/ai"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/entity"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/service/memory"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/store"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/ai"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/entity"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/service/memory"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/store"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )

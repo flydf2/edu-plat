@@ -7,9 +7,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/live-service/internal/model"
+	"github.com/flydf2/edu-plat/services/live-service/internal/model/ossrs"
+	"github.com/flydf2/edu-plat/services/live-service/internal/repository"
+
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )

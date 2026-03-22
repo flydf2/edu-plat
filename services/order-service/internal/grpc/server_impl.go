@@ -2,22 +2,17 @@ package grpc
 
 import (
 	"context"
-	"errors"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/grpc/server"
-	"github.com/go-redis/redis/v8"
+	"github.com/flydf2/edu-plat/services/order-service/internal/grpc/server"
+	"github.com/flydf2/edu-plat/services/order-service/internal/service"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
-)}
+)
 
 // OrderServer 实现gRPC服务接口
 

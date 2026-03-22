@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/config"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/config"
+
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"

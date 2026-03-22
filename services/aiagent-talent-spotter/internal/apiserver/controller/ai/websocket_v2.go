@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	aiModel "gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/ai"
-	aiService "gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/service/ai"
 	"github.com/cloudwego/hertz/pkg/app"
+	aiModel "github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/ai"
+	aiService "github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/service/ai"
 	"github.com/hertz-contrib/websocket"
 )
 

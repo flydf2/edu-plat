@@ -4,8 +4,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/flydf2/edu-plat/services/order-service/pkg/logger"
+
 	"github.com/gin-gonic/gin"
-	"github.com/edt-platform/service-edt-plat/services/order-service/pkg/logger"
 	"go.uber.org/zap"
 )
 

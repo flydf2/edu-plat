@@ -1,7 +1,8 @@
 package handler
 
 import (
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/task-service/internal/middleware"
+
 	"github.com/gin-gonic/gin"
 )
 

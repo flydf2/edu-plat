@@ -10,7 +10,7 @@ import (
 	"runtime"
 	"strconv"
 
-	"gitee.com/eluup/aiagent-talent-spotter/version"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/version"
 	log "github.com/sirupsen/logrus"
 )
 

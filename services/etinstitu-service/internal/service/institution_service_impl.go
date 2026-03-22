@@ -4,8 +4,9 @@ import (
 	"errors"
 	"math"
 
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/model"
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/repository"
+
 	"github.com/rs/zerolog/log"
 )
 
@@ -324,7 +325,7 @@ func (s *institutionService) GetNearbyInstitutions(latitude, longitude, radius f
 		latDiff := (institutions[i].Latitude - latitude) * 111000 // 1度纬度约等于111km
 		lngDiff := (institutions[i].Longitude - longitude) * 111000 * math.Cos(latitude*math.Pi/180)
 		distance := math.Sqrt(latDiff*latDiff + lngDiff*lngDiff)
-		
+
 		// 设置距离字段
 		institutions[i].Distance = distance
 	}

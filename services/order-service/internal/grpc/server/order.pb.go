@@ -1579,7 +1579,7 @@ const file_order_proto_rawDesc = "" +
 	"\vApplyRefund\x12\x19.proto.ApplyRefundRequest\x1a\x1a.proto.ApplyRefundResponse\x12P\n" +
 	"\x13HandlePaymentResult\x12!.proto.HandlePaymentResultRequest\x1a\x16.google.protobuf.Empty\x12P\n" +
 	"\x0fCreateOrderItem\x12\x1d.proto.CreateOrderItemRequest\x1a\x1e.proto.CreateOrderItemResponse\x12J\n" +
-	"\rGetOrderItems\x12\x1b.proto.GetOrderItemsRequest\x1a\x1c.proto.GetOrderItemsResponseBVZTgithub.com/edt-platform/service-edt-plat/services/order-service/internal/grpc/serverb\x06proto3"
+	"\rGetOrderItems\x12\x1b.proto.GetOrderItemsRequest\x1a\x1c.proto.GetOrderItemsResponseBVZTgithub.com/flydf2/edu-plat/services/order-service/internal/grpc/serverb\x06proto3"
 
 var (
 	file_order_proto_rawDescOnce sync.Once

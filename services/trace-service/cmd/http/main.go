@@ -10,12 +10,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/pkg/database"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/config"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/handler"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/service"
+	"github.com/flydf2/edu-plat/services/trace-service/pkg/database"
+	"github.com/flydf2/edu-plat/services/trace-service/pkg/logger"
+
 	"go.uber.org/zap"
 )
 
@@ -28,7 +29,7 @@ func main() {
 
 	// 初始化日志
 	if err := logger.InitLogger(cfg.Logging); err != nil {
-		log.Fatalf("Failed to initialize logger: %v", err)
+		log.Fatalf("Failed to initialize logger: trace-http: %v", err)
 	}
 	defer logger.Sync()
 

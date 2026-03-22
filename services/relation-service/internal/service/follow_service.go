@@ -1,8 +1,8 @@
 package service
 
 import (
-	"github.com/edt-platform/service-edt-plat/services/relation-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/relation-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/relation-service/internal/model"
+	"github.com/flydf2/edu-plat/services/relation-service/internal/repository"
 )
 
 // FollowService 关注服务接口

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/message-service/internal/model"
+	"github.com/flydf2/edu-plat/services/message-service/internal/repository"
 )
 
 // MessageService 消息服务接口
@@ -18,7 +18,7 @@ type MessageService interface {
 	GetRecentMessages(ctx context.Context, chatID, userID uint, limit int) ([]*model.Message, error)
 	DeleteMessage(ctx context.Context, messageID, userID uint) error
 	MarkMessageAsRead(ctx context.Context, messageID, userID uint) error
-	
+
 	// 聊天室相关
 	CreatePrivateChat(ctx context.Context, userID1, userID2 uint) (*model.Chat, error)
 	CreateGroupChat(ctx context.Context, creatorID uint, req CreateGroupChatRequest) (*model.Chat, error)
@@ -28,7 +28,7 @@ type MessageService interface {
 	RemoveChatMember(ctx context.Context, chatID, removerID, userID uint) error
 	LeaveChat(ctx context.Context, chatID, userID uint) error
 	DeleteChatSession(ctx context.Context, chatID, userID uint) error
-	
+
 	// 统计相关
 	GetUnreadCount(ctx context.Context, chatID, userID uint) (int64, error)
 	// GetTotalUnreadCount 获取用户所有聊天室的总未读消息数量
@@ -45,17 +45,17 @@ type SendMessageRequest struct {
 
 // CreateGroupChatRequest 创建群聊请求
 type CreateGroupChatRequest struct {
-	Name    string   `json:"name" binding:"required"`
-	Members []uint   `json:"members" binding:"required,min=2"`
-	Avatar  string   `json:"avatar,omitempty"`
+	Name    string `json:"name" binding:"required"`
+	Members []uint `json:"members" binding:"required,min=2"`
+	Avatar  string `json:"avatar,omitempty"`
 }
 
 // messageService 消息服务实现
 type messageService struct {
-	messageRepo      repository.MessageRepository
-	chatRepo         repository.ChatRepository
-	chatMemberRepo   repository.ChatMemberRepository
-	readReceiptRepo  repository.MessageReadReceiptRepository
+	messageRepo     repository.MessageRepository
+	chatRepo        repository.ChatRepository
+	chatMemberRepo  repository.ChatMemberRepository
+	readReceiptRepo repository.MessageReadReceiptRepository
 }
 
 // NewMessageService 创建消息服务实例
@@ -80,11 +80,11 @@ func (s *messageService) SendMessage(ctx context.Context, senderID uint, req Sen
 	if err != nil {
 		return nil, fmt.Errorf("user is not a member of this chat: %w", err)
 	}
-	
+
 	if member.IsDeleted {
 		return nil, errors.New("user has deleted this chat session")
 	}
-	
+
 	// 检查回复的消息是否存在且属于同一聊天室
 	if req.ReplyTo != nil {
 		replyMessage, err := s.messageRepo.GetByID(ctx, *req.ReplyTo)
@@ -95,7 +95,7 @@ func (s *messageService) SendMessage(ctx context.Context, senderID uint, req Sen
 			return nil, errors.New("reply message does not belong to this chat")
 		}
 	}
-	
+
 	// 创建消息
 	message := &model.Message{
 		SenderID: senderID,
@@ -104,18 +104,18 @@ func (s *messageService) SendMessage(ctx context.Context, senderID uint, req Sen
 		Type:     req.Type,
 		ReplyTo:  req.ReplyTo,
 	}
-	
+
 	if err := s.messageRepo.Create(ctx, message); err != nil {
 		return nil, fmt.Errorf("failed to create message: %w", err)
 	}
-	
+
 	// 更新聊天室更新时间
 	chat, err := s.chatRepo.GetByID(ctx, req.ChatID)
 	if err == nil {
 		chat.UpdatedAt = time.Now()
 		s.chatRepo.Update(ctx, chat)
 	}
-	
+
 	// 获取完整消息信息
 	return s.messageRepo.GetByID(ctx, message.ID)
 }
@@ -127,7 +127,7 @@ func (s *messageService) GetMessages(ctx context.Context, chatID, userID uint, b
 	if err != nil {
 		return nil, fmt.Errorf("user is not a member of this chat: %w", err)
 	}
-	
+
 	return s.messageRepo.GetByChatID(ctx, chatID, userID, before, limit)
 }
 
@@ -142,11 +142,11 @@ func (s *messageService) DeleteMessage(ctx context.Context, messageID, userID ui
 	if err != nil {
 		return fmt.Errorf("message not found: %w", err)
 	}
-	
+
 	if message.SenderID != userID {
 		return errors.New("only the sender can delete the message")
 	}
-	
+
 	return s.messageRepo.MarkAsDeleted(ctx, messageID)
 }
 
@@ -157,13 +157,13 @@ func (s *messageService) MarkMessageAsRead(ctx context.Context, messageID, userI
 	if err != nil {
 		return fmt.Errorf("message not found: %w", err)
 	}
-	
+
 	// 检查用户是否是聊天室成员
 	_, err = s.chatMemberRepo.GetMember(ctx, message.ChatID, userID)
 	if err != nil {
 		return fmt.Errorf("user is not a member of this chat: %w", err)
 	}
-	
+
 	return s.readReceiptRepo.MarkAsRead(ctx, messageID, userID)
 }
 
@@ -174,29 +174,29 @@ func (s *messageService) CreatePrivateChat(ctx context.Context, userID1, userID2
 	if err == nil {
 		return existingChat, nil
 	}
-	
+
 	// 创建新的私聊
 	chat := &model.Chat{
 		Type:      "private",
 		CreatorID: userID1,
 	}
-	
+
 	if err := s.chatRepo.Create(ctx, chat); err != nil {
 		return nil, fmt.Errorf("failed to create private chat: %w", err)
 	}
-	
+
 	// 添加成员
 	members := []*model.ChatMember{
 		{ChatID: chat.ID, UserID: userID1, Role: "member"},
 		{ChatID: chat.ID, UserID: userID2, Role: "member"},
 	}
-	
+
 	if err := s.chatMemberRepo.CreateBatch(ctx, members); err != nil {
 		// 如果添加成员失败，删除聊天室
 		s.chatRepo.Delete(ctx, chat.ID)
 		return nil, fmt.Errorf("failed to add chat members: %w", err)
 	}
-	
+
 	return chat, nil
 }
 
@@ -211,11 +211,11 @@ func (s *messageService) CreateGroupChat(ctx context.Context, creatorID uint, re
 			uniqueMembers = append(uniqueMembers, memberID)
 		}
 	}
-	
+
 	if len(uniqueMembers) < 2 {
 		return nil, errors.New("group chat must have at least 2 members")
 	}
-	
+
 	// 创建群聊
 	chat := &model.Chat{
 		Name:      req.Name,
@@ -223,11 +223,11 @@ func (s *messageService) CreateGroupChat(ctx context.Context, creatorID uint, re
 		CreatorID: creatorID,
 		Avatar:    req.Avatar,
 	}
-	
+
 	if err := s.chatRepo.Create(ctx, chat); err != nil {
 		return nil, fmt.Errorf("failed to create group chat: %w", err)
 	}
-	
+
 	// 添加成员
 	members := make([]*model.ChatMember, len(uniqueMembers))
 	for i, userID := range uniqueMembers {
@@ -241,13 +241,13 @@ func (s *messageService) CreateGroupChat(ctx context.Context, creatorID uint, re
 			Role:   role,
 		}
 	}
-	
+
 	if err := s.chatMemberRepo.CreateBatch(ctx, members); err != nil {
 		// 如果添加成员失败，删除聊天室
 		s.chatRepo.Delete(ctx, chat.ID)
 		return nil, fmt.Errorf("failed to add chat members: %w", err)
 	}
-	
+
 	return chat, nil
 }
 
@@ -258,7 +258,7 @@ func (s *messageService) GetChat(ctx context.Context, chatID, userID uint) (*mod
 	if err != nil {
 		return nil, fmt.Errorf("user is not a member of this chat: %w", err)
 	}
-	
+
 	return s.chatRepo.GetByID(ctx, chatID)
 }
 
@@ -273,34 +273,34 @@ func (s *messageService) AddChatMember(ctx context.Context, chatID, inviterID, u
 	if err != nil {
 		return fmt.Errorf("chat not found: %w", err)
 	}
-	
+
 	if chat.Type != "group" {
 		return errors.New("can only add members to group chats")
 	}
-	
+
 	// 检查邀请者是否有权限
 	inviter, err := s.chatMemberRepo.GetMember(ctx, chatID, inviterID)
 	if err != nil {
 		return fmt.Errorf("inviter is not a member of this chat: %w", err)
 	}
-	
+
 	if inviter.Role != "owner" && inviter.Role != "admin" {
 		return errors.New("only owner or admin can add members")
 	}
-	
+
 	// 检查用户是否已经是成员
 	_, err = s.chatMemberRepo.GetMember(ctx, chatID, userID)
 	if err == nil {
 		return errors.New("user is already a member of this chat")
 	}
-	
+
 	// 添加新成员
 	member := &model.ChatMember{
 		ChatID: chatID,
 		UserID: userID,
 		Role:   "member",
 	}
-	
+
 	return s.chatMemberRepo.Create(ctx, member)
 }
 
@@ -310,31 +310,31 @@ func (s *messageService) RemoveChatMember(ctx context.Context, chatID, removerID
 	if err != nil {
 		return fmt.Errorf("chat not found: %w", err)
 	}
-	
+
 	if chat.Type != "group" {
 		return errors.New("can only remove members from group chats")
 	}
-	
+
 	// 检查移除者是否有权限
 	remover, err := s.chatMemberRepo.GetMember(ctx, chatID, removerID)
 	if err != nil {
 		return fmt.Errorf("remover is not a member of this chat: %w", err)
 	}
-	
+
 	if remover.Role != "owner" && remover.Role != "admin" {
 		return errors.New("only owner or admin can remove members")
 	}
-	
+
 	// 不能移除群主
 	member, err := s.chatMemberRepo.GetMember(ctx, chatID, userID)
 	if err != nil {
 		return fmt.Errorf("member not found: %w", err)
 	}
-	
+
 	if member.Role == "owner" {
 		return errors.New("cannot remove the owner")
 	}
-	
+
 	return s.chatMemberRepo.Delete(ctx, chatID, userID)
 }
 
@@ -344,21 +344,21 @@ func (s *messageService) LeaveChat(ctx context.Context, chatID, userID uint) err
 	if err != nil {
 		return fmt.Errorf("chat not found: %w", err)
 	}
-	
+
 	if chat.Type == "private" {
 		return errors.New("cannot leave private chat, use delete instead")
 	}
-	
+
 	// 检查是否是群主
 	member, err := s.chatMemberRepo.GetMember(ctx, chatID, userID)
 	if err != nil {
 		return fmt.Errorf("member not found: %w", err)
 	}
-	
+
 	if member.Role == "owner" {
 		return errors.New("owner cannot leave the group chat")
 	}
-	
+
 	return s.chatMemberRepo.Delete(ctx, chatID, userID)
 }
 

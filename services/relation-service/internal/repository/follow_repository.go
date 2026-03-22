@@ -1,7 +1,8 @@
 package repository
 
 import (
-	"github.com/edt-platform/service-edt-plat/services/relation-service/internal/model"
+	"github.com/flydf2/edu-plat/services/relation-service/internal/model"
+
 	"gorm.io/gorm"
 )
 

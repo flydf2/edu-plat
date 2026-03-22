@@ -2,20 +2,21 @@ package service
 
 import (
 	"errors"
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/repository"
+
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/model"
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/repository"
 )
 
 // lessonService 课时服务实现
 type lessonService struct {
-	lessonRepo  repository.LessonRepository
+	lessonRepo repository.LessonRepository
 	courseRepo repository.CourseRepository
 }
 
 // NewLessonService 创建课时服务实例
 func NewLessonService(lessonRepo repository.LessonRepository, courseRepo repository.CourseRepository) LessonService {
 	return &lessonService{
-		lessonRepo:  lessonRepo,
+		lessonRepo: lessonRepo,
 		courseRepo: courseRepo,
 	}
 }
@@ -203,10 +204,10 @@ func (s *lessonService) UpdateLessonStatus(ids []uint, status string) error {
 
 	// 校验状态值
 	validStatuses := map[string]bool{
-		"draft":    true,
+		"draft":     true,
 		"published": true,
-		"offline":  true,
-		"active":   true,
+		"offline":   true,
+		"active":    true,
 		"completed": true,
 	}
 	if !validStatuses[status] {

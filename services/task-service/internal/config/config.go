@@ -41,8 +41,8 @@ type PaymentConfig struct {
 
 // FileStorageConfig 文件存储配置
 type FileStorageConfig struct {
-	Directory     string `yaml:"directory" mapstructure:"directory"`
-	MaxFileSize   int64  `yaml:"max_file_size" mapstructure:"max_file_size"`
+	Directory   string `yaml:"directory" mapstructure:"directory"`
+	MaxFileSize int64  `yaml:"max_file_size" mapstructure:"max_file_size"`
 }
 
 // Config 总配置
@@ -59,7 +59,7 @@ type Config struct {
 	HealthCheck  HealthCheckConfig  `yaml:"health_check" mapstructure:"health_check"`
 	Monitoring   MonitoringConfig   `yaml:"monitoring" mapstructure:"monitoring"`
 	Payment      PaymentConfig      `yaml:"payment" mapstructure:"payment"`
-		FileStorage  FileStorageConfig  `yaml:"file_storage" mapstructure:"file_storage"`
+	FileStorage  FileStorageConfig  `yaml:"file_storage" mapstructure:"file_storage"`
 	Tracing      TracingConfig      `yaml:"tracing" mapstructure:"tracing"`
 }
 
@@ -132,7 +132,6 @@ type MonitoringConfig struct {
 	TracingEnabled bool   `yaml:"tracing_enabled"`
 }
 
-
 // TracingConfig 追踪配置
 type TracingConfig struct {
 	Enabled      bool    `yaml:"enabled" mapstructure:"enabled"`
@@ -145,6 +144,7 @@ type TracingConfig struct {
 	JWTToken     string  `yaml:"jwt_token" mapstructure:"jwt_token"`
 	Debug        bool    `yaml:"debug" mapstructure:"debug"`
 }
+
 func LoadConfig(configPath string) (*Config, error) {
 	viper.SetConfigFile(configPath)
 	viper.SetConfigType("yaml")

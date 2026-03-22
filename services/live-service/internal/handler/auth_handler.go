@@ -3,7 +3,8 @@ package handler
 import (
 	"net/http"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
+	"github.com/flydf2/edu-plat/services/live-service/internal/service"
+
 	"github.com/gin-gonic/gin"
 )
 

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"gateway-service/internal/config"
+	"github.com/flydf2/edu-plat/services/gateway-service/internal/config"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"

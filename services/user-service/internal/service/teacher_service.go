@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/user-service/internal/dto/request"
+	"github.com/flydf2/edu-plat/services/user-service/internal/model"
+	"github.com/flydf2/edu-plat/services/user-service/internal/repository"
 )
 
 // TeacherService 教师服务接口

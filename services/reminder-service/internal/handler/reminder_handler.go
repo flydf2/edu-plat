@@ -5,8 +5,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/reminder-service/internal/dto"
-	"github.com/edt-platform/service-edt-plat/services/reminder-service/internal/service"
+	"github.com/flydf2/edu-plat/services/reminder-service/internal/dto"
+	"github.com/flydf2/edu-plat/services/reminder-service/internal/service"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -546,12 +547,12 @@ func (h *ReminderHandler) RegisterRoutes(router *gin.RouterGroup, authMiddleware
 			reminders.GET("/:id", h.GetReminder)
 			reminders.PUT("/:id", h.UpdateReminder)
 			reminders.DELETE("/:id", h.DeleteReminder)
-			
+
 			// 参与者相关路由
 			reminders.POST("/:id/participants", h.AddParticipant)
 			reminders.PUT("/:id/participants/:user_id", h.UpdateParticipantStatus)
 			reminders.DELETE("/:id/participants/:user_id", h.RemoveParticipant)
-			
+
 			// 附件相关路由
 			reminders.POST("/:id/attachments", h.AddAttachment)
 			reminders.DELETE("/:id/attachments/:attachment_id", h.RemoveAttachment)

@@ -6,12 +6,13 @@ import (
 
 	"errors"
 
-	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/dto/request"
-	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/notice-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/notice-service/internal/dto/request"
+	"github.com/flydf2/edu-plat/services/notice-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/notice-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/notice-service/internal/model"
+	"github.com/flydf2/edu-plat/services/notice-service/internal/service"
+	"github.com/flydf2/edu-plat/services/notice-service/pkg/utils"
+
 	"github.com/gin-gonic/gin"
 )
 

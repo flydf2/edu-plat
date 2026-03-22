@@ -10,13 +10,14 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/order-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/order-service/internal/config"
+	"github.com/flydf2/edu-plat/services/order-service/pkg/logger"
+
 	"go.uber.org/zap"
 )
 
 // PaymentClient 支付服务客户端
- type PaymentClient struct {
+type PaymentClient struct {
 	baseURL    string
 	httpClient *http.Client
 	logger     logger.Logger
@@ -34,18 +35,18 @@ func NewPaymentClient(cfg *config.Config, logger logger.Logger) *PaymentClient {
 }
 
 // InitiateRefundRequest 退款请求参数
- type InitiateRefundRequest struct {
+type InitiateRefundRequest struct {
 	PaymentID    int64   `json:"payment_id"`
 	RefundAmount float64 `json:"refund_amount"`
 	Reason       string  `json:"reason"`
 }
 
 // InitiateRefundResponse 退款响应
- type InitiateRefundResponse struct {
-	Success   bool    `json:"success"`
-	Message   string  `json:"message"`
-	RefundID  string  `json:"refund_id"`
-	Errorcode string  `json:"error_code"`
+type InitiateRefundResponse struct {
+	Success   bool   `json:"success"`
+	Message   string `json:"message"`
+	RefundID  string `json:"refund_id"`
+	Errorcode string `json:"error_code"`
 }
 
 // GetPaymentIDByOrderID 通过订单ID查询支付ID
@@ -80,10 +81,10 @@ func (c *PaymentClient) GetPaymentIDByOrderID(ctx context.Context, orderID int64
 
 	// 解析响应
 	var result struct {
-		Success   bool  `json:"success"`
-		Message   string  `json:"message"`
-		PaymentID int64 `json:"payment_id"`
-		Errorcode string  `json:"error_code"`
+		Success   bool   `json:"success"`
+		Message   string `json:"message"`
+		PaymentID int64  `json:"payment_id"`
+		Errorcode string `json:"error_code"`
 	}
 
 	if err := json.Unmarshal(body, &result); err != nil {

@@ -4,12 +4,13 @@ import (
 	"context"
 	"time"
 
-	pb "github.com/edt-platform/service-edt-plat/services/payment-service/internal/grpc/proto"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger"
-	"google.golang.org/protobuf/types/known/emptypb"
+	pb "github.com/flydf2/edu-plat/services/payment-service/internal/grpc/proto"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/model"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/service"
+	"github.com/flydf2/edu-plat/services/payment-service/pkg/logger"
+
 	"go.uber.org/zap"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 // convertModelPaymentStatusToProto 将model.PaymentStatus转换为proto.PaymentStatus

@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/edt-platform/service-edt-plat/services/file-service/migrations"
+	"time"
+
+	"github.com/flydf2/edu-plat/services/file-service/migrations"
+
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"time"
 )
 
 func main() {

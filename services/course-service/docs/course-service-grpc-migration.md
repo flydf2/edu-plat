@@ -79,7 +79,7 @@ import (
 	"log"
 
 	"google.golang.org/grpc"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/grpc/server"
+	"github.com/flydf2/edu-plat/services/course-service/internal/grpc/server"
 )
 
 func main() {

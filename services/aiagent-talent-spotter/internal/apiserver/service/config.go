@@ -10,14 +10,14 @@ import (
 	"encoding/json"
 	"time"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/dict"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/response"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/store/cache"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/store/database"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/pkg/config"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/pkg/functions"
-	"gitee.com/eluup/aiagent-talent-spotter/pkg/errcode"
-	"gitee.com/eluup/aiagent-talent-spotter/pkg/utils"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/dict"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/response"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/store/cache"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/store/database"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/pkg/config"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/pkg/functions"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/pkg/errcode"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/pkg/utils"
 	log "github.com/sirupsen/logrus"
 )
 

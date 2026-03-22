@@ -70,8 +70,8 @@ live_stream:
 
 ```go
 import (
-    "github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs"
-    "github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs/channel"
+    "github.com/flydf2/edu-plat/services/live-service/internal/model/ossrs"
+    "github.com/flydf2/edu-plat/services/live-service/internal/model/ossrs/channel"
     "github.com/redis/go-redis/v9"
     "go.uber.org/zap"
 )
@@ -135,8 +135,8 @@ err = provider.PushFrame(frame)
 
 ```go
 import (
-    "github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
-    "github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs/channel"
+    "github.com/flydf2/edu-plat/services/live-service/internal/service"
+    "github.com/flydf2/edu-plat/services/live-service/internal/model/ossrs/channel"
 )
 
 // 创建 SRS Provider
@@ -170,7 +170,7 @@ stats := consumerService.GetStats()
 
 ```go
 import (
-    "github.com/edt-platform/service-edt-plat/services/live-service/internal/service"
+    "github.com/flydf2/edu-plat/services/live-service/internal/service"
 )
 
 // 创建 Stream Service

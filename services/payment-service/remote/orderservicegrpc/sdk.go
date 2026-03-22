@@ -12,7 +12,8 @@ import (
 	// go get google.golang.org/grpc/credentials/insecure
 	// "google.golang.org/grpc"
 	// "google.golang.org/grpc/credentials/insecure"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/payment-service/pkg/logger"
+
 	"go.uber.org/zap"
 )
 

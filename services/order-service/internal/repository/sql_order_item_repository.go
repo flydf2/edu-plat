@@ -3,7 +3,8 @@ package repository
 import (
 	"context"
 
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/model"
+	"github.com/flydf2/edu-plat/services/order-service/internal/model"
+
 	"gorm.io/gorm"
 )
 
@@ -17,7 +18,7 @@ type SQLOrderItemRepository struct {
 
 func NewOrderItemRepository(db *gorm.DB) OrderItemRepository {
 	return &SQLOrderItemRepository{
-	db: db,
+		db: db,
 	}
 }
 

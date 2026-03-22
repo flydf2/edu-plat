@@ -5,7 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/config"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/config"
+
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )

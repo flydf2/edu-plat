@@ -9,7 +9,7 @@ package initdata
 import (
 	"errors"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/entity"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/entity"
 	log "github.com/sirupsen/logrus"
 	"gorm.io/gorm"
 )

@@ -32,6 +32,10 @@ type zapLogger struct {
 // NewLogger 创建新的日志实例
 
 func NewLogger(level string, output string) (Logger, error) {
+	// 配置可能来自 yaml/env，可能包含尾随空格/换行；这里先统一裁剪
+	level = strings.TrimSpace(level)
+	output = strings.TrimSpace(output)
+
 	// 设置日志级别
 	var zapLevel zapcore.Level
 	switch strings.ToLower(level) {
@@ -57,10 +61,10 @@ func NewLogger(level string, output string) (Logger, error) {
 		writeSyncer = zapcore.AddSync(os.Stderr)
 	} else {
 		file, err := os.OpenFile(output, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
-	if err != nil {
-		return nil, err
-	}
-	writeSyncer = zapcore.AddSync(file)
+		if err != nil {
+			return nil, err
+		}
+		writeSyncer = zapcore.AddSync(file)
 	}
 
 	// 配置编码器

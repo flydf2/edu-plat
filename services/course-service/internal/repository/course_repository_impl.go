@@ -10,10 +10,11 @@ import (
 
 	"encoding/json"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/course-service/internal/config"
+	"github.com/flydf2/edu-plat/services/course-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/course-service/internal/model"
+	"github.com/flydf2/edu-plat/services/course-service/pkg/logger"
+
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -44,7 +45,16 @@ func (r *courseRepository) GetCourseList(ctx context.Context, page, pageSize int
 
 	// 应用过滤条件
 	for key, value := range filters {
-		query = query.Where(fmt.Sprintf("%s = ?", key), value)
+		// 处理category_id为切片的情况，使用IN查询
+		if key == "category_id" {
+			if categoryIDs, ok := value.([]int64); ok {
+				query = query.Where("category_id IN ?", categoryIDs)
+			} else {
+				query = query.Where("category_id = ?", value)
+			}
+		} else {
+			query = query.Where(fmt.Sprintf("%s = ?", key), value)
+		}
 	}
 
 	// 获取总数
@@ -54,7 +64,7 @@ func (r *courseRepository) GetCourseList(ctx context.Context, page, pageSize int
 	}
 
 	// 统一分页处理
-	page = int(math.Max(0, float64(page-1)))
+	page = int(math.Max(1, float64(page)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
 	offset := max(0, (page-1)*pageSize)
@@ -247,11 +257,11 @@ func (r *courseRepository) GetRecommendedCourses(ctx context.Context, userID int
 	}
 
 	// 统一分页处理
-	page = int(math.Max(0, float64(page-1)))
+	page = int(math.Max(1, float64(page)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
 	if err := query.
-		Offset(page * pageSize).
+		Offset((page - 1) * pageSize).
 		Limit(pageSize).
 		Find(&courses).Error; err != nil {
 		log.Error("Failed to get recommended courses", zap.Error(err), zap.Int64("user_id", userID))
@@ -281,6 +291,9 @@ func (r *courseRepository) GetCoursesByDateRange(ctx context.Context, startDate,
 		return nil, 0, err
 	}
 
+	// 统一分页处理
+	page = int(math.Max(1, float64(page)))
+	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
 	if err := query.
 		Offset((page - 1) * pageSize).
@@ -320,7 +333,7 @@ func (r *courseRepository) SearchCourses(ctx context.Context, keyword string, pa
 	}
 
 	// 统一分页处理
-	page = int(math.Max(0, float64(page-1)))
+	page = int(math.Max(1, float64(page)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
 	offset := max(0, (page-1)*pageSize)
@@ -372,7 +385,7 @@ func (r *courseRepository) GetTeacherCourseStudents(ctx context.Context, teacher
 	}
 
 	// 统一分页处理
-	page = int(math.Max(0, float64(page-1)))
+	page = int(math.Max(1, float64(page)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
 	offset := max(0, (page-1)*pageSize)
@@ -554,7 +567,7 @@ func (r *courseRepository) GetCourseStudents(ctx context.Context, courseID int64
 		log.Error("Failed to count course students", zap.Error(err), zap.Int64("courseID", courseID))
 		return nil, 0, err
 	}
-	page = int(math.Max(0, float64(page-1)))
+	page = int(math.Max(1, float64(page)))
 	pageSize = int(math.Max(1, float64(pageSize)))
 	// 分页查询
 	offset := max(0, (page-1)*pageSize)

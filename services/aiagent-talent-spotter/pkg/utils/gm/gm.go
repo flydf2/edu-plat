@@ -10,7 +10,7 @@ import (
 	"crypto/hmac"
 	"encoding/base64"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/pkg/functions"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/pkg/functions"
 	log "github.com/sirupsen/logrus"
 )
 

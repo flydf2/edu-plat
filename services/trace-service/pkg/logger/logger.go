@@ -2,8 +2,10 @@ package logger
 
 import (
 	"os"
+	"strings"
 
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/config"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/config"
+
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
@@ -12,6 +14,9 @@ var Logger *zap.Logger
 
 // InitLogger 初始化日志记录器
 func InitLogger(config config.LoggingConfig) error {
+	// 配置可能来自 yaml/env，可能包含尾随空格/换行；这里先统一裁剪，避免把空路径当成“文件路径”去打开
+	output := strings.TrimSpace(config.Output)
+
 	// 配置日志级别
 	var level zapcore.Level
 	switch config.Level {
@@ -35,10 +40,11 @@ func InitLogger(config config.LoggingConfig) error {
 
 	// 配置输出
 	var writer zapcore.WriteSyncer
-	if config.Output == "stdout" {
+	if output == "stdout" || output == "" {
 		writer = zapcore.AddSync(os.Stdout)
 	} else {
-		file, err := os.OpenFile(config.Output, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+		// 创建日志文件，如果不存在则创建
+		file, err := os.OpenFile(output, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
 		if err != nil {
 			return err
 		}

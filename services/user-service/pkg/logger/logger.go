@@ -68,7 +68,7 @@ func InitLogger(level, format, output string) {
 	logOutput = output
 
 	// 如果输出到文件，打开文件
-	if logOutput != "stdout" {
+	if logOutput != "stdout" && logOutput != "" {
 		// 确保目录存在
 		dir := filepath.Dir(logOutput)
 		if err := os.MkdirAll(dir, 0755); err != nil {

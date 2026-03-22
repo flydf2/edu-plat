@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 
-	"aiagnt-service/internal/config"
-	"aiagnt-service/internal/generator"
-	"aiagnt-service/internal/service"
+	"github.com/flydf2/edu-plat/services/aiagnt-service/internal/config"
+	"github.com/flydf2/edu-plat/services/aiagnt-service/internal/generator"
+	"github.com/flydf2/edu-plat/services/aiagnt-service/internal/service"
 )
 
 // 全局服务实例
@@ -257,7 +257,7 @@ func publishCourseHandler(w http.ResponseWriter, r *http.Request) {
 	// 从Markdown文件加载课程对象
 	markdownPath := fmt.Sprintf("docs/generated/course_%d.md", req.CourseID)
 	log.Printf("Loading course from markdown file: %s\n", markdownPath)
-	
+
 	course, err := loadCourseFromMarkdown(markdownPath)
 	if err != nil {
 		log.Printf("Error loading course: %v\n", err)

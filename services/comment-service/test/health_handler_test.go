@@ -5,7 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/handler"
+	"github.com/flydf2/edu-plat/services/comment-service/internal/handler"
+
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 )

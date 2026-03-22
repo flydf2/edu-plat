@@ -3,8 +3,9 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/service"
+	"github.com/flydf2/edu-plat/services/auth-service/pkg/logger"
+
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )

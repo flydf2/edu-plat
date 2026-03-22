@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"time"
 
-	"aiagnt-service/internal/config"
-	"aiagnt-service/internal/generator"
+	"github.com/flydf2/edu-plat/services/aiagnt-service/internal/config"
+	"github.com/flydf2/edu-plat/services/aiagnt-service/internal/generator"
 )
 
 // SyncClient 同步客户端接口

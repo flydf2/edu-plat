@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"gateway-service/internal/config"
-	"gateway-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/gateway-service/internal/config"
+	"github.com/flydf2/edu-plat/services/gateway-service/internal/middleware"
 
-	"github.com/edt-platform/service-edt-plat/services/trace-service/pkg/sdk"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/trace-service/pkg/sdk"
+	"github.com/flydf2/edu-plat/services/trace-service/pkg/utils"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -175,7 +175,7 @@ func (g *Gateway) ProxyHandler() gin.HandlerFunc {
 				}
 
 				// 设置网关服务信息
-				span.SetTag("service.name", "gateway-service")
+				span.SetTag("service.name", "github.com/flydf2/edu-plat/services/gateway-service")
 				span.SetTag("service.type", "proxy")
 				span.SetTag("gateway.proxy_id", generateProxyID())
 

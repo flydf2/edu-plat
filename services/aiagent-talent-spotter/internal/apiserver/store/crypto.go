@@ -11,7 +11,7 @@ import (
 	"encoding/base64"
 	"fmt"
 
-	"gitee.com/eluup/aiagent-talent-spotter/pkg/utils/gm"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/pkg/utils/gm"
 )
 
 var dbkey = []byte{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}

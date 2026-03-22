@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/config"
+	"github.com/flydf2/edu-plat/services/task-service/internal/config"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -95,6 +95,49 @@ func (a *AuthMiddleware) JWTAuth() gin.HandlerFunc {
 			c.Set("user_id", claims["user_id"])
 			c.Set("username", claims["username"])
 			c.Set("user_type", claims["user_type"])
+
+			// 检查is_admin字段
+			if isAdmin, exists := claims["is_admin"]; exists {
+				c.Set("is_admin", isAdmin)
+			} else {
+				// 检查user_data中的role字段
+				if userData, exists := claims["user_data"]; exists {
+					if userDataMap, ok := userData.(map[string]interface{}); ok {
+						if role, exists := userDataMap["role"]; exists && role == "admin" {
+							c.Set("is_admin", true)
+						} else {
+							c.Set("is_admin", false)
+						}
+					}
+				} else {
+					c.Set("is_admin", false)
+				}
+			}
+		}
+
+		c.Next()
+	}
+}
+
+// AdminAuth 管理员权限验证中间件
+func (a *AuthMiddleware) AdminAuth() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// 先进行JWT认证
+		a.JWTAuth()(c)
+		if c.IsAborted() {
+			return
+		}
+
+		// 检查是否为管理员
+		isAdmin, exists := c.Get("is_admin")
+		if !exists || isAdmin != true {
+			c.JSON(http.StatusForbidden, gin.H{
+				"code":      403,
+				"task":      "权限不足，需要管理员权限",
+				"timestamp": time.Now().Format(time.RFC3339),
+			})
+			c.Abort()
+			return
 		}
 
 		c.Next()

@@ -11,6 +11,13 @@
 | `/api/v1/external/courses` | POST | 创建课程 |
 | `/api/v1/external/courses/:id/chapters` | POST | 为课程创建章节 |
 | `/api/v1/external/courses/chapters/:chapterId/lessons` | POST | 为章节创建课时 |
+| `/api/v1/external/categories` | POST | 创建分类 |
+| `/api/v1/external/categories` | GET | 获取分类列表 |
+| `/api/v1/external/categories/:id` | GET | 获取分类详情 |
+| `/api/v1/external/categories/:id` | PUT | 更新分类 |
+| `/api/v1/external/categories/:id` | DELETE | 删除分类 |
+| `/api/v1/external/categories/all` | GET | 获取所有分类 |
+| `/api/v1/external/categories/tree` | GET | 获取分类树 |
 
 ## 3. 详细接口说明
 
@@ -164,7 +171,7 @@ curl -X POST http://localhost:8084/api/v1/external/courses/182/chapters \
 | `duration` | integer | 否 | 课时时长（秒） |
 | `sort_order` | integer | 否 | 排序顺序 |
 | `is_free` | boolean | 否 | 是否免费 |
-| `type` | string | 否 | 课时类型（video/document/text） |
+| `type` | string | 否 | 课时类型（video/document/text/markdown） |
 
 **响应格式**:
 
@@ -188,9 +195,32 @@ curl -X POST http://localhost:8084/api/v1/external/courses/182/chapters \
 }
 ```
 
+**Markdown类型课时响应示例**:
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "id": 4183,
+    "chapter_id": 1093,
+    "title": "1.2 Markdown格式内容",
+    "description": "使用Markdown格式编写的课程内容",
+    "video_url": "",
+    "duration": 0,
+    "sort_order": 2,
+    "is_free": true,
+    "type": "markdown",
+    "document_url": "",
+    "content": "# Markdown内容示例\n\n这是一个**粗体**文本，这是一个*斜体*文本。\n\n## 二级标题\n\n- 列表项1\n- 列表项2\n\n```python\ndef hello():\n    print(\"Hello World\")\n```"
+  }
+}
+```
+
 **请求示例**:
 
 ```bash
+# 创建视频类型课时
 curl -X POST http://localhost:8084/api/v1/external/courses/chapters/1093/lessons \
   -H "Content-Type: application/json" \
   -d '{
@@ -202,6 +232,333 @@ curl -X POST http://localhost:8084/api/v1/external/courses/chapters/1093/lessons
     "is_free": true,
     "type": "video"
   }'
+
+# 创建Markdown类型课时
+curl -X POST http://localhost:8084/api/v1/external/courses/chapters/1093/lessons \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "1.2 Markdown格式内容",
+    "description": "使用Markdown格式编写的课程内容",
+    "content": "# Markdown内容示例\n\n这是一个**粗体**文本，这是一个*斜体*文本。\n\n## 二级标题\n\n- 列表项1\n- 列表项2\n\n```python\ndef hello():\n    print(\"Hello World\")\n```",
+    "sort_order": 2,
+    "is_free": true,
+    "type": "markdown"
+  }'
+```
+
+### 3.4 创建分类
+
+**接口路径**: `/api/v1/external/categories`
+**请求方法**: POST
+**认证方式**: 无需认证
+
+**请求体参数**:
+
+| 参数名 | 类型 | 必填 | 描述 |
+|--------|------|------|------|
+| `name` | string | 是 | 分类名称 |
+| `description` | string | 否 | 分类描述 |
+| `parent_id` | integer | 否 | 父分类ID |
+| `sort_order` | integer | 否 | 排序顺序 |
+
+**响应格式**:
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "id": 1,
+    "name": "前端开发",
+    "description": "前端开发相关课程",
+    "parent_id": 0,
+    "sort_order": 1,
+    "created_at": "2026-03-21T10:00:00+08:00",
+    "updated_at": "2026-03-21T10:00:00+08:00"
+  }
+}
+```
+
+**请求示例**:
+
+```bash
+curl -X POST http://localhost:8084/api/v1/external/categories \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "前端开发",
+    "description": "前端开发相关课程",
+    "parent_id": 0,
+    "sort_order": 1
+  }'
+```
+
+### 3.5 获取分类列表
+
+**接口路径**: `/api/v1/external/categories`
+**请求方法**: GET
+**认证方式**: 无需认证
+
+**查询参数**:
+
+| 参数名 | 类型 | 必填 | 描述 |
+|--------|------|------|------|
+| `page` | integer | 否 | 页码，默认值为1 |
+| `pageSize` | integer | 否 | 每页数量，默认值为10 |
+| `parentID` | integer | 否 | 父分类ID，默认值为0 |
+
+**响应格式**:
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "list": [
+      {
+        "id": 1,
+        "name": "前端开发",
+        "description": "前端开发相关课程",
+        "parent_id": 0,
+        "sort_order": 1,
+        "created_at": "2026-03-21T10:00:00+08:00",
+        "updated_at": "2026-03-21T10:00:00+08:00"
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "pageSize": 10
+  }
+}
+```
+
+**请求示例**:
+
+```bash
+curl -X GET "http://localhost:8084/api/v1/external/categories?page=1&pageSize=10&parentID=0"
+```
+
+### 3.6 获取分类详情
+
+**接口路径**: `/api/v1/external/categories/:id`
+**请求方法**: GET
+**认证方式**: 无需认证
+
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 描述 |
+|--------|------|------|------|
+| `id` | integer | 是 | 分类ID |
+
+**响应格式**:
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "id": 1,
+    "name": "前端开发",
+    "description": "前端开发相关课程",
+    "parent_id": 0,
+    "sort_order": 1,
+    "created_at": "2026-03-21T10:00:00+08:00",
+    "updated_at": "2026-03-21T10:00:00+08:00"
+  }
+}
+```
+
+**请求示例**:
+
+```bash
+curl -X GET http://localhost:8084/api/v1/external/categories/1
+```
+
+### 3.7 更新分类
+
+**接口路径**: `/api/v1/external/categories/:id`
+**请求方法**: PUT
+**认证方式**: 无需认证
+
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 描述 |
+|--------|------|------|------|
+| `id` | integer | 是 | 分类ID |
+
+**请求体参数**:
+
+| 参数名 | 类型 | 必填 | 描述 |
+|--------|------|------|------|
+| `name` | string | 是 | 分类名称 |
+| `description` | string | 否 | 分类描述 |
+| `parent_id` | integer | 否 | 父分类ID |
+| `sort_order` | integer | 否 | 排序顺序 |
+
+**响应格式**:
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "id": 1,
+    "name": "前端开发技术",
+    "description": "前端开发相关课程",
+    "parent_id": 0,
+    "sort_order": 1,
+    "created_at": "2026-03-21T10:00:00+08:00",
+    "updated_at": "2026-03-21T11:00:00+08:00"
+  }
+}
+```
+
+**请求示例**:
+
+```bash
+curl -X PUT http://localhost:8084/api/v1/external/categories/1 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "前端开发技术",
+    "description": "前端开发相关课程",
+    "parent_id": 0,
+    "sort_order": 1
+  }'
+```
+
+### 3.8 删除分类
+
+**接口路径**: `/api/v1/external/categories/:id`
+**请求方法**: DELETE
+**认证方式**: 无需认证
+
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 描述 |
+|--------|------|------|------|
+| `id` | integer | 是 | 分类ID |
+
+**响应格式**:
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "message": "Category deleted successfully",
+    "category_id": 1
+  }
+}
+```
+
+**请求示例**:
+
+```bash
+curl -X DELETE http://localhost:8084/api/v1/external/categories/1
+```
+
+### 3.9 获取所有分类
+
+**接口路径**: `/api/v1/external/categories/all`
+**请求方法**: GET
+**认证方式**: 无需认证
+
+**响应格式**:
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": [
+    {
+      "id": 1,
+      "name": "前端开发",
+      "description": "前端开发相关课程",
+      "parent_id": 0,
+      "sort_order": 1,
+      "created_at": "2026-03-21T10:00:00+08:00",
+      "updated_at": "2026-03-21T10:00:00+08:00"
+    },
+    {
+      "id": 2,
+      "name": "后端开发",
+      "description": "后端开发相关课程",
+      "parent_id": 0,
+      "sort_order": 2,
+      "created_at": "2026-03-21T10:00:00+08:00",
+      "updated_at": "2026-03-21T10:00:00+08:00"
+    }
+  ]
+}
+```
+
+**请求示例**:
+
+```bash
+curl -X GET http://localhost:8084/api/v1/external/categories/all
+```
+
+### 3.10 获取分类树
+
+**接口路径**: `/api/v1/external/categories/tree`
+**请求方法**: GET
+**认证方式**: 无需认证
+
+**响应格式**:
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": [
+    {
+      "id": 1,
+      "name": "前端开发",
+      "description": "前端开发相关课程",
+      "parent_id": 0,
+      "sort_order": 1,
+      "created_at": "2026-03-21T10:00:00+08:00",
+      "updated_at": "2026-03-21T10:00:00+08:00",
+      "children": [
+        {
+          "id": 3,
+          "name": "HTML/CSS",
+          "description": "HTML/CSS相关课程",
+          "parent_id": 1,
+          "sort_order": 1,
+          "created_at": "2026-03-21T10:00:00+08:00",
+          "updated_at": "2026-03-21T10:00:00+08:00",
+          "children": []
+        },
+        {
+          "id": 4,
+          "name": "JavaScript",
+          "description": "JavaScript相关课程",
+          "parent_id": 1,
+          "sort_order": 2,
+          "created_at": "2026-03-21T10:00:00+08:00",
+          "updated_at": "2026-03-21T10:00:00+08:00",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "后端开发",
+      "description": "后端开发相关课程",
+      "parent_id": 0,
+      "sort_order": 2,
+      "created_at": "2026-03-21T10:00:00+08:00",
+      "updated_at": "2026-03-21T10:00:00+08:00",
+      "children": []
+    }
+  ]
+}
+```
+
+**请求示例**:
+
+```bash
+curl -X GET http://localhost:8084/api/v1/external/categories/tree
 ```
 
 ## 4. 错误处理
@@ -233,6 +590,8 @@ curl -X POST http://localhost:8084/api/v1/external/courses/chapters/1093/lessons
 4. 课程创建时，数组类型的字段（如course_highlights）会自动转换为空数组，无需在请求中指定
 5. 请确保提供的分类ID在系统中存在
 6. 接口调用频率请合理控制，避免对系统造成压力
+7. 当创建Markdown类型的课时时，需要在`content`字段中传递Markdown格式的内容，`type`字段设置为"markdown"
+8. Markdown内容支持标准的Markdown语法，包括标题、列表、代码块等格式
 
 ## 6. 部署信息
 

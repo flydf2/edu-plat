@@ -5,12 +5,12 @@ import (
 	"errors"
 	"strconv"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/entity"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/response"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/store/database"
-	"gitee.com/eluup/aiagent-talent-spotter/pkg/errcode"
-	"gitee.com/eluup/aiagent-talent-spotter/pkg/utils"
 	"github.com/cloudwego/hertz/pkg/app"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/entity"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/response"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/store/database"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/pkg/errcode"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/pkg/utils"
 )
 
 type BaseController struct {

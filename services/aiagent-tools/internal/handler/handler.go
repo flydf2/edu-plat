@@ -1,12 +1,13 @@
 package handler
 
 import (
-	"aiagent-tools/internal/config"
-	"aiagent-tools/internal/dto"
-	"aiagent-tools/internal/service"
-	"aiagent-tools/pkg/logger"
 	"encoding/json"
 	"net/http"
+
+	"github.com/flydf2/edu-plat/services/aiagent-tools/internal/config"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/internal/dto"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/internal/service"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/pkg/logger"
 )
 
 var (

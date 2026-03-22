@@ -204,6 +204,102 @@ type BatchTaskActionRequest struct {
 	Reason  string `json:"reason,omitempty" binding:"max=500"`
 }
 
+// SaveTaskDraftRequest 保存任务草稿请求
+type SaveTaskDraftRequest struct {
+	DraftName string `json:"draft_name" binding:"required,min=1,max=100"`
+	TaskData  any    `json:"task_data" binding:"required"`
+}
+
+// GetTaskDraftRequest 获取任务草稿请求
+type GetTaskDraftRequest struct {
+	DraftID uint `json:"draft_id" binding:"required"`
+}
+
+// ListTaskDraftsRequest 获取任务草稿列表请求
+type ListTaskDraftsRequest struct {
+	Page     int `form:"page" binding:"min=1"`
+	PageSize int `form:"pageSize" binding:"min=1,max=100"`
+}
+
+// DeleteTaskDraftRequest 删除任务草稿请求
+type DeleteTaskDraftRequest struct {
+	DraftID uint `json:"draft_id" binding:"required"`
+}
+
+// CopyTaskRequest 复制任务请求
+type CopyTaskRequest struct {
+	TaskID    uint   `json:"task_id" binding:"required"`
+	NewTitle  string `json:"new_title" binding:"required,min=2,max=255"`
+	NewStatus string `json:"new_status,omitempty" binding:"omitempty,oneof=active paused"`
+}
+
+// CreateTaskFromTemplateRequest 从模板创建任务请求
+type CreateTaskFromTemplateRequest struct {
+	TemplateID uint `json:"template_id" binding:"required"`
+	TaskData   any  `json:"task_data" binding:"required"`
+}
+
+// SaveTaskTemplateRequest 保存任务模板请求
+type SaveTaskTemplateRequest struct {
+	TemplateName string `json:"template_name" binding:"required,min=1,max=100"`
+	TaskData     any    `json:"task_data" binding:"required"`
+	IsPublic     bool   `json:"is_public" binding:"omitempty"`
+}
+
+// GetTaskTemplateRequest 获取任务模板请求
+type GetTaskTemplateRequest struct {
+	TemplateID uint `json:"template_id" binding:"required"`
+}
+
+// ListTaskTemplatesRequest 获取任务模板列表请求
+type ListTaskTemplatesRequest struct {
+	Page     int   `form:"page" binding:"min=1"`
+	PageSize int   `form:"pageSize" binding:"min=1,max=100"`
+	IsPublic *bool `form:"is_public,omitempty"`
+}
+
+// DeleteTaskTemplateRequest 删除任务模板请求
+type DeleteTaskTemplateRequest struct {
+	TemplateID uint `json:"template_id" binding:"required"`
+}
+
+// TaskDraftResponse 任务草稿响应
+type TaskDraftResponse struct {
+	ID        uint      `json:"id"`
+	UserID    uint      `json:"user_id"`
+	DraftName string    `json:"draft_name"`
+	TaskData  any       `json:"task_data"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// TaskDraftListResponse 任务草稿列表响应
+type TaskDraftListResponse struct {
+	List     []TaskDraftResponse `json:"list"`
+	Total    int64               `json:"total"`
+	Page     int                 `json:"page"`
+	PageSize int                 `json:"pageSize"`
+}
+
+// TaskTemplateResponse 任务模板响应
+type TaskTemplateResponse struct {
+	ID           uint      `json:"id"`
+	UserID       uint      `json:"user_id"`
+	TemplateName string    `json:"template_name"`
+	TaskData     any       `json:"task_data"`
+	IsPublic     bool      `json:"is_public"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+// TaskTemplateListResponse 任务模板列表响应
+type TaskTemplateListResponse struct {
+	List     []TaskTemplateResponse `json:"list"`
+	Total    int64                  `json:"total"`
+	Page     int                    `json:"page"`
+	PageSize int                    `json:"pageSize"`
+}
+
 // TeacherTaskStatsRequest 教师任务统计请求
 type TeacherTaskStatsRequest struct {
 	TaskType   string  `form:"task_type,omitempty" binding:"omitempty,oneof=tutoring_request teaching_offer"`

@@ -4,9 +4,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/dto"
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/task-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/task-service/internal/dto"
+	"github.com/flydf2/edu-plat/services/task-service/internal/service"
+	"github.com/flydf2/edu-plat/services/task-service/pkg/utils"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -764,5 +765,665 @@ func (h *TaskHandler) GetTeacherStudentTasks(c *gin.Context) {
 			"page":     page,
 			"pageSize": pageSize,
 		},
+	})
+}
+
+// GetAllTasks 获取所有任务（管理员）
+// @Summary 获取所有任务
+// @Description 管理员获取所有任务列表，支持分页和筛选
+// @Tags 管理员任务管理
+// @Accept json
+// @Produce json
+// @Param page query int false "页码" default(1)
+// @Param pageSize query int false "每页大小" default(20)
+// @Param task_type query string false "任务类型"
+// @Param subject query string false "学科"
+// @Param grade query string false "年级"
+// @Param price_min query float64 false "最低价格"
+// @Param price_max query float64 false "最高价格"
+// @Param status query string false "状态"
+// @Param keyword query string false "搜索关键词"
+// @Success 200 {object} response.JSON{data=dto.TaskListResponse}
+// @Failure 403 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/admin [get]
+func (h *TaskHandler) GetAllTasks(c *gin.Context) {
+	var query dto.TaskQuery
+	if err := c.ShouldBindQuery(&query); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "参数错误",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	// 设置默认值
+	if query.Page <= 0 {
+		query.Page = 1
+	}
+	if query.PageSize <= 0 {
+		query.PageSize = 20
+	}
+
+	tasks, err := h.taskService.GetTaskList(c.Request.Context(), &query)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "获取任务列表失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "获取成功",
+		"data":    tasks,
+	})
+}
+
+// AdminUpdateTaskStatus 管理员更新任务状态
+// @Summary 管理员更新任务状态
+// @Description 管理员可以更新任意任务的状态
+// @Tags 管理员任务管理
+// @Accept json
+// @Produce json
+// @Param id path int true "任务ID"
+// @Param status body dto.UpdateTaskStatusRequest true "状态更新信息"
+// @Success 200 {object} response.JSON
+// @Failure 400 {object} response.JSON
+// @Failure 403 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/admin/{id}/status [post]
+func (h *TaskHandler) AdminUpdateTaskStatus(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "无效的任务ID",
+		})
+		return
+	}
+
+	var req dto.UpdateTaskStatusRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "参数错误",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	// 管理员操作，不需要检查任务所有权
+	if err := h.taskService.UpdateTaskStatus(c.Request.Context(), uint(id), &req, 0); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "更新任务状态失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "任务状态更新成功",
+	})
+}
+
+// AdminDeleteTask 管理员删除任务
+// @Summary 管理员删除任务
+// @Description 管理员可以删除任意任务
+// @Tags 管理员任务管理
+// @Accept json
+// @Produce json
+// @Param id path int true "任务ID"
+// @Success 200 {object} response.JSON
+// @Failure 400 {object} response.JSON
+// @Failure 403 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/admin/{id} [delete]
+func (h *TaskHandler) AdminDeleteTask(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "无效的任务ID",
+		})
+		return
+	}
+
+	// 管理员操作，不需要检查任务所有权
+	if err := h.taskService.DeleteTask(c.Request.Context(), uint(id), 0); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "删除任务失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "任务删除成功",
+	})
+}
+
+// AdminBatchUpdateTaskStatus 管理员批量更新任务状态
+// @Summary 管理员批量更新任务状态
+// @Description 管理员可以批量操作任意任务
+// @Tags 管理员任务管理
+// @Accept json
+// @Produce json
+// @Param action body dto.BatchTaskActionRequest true "批量操作信息"
+// @Success 200 {object} response.JSON
+// @Failure 400 {object} response.JSON
+// @Failure 403 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/admin/batch [post]
+func (h *TaskHandler) AdminBatchUpdateTaskStatus(c *gin.Context) {
+	var req dto.BatchTaskActionRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "参数错误",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	// 管理员操作，不需要检查任务所有权
+	if err := h.taskService.BatchUpdateTaskStatus(c.Request.Context(), &req, 0); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "批量操作失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "批量操作成功",
+	})
+}
+
+// SaveTaskDraft 保存任务草稿
+// @Summary 保存任务草稿
+// @Description 保存任务草稿，用于后续编辑和提交
+// @Tags 任务管理
+// @Accept json
+// @Produce json
+// @Param draft body dto.SaveTaskDraftRequest true "任务草稿信息"
+// @Success 200 {object} response.JSON{data=dto.TaskDraftResponse}
+// @Failure 400 {object} response.JSON
+// @Failure 401 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/drafts [post]
+func (h *TaskHandler) SaveTaskDraft(c *gin.Context) {
+	var req dto.SaveTaskDraftRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "参数错误",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	userID := getUserIDFromContext(c)
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    401,
+			"message": "未授权",
+		})
+		return
+	}
+
+	draft, err := h.taskService.SaveTaskDraft(c.Request.Context(), &req, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "保存任务草稿失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "任务草稿保存成功",
+		"data":    draft,
+	})
+}
+
+// GetTaskDraft 获取任务草稿
+// @Summary 获取任务草稿
+// @Description 根据ID获取任务草稿
+// @Tags 任务管理
+// @Accept json
+// @Produce json
+// @Param id path int true "草稿ID"
+// @Success 200 {object} response.JSON{data=dto.TaskDraftResponse}
+// @Failure 400 {object} response.JSON
+// @Failure 401 {object} response.JSON
+// @Failure 404 {object} response.JSON
+// @Router /api/v1/tasks/drafts/{id} [get]
+func (h *TaskHandler) GetTaskDraft(c *gin.Context) {
+	draftID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "无效的草稿ID",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	userID := getUserIDFromContext(c)
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    401,
+			"message": "未授权",
+		})
+		return
+	}
+
+	draft, err := h.taskService.GetTaskDraft(c.Request.Context(), uint(draftID), userID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{
+			"code":    404,
+			"message": "草稿不存在",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "获取草稿成功",
+		"data":    draft,
+	})
+}
+
+// ListTaskDrafts 获取任务草稿列表
+// @Summary 获取任务草稿列表
+// @Description 获取当前用户的任务草稿列表
+// @Tags 任务管理
+// @Accept json
+// @Produce json
+// @Param page query int false "页码" default(1)
+// @Param pageSize query int false "每页大小" default(20)
+// @Success 200 {object} response.JSON{data=dto.TaskDraftListResponse}
+// @Failure 401 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/drafts [get]
+func (h *TaskHandler) ListTaskDrafts(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+
+	userID := getUserIDFromContext(c)
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    401,
+			"message": "未授权",
+		})
+		return
+	}
+
+	drafts, err := h.taskService.ListTaskDrafts(c.Request.Context(), userID, page, pageSize)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "获取草稿列表失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "获取草稿列表成功",
+		"data":    drafts,
+	})
+}
+
+// DeleteTaskDraft 删除任务草稿
+// @Summary 删除任务草稿
+// @Description 删除指定的任务草稿
+// @Tags 任务管理
+// @Accept json
+// @Produce json
+// @Param id path int true "草稿ID"
+// @Success 200 {object} response.JSON
+// @Failure 400 {object} response.JSON
+// @Failure 401 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/drafts/{id} [delete]
+func (h *TaskHandler) DeleteTaskDraft(c *gin.Context) {
+	draftID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "无效的草稿ID",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	userID := getUserIDFromContext(c)
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    401,
+			"message": "未授权",
+		})
+		return
+	}
+
+	if err := h.taskService.DeleteTaskDraft(c.Request.Context(), uint(draftID), userID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "删除草稿失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "草稿删除成功",
+	})
+}
+
+// SaveTaskTemplate 保存任务模板
+// @Summary 保存任务模板
+// @Description 保存任务模板，用于快速创建相似任务
+// @Tags 任务管理
+// @Accept json
+// @Produce json
+// @Param template body dto.SaveTaskTemplateRequest true "任务模板信息"
+// @Success 200 {object} response.JSON{data=dto.TaskTemplateResponse}
+// @Failure 400 {object} response.JSON
+// @Failure 401 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/templates [post]
+func (h *TaskHandler) SaveTaskTemplate(c *gin.Context) {
+	var req dto.SaveTaskTemplateRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "参数错误",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	userID := getUserIDFromContext(c)
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    401,
+			"message": "未授权",
+		})
+		return
+	}
+
+	template, err := h.taskService.SaveTaskTemplate(c.Request.Context(), &req, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "保存任务模板失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "任务模板保存成功",
+		"data":    template,
+	})
+}
+
+// GetTaskTemplate 获取任务模板
+// @Summary 获取任务模板
+// @Description 根据ID获取任务模板
+// @Tags 任务管理
+// @Accept json
+// @Produce json
+// @Param id path int true "模板ID"
+// @Success 200 {object} response.JSON{data=dto.TaskTemplateResponse}
+// @Failure 400 {object} response.JSON
+// @Failure 401 {object} response.JSON
+// @Failure 404 {object} response.JSON
+// @Router /api/v1/tasks/templates/{id} [get]
+func (h *TaskHandler) GetTaskTemplate(c *gin.Context) {
+	templateID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "无效的模板ID",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	userID := getUserIDFromContext(c)
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    401,
+			"message": "未授权",
+		})
+		return
+	}
+
+	template, err := h.taskService.GetTaskTemplate(c.Request.Context(), uint(templateID), userID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{
+			"code":    404,
+			"message": "模板不存在",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "获取模板成功",
+		"data":    template,
+	})
+}
+
+// ListTaskTemplates 获取任务模板列表
+// @Summary 获取任务模板列表
+// @Description 获取任务模板列表，支持筛选公开模板
+// @Tags 任务管理
+// @Accept json
+// @Produce json
+// @Param page query int false "页码" default(1)
+// @Param pageSize query int false "每页大小" default(20)
+// @Param is_public query boolean false "是否公开模板"
+// @Success 200 {object} response.JSON{data=dto.TaskTemplateListResponse}
+// @Failure 401 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/templates [get]
+func (h *TaskHandler) ListTaskTemplates(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+
+	var isPublic *bool
+	if isPublicStr := c.Query("is_public"); isPublicStr != "" {
+		val := isPublicStr == "true"
+		isPublic = &val
+	}
+
+	userID := getUserIDFromContext(c)
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    401,
+			"message": "未授权",
+		})
+		return
+	}
+
+	templates, err := h.taskService.ListTaskTemplates(c.Request.Context(), userID, isPublic, page, pageSize)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "获取模板列表失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "获取模板列表成功",
+		"data":    templates,
+	})
+}
+
+// DeleteTaskTemplate 删除任务模板
+// @Summary 删除任务模板
+// @Description 删除指定的任务模板
+// @Tags 任务管理
+// @Accept json
+// @Produce json
+// @Param id path int true "模板ID"
+// @Success 200 {object} response.JSON
+// @Failure 400 {object} response.JSON
+// @Failure 401 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/templates/{id} [delete]
+func (h *TaskHandler) DeleteTaskTemplate(c *gin.Context) {
+	templateID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "无效的模板ID",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	userID := getUserIDFromContext(c)
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    401,
+			"message": "未授权",
+		})
+		return
+	}
+
+	if err := h.taskService.DeleteTaskTemplate(c.Request.Context(), uint(templateID), userID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "删除模板失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "模板删除成功",
+	})
+}
+
+// CopyTask 复制任务
+// @Summary 复制任务
+// @Description 复制现有任务并创建新任务
+// @Tags 任务管理
+// @Accept json
+// @Produce json
+// @Param copy body dto.CopyTaskRequest true "复制任务信息"
+// @Success 200 {object} response.JSON{data=dto.TaskResponse}
+// @Failure 400 {object} response.JSON
+// @Failure 401 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/copy [post]
+func (h *TaskHandler) CopyTask(c *gin.Context) {
+	var req dto.CopyTaskRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "参数错误",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	userID := getUserIDFromContext(c)
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    401,
+			"message": "未授权",
+		})
+		return
+	}
+
+	task, err := h.taskService.CopyTask(c.Request.Context(), &req, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "复制任务失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "任务复制成功",
+		"data":    task,
+	})
+}
+
+// CreateTaskFromTemplate 从模板创建任务
+// @Summary 从模板创建任务
+// @Description 使用任务模板创建新任务
+// @Tags 任务管理
+// @Accept json
+// @Produce json
+// @Param template body dto.CreateTaskFromTemplateRequest true "从模板创建任务信息"
+// @Success 200 {object} response.JSON{data=dto.TaskResponse}
+// @Failure 400 {object} response.JSON
+// @Failure 401 {object} response.JSON
+// @Failure 500 {object} response.JSON
+// @Router /api/v1/tasks/from-template [post]
+func (h *TaskHandler) CreateTaskFromTemplate(c *gin.Context) {
+	var req dto.CreateTaskFromTemplateRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"code":    400,
+			"message": "参数错误",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	userID := getUserIDFromContext(c)
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"code":    401,
+			"message": "未授权",
+		})
+		return
+	}
+
+	task, err := h.taskService.CreateTaskFromTemplate(c.Request.Context(), &req, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"code":    500,
+			"message": "从模板创建任务失败",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":    200,
+		"message": "从模板创建任务成功",
+		"data":    task,
 	})
 }

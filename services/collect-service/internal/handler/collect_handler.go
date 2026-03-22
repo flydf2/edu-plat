@@ -4,10 +4,11 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/edt-platform/service-edt-plat/services/collect-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/collect-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/collect-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/collect-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/collect-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/collect-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/collect-service/internal/service"
+	"github.com/flydf2/edu-plat/services/collect-service/pkg/utils"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -160,7 +161,7 @@ func (h *CollectHandler) CheckCollectStatus(c *gin.Context) {
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
 		"is_collected": isCollected,
-		"count": count,
+		"count":        count,
 	}))
 }
 

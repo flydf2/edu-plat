@@ -96,7 +96,7 @@ if span != nil {
 ```yaml
 tracing:
   enabled: true
-  service_name: "gateway-service"
+  service_name: "github.com/flydf2/edu-plat/services/gateway-service"
   trace_service: "http://localhost:8097"
   sampling_rate: 1.0
 ```

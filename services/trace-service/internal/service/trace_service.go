@@ -3,9 +3,9 @@ package service
 import (
 	"context"
 
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/dto/request"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/model"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/dto/request"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/model"
 )
 
 // TraceService 追踪服务接口

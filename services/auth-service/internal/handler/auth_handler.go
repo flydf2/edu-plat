@@ -3,10 +3,11 @@ package handler
 import (
 	"net/http"
 
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/service"
+	"github.com/flydf2/edu-plat/services/auth-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/auth-service/pkg/utils"
+
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -40,9 +41,6 @@ func (h *AuthHandler) RegisterRoutes(router *gin.Engine) {
 	protected.Use(AuthMiddleware(h.service))
 	{
 		protected.GET("/validate", h.ValidateToken)
-		protected.POST("/permanent-token", h.GeneratePermanentToken)
-		protected.DELETE("/permanent-token", h.RevokePermanentToken)
-		protected.GET("/permanent-tokens", h.GetUserPermanentTokens)
 	}
 }
 
@@ -263,87 +261,4 @@ type RefreshTokenRequest struct {
 type VerifyCaptchaRequest struct {
 	CaptchaId   string `json:"captcha_id" binding:"required"`
 	CaptchaCode string `json:"captcha_code" binding:"required"`
-}
-
-// GeneratePermanentTokenRequest 生成永久令牌请求结构体
-type GeneratePermanentTokenRequest struct {
-	AccessToken string `json:"access_token" binding:"required"`
-	Description string `json:"description" binding:"required"`
-}
-
-// RevokePermanentTokenRequest 撤销永久令牌请求结构体
-type RevokePermanentTokenRequest struct {
-	Token string `json:"token" binding:"required"`
-}
-
-// GeneratePermanentToken 处理生成永久令牌请求
-func (h *AuthHandler) GeneratePermanentToken(c *gin.Context) {
-	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
-
-	var req GeneratePermanentTokenRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		log.Error("Invalid generate permanent token request", zap.Error(err))
-		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "Invalid request body", nil))
-		return
-	}
-
-	// 调用服务层生成永久令牌方法
-	permanentToken, err := h.service.GeneratePermanentToken(c.Request.Context(), req.AccessToken, req.Description)
-	if err != nil {
-		log.Error("Failed to generate permanent token", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "Failed to generate permanent token", nil))
-		return
-	}
-
-	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-		"permanent_token": permanentToken,
-	}))
-}
-
-// RevokePermanentToken 处理撤销永久令牌请求
-func (h *AuthHandler) RevokePermanentToken(c *gin.Context) {
-	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
-
-	var req RevokePermanentTokenRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		log.Error("Invalid revoke permanent token request", zap.Error(err))
-		c.JSON(http.StatusBadRequest, response.NewStandardErrorResponse(400, "Invalid request body", nil))
-		return
-	}
-
-	// 调用服务层撤销永久令牌方法
-	if err := h.service.RevokePermanentToken(c.Request.Context(), req.Token); err != nil {
-		log.Error("Failed to revoke permanent token", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "Failed to revoke permanent token", nil))
-		return
-	}
-
-	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-		"message": "Permanent token revoked successfully",
-	}))
-}
-
-// GetUserPermanentTokens 处理获取用户永久令牌列表请求
-func (h *AuthHandler) GetUserPermanentTokens(c *gin.Context) {
-	log := logger.NewLogger("info", "stdout").WithContext(c.Request.Context())
-
-	// 从上下文中获取用户ID（由中间件设置）
-	userID, exists := utils.GetUserIDFromContext(c)
-	if !exists {
-		log.Warn("User ID not found in context")
-		c.JSON(http.StatusUnauthorized, response.NewStandardErrorResponse(401, "Unauthorized", nil))
-		return
-	}
-
-	// 调用服务层获取用户永久令牌列表方法
-	tokens, err := h.service.GetUserPermanentTokens(c.Request.Context(), userID)
-	if err != nil {
-		log.Error("Failed to get user permanent tokens", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(500, "Failed to get permanent tokens", nil))
-		return
-	}
-
-	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(map[string]interface{}{
-		"tokens": tokens,
-	}))
 }

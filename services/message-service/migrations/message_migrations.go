@@ -2,9 +2,10 @@ package migrations
 
 import (
 	"strings"
-	
+
+	"github.com/flydf2/edu-plat/services/message-service/internal/model"
+
 	"gorm.io/gorm"
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/model"
 )
 
 // RunMessageMigrations 运行消息相关表的迁移
@@ -23,7 +24,7 @@ func RunMessageMigrations(db *gorm.DB) error {
 		if isForeignKeyError(err) {
 			db.Exec("SET FOREIGN_KEY_CHECKS = 0")
 			defer db.Exec("SET FOREIGN_KEY_CHECKS = 1")
-			
+
 			// 重新尝试迁移
 			err = db.AutoMigrate(
 				&model.User{},
@@ -33,12 +34,12 @@ func RunMessageMigrations(db *gorm.DB) error {
 				&model.MessageReadReceipt{},
 			)
 		}
-		
+
 		if err != nil {
 			return err
 		}
 	}
-	
+
 	return nil
 }
 
@@ -47,14 +48,12 @@ func isForeignKeyError(err error) bool {
 	if err == nil {
 		return false
 	}
-	
+
 	errStr := strings.ToLower(err.Error())
 	return strings.Contains(errStr, "foreign key") ||
 		strings.Contains(errStr, "referenced table") ||
 		strings.Contains(errStr, "duplicate key")
 }
-
-
 
 // 使用internal/model中的结构体，避免重复定义
 // 这里使用别名引用已有的模型

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitee.com/eluup/aiagent-talent-spotter/pkg/utils"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/pkg/utils"
 	"github.com/google/uuid"
 )
 

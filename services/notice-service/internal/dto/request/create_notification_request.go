@@ -1,8 +1,8 @@
 package request
 
 import (
-	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/constants"
-	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/model"
+	"github.com/flydf2/edu-plat/services/notice-service/internal/constants"
+	"github.com/flydf2/edu-plat/services/notice-service/internal/model"
 )
 
 // CreateNotificationRequest 创建通知请求

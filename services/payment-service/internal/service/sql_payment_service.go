@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/config"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/model"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/payment-service/pkg/utils"
 )
 
 // sqlPaymentService 实现PaymentService接口
@@ -321,4 +321,24 @@ func (s *sqlPaymentService) ConfirmOfflinePayment(ctx context.Context, orderID, 
 
 	// TODO: 通知订单服务支付结果
 	return targetPayment, nil
+}
+
+// GetAllPayments 获取所有支付记录，支持分页
+func (s *sqlPaymentService) GetAllPayments(ctx context.Context, page, pageSize int) ([]*model.Payment, int64, error) {
+	// 验证参数
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 || pageSize > 100 {
+		pageSize = 10
+	}
+
+	// 调用存储层获取数据
+	payments, total, err := s.paymentRepo.GetAll(ctx, page, pageSize)
+	if err != nil {
+		// TODO: Add logging
+		return nil, 0, err
+	}
+
+	return payments, total, nil
 }

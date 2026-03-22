@@ -3,8 +3,9 @@ package middleware
 import (
 	"time"
 
+	"github.com/flydf2/edu-plat/services/payment-service/pkg/logger"
+
 	"github.com/gin-gonic/gin"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger"
 	"go.uber.org/zap"
 )
 

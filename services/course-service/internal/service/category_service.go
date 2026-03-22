@@ -3,8 +3,8 @@ package service
 import (
 	"context"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/course-service/internal/model"
+	"github.com/flydf2/edu-plat/services/course-service/internal/repository"
 )
 
 // CategoryService 课程分类服务接口
@@ -21,6 +21,8 @@ type CategoryService interface {
 	DeleteCategory(ctx context.Context, id int64) error
 	// 获取所有分类
 	GetAllCategories(ctx context.Context) ([]*model.Category, error)
+	// 获取分类树
+	GetCategoryTree(ctx context.Context) ([]*model.Category, error)
 }
 
 // categoryService 课程分类服务实现

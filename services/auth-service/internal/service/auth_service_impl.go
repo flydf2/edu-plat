@@ -16,8 +16,9 @@ import (
 
 	"github.com/dchest/captcha"
 
-	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/remote/userservice"
+	"github.com/flydf2/edu-plat/services/auth-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/auth-service/remote/userservice"
+
 	"github.com/golang-jwt/jwt/v5"
 )
 
@@ -318,11 +319,11 @@ func generateRandomString(length int) string {
 
 // Claims JWT声明
 type Claims struct {
-	UserID       string                 `json:"user_id"`
-	Username     string                 `json:"username"`
-	UserData     map[string]interface{} `json:"user_data"`
-	TokenType    string                 `json:"token_type"`
-	Description  string                 `json:"description,omitempty"`
+	UserID      string                 `json:"user_id"`
+	Username    string                 `json:"username"`
+	UserData    map[string]interface{} `json:"user_data"`
+	TokenType   string                 `json:"token_type"`
+	Description string                 `json:"description,omitempty"`
 	jwt.RegisteredClaims
 }
 

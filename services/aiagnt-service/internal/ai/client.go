@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"aiagnt-service/internal/config"
+	"github.com/flydf2/edu-plat/services/aiagnt-service/internal/config"
 )
 
 // AIClient AI客户端接口

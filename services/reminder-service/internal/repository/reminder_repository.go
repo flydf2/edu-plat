@@ -4,7 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/reminder-service/internal/model"
+	"github.com/flydf2/edu-plat/services/reminder-service/internal/model"
+
 	"gorm.io/gorm"
 )
 
@@ -16,18 +17,18 @@ type ReminderRepository interface {
 	GetByID(ctx context.Context, id int64) (*model.Reminder, error)
 	List(ctx context.Context, query ReminderQuery) ([]model.Reminder, int64, error)
 	GetByDateRange(ctx context.Context, startTime, endTime time.Time, userID int64) ([]model.Reminder, error)
-	
+
 	// 参与者相关
 	AddParticipant(ctx context.Context, participant *model.ReminderParticipant) error
 	UpdateParticipant(ctx context.Context, participant *model.ReminderParticipant) error
 	RemoveParticipant(ctx context.Context, reminderID, userID int64) error
 	GetParticipants(ctx context.Context, reminderID int64) ([]model.ReminderParticipant, error)
-	
+
 	// 附件相关
 	AddAttachment(ctx context.Context, attachment *model.ReminderAttachment) error
 	RemoveAttachment(ctx context.Context, id int64) error
 	GetAttachments(ctx context.Context, reminderID int64) ([]model.ReminderAttachment, error)
-	
+
 	// 例外处理
 	AddException(ctx context.Context, exception *model.ReminderException) error
 	GetExceptions(ctx context.Context, reminderID int64) ([]model.ReminderException, error)
@@ -78,7 +79,7 @@ func (r *reminderRepository) GetByID(ctx context.Context, id int64) (*model.Remi
 		Preload("Attachments").
 		Preload("Exceptions").
 		First(&reminder, id).Error
-	
+
 	if err != nil {
 		return nil, err
 	}
@@ -132,9 +133,9 @@ func (r *reminderRepository) List(ctx context.Context, query ReminderQuery) ([]m
 // GetByDateRange 根据日期范围获取日程
 func (r *reminderRepository) GetByDateRange(ctx context.Context, startTime, endTime time.Time, userID int64) ([]model.Reminder, error) {
 	var reminders []model.Reminder
-	
+
 	err := r.db.WithContext(ctx).
-		Where("(created_by = ? OR id IN (SELECT reminder_id FROM reminder_participants WHERE user_id = ?)) AND start_time >= ? AND end_time <= ?", 
+		Where("(created_by = ? OR id IN (SELECT reminder_id FROM reminder_participants WHERE user_id = ?)) AND start_time >= ? AND end_time <= ?",
 			userID, userID, startTime, endTime).
 		Preload("Participants").
 		Preload("Attachments").

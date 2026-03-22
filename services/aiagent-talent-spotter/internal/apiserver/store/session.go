@@ -3,7 +3,7 @@ package store
 import (
 	"sync"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/entity"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/entity"
 	"gorm.io/gorm"
 )
 

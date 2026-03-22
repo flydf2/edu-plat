@@ -22,7 +22,7 @@ upstream:
     
     course-service:
       url: http://localhost:8084
-      prefix: /api/v1/courses,/api/v1/dashboard
+      prefix: /api/v1/courses,/api/v1/dashboard,/api/v1/external/courses
       health_check: /api/v1/courses/health
       timeout: 30s
       retry_count: 3
@@ -228,3 +228,13 @@ monitoring:
   enabled: false
   metrics_path: /metrics
   tracing_enabled: false
+tracing:
+  enabled: false
+  service_name: gateway_service
+  trace_service: http://localhost:8097
+  sampling_rate: 1.0
+  batch_size: 10
+  batch_timeout: 5s
+  enable_retry: true
+  jwt_token: your-jwt-token
+  debug: false

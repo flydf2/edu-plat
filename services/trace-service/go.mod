@@ -1,4 +1,4 @@
-module github.com/edt-platform/service-edt-plat/services/trace-service
+module github.com/flydf2/edu-plat/services/trace-service
 
 go 1.23.0
 

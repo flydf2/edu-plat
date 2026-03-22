@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/repository"
 )
 
 // AuthService 认证服务接口
@@ -39,10 +39,10 @@ type authService struct {
 
 // PermanentTokenInfo 永久令牌信息
 type PermanentTokenInfo struct {
-	Token        string    `json:"token"`
-	Description  string    `json:"description"`
-	CreatedAt    time.Time `json:"created_at"`
-	LastUsedAt   time.Time `json:"last_used_at,omitempty"`
+	Token       string    `json:"token"`
+	Description string    `json:"description"`
+	CreatedAt   time.Time `json:"created_at"`
+	LastUsedAt  time.Time `json:"last_used_at,omitempty"`
 }
 
 // NewAuthService 创建认证服务实例

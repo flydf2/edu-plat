@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/course-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/course-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/course-service/internal/model"
+	"github.com/flydf2/edu-plat/services/course-service/pkg/logger"
+
 	"go.uber.org/zap"
 )
 
@@ -291,6 +292,57 @@ func (s *courseService) GetRecommendedCourses(ctx context.Context, userID int64,
 	}
 
 	log.Info("Get recommended courses successfully", zap.Int64("user_id", userID),
+		zap.Int("page", page), zap.Int("pageSize", pageSize), zap.Int64("total", total))
+	return courses, total, nil
+}
+
+// GetCoursesByCategory 按分类查询课程（包括子分类）
+func (s *courseService) GetCoursesByCategory(ctx context.Context, categoryID int64, page, pageSize int) ([]*model.Course, int64, error) {
+	log := logger.NewLogger("info", "stdout").WithContext(ctx)
+
+	// 获取所有分类
+	allCategories, err := s.categoryService.GetAllCategories(ctx)
+	if err != nil {
+		log.Error("Failed to get all categories", zap.Error(err))
+		return nil, 0, err
+	}
+
+	// 构建分类映射
+	categoryMap := make(map[int64]*model.Category)
+	for _, category := range allCategories {
+		categoryMap[category.ID] = category
+	}
+
+	// 收集指定分类及其所有子分类的ID
+	categoryIDs := []int64{categoryID}
+
+	// 递归收集子分类
+	var collectChildCategories func(categoryID int64)
+	collectChildCategories = func(catID int64) {
+		for _, category := range allCategories {
+			if category.ParentID == catID {
+				categoryIDs = append(categoryIDs, category.ID)
+				collectChildCategories(category.ID)
+			}
+		}
+	}
+
+	// 调用递归函数收集子分类
+	collectChildCategories(categoryID)
+
+	// 构建过滤参数
+	filters := make(map[string]interface{})
+	filters["category_id"] = categoryIDs
+	filters["status"] = "published"
+
+	// 查询课程
+	courses, total, err := s.repo.GetCourseList(ctx, page, pageSize, filters)
+	if err != nil {
+		log.Error("Failed to get courses by category", zap.Error(err), zap.Int64("categoryID", categoryID))
+		return nil, 0, err
+	}
+
+	log.Info("Get courses by category successfully", zap.Int64("categoryID", categoryID),
 		zap.Int("page", page), zap.Int("pageSize", pageSize), zap.Int64("total", total))
 	return courses, total, nil
 }

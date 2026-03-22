@@ -7,12 +7,12 @@
 package database
 
 import (
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/dict"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/entity"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/store"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/pkg/functions"
-	errcode "gitee.com/eluup/aiagent-talent-spotter/pkg/errcode"
-	"gitee.com/eluup/aiagent-talent-spotter/pkg/utils"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/dict"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/entity"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/store"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/pkg/functions"
+	errcode "github.com/flydf2/edu-plat/services/aiagent-talent-spotter/pkg/errcode"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/pkg/utils"
 	log "github.com/sirupsen/logrus"
 	"gorm.io/gorm"
 )

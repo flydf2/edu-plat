@@ -89,7 +89,7 @@ version::ldflags() {
         local key=${1}
         local val=${2}
         ldflags+=(
-            "-X 'gitee.com/eluup/aiagent-talent-spotter/version.${key}=${val}'"
+            "-X 'github.com/flydf2/edu-plat/services/aiagent-talent-spotter/version.${key}=${val}'"
         )
     }
 

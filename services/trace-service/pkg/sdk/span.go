@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/edt-platform/service-edt-plat/services/trace-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/trace-service/pkg/utils"
 )
 
 // Span 跨度

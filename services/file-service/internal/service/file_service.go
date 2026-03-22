@@ -10,8 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/file-service/internal/model"
+	"github.com/flydf2/edu-plat/services/file-service/internal/repository"
+
 	"github.com/google/uuid"
 )
 
@@ -19,22 +20,22 @@ import (
 type FileService interface {
 	// UploadFile 单点文件上传
 	UploadFile(ctx context.Context, userID uint, fileName string, fileSize int64, fileType string, fileContent io.Reader) (*model.File, error)
-	
+
 	// BatchUploadFiles 批量文件上传
 	BatchUploadFiles(ctx context.Context, userID uint, files []FileUploadRequest) ([]*model.File, error)
-	
+
 	// GetFileByID 根据ID获取文件
 	GetFileByID(ctx context.Context, userID uint, fileID uint) (*model.File, error)
-	
+
 	// GetUserFiles 获取用户文件列表
 	GetUserFiles(ctx context.Context, userID uint, page, pageSize int) ([]*model.File, int64, error)
-	
+
 	// UpdateFile 更新文件信息
 	UpdateFile(ctx context.Context, userID uint, file *model.File) error
-	
+
 	// DeleteFile 删除文件
 	DeleteFile(ctx context.Context, userID uint, fileID uint) error
-	
+
 	// GenerateFileURL 生成文件的可访问URL
 	GenerateFileURL(filePath string) string
 }
@@ -245,10 +246,10 @@ func (s *fileService) GenerateFileURL(filePath string) string {
 	// 假设存储目录为 /data/upload，我们需要提取相对路径并映射到 /uploads
 	relPath := strings.TrimPrefix(filePath, s.storageDir)
 	relPath = strings.TrimPrefix(relPath, "/")
-	
+
 	// 如果domain以/结尾，移除多余的/
 	domain := strings.TrimSuffix(s.domain, "/")
-	
+
 	// 拼接完整的URL，使用 /uploads 作为静态文件服务路径
 	return fmt.Sprintf("%s/uploads/%s", domain, relPath)
 }

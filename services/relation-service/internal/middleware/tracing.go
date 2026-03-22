@@ -4,8 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/relation-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/pkg/sdk"
+	"github.com/flydf2/edu-plat/services/relation-service/internal/config"
+	"github.com/flydf2/edu-plat/services/trace-service/pkg/sdk"
+
 	"github.com/gin-gonic/gin"
 )
 

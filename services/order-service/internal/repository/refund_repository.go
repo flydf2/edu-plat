@@ -2,7 +2,8 @@ package repository
 
 import (
 	"context"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/model"
+
+	"github.com/flydf2/edu-plat/services/order-service/internal/model"
 )
 
 // RefundRepository 定义退款仓储接口

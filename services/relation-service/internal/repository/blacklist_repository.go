@@ -1,8 +1,9 @@
 package repository
 
 import (
+	"github.com/flydf2/edu-plat/services/relation-service/internal/model"
+
 	"gorm.io/gorm"
-	"github.com/edt-platform/service-edt-plat/services/relation-service/internal/model"
 )
 
 // BlacklistRepository 黑名单仓库接口
@@ -21,7 +22,7 @@ type blacklistRepository struct {
 // NewBlacklistRepository 创建黑名单仓库实例
 func NewBlacklistRepository(db *gorm.DB) BlacklistRepository {
 	return &blacklistRepository{
-	db: db,
+		db: db,
 	}
 }
 

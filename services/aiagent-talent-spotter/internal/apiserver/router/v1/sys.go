@@ -7,8 +7,8 @@
 package v1
 
 import (
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/controller"
 	"github.com/cloudwego/hertz/pkg/route"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/controller"
 )
 
 func initSys(r *route.RouterGroup) {

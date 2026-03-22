@@ -5,7 +5,8 @@ import (
 	"log"
 	"net"
 
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
+	"github.com/flydf2/edu-plat/services/user-service/internal/service"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )

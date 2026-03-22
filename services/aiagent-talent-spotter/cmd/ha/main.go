@@ -10,9 +10,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/pkg/config"
-	"gitee.com/eluup/aiagent-talent-spotter/version"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/pkg/config"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/version"
 )
 
 // @title HertzAdmin

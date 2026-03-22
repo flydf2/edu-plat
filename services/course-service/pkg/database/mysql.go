@@ -3,7 +3,8 @@ package database
 import (
 	"fmt"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/config"
+	"github.com/flydf2/edu-plat/services/course-service/internal/config"
+
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"

@@ -4,7 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/config"
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/config"
+
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )

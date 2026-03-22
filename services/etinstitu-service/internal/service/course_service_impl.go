@@ -2,8 +2,9 @@ package service
 
 import (
 	"errors"
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/repository"
+
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/model"
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/repository"
 )
 
 // courseService 课程服务实现
@@ -148,9 +149,9 @@ func (s *courseService) UpdateCourseStatus(ids []uint, status string) error {
 
 	// 校验状态值
 	validStatuses := map[string]bool{
-		"draft":    true,
+		"draft":     true,
 		"published": true,
-		"offline":  true,
+		"offline":   true,
 		"completed": true,
 	}
 	if !validStatuses[status] {

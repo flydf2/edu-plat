@@ -11,8 +11,8 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/auth-service/pkg/logger"
 	// 由于无法导入 github.com/pingcap/log，使用项目中已有的日志模块
 	// 原代码中已经导入了 logger 包，故移除该无效导入
 )

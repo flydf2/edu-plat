@@ -9,9 +9,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/live-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/live-service/internal/config"
+	"github.com/flydf2/edu-plat/services/live-service/internal/handler"
+	"github.com/flydf2/edu-plat/services/live-service/pkg/logger"
+
 	"go.uber.org/zap"
 )
 

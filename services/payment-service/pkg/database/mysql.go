@@ -3,7 +3,8 @@ package database
 import (
 	"fmt"
 
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/config"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/config"
+
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )

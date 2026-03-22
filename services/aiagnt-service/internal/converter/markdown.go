@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"aiagnt-service/internal/generator"
+	"github.com/flydf2/edu-plat/services/aiagnt-service/internal/generator"
 )
 
 // MarkdownConverter Markdown转换接口

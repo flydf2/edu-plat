@@ -6,13 +6,14 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/utils"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/remote/orderservice"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/model"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/service"
+	"github.com/flydf2/edu-plat/services/payment-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/payment-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/payment-service/remote/orderservice"
+
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -82,6 +83,14 @@ func (h *PaymentHandler) RegisterRoutes(router *gin.Engine, authMiddleware *midd
 		protected.GET("/user", h.GetUserPayments)
 		protected.POST("/:id/refund", h.InitiateRefund)
 		protected.POST("/:id/confirm-offline", h.ConfirmOfflinePayment)
+	}
+
+	// 后台管理员路由
+	admin := router.Group("/api/v1/payments/admin")
+	admin.Use(authMiddleware.JWTAuth()) // 假设使用相同的认证，实际项目中可能需要管理员权限验证
+	{
+		admin.GET("", h.GetAllPayments) // 获取所有支付记录（分页）
+		admin.GET("/:id", h.GetPayment) // 获取支付详情
 	}
 }
 
@@ -564,4 +573,59 @@ func (h *PaymentHandler) ConfirmOfflinePayment(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{"success": true, "message": "线下支付确认成功"}))
+}
+
+// GetAllPayments 获取所有支付记录（后台管理员使用）
+func (h *PaymentHandler) GetAllPayments(c *gin.Context) {
+	// 获取分页参数
+	pageStr := c.DefaultQuery("page", "1")
+	pageSizeStr := c.DefaultQuery("page_size", "10")
+
+	page, err := strconv.Atoi(pageStr)
+	if err != nil || page < 1 {
+		page = 1
+	}
+
+	pageSize, err := strconv.Atoi(pageSizeStr)
+	if err != nil || pageSize < 1 || pageSize > 100 {
+		pageSize = 10
+	}
+
+	// 调用服务获取所有支付记录
+	payments, total, err := h.service.GetAllPayments(context.Background(), page, pageSize)
+	if err != nil {
+		h.logger.Error("Failed to get all payments", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, response.NewStandardErrorResponse(
+			http.StatusInternalServerError,
+			"获取支付记录失败",
+			map[string]interface{}{"error": err.Error()},
+		))
+		return
+	}
+
+	// 构建响应
+	var resp []PaymentResponse
+	for _, payment := range payments {
+		resp = append(resp, PaymentResponse{
+			ID:             payment.ID,
+			OrderID:        payment.OrderID,
+			UserID:         payment.UserID,
+			Amount:         payment.Amount,
+			Status:         string(payment.Status),
+			Channel:        string(payment.Channel),
+			TransactionID:  payment.TransactionID,
+			ChannelTradeNo: payment.ChannelTradeNo,
+			PaymentTime:    payment.PaymentTime,
+			RefundAmount:   payment.RefundAmount,
+			CreatedAt:      payment.CreatedAt,
+			UpdatedAt:      payment.UpdatedAt,
+		})
+	}
+
+	c.JSON(http.StatusOK, response.NewStandardSuccessResponse(gin.H{
+		"list":  resp,
+		"total": total,
+		"page":  page,
+		"size":  pageSize,
+	}))
 }

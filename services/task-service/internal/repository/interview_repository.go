@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/model"
+	"github.com/flydf2/edu-plat/services/task-service/internal/model"
 
 	"gorm.io/gorm"
 )
@@ -133,6 +133,6 @@ func (r *interviewRepository) GetPendingInterviews(ctx context.Context, userID u
 		Where("scheduled_at > ?", time.Now()).
 		Order("scheduled_at ASC").
 		Find(&interviews).Error
-	
+
 	return interviews, err
 }

@@ -3,7 +3,7 @@ package ai
 import (
 	"strings"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/entity"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/entity"
 )
 
 // Transform 节点：将历史记录注入到 Prompt 中

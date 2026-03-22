@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/user-service/internal/config"
+	"github.com/flydf2/edu-plat/services/user-service/pkg/logger"
+
 	"github.com/go-redis/redis/v8"
 )
 

@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/reminder-service/internal/dto"
-	"github.com/edt-platform/service-edt-plat/services/reminder-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/reminder-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/reminder-service/internal/dto"
+	"github.com/flydf2/edu-plat/services/reminder-service/internal/model"
+	"github.com/flydf2/edu-plat/services/reminder-service/internal/repository"
 )
 
 // ReminderService 日程服务接口
@@ -18,16 +18,16 @@ type ReminderService interface {
 	GetReminder(ctx context.Context, id int64) (*dto.ReminderResponse, error)
 	ListReminders(ctx context.Context, query dto.ReminderQuery) (*dto.ReminderListResponse, error)
 	GetRemindersByDateRange(ctx context.Context, startTime, endTime time.Time, userID int64) ([]dto.ReminderResponse, error)
-	
+
 	// 参与者相关
 	AddParticipant(ctx context.Context, reminderID int64, req *dto.AddParticipantRequest) error
 	UpdateParticipantStatus(ctx context.Context, reminderID, userID int64, req *dto.UpdateParticipantRequest) error
 	RemoveParticipant(ctx context.Context, reminderID, userID int64) error
-	
+
 	// 附件相关
 	AddAttachment(ctx context.Context, reminderID int64, req *dto.AttachmentRequest, userID int64) error
 	RemoveAttachment(ctx context.Context, attachmentID int64) error
-	
+
 	// 重复日程处理
 	GenerateRecurringInstances(ctx context.Context, reminderID int64, startDate, endDate time.Time) ([]dto.ReminderResponse, error)
 }

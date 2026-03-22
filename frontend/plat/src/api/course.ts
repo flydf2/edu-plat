@@ -365,13 +365,9 @@ export const courseAPI = {
 
   // 获取课程分类
   getCourseCategories: () => {
-    return courseRequest<{ list: { id: number, name: string }[], total: number }>({
-      url: '/api/v1/courses/categories',
-      method: 'get',
-      params: {
-        page: 1,
-        pageSize: 1000
-      }
+    return courseRequest<any[]>({
+      url: '/api/v1/courses/categories/tree',
+      method: 'get'
     })
   },
 

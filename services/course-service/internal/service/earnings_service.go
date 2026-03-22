@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/course-service/internal/model"
+	"github.com/flydf2/edu-plat/services/course-service/internal/model"
 )
 
 // EarningsService 收入管理服务接口

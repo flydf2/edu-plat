@@ -10,13 +10,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/middleware"
-	orderRepo "github.com/edt-platform/service-edt-plat/services/order-service/internal/repository"
-	orderService "github.com/edt-platform/service-edt-plat/services/order-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/order-service/pkg/database"
-	"github.com/edt-platform/service-edt-plat/services/order-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/order-service/internal/config"
+	"github.com/flydf2/edu-plat/services/order-service/internal/handler"
+	"github.com/flydf2/edu-plat/services/order-service/internal/middleware"
+	orderRepo "github.com/flydf2/edu-plat/services/order-service/internal/repository"
+	orderService "github.com/flydf2/edu-plat/services/order-service/internal/service"
+	"github.com/flydf2/edu-plat/services/order-service/pkg/database"
+	"github.com/flydf2/edu-plat/services/order-service/pkg/logger"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -32,7 +32,7 @@ func main() {
 	// 初始化日志
 	logger, err := logger.NewLogger(conf.Log.Level, conf.Log.Output)
 	if err != nil {
-		log.Fatalf("Failed to initialize logger: %v", err)
+		log.Fatalf("Failed to initialize logger: order-http: %v", err)
 	}
 
 	// 初始化数据库

@@ -1,9 +1,11 @@
 package repository
 
 import (
-	"gorm.io/gorm"
 	"time"
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/model"
+
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/model"
+
+	"gorm.io/gorm"
 )
 
 // LessonRepository 课时仓库接口定义
@@ -213,8 +215,7 @@ func (r *lessonRepository) UpdateLessonOrders(lessonOrders []model.LessonOrderIt
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		for _, item := range lessonOrders {
 			// 更新单个课时的顺序
-			if err := tx.Model(&model.Lesson{}).Where("id = ?", item.ID).Update("lesson_order", item.LessonOrder).Error;
-				err != nil {
+			if err := tx.Model(&model.Lesson{}).Where("id = ?", item.ID).Update("lesson_order", item.LessonOrder).Error; err != nil {
 				return err
 			}
 		}

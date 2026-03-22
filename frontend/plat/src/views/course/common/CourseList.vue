@@ -12,14 +12,13 @@
             <el-input v-model="searchForm.keyword" placeholder="搜索课程名称或教师" :prefix-icon="Search" class="search-input" />
           </el-form-item>
           <el-form-item>
-            <el-select v-model="searchForm.category" placeholder="选择课程分类" class="category-select">
-              <el-option label="全部课程" value=""></el-option>
-              <el-option label="数学" value="数学"></el-option>
-              <el-option label="英语" value="英语"></el-option>
-              <el-option label="编程" value="编程"></el-option>
-              <el-option label="物理" value="物理"></el-option>
-              <el-option label="化学" value="化学"></el-option>
-            </el-select>
+            <el-cascader
+              v-model="searchForm.category"
+              :options="categoryTree"
+              :props="{ checkStrictly: true, emitPath: false, label: 'name', value: 'id' }"
+              placeholder="选择课程分类"
+              class="category-select"
+            />
           </el-form-item>
           <el-form-item>
             <el-select v-model="searchForm.level" placeholder="选择难度级别" class="level-select">
@@ -40,20 +39,26 @@
       <div class="enrolled-courses">
         <h2>我已报名的课程</h2>
         <el-table v-loading="loadingEnrolledCourses" :data="enrolledCourses" style="width: 100%">
-          <el-table-column prop="title" label="课程名称" width="300" />
-          <el-table-column prop="teacherName" label="教师" width="180" />
+          <el-table-column label="课程名称" width="300">
+            <template #default="scope">{{ scope.row.title || '未知课程' }}</template>
+          </el-table-column>
+          <el-table-column label="教师" width="180">
+            <template #default="scope">{{ scope.row.teacherName || '未知教师' }}</template>
+          </el-table-column>
           <el-table-column label="学习进度" width="180">
             <template #default="scope">
-              <el-progress :percentage="scope.row.progress"
-                :status="scope.row.progress === 100 ? 'success' : 'normal'" />
+              <el-progress :percentage="scope.row.progress || 0"
+                :status="(scope.row.progress || 0) === 100 ? 'success' : 'normal'" />
             </template>
           </el-table-column>
-          <el-table-column prop="lastStudyTime" label="最后学习时间" width="180" />
+          <el-table-column label="最后学习时间" width="180">
+            <template #default="scope">{{ scope.row.lastStudyTime || '未开始学习' }}</template>
+          </el-table-column>
           <el-table-column label="操作" width="180" fixed="right">
             <template #default="scope">
               <el-button type="primary" size="small" @click="continueStudy(scope.row.id)">继续学习</el-button>
               <el-button type="danger" size="small" @click="unEnrollCourse(scope.row.id)"
-                v-if="scope.row.progress < 100">取消报名</el-button>
+                v-if="(scope.row.progress || 0) < 100">取消报名</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -68,38 +73,43 @@
       </div>
         
       
-      <h2>推荐课程</h2>
-      <div class="course-grid">
-        <el-card v-for="course in courses" :key="course.id" shadow="hover" class="course-card">
-          <div class="course-image">
-            <img :src="course.image" alt="课程封面" class="cover-image" />
-            <div class="course-price">{{ course.price === 0 ? '免费' : '￥' + course.price }}</div>
-          </div>
-          <div class="course-info">
-            <div class="course-category">{{ getCategoryName(course.category) }}</div>
-            <h3 class="course-title">{{ course.title }}</h3>
-            <div class="course-teacher">
-              <img :src="course.teacherAvatar" alt="教师头像" class="teacher-avatar" />
-              <span>{{ course.teacherName }}</span>
+      <div v-if="courses.length > 0">
+        <h2>推荐课程</h2>
+        <div class="course-grid">
+          <el-card v-for="course in courses" :key="course.id" shadow="hover" class="course-card">
+            <div v-if="course.image" class="course-image">
+              <img :src="course.image" alt="课程封面" class="cover-image" />
+              <div class="course-price">{{ course.price === 0 ? '免费' : '￥' + (course.price || 0) }}</div>
             </div>
-            <div class="course-rating">
-              <el-rate v-model="course.rating" disabled show-score score-template="{{ course.rating }}"></el-rate>
+            <div class="course-info">
+              <div class="course-category">{{ getCategoryName(course.category) }}</div>
+              <h3 class="course-title">{{ course.title || '未知课程' }}</h3>
+              <div class="course-teacher">
+                <img :src="course.teacherAvatar || 'https://via.placeholder.com/100x100?text=教师头像'" alt="教师头像" class="teacher-avatar" />
+                <span>{{ course.teacherName || '未知教师' }}</span>
+              </div>
+              <div v-if="course.reviewCount > 0" class="course-rating">
+              <el-rate :value="course.rating || 5" disabled show-score score-template="{{ course.rating || 5 }}"></el-rate>
               <span class="review-count">({{ course.reviewCount }}条评价)</span>
             </div>
-            <div class="course-students"><el-icon size="14">
+            <div v-if="course.studentCount > 0" class="course-students"><el-icon size="14">
                 <User />
               </el-icon> {{ course.studentCount }}人已报名</div>
-          </div>
-          <div class="course-actions">
-            <el-button type="primary" @click="viewCourseDetail(course.id)">查看详情</el-button>
-          </div>
-        </el-card>
-      </div>
+            </div>
+            <div class="course-actions">
+              <el-button type="primary" @click="viewCourseDetail(course.id)">查看详情</el-button>
+            </div>
+          </el-card>
+        </div>
 
-      <div class="pagination-container">
-        <el-pagination v-model:current-page="pagination.currentPage" v-model:page-size="pagination.pageSize"
-          :page-sizes="[10, 20, 50, 100]" layout="total, sizes, prev, pager, next, jumper" :total="pagination.total"
-          @size-change="handleSizeChange" @current-change="handleCurrentChange" />
+        <div class="pagination-container">
+          <el-pagination v-model:current-page="pagination.currentPage" v-model:page-size="pagination.pageSize"
+            :page-sizes="[10, 20, 50, 100]" layout="total, sizes, prev, pager, next, jumper" :total="pagination.total"
+            @size-change="handleSizeChange" @current-change="handleCurrentChange" />
+        </div>
+      </div>
+      <div v-else class="no-data">
+        暂无推荐课程
       </div>
     </div>
   </div>
@@ -166,7 +176,7 @@ const searchForm = reactive<SearchForm>({
 const courses = ref<Course[]>([])
 const pagination = reactive<Pagination>({
   currentPage: 1,
-  pageSize: 10,
+  pageSize: 20,
   total: 0
 })
 
@@ -176,7 +186,21 @@ const loadingEnrolledCourses = ref(false)
 
 // 分类名称映射
 const categoryMap = ref<CategoryMap>({})
+const categories = ref<any[]>([])
+const categoryTree = ref<any[]>([])
 const categoriesLoaded = ref(false)
+
+// 构建分类映射（包含路径）
+const buildCategoryMap = (categories: any[], map: CategoryMap = {}, parentPath: string = '') => {
+  categories.forEach(category => {
+    const categoryPath = parentPath ? `${parentPath} / ${category.name}` : category.name
+    map[category.id] = categoryPath
+    if (category.children && category.children.length > 0) {
+      buildCategoryMap(category.children, map, categoryPath)
+    }
+  })
+  return map
+}
 
 // 获取课程分类
 const loadCategories = async () => {
@@ -184,9 +208,9 @@ const loadCategories = async () => {
     const response = await courseAPI.getCourseCategories()
     const map: CategoryMap = {}
     console.log('获取课程分类:', response)
-    response.data.list.forEach((category: { id: number; name: string }) => {
-      map[category.id] = category.name
-    })
+    categoryTree.value = response.data
+    categories.value = response.data
+    buildCategoryMap(response.data, map)
     categoryMap.value = map
     categoriesLoaded.value = true
   } catch (error) {
@@ -220,13 +244,7 @@ const loadCourses = async () => {
 
     // 注意：API使用category_id而不是category
     if (searchForm.category) {
-      // 查找分类ID
-      const categoryId = Object.keys(categoryMap.value).find(
-        key => categoryMap.value[Number(key)] === searchForm.category
-      );
-      if (categoryId) {
-        params.category_id = Number(categoryId);
-      }
+      params.category_id = Number(searchForm.category);
     }
 
     // 添加难度级别筛选
@@ -443,7 +461,7 @@ onMounted(async () => {
 
 .course-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 20px;
   margin-bottom: 30px;
 }

@@ -5,7 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model/ossrs"
+	"github.com/flydf2/edu-plat/services/live-service/internal/model/ossrs"
+
 	"github.com/pion/webrtc/v3"
 	"go.uber.org/zap"
 )

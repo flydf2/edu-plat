@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"aiagent-tools/internal/config"
-	"aiagent-tools/internal/dto"
-	"aiagent-tools/pkg/logger"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/internal/config"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/internal/dto"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/pkg/logger"
 )
 
 type TaskService struct {

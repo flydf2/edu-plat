@@ -2,7 +2,7 @@
 
 ## 问题描述
 
-在收藏服务的开发过程中，遇到了多个导入路径错误。这些错误是由于使用了绝对路径导入（`github.com/edt-platform/service-edt-plat/services/collect-service/...`），而不是相对路径导入导致的。
+在收藏服务的开发过程中，遇到了多个导入路径错误。这些错误是由于使用了绝对路径导入（`github.com/flydf2/edu-plat/services/collect-service/...`），而不是相对路径导入导致的。
 
 ## 错误列表
 
@@ -18,33 +18,33 @@
 将所有绝对路径导入替换为相对路径导入：
 
 1. 对于 `internal/handler/collect_handler.go` 文件：
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/dto/response` 替换为 `../dto/response`
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/middleware` 替换为 `../middleware`
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/service` 替换为 `../service`
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/pkg/utils` 替换为 `../../pkg/utils`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/dto/response` 替换为 `../dto/response`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/middleware` 替换为 `../middleware`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/service` 替换为 `../service`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/pkg/utils` 替换为 `../../pkg/utils`
 
 2. 对于 `internal/di/collect_di.go` 文件：
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/handler` 替换为 `../handler`
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/repository` 替换为 `../repository`
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/service` 替换为 `../service`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/handler` 替换为 `../handler`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/repository` 替换为 `../repository`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/service` 替换为 `../service`
 
 3. 对于 `cmd/http/main.go` 文件：
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/config` 替换为 `../internal/config`
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/di` 替换为 `../internal/di`
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/handler` 替换为 `../internal/handler`
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/middleware` 替换为 `../internal/middleware`
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/pkg/database` 替换为 `../../pkg/database`
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/pkg/logger` 替换为 `../../pkg/logger`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/config` 替换为 `../internal/config`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/di` 替换为 `../internal/di`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/handler` 替换为 `../internal/handler`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/middleware` 替换为 `../internal/middleware`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/pkg/database` 替换为 `../../pkg/database`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/pkg/logger` 替换为 `../../pkg/logger`
 
 4. 对于 `internal/service/collect_service.go` 文件：
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/model` 替换为 `../model`
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/repository` 替换为 `../repository`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/model` 替换为 `../model`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/repository` 替换为 `../repository`
 
 5. 对于 `migrations/202412210001_create_collect_tables.go` 文件：
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/model` 替换为 `../internal/model`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/model` 替换为 `../internal/model`
 
 6. 对于 `internal/repository/collect_repository.go` 文件：
-   - 将 `github.com/edt-platform/service-edt-plat/services/collect-service/internal/model` 替换为 `../model`
+   - 将 `github.com/flydf2/edu-plat/services/collect-service/internal/model` 替换为 `../model`
 
 ## 修复原因
 

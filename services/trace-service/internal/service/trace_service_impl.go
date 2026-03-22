@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/dto/request"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/pkg/logger"
-	"github.com/edt-platform/service-edt-plat/services/trace-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/config"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/dto/request"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/model"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/trace-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/trace-service/pkg/utils"
+
 	"go.uber.org/zap"
 )
 

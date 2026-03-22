@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/trace-service/internal/model"
+	"github.com/flydf2/edu-plat/services/trace-service/internal/model"
 )
 
 // TraceRepository 追踪仓库接口

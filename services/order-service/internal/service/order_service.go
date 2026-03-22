@@ -5,11 +5,12 @@ import (
 	"errors"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/order-service/pkg/client"
-	"github.com/edt-platform/service-edt-plat/services/order-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/order-service/internal/config"
+	"github.com/flydf2/edu-plat/services/order-service/internal/model"
+	"github.com/flydf2/edu-plat/services/order-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/order-service/pkg/client"
+	"github.com/flydf2/edu-plat/services/order-service/pkg/logger"
+
 	"github.com/go-redis/redis/v8"
 	"go.uber.org/zap"
 )
@@ -76,15 +77,15 @@ func (s *orderService) CreateOrder(ctx context.Context, userID, courseID int64, 
 
 	// 创建订单
 	order := &model.Order{
-		UserID:      userID,
-		CourseID:    courseID,
-		TotalAmount: totalAmount,
-		Status:      "pending",
+		UserID:        userID,
+		CourseID:      courseID,
+		TotalAmount:   totalAmount,
+		Status:        "pending",
 		PaymentStatus: "unpaid",
-		StartTime:   startTime,
-		EndTime:     endTime,
-		CreatedAt:   time.Now(),
-		UpdatedAt:   time.Now(),
+		StartTime:     startTime,
+		EndTime:       endTime,
+		CreatedAt:     time.Now(),
+		UpdatedAt:     time.Now(),
 	}
 
 	err := s.orderRepo.Create(ctx, order)
@@ -248,14 +249,14 @@ func (s *orderService) ApplyRefund(ctx context.Context, userID, orderID int64, r
 
 	// 创建退款记录
 	refund := &model.Refund{
-		OrderID:      orderID,
-		UserID:       userID,
-		Amount:       refundAmount,
-		Reason:       refundReason,
-		Status:       model.RefundStatusPending,
+		OrderID:       orderID,
+		UserID:        userID,
+		Amount:        refundAmount,
+		Reason:        refundReason,
+		Status:        model.RefundStatusPending,
 		PaymentMethod: order.PaymentMethod,
-		CreatedAt:    time.Now(),
-		UpdatedAt:    time.Now(),
+		CreatedAt:     time.Now(),
+		UpdatedAt:     time.Now(),
 	}
 
 	err = s.refundRepo.Create(ctx, refund)

@@ -9,12 +9,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/di"
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/pkg/database"
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/config"
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/di"
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/handler"
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/etinstitu-service/pkg/database"
+	"github.com/flydf2/edu-plat/services/etinstitu-service/pkg/logger"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"

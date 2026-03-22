@@ -10,11 +10,11 @@ import (
 
 	"encoding/json"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/dao"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/pkg/config"
 	"github.com/cloudwego/eino-ext/components/model/ollama"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/dao"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/pkg/config"
 )
 
 // ChatModel Eino ChatModel 组件

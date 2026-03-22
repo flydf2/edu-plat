@@ -10,14 +10,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/middleware"
-	paymentRepo "github.com/edt-platform/service-edt-plat/services/payment-service/internal/repository"
-	paymentService "github.com/edt-platform/service-edt-plat/services/payment-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/database"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/pkg/logger"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/remote/orderservice"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/config"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/handler"
+	"github.com/flydf2/edu-plat/services/payment-service/internal/middleware"
+	paymentRepo "github.com/flydf2/edu-plat/services/payment-service/internal/repository"
+	paymentService "github.com/flydf2/edu-plat/services/payment-service/internal/service"
+	"github.com/flydf2/edu-plat/services/payment-service/pkg/database"
+	"github.com/flydf2/edu-plat/services/payment-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/payment-service/remote/orderservice"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -66,14 +66,14 @@ func main() {
 
 	// 设置路由
 	router := gin.Default()
-	
+
 	// 初始化追踪中间件
 	tracingMiddleware := middleware.NewTracingMiddleware(conf.Tracing)
 
 	router.Use(gin.Recovery())
 	router.Use(middleware.CorsMiddleware())
 	router.Use(middleware.LoggingMiddleware(loggerInstance))
-	
+
 	// 添加追踪中间件
 	if conf.Tracing.Enabled {
 		router.Use(tracingMiddleware.Trace())

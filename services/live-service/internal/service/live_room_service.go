@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/live-service/pkg/utils"
+	"github.com/flydf2/edu-plat/services/live-service/internal/model"
+	"github.com/flydf2/edu-plat/services/live-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/live-service/pkg/utils"
 )
 
 // LiveRoomService 直播间服务接口

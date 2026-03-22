@@ -5,10 +5,10 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"aiagent-tools/internal/config"
-	"aiagent-tools/internal/handler"
-	"aiagent-tools/internal/middleware"
-	"aiagent-tools/pkg/logger"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/internal/config"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/internal/handler"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/internal/middleware"
+	"github.com/flydf2/edu-plat/services/aiagent-tools/pkg/logger"
 )
 
 func main() {

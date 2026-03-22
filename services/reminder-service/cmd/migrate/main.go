@@ -6,7 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/edt-platform/service-edt-plat/services/reminder-service/internal/config"
+	"github.com/flydf2/edu-plat/services/reminder-service/internal/config"
+
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
@@ -26,7 +27,7 @@ func main() {
 		conf.Database.MySQL.Port,
 		conf.Database.MySQL.Charset,
 	)
-	
+
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
@@ -34,7 +35,7 @@ func main() {
 
 	// 创建数据库
 	db.Exec(fmt.Sprintf("CREATE DATABASE IF NOT EXISTS %s DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", conf.Database.MySQL.Database))
-	
+
 	// 重新连接到指定数据库
 	dsn = fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=%s&parseTime=True&loc=Local",
 		conf.Database.MySQL.Username,
@@ -44,7 +45,7 @@ func main() {
 		conf.Database.MySQL.Database,
 		conf.Database.MySQL.Charset,
 	)
-	
+
 	db, err = gorm.Open(mysql.Open(dsn), &gorm.Config{})
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)

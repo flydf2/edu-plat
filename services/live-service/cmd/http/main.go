@@ -9,11 +9,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/di"
-	"github.com/edt-platform/service-edt-plat/services/live-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/live-service/pkg/database"
-	"github.com/edt-platform/service-edt-plat/services/live-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/live-service/internal/config"
+	"github.com/flydf2/edu-plat/services/live-service/internal/di"
+	"github.com/flydf2/edu-plat/services/live-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/live-service/pkg/database"
+	"github.com/flydf2/edu-plat/services/live-service/pkg/logger"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"

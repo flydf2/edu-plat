@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/task-service/internal/model"
+	"github.com/flydf2/edu-plat/services/task-service/internal/model"
 
 	"gorm.io/gorm"
 )

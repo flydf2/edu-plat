@@ -4,7 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/database"
+	"github.com/flydf2/edu-plat/services/auth-service/pkg/database"
+
 	"gorm.io/gorm"
 )
 

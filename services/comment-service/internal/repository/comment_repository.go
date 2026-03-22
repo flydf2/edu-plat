@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 
-	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/model"
+	"github.com/flydf2/edu-plat/services/comment-service/internal/model"
 )
 
 // CommentRepository 评论仓库接口

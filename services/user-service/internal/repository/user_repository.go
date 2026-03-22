@@ -2,7 +2,9 @@ package repository
 
 import (
 	"context"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/model"
+
+	"github.com/flydf2/edu-plat/services/user-service/internal/model"
+
 	"gorm.io/gorm"
 )
 
@@ -21,8 +23,8 @@ type UserRepository interface {
 	// 删除用户
 	Delete(ctx context.Context, id int64) error
 	// 用户列表
-// 支持通过ids参数获取指定用户信息
-List(ctx context.Context, page, pageSize int, role, status string, ids []int64) ([]*model.User, int64, error)
+	// 支持通过ids参数获取指定用户信息
+	List(ctx context.Context, page, pageSize int, role, status string, ids []int64) ([]*model.User, int64, error)
 	// 验证用户密码
 	VerifyPassword(ctx context.Context, userID int64, password string) (bool, error)
 }

@@ -156,7 +156,7 @@ cd services/live-service
 
 ### 2. 安装依赖
 ```bash
-go mod init github.com/edt-platform/service-edt-plat/services/live-service
+go mod init github.com/flydf2/edu-plat/services/live-service
 go mod tidy
 ```
 

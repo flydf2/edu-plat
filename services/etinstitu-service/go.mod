@@ -1,11 +1,11 @@
-module github.com/edt-platform/service-edt-plat/services/etinstitu-service
+module github.com/flydf2/edu-plat/services/etinstitu-service
 
 go 1.23.0
 
 toolchain go1.23.12
 
 require (
-	github.com/edt-platform/service-edt-plat/services/trace-service v0.0.0-00010101000000-000000000000
+	github.com/flydf2/edu-plat/services/trace-service v0.0.0-00010101000000-000000000000
 	github.com/gin-gonic/gin v1.10.1
 	github.com/go-redis/redis/v8 v8.11.5
 	github.com/golang-jwt/jwt/v5 v5.3.0
@@ -16,7 +16,7 @@ require (
 	gorm.io/gorm v1.30.1
 )
 
-replace github.com/edt-platform/service-edt-plat/services/trace-service => ../trace-service
+replace github.com/flydf2/edu-plat/services/trace-service => ../trace-service
 
 require (
 	filippo.io/edwards25519 v1.1.0 // indirect

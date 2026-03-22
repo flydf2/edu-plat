@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/edt-platform/service-edt-plat/services/order-service/internal/config"
+	"github.com/flydf2/edu-plat/services/order-service/internal/config"
+
 	"github.com/go-redis/redis/v8"
 )
 

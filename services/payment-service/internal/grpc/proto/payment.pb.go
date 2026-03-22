@@ -1398,7 +1398,7 @@ const file_payment_proto_rawDesc = "" +
 	"\x0eInitiateRefund\x12\x1c.proto.InitiateRefundRequest\x1a\x1d.proto.InitiateRefundResponse\x12Y\n" +
 	"\x12HandleRefundResult\x12 .proto.HandleRefundResultRequest\x1a!.proto.HandleRefundResultResponse\x12b\n" +
 	"\x15ConfirmOfflinePayment\x12#.proto.ConfirmOfflinePaymentRequest\x1a$.proto.ConfirmOfflinePaymentResponse\x12M\n" +
-	"\x11GetPaymentMethods\x12\x16.google.protobuf.Empty\x1a .proto.GetPaymentMethodsResponseBXZVgithub.com/edt-platform/service-edt-plat/services/payment-service/internal/grpc/serverb\x06proto3"
+	"\x11GetPaymentMethods\x12\x16.google.protobuf.Empty\x1a .proto.GetPaymentMethodsResponseBXZVgithub.com/flydf2/edu-plat/services/payment-service/internal/grpc/serverb\x06proto3"
 
 var (
 	file_payment_proto_rawDescOnce sync.Once

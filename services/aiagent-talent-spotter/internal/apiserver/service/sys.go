@@ -9,11 +9,11 @@ package service
 import (
 	"sync"
 
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/dict"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/apiserver/model/response"
-	"gitee.com/eluup/aiagent-talent-spotter/internal/pkg/functions"
-	"gitee.com/eluup/aiagent-talent-spotter/pkg/errcode"
-	"gitee.com/eluup/aiagent-talent-spotter/pkg/utils"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/dict"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/apiserver/model/response"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/pkg/functions"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/pkg/errcode"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/pkg/utils"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -35,7 +35,7 @@ func (ss *SysService) ServerStatus() (res response.ServerStatus, errCode error) 
 	serviceStatus := make(chan bool, 1)
 	runStatus := make(chan bool, 3)
 	var err error
-	
+
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
@@ -45,7 +45,7 @@ func (ss *SysService) ServerStatus() (res response.ServerStatus, errCode error) 
 		}
 		serviceStatus <- true
 	}()
-	
+
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
@@ -56,7 +56,7 @@ func (ss *SysService) ServerStatus() (res response.ServerStatus, errCode error) 
 		}
 		runStatus <- true
 	}()
-	
+
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
@@ -67,7 +67,7 @@ func (ss *SysService) ServerStatus() (res response.ServerStatus, errCode error) 
 		}
 		runStatus <- true
 	}()
-	
+
 	wg.Add(1)
 	go func() {
 		defer wg.Done()

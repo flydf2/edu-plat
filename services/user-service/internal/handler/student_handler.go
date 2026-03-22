@@ -4,9 +4,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/request"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/dto/response"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
+	"github.com/flydf2/edu-plat/services/user-service/internal/dto/request"
+	"github.com/flydf2/edu-plat/services/user-service/internal/dto/response"
+	"github.com/flydf2/edu-plat/services/user-service/internal/service"
+
 	"github.com/gin-gonic/gin"
 )
 

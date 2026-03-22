@@ -2,7 +2,9 @@ package repository
 
 import (
 	"context"
-	"github.com/edt-platform/service-edt-plat/services/payment-service/internal/model"
+
+	"github.com/flydf2/edu-plat/services/payment-service/internal/model"
+
 	"gorm.io/gorm"
 )
 
@@ -70,4 +72,27 @@ func (r *SQLPaymentRepository) GetByTransactionID(ctx context.Context, transacti
 		return nil, err
 	}
 	return &payment, nil
+}
+
+// GetAll 获取所有支付记录，支持分页
+func (r *SQLPaymentRepository) GetAll(ctx context.Context, page, pageSize int) ([]*model.Payment, int64, error) {
+	var payments []*model.Payment
+	var total int64
+
+	// 计算偏移量
+	offset := (page - 1) * pageSize
+
+	// 查询总记录数
+	err := r.db.WithContext(ctx).Model(&model.Payment{}).Count(&total).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// 查询分页数据，按创建时间倒序
+	err = r.db.WithContext(ctx).Order("created_at DESC").Offset(offset).Limit(pageSize).Find(&payments).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return payments, total, nil
 }

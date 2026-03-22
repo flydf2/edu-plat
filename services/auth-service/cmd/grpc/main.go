@@ -7,11 +7,12 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/config"
-	pb "github.com/edt-platform/service-edt-plat/services/auth-service/internal/grpc"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/pkg/database"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/config"
+	pb "github.com/flydf2/edu-plat/services/auth-service/internal/grpc"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/service"
+	"github.com/flydf2/edu-plat/services/auth-service/pkg/database"
+
 	grpcLib "google.golang.org/grpc"
 )
 

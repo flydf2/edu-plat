@@ -1,4 +1,4 @@
-module aiagnt-service
+module github.com/flydf2/edu-plat/services/aiagnt-service
 
 go 1.18
 

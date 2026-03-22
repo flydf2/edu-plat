@@ -142,7 +142,7 @@ func ExampleGinMiddleware() {
 
 // ExampleHTTPClient HTTP客户端追踪示例
 func ExampleHTTPClient() {
-	client := NewTraceClient("gateway-service", "http://localhost:8097", DefaultConfig())
+	client := NewTraceClient("github.com/flydf2/edu-plat/services/gateway-service", "http://localhost:8097", DefaultConfig())
 	defer client.Close()
 
 	// 创建带追踪的HTTP客户端

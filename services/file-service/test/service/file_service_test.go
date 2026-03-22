@@ -8,10 +8,11 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/flydf2/edu-plat/services/file-service/internal/model"
+	"github.com/flydf2/edu-plat/services/file-service/internal/service"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/file-service/internal/service"
 )
 
 // MockFileRepository 是文件存储库的模拟实现

@@ -1,9 +1,11 @@
 package repository
 
 import (
-	"gorm.io/gorm"
 	"time"
-	"github.com/edt-platform/service-edt-plat/services/etinstitu-service/internal/model"
+
+	"github.com/flydf2/edu-plat/services/etinstitu-service/internal/model"
+
+	"gorm.io/gorm"
 )
 
 // CourseRepository 课程仓库接口定义

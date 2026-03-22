@@ -12,10 +12,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/flydf2/edu-plat/services/auth-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/auth-service/internal/service"
+	"github.com/flydf2/edu-plat/services/auth-service/remote/userservice"
+
 	"github.com/DATA-DOG/go-sqlmock"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/auth-service/remote/userservice"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -88,7 +89,7 @@ func TestLogin(t *testing.T) {
 	// 创建真实仓储实例和模拟依赖
 	authRepo, mockDB, mockRedis := NewTestAuthRepository()
 
-		// 配置数据库模拟行为 - 记录登录日志
+	// 配置数据库模拟行为 - 记录登录日志
 	mockDB.ExpectExec("INSERT INTO login_logs").
 		WithArgs(mock.Anything, 1, "testuser", "127.0.0.1", "test-agent", true, "Success").
 		WillReturnResult(sqlmock.NewResult(1, 1))

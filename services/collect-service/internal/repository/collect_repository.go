@@ -2,7 +2,9 @@ package repository
 
 import (
 	"context"
-	"github.com/edt-platform/service-edt-plat/services/collect-service/internal/model"
+
+	"github.com/flydf2/edu-plat/services/collect-service/internal/model"
+
 	"gorm.io/gorm"
 )
 
@@ -10,19 +12,19 @@ import (
 type CollectRepository interface {
 	// Create 创建收藏
 	Create(ctx context.Context, collect *model.Collect) error
-	
+
 	// Delete 取消收藏
 	Delete(ctx context.Context, userID, contentID uint, contentType string) error
-	
+
 	// GetByUserIDAndContent 获取用户对特定内容的收藏
 	GetByUserIDAndContent(ctx context.Context, userID, contentID uint, contentType string) (*model.Collect, error)
-	
+
 	// GetListByUserID 获取用户的收藏列表
 	GetListByUserID(ctx context.Context, userID uint, contentType string, page, pageSize int) ([]*model.Collect, int64, error)
-	
+
 	// CountByUserIDAndContentType 统计用户某类型的收藏数量
 	CountByUserIDAndContentType(ctx context.Context, userID uint, contentType string) (int64, error)
-	
+
 	// CountByContentTypeAndContentID 统计指定内容对象的收藏数量
 	CountByContentTypeAndContentID(ctx context.Context, contentType string, contentID uint) (int64, error)
 }

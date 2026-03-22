@@ -6,14 +6,14 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/router"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
-	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/database"
-	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/logger"
-	"github.com/edt-platform/service-edt-plat/services/user-service/pkg/redis"
+	"github.com/flydf2/edu-plat/services/user-service/internal/config"
+	"github.com/flydf2/edu-plat/services/user-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/user-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/user-service/internal/router"
+	"github.com/flydf2/edu-plat/services/user-service/internal/service"
+	"github.com/flydf2/edu-plat/services/user-service/pkg/database"
+	"github.com/flydf2/edu-plat/services/user-service/pkg/logger"
+	"github.com/flydf2/edu-plat/services/user-service/pkg/redis"
 )
 
 func main() {

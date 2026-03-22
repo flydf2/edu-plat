@@ -74,11 +74,11 @@ type AddressValidationRequest struct {
 
 // AddressValidationResponse 地址验证响应
 type AddressValidationResponse struct {
-	Valid      bool    `json:"valid"`
-	Latitude   float64 `json:"latitude,omitempty"`
-	Longitude  float64 `json:"longitude,omitempty"`
-	Formatted  string  `json:"formatted,omitempty"`
-	Error      string  `json:"error,omitempty"`
+	Valid     bool    `json:"valid"`
+	Latitude  float64 `json:"latitude,omitempty"`
+	Longitude float64 `json:"longitude,omitempty"`
+	Formatted string  `json:"formatted,omitempty"`
+	Error     string  `json:"error,omitempty"`
 }
 
 // NearbyLocationRequest 附近位置请求

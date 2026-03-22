@@ -4,7 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/message-service/internal/model"
+	"github.com/flydf2/edu-plat/services/message-service/internal/model"
+
 	"gorm.io/gorm"
 )
 
@@ -83,34 +84,34 @@ func (r *messageRepository) GetByID(ctx context.Context, id uint) (*model.Messag
 
 func (r *messageRepository) GetByChatID(ctx context.Context, chatID uint, userID uint, before time.Time, limit int) ([]*model.Message, error) {
 	var messages []*model.Message
-	
+
 	// 获取用户的删除时间
 	var member model.ChatMember
 	err := r.db.WithContext(ctx).
 		Where("chat_id = ? AND user_id = ?", chatID, userID).
 		First(&member).Error
-	
+
 	var deletedAt *time.Time
 	if err == nil && member.IsDeleted {
 		deletedAt = member.DeletedAt
 	}
-	
+
 	query := r.db.WithContext(ctx).
 		Model(&model.Message{}).
 		Where("chat_id = ? AND is_deleted = ?", chatID, false).
 		Preload("Sender").
 		Preload("Reply").
 		Order("created_at DESC")
-	
+
 	// 如果用户删除了会话，只显示删除时间之后的消息
 	if deletedAt != nil {
 		query = query.Where("created_at > ?", *deletedAt)
 	}
-	
+
 	if !before.IsZero() {
 		query = query.Where("created_at < ?", before)
 	}
-	
+
 	err = query.Limit(limit).Find(&messages).Error
 	return messages, err
 }
@@ -133,7 +134,7 @@ func (r *messageRepository) MarkAsDeleted(ctx context.Context, id uint) error {
 
 func (r *messageRepository) GetUnreadCount(ctx context.Context, chatID, userID uint) (int64, error) {
 	var count int64
-	
+
 	// 获取用户在该聊天室的最后阅读时间
 	var lastReadTime time.Time
 	err := r.db.WithContext(ctx).
@@ -142,31 +143,31 @@ func (r *messageRepository) GetUnreadCount(ctx context.Context, chatID, userID u
 	if err != nil {
 		return 0, err
 	}
-	
+
 	// 计算未读消息数量
 	err = r.db.WithContext(ctx).
 		Model(&model.Message{}).
-		Where("chat_id = ? AND sender_id != ? AND is_deleted = ? AND created_at > ?", 
+		Where("chat_id = ? AND sender_id != ? AND is_deleted = ? AND created_at > ?",
 			chatID, userID, false, lastReadTime).
 		Count(&count).Error
-	
+
 	return count, err
 }
 
 func (r *messageRepository) GetTotalUnreadCount(ctx context.Context, userID uint) (int64, error) {
 	var count int64
-	
+
 	// 获取用户参与的所有聊天室
 	subQuery := r.db.WithContext(ctx).
 		Model(&model.ChatMember{}).
 		Select("chat_id").
 		Where("user_id = ? AND is_deleted = ?", userID, false)
-	
+
 	// 计算所有聊天室的总未读消息数量
 	err := r.db.WithContext(ctx).
 		Raw("SELECT COUNT(*) FROM messages m WHERE m.chat_id IN (?) AND m.sender_id != ? AND m.is_deleted = ? AND m.created_at > COALESCE((SELECT MAX(read_at) FROM message_read_receipts WHERE user_id = ? AND message_id IN (SELECT id FROM messages WHERE chat_id = m.chat_id)), '1970-01-01')", subQuery, userID, false, userID).
 		Scan(&count).Error
-	
+
 	return count, err
 }
 
@@ -195,45 +196,45 @@ func (r *chatRepository) GetByID(ctx context.Context, id uint) (*model.Chat, err
 
 func (r *chatRepository) GetPrivateChat(ctx context.Context, userID1, userID2 uint) (*model.Chat, error) {
 	var chat model.Chat
-	
+
 	// 查找两人私聊
 	subQuery1 := r.db.WithContext(ctx).
 		Model(&model.ChatMember{}).
 		Select("chat_id").
 		Where("user_id = ? AND is_deleted = ?", userID1, false)
-	
+
 	subQuery2 := r.db.WithContext(ctx).
 		Model(&model.ChatMember{}).
 		Select("chat_id").
 		Where("user_id = ? AND is_deleted = ?", userID2, false)
-	
+
 	err := r.db.WithContext(ctx).
 		Where("type = ? AND id IN (?) AND id IN (?)", "private", subQuery1, subQuery2).
 		First(&chat).Error
-	
+
 	if err != nil {
 		return nil, err
 	}
-	
+
 	return &chat, nil
 }
 
 func (r *chatRepository) GetUserChats(ctx context.Context, userID uint, page, pageSize int) ([]*model.Chat, int64, error) {
 	var chats []*model.Chat
 	var total int64
-	
+
 	// 获取用户参与的聊天室
 	subQuery := r.db.WithContext(ctx).
 		Model(&model.ChatMember{}).
 		Select("chat_id").
 		Where("user_id = ? AND is_deleted = ?", userID, false)
-	
+
 	// 计算总数
 	r.db.WithContext(ctx).
 		Model(&model.Chat{}).
 		Where("id IN (?)", subQuery).
 		Count(&total)
-	
+
 	// 获取分页数据
 	err := r.db.WithContext(ctx).
 		Where("id IN (?)", subQuery).
@@ -243,7 +244,7 @@ func (r *chatRepository) GetUserChats(ctx context.Context, userID uint, page, pa
 		Offset((page - 1) * pageSize).
 		Limit(pageSize).
 		Find(&chats).Error
-	
+
 	return chats, total, err
 }
 
@@ -387,32 +388,32 @@ func (r *messageReadReceiptRepository) MarkAsRead(ctx context.Context, messageID
 
 func (r *messageReadReceiptRepository) GetUnreadCount(ctx context.Context, chatID, userID uint) (int64, error) {
 	var count int64
-	
+
 	// 获取用户删除会话的时间
 	var member model.ChatMember
 	err := r.db.WithContext(ctx).
 		Where("chat_id = ? AND user_id = ?", chatID, userID).
 		First(&member).Error
-	
+
 	var deletedAt *time.Time
 	if err == nil && member.IsDeleted {
 		deletedAt = member.DeletedAt
 	}
-	
+
 	query := r.db.WithContext(ctx).
 		Model(&model.Message{}).
 		Where("chat_id = ? AND sender_id != ? AND is_deleted = ?", chatID, userID, false).
-		Where("id NOT IN (?)", 
+		Where("id NOT IN (?)",
 			r.db.Model(&model.MessageReadReceipt{}).
-			Select("message_id").
-			Where("user_id = ?", userID),
+				Select("message_id").
+				Where("user_id = ?", userID),
 		)
-	
+
 	// 如果用户删除了会话，只计算删除时间之后的消息
 	if deletedAt != nil {
 		query = query.Where("created_at > ?", *deletedAt)
 	}
-	
+
 	err = query.Count(&count).Error
 	return count, err
 }

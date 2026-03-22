@@ -1,8 +1,8 @@
 package v1
 
 import (
-	"gitee.com/eluup/aiagent-talent-spotter/internal/pkg/middleware"
 	"github.com/cloudwego/hertz/pkg/route"
+	"github.com/flydf2/edu-plat/services/aiagent-talent-spotter/internal/pkg/middleware"
 )
 
 // initLoginRouter

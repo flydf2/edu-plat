@@ -1,4 +1,4 @@
-module gitee.com/eluup/aiagent-talent-spotter
+module github.com/flydf2/edu-plat/services/aiagent-talent-spotter
 
 go 1.24.7
 

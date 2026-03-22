@@ -1,12 +1,13 @@
 package migrations
 
 import (
-	"github.com/edt-platform/service-edt-plat/services/notice-service/internal/model"
+	"github.com/flydf2/edu-plat/services/notice-service/internal/model"
+
 	"gorm.io/gorm"
 )
 
 // CreateNotificationTables 创建通知表迁移
- type CreateNotificationTables struct {}
+type CreateNotificationTables struct{}
 
 // Up 执行迁移
 func (m *CreateNotificationTables) Up(db *gorm.DB) error {

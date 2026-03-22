@@ -4,10 +4,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/user-service/internal/service"
+	"github.com/flydf2/edu-plat/services/user-service/internal/config"
+	"github.com/flydf2/edu-plat/services/user-service/internal/handler"
+	"github.com/flydf2/edu-plat/services/user-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/user-service/internal/service"
+
 	"github.com/gin-gonic/gin"
 )
 

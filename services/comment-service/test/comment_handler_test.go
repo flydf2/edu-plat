@@ -10,12 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/config"
-	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/handler"
-	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/middleware"
-	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/model"
-	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/repository"
-	"github.com/edt-platform/service-edt-plat/services/comment-service/internal/service"
+	"github.com/flydf2/edu-plat/services/comment-service/internal/config"
+	"github.com/flydf2/edu-plat/services/comment-service/internal/handler"
+	"github.com/flydf2/edu-plat/services/comment-service/internal/middleware"
+	"github.com/flydf2/edu-plat/services/comment-service/internal/model"
+	"github.com/flydf2/edu-plat/services/comment-service/internal/repository"
+	"github.com/flydf2/edu-plat/services/comment-service/internal/service"
+
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
@@ -203,11 +204,11 @@ func TestGetCommentsByCourseID(t *testing.T) {
 
 	// 解析响应体
 	var response struct {
-		Code int    `json:"code"`
+		Code    int    `json:"code"`
 		Message string `json:"message"`
-		Data struct {
-			List []*model.Comment `json:"list"`
-			Total int64        `json:"total"`
+		Data    struct {
+			List  []*model.Comment `json:"list"`
+			Total int64            `json:"total"`
 		} `json:"data"`
 	}
 	json.Unmarshal(w.Body.Bytes(), &response)
@@ -224,10 +225,10 @@ func TestGetCommentByID(t *testing.T) {
 
 	// 插入测试数据
 	comment := model.Comment{
-		CourseID:  1,
-		UserID:    1,
-		Content:   "测试评论",
-		Rating:    5,
+		CourseID: 1,
+		UserID:   1,
+		Content:  "测试评论",
+		Rating:   5,
 	}
 	err := db.Create(&comment).Error
 	assert.NoError(t, err)
@@ -261,9 +262,9 @@ func TestGetCommentByID(t *testing.T) {
 
 	// 解析响应体
 	var response struct {
-		Code int    `json:"code"`
-		Message string `json:"message"`
-		Data *model.Comment `json:"data"`
+		Code    int            `json:"code"`
+		Message string         `json:"message"`
+		Data    *model.Comment `json:"data"`
 	}
 	json.Unmarshal(w.Body.Bytes(), &response)
 
@@ -278,15 +279,15 @@ func TestGetCommentsByUserID(t *testing.T) {
 	router, db, authMiddleware, jwtConfig := setupTest(t)
 
 	// 插入测试数据
-comment := model.Comment{
-	CourseID:  1,
-	UserID:    1,
-	Content:   "测试评论1",
-	Rating:    5,
-}
-if err := db.Create(&comment).Error; err != nil {
-	t.Fatalf("Failed to insert test comment: %v", err)
-}
+	comment := model.Comment{
+		CourseID: 1,
+		UserID:   1,
+		Content:  "测试评论1",
+		Rating:   5,
+	}
+	if err := db.Create(&comment).Error; err != nil {
+		t.Fatalf("Failed to insert test comment: %v", err)
+	}
 	t.Logf("Successfully inserted test comment with ID: %d", comment.ID)
 
 	// 初始化存储层和服务层
@@ -302,9 +303,9 @@ if err := db.Create(&comment).Error; err != nil {
 	assert.NoError(t, err)
 
 	// 创建测试请求
-req, err := http.NewRequest("GET", "/api/v1/comments/user?page=1&page_size=10", nil)
-assert.NoError(t, err)
-req.Header.Set("Authorization", "Bearer "+token)
+	req, err := http.NewRequest("GET", "/api/v1/comments/user?page=1&page_size=10", nil)
+	assert.NoError(t, err)
+	req.Header.Set("Authorization", "Bearer "+token)
 
 	// 记录响应
 	w := httptest.NewRecorder()
@@ -314,35 +315,35 @@ req.Header.Set("Authorization", "Bearer "+token)
 	assert.Equal(t, http.StatusOK, w.Code)
 
 	// 打印响应体
-t.Logf("Response body: %s", w.Body.String())
+	t.Logf("Response body: %s", w.Body.String())
 
-// 解析响应体
-var response struct {
-	Code int `json:"code"`
-	Message  string `json:"message"`
-	Data struct {
-		List []*model.Comment `json:"list"`
-		Total int64 `json:"total"`
-	} `json:"data"`
-}
-json.Unmarshal(w.Body.Bytes(), &response)
-
-// 打印解析后的数据
-t.Logf("Parsed response: list length=%d, total=%d", len(response.Data.List), response.Data.Total)
-
-// 验证数据
-assert.Greater(t, len(response.Data.List), 0, "Expected at least 1 comment, got %d", len(response.Data.List))
-assert.Greater(t, response.Data.Total, int64(0), "Expected total > 0, got %d", response.Data.Total)
-
-// 检查是否包含我们刚插入的评论
-found := false
-for _, c := range response.Data.List {
-	if c.Content == "测试评论1" {
-		found = true
-		break
+	// 解析响应体
+	var response struct {
+		Code    int    `json:"code"`
+		Message string `json:"message"`
+		Data    struct {
+			List  []*model.Comment `json:"list"`
+			Total int64            `json:"total"`
+		} `json:"data"`
 	}
-}
-assert.True(t, found, "Test comment not found in response")
+	json.Unmarshal(w.Body.Bytes(), &response)
+
+	// 打印解析后的数据
+	t.Logf("Parsed response: list length=%d, total=%d", len(response.Data.List), response.Data.Total)
+
+	// 验证数据
+	assert.Greater(t, len(response.Data.List), 0, "Expected at least 1 comment, got %d", len(response.Data.List))
+	assert.Greater(t, response.Data.Total, int64(0), "Expected total > 0, got %d", response.Data.Total)
+
+	// 检查是否包含我们刚插入的评论
+	found := false
+	for _, c := range response.Data.List {
+		if c.Content == "测试评论1" {
+			found = true
+			break
+		}
+	}
+	assert.True(t, found, "Test comment not found in response")
 }
 
 // 测试更新评论
@@ -351,11 +352,11 @@ func TestUpdateComment(t *testing.T) {
 
 	// 插入测试数据
 	comment := model.Comment{
-		ID:        1,
-		CourseID:  1,
-		UserID:    1,
-		Content:   "测试评论",
-		Rating:    5,
+		ID:       1,
+		CourseID: 1,
+		UserID:   1,
+		Content:  "测试评论",
+		Rating:   5,
 	}
 	db.Create(&comment)
 
@@ -373,9 +374,9 @@ func TestUpdateComment(t *testing.T) {
 
 	// 准备更新数据
 	updatedComment := model.Comment{
-		ID:        1,
-		Content:   "更新后的评论",
-		Rating:    4,
+		ID:      1,
+		Content: "更新后的评论",
+		Rating:  4,
 	}
 
 	// 转换为JSON
@@ -408,11 +409,11 @@ func TestDeleteComment(t *testing.T) {
 
 	// 插入测试数据
 	comment := model.Comment{
-		ID:        1,
-		CourseID:  1,
-		UserID:    1,
-		Content:   "测试评论",
-		Rating:    5,
+		ID:       1,
+		CourseID: 1,
+		UserID:   1,
+		Content:  "测试评论",
+		Rating:   5,
 	}
 	db.Create(&comment)
 
@@ -452,11 +453,11 @@ func TestCreateReply(t *testing.T) {
 
 	// 插入测试数据（父评论）
 	parentComment := model.Comment{
-		ID:        1,
-		CourseID:  1,
-		UserID:    1,
-		Content:   "测试评论",
-		Rating:    5,
+		ID:       1,
+		CourseID: 1,
+		UserID:   1,
+		Content:  "测试评论",
+		Rating:   5,
 	}
 	db.Create(&parentComment)
 
@@ -474,10 +475,10 @@ func TestCreateReply(t *testing.T) {
 
 	// 准备回复数据
 	reply := model.Comment{
-		CourseID:  1,
-		UserID:    2,
-		Content:   "测试回复",
-		ParentID:  1,
+		CourseID: 1,
+		UserID:   2,
+		Content:  "测试回复",
+		ParentID: 1,
 	}
 
 	// 转换为JSON
@@ -485,7 +486,7 @@ func TestCreateReply(t *testing.T) {
 	assert.NoError(t, err)
 
 	// 创建测试请求
-req, err := http.NewRequest("POST", "/api/v1/comments/replies", bytes.NewBuffer(jsonData))
+	req, err := http.NewRequest("POST", "/api/v1/comments/replies", bytes.NewBuffer(jsonData))
 	assert.NoError(t, err)
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
@@ -510,20 +511,20 @@ func TestGetRepliesByCommentID(t *testing.T) {
 
 	// 插入测试数据（父评论和回复）
 	parentComment := model.Comment{
-		ID:        1,
-		CourseID:  1,
-		UserID:    1,
-		Content:   "测试评论",
-		Rating:    5,
+		ID:       1,
+		CourseID: 1,
+		UserID:   1,
+		Content:  "测试评论",
+		Rating:   5,
 	}
 	db.Create(&parentComment)
 
 	reply := model.Comment{
-		ID:        2,
-		CourseID:  1,
-		UserID:    2,
-		Content:   "测试回复",
-		ParentID:  1,
+		ID:       2,
+		CourseID: 1,
+		UserID:   2,
+		Content:  "测试回复",
+		ParentID: 1,
 	}
 	db.Create(&reply)
 
@@ -548,11 +549,11 @@ func TestGetRepliesByCommentID(t *testing.T) {
 
 	// 解析响应体
 	var response struct {
-		Code int    `json:"code"`
+		Code    int    `json:"code"`
 		Message string `json:"message"`
-		Data struct {
-			List []*model.Comment `json:"list"`
-			Total int64        `json:"total"`
+		Data    struct {
+			List  []*model.Comment `json:"list"`
+			Total int64            `json:"total"`
 		} `json:"data"`
 	}
 	err = json.Unmarshal(w.Body.Bytes(), &response)
@@ -571,20 +572,20 @@ func TestGetCommentsWithRepliesByCourseID(t *testing.T) {
 
 	// 插入测试数据（评论和回复）
 	comment := model.Comment{
-		ID:        1,
-		CourseID:  1,
-		UserID:    1,
-		Content:   "测试评论",
-		Rating:    5,
+		ID:       1,
+		CourseID: 1,
+		UserID:   1,
+		Content:  "测试评论",
+		Rating:   5,
 	}
 	db.Create(&comment)
 
 	reply := model.Comment{
-		ID:        2,
-		CourseID:  1,
-		UserID:    2,
-		Content:   "测试回复",
-		ParentID:  1,
+		ID:       2,
+		CourseID: 1,
+		UserID:   2,
+		Content:  "测试回复",
+		ParentID: 1,
 	}
 	db.Create(&reply)
 
@@ -609,10 +610,10 @@ func TestGetCommentsWithRepliesByCourseID(t *testing.T) {
 
 	// 解析响应体
 	var response struct {
-		Code int           `json:"code"`
-		Msg  string        `json:"msg"`
-		Data []*model.Comment `json:"data"`
-		Total int64        `json:"total"`
+		Code  int              `json:"code"`
+		Msg   string           `json:"msg"`
+		Data  []*model.Comment `json:"data"`
+		Total int64            `json:"total"`
 	}
 	json.Unmarshal(w.Body.Bytes(), &response)
 
@@ -630,29 +631,29 @@ func TestGetCourseRating(t *testing.T) {
 
 	// 插入测试数据（评论和评分汇总）
 	comment1 := model.Comment{
-		CourseID:  1,
-		UserID:    1,
-		Content:   "测试评论1",
-		Rating:    5,
+		CourseID: 1,
+		UserID:   1,
+		Content:  "测试评论1",
+		Rating:   5,
 	}
 	comment2 := model.Comment{
-		CourseID:  1,
-		UserID:    2,
-		Content:   "测试评论2",
-		Rating:    4,
+		CourseID: 1,
+		UserID:   2,
+		Content:  "测试评论2",
+		Rating:   4,
 	}
 	db.Create(&comment1)
 	db.Create(&comment2)
 
 	ratingSummary := model.RatingSummary{
-		CourseID:    1,
-		Average:     4.5,
-		Count:       2,
-		FiveStar:    1,
-		FourStar:    1,
-		ThreeStar:   0,
-		TwoStar:     0,
-		OneStar:     0,
+		CourseID:  1,
+		Average:   4.5,
+		Count:     2,
+		FiveStar:  1,
+		FourStar:  1,
+		ThreeStar: 0,
+		TwoStar:   0,
+		OneStar:   0,
 	}
 	db.Create(&ratingSummary)
 
@@ -677,8 +678,8 @@ func TestGetCourseRating(t *testing.T) {
 
 	// 解析响应体
 	var response struct {
-		Code int              `json:"code"`
-		Msg  string           `json:"msg"`
+		Code int                  `json:"code"`
+		Msg  string               `json:"msg"`
 		Data *model.RatingSummary `json:"data"`
 	}
 	json.Unmarshal(w.Body.Bytes(), &response)
